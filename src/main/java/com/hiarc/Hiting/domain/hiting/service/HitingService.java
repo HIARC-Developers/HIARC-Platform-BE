@@ -43,7 +43,7 @@ public class HitingService {
     private final RecentSeasonRepository recentSeasonRepository;
     private final StreakRepository streakRepository;
 
-    @Scheduled(fixedRate = 300000) //5분에 1회 호출
+    @Scheduled(fixedRate = 900000)
     @Transactional
     public void realTimeHitings() {
 
