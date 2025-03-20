@@ -32,7 +32,7 @@ public class StreakService {
 
         List<Students> allStudents = studentsRepository.findAll();
         for (Students student : allStudents) {
-            Streak streak = streakRepository.findByStudents(student);
+            Streak streak = student.getStreak();
             if (!streak.isDailyStreak()) {
                 streak.updateStreakStart(defaultStart);
                 streak.updateStreakEnd(defaultEnd);
