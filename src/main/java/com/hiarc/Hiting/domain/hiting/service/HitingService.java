@@ -6,7 +6,7 @@ import com.hiarc.Hiting.domain.admin.entity.Students;
 import com.hiarc.Hiting.domain.admin.repository.DateRepository;
 import com.hiarc.Hiting.domain.admin.repository.RecentSeasonRepository;
 import com.hiarc.Hiting.domain.admin.repository.StudentRepository;
-import com.hiarc.Hiting.domain.hiting.dto.SolvedResponseDTO;
+import com.hiarc.Hiting.domain.admin.dto.SolvedResponseDTO;
 import com.hiarc.Hiting.domain.hiting.entity.Hiting;
 import com.hiarc.Hiting.domain.hiting.entity.Solved;
 import com.hiarc.Hiting.domain.hiting.entity.Streak;
@@ -72,10 +72,15 @@ public class HitingService {
             throw new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND);
         }
 
+        if (hour < 6) {
+            today = today.minusDays(1);
+        }
+        LocalDate todayDate = today.toLocalDate();
+
         for (Students student : allStudents) {
 
             String handle = student.getHandle();
-            boolean skipStudent = false;
+
             List<SolvedResponseDTO> solvedList = solvedAcService.SolvedListByHandle(handle);
             Hiting hiting = hitingRepository.findByStudents(student);
             Streak streak = streakRepository.findByStudents(student);
@@ -134,11 +139,6 @@ public class HitingService {
                 int mainHiting = hiting.getTotalHiting() - recentTotalHiting;
                 hiting.updateSeasonHiting(mainHiting);
             }
-
-            if (hour < 6) {
-                today = today.minusDays(1);
-            }
-            LocalDate todayDate = today.toLocalDate();
 
             if (!streak.isDailyStreak()){
                 boolean dailyStreak = streakService.calculateDailyStreak(student.getTier_level(), hiting.getDailyHiting());

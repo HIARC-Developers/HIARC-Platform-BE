@@ -9,6 +9,7 @@ import com.hiarc.Hiting.domain.hiting.entity.Streak;
 import com.hiarc.Hiting.domain.hiting.repository.HitingRepository;
 import com.hiarc.Hiting.domain.hiting.repository.StreakRepository;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.Hiting.global.common.exception.DuplicateStudentsException;
 import com.hiarc.Hiting.global.common.exception.GeneralException;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
 import com.hiarc.Hiting.global.enums.DefaultDate;
@@ -105,7 +106,7 @@ public class AdminService {
 
     @Scheduled(cron = "0 30 6 * * *", zone = "Asia/Seoul")
     @Transactional
-    public void changeAllStudentsTagEvent() {
+    public void changeAllStudentsTagEvent() { //태그 이벤트 관련
 
         Date date = dateRepository.findTopByOrderByIdAsc()
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
@@ -224,7 +225,6 @@ public class AdminService {
     }
 
 
-
     @Transactional
     public void newTerm(){
         resetRecentSeason();
@@ -336,5 +336,35 @@ public class AdminService {
 
     }
 
+    public void validateStudents(List<StudentRequestDTO> requests) {
+
+        Set<String> uniqueHandles = new HashSet<>();
+        List<String> duplicates = new ArrayList<>();
+
+        for (StudentRequestDTO studentDTO : requests) {
+            String handle = studentDTO.getHandle();
+            if (!uniqueHandles.add(handle)) {
+                duplicates.add(handle);
+            }
+        }
+
+        if (!duplicates.isEmpty()) {
+            throw new DuplicateStudentsException(ErrorStatus.MEMBER_EXIST, duplicates);
+        }
+    }
+
+    public List<String> checkSolvedHandle(List<StudentRequestDTO> requests) {
+        List<String> failedHandles = new ArrayList<>();
+
+        for (StudentRequestDTO studentDTO : requests) {
+            String handle = studentDTO.getHandle();
+            try {
+                solvedAcService.getTierByHandle(handle);
+            } catch (GeneralException e) {
+                failedHandles.add(handle);
+            }
+        }
+        return failedHandles;
+    }
 
 }

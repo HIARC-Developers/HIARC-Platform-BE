@@ -3,7 +3,8 @@ package com.hiarc.Hiting.domain.admin.service;
 import com.hiarc.Hiting.domain.admin.dto.SolvedResponseTierDTO;
 import com.hiarc.Hiting.domain.admin.dto.SolvedTagDTO;
 import com.hiarc.Hiting.domain.admin.dto.TagCountDTO;
-import com.hiarc.Hiting.domain.hiting.dto.SolvedResponseDTO;
+import com.hiarc.Hiting.domain.admin.dto.SolvedResponseDTO;
+import com.hiarc.Hiting.domain.admin.entity.Students;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.exception.GeneralException;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -23,7 +25,7 @@ public class SolvedAcService {
 
     private final RestTemplate restTemplate; //solvedAc 위해
 
-    public SolvedAcService() {this.restTemplate = new RestTemplate();}
+    public SolvedAcService() { this.restTemplate = new RestTemplate();}
 
     public List<SolvedResponseDTO> SolvedListByHandle(String handle) {
         String url = "https://solved.ac/api/v3/user/problem_stats?handle=" + handle;

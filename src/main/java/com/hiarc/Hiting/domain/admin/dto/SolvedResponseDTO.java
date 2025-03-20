@@ -1,4 +1,4 @@
-package com.hiarc.Hiting.domain.hiting.dto;
+package com.hiarc.Hiting.domain.admin.dto;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
