@@ -105,9 +105,6 @@ public class HitingService {
                 } else {
                     Solved solved = optional.get();
                     SolvedBefore = solved.getEachSolved();
-                    if (SolvedNow < SolvedBefore) {
-                        SolvedNow = SolvedBefore;
-                    } // 값이 더 작을 경우 무시
                     solved.updateEachSolved(SolvedNow);
                 }
 
