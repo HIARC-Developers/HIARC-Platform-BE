@@ -6,7 +6,6 @@ import com.hiarc.Hiting.domain.hiting.entity.Streak;
 import com.hiarc.Hiting.domain.hiting.repository.StreakRepository;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
-import com.hiarc.Hiting.global.enums.DefaultDate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -24,8 +23,8 @@ public class StreakService {
     private final StudentRepository studentsRepository;
     private final StreakRepository streakRepository;
 
-    LocalDate defaultStart = DefaultDate.DEFAULT_START.getDateTime().toLocalDate();
-    LocalDate defaultEnd = DefaultDate.DEFAULT_END.getDateTime().toLocalDate();
+    LocalDate defaultStart = LocalDate.of(1970, 1, 1);
+    LocalDate defaultEnd = LocalDate.of(1970, 1, 2);
 
     @Scheduled(cron = "0 0 6 * * *", zone = "Asia/Seoul")
     @Transactional

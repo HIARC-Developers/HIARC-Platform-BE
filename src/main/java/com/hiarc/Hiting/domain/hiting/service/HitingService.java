@@ -75,7 +75,7 @@ public class HitingService {
         if (hour < 6) {
             today = today.minusDays(1);
         }
-        LocalDate todayDate = today.toLocalDate();
+        LocalDate todayDate  = today.toLocalDate();
 
         for (Students student : allStudents) {
 
@@ -155,16 +155,6 @@ public class HitingService {
             }
 
 
-        }
-    }
-
-    @Scheduled(cron = "0 0 6 * * *", zone = "Asia/Seoul")
-    @Transactional
-    public void resetDailyHiting(){
-        List<Students> allStudents = studentsRepository.findAll();
-        for (Students student : allStudents) {
-            Hiting hiting = hitingRepository.findByStudents(student);
-            hiting.updateDailyHiting(0);
         }
     }
 
