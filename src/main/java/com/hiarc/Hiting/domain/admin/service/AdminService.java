@@ -336,35 +336,4 @@ public class AdminService {
 
     }
 
-    public void validateStudents(List<StudentRequestDTO> requests) {
-
-        Set<String> uniqueHandles = new HashSet<>();
-        List<String> duplicates = new ArrayList<>();
-
-        for (StudentRequestDTO studentDTO : requests) {
-            String handle = studentDTO.getHandle();
-            if (!uniqueHandles.add(handle)) {
-                duplicates.add(handle);
-            }
-        }
-
-        if (!duplicates.isEmpty()) {
-            throw new DuplicateStudentsException(ErrorStatus.MEMBER_EXIST, duplicates);
-        }
-    }
-
-    public List<String> checkSolvedHandle(List<StudentRequestDTO> requests) {
-        List<String> failedHandles = new ArrayList<>();
-
-        for (StudentRequestDTO studentDTO : requests) {
-            String handle = studentDTO.getHandle();
-            try {
-                solvedAcService.getTierByHandle(handle);
-            } catch (GeneralException e) {
-                failedHandles.add(handle);
-            }
-        }
-        return failedHandles;
-    }
-
 }
