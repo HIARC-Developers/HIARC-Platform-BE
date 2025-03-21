@@ -155,5 +155,10 @@ public class HitingService {
         }
     }
 
+    @Scheduled(cron = "0 0 6 * * *", zone = "Asia/Seoul")
+    @Transactional
+    public void resetDailyHiting() {
+        hitingRepository.resetDailyHitingForAll();
+    }
 
 }

@@ -19,4 +19,9 @@ public interface HitingRepository extends JpaRepository <Hiting, Long> {
     @Query("UPDATE Hiting h SET h.eventHiting = 0")
     void resetEventHitingForAll();
 
+
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE Hiting h SET h.dailyHiting = 0")
+    void resetDailyHitingForAll();
+
 }
