@@ -25,6 +25,9 @@ public class Students {
     @Column(nullable = false)
     private String name;
 
+    @Enumerated(EnumType.STRING)
+    private StudentRole role;
+
     //Default
     private Integer tier_level;
 
