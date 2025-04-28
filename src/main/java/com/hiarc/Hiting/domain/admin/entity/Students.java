@@ -34,6 +34,8 @@ public class Students {
     @Column(nullable = false)
     private String handle;
 
+    private String password;
+
     //Default
     private Integer divNum = 0;
 
@@ -67,6 +69,8 @@ public class Students {
         this.hiting.updateStudentHiting(this); //양방향 참조 동기화
         this.streak.updateStudentStreak(this);
         this.event.updateStudentEvent(this);
+        this.role = StudentRole.MEMBER;
+        this.password = "";
     }
 
 
