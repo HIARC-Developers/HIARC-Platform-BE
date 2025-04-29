@@ -9,7 +9,6 @@ import com.hiarc.Hiting.domain.hiting.entity.Streak;
 import com.hiarc.Hiting.domain.hiting.repository.HitingRepository;
 import com.hiarc.Hiting.domain.hiting.repository.StreakRepository;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
-import com.hiarc.Hiting.global.common.exception.DuplicateStudentsException;
 import com.hiarc.Hiting.global.common.exception.GeneralException;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
 import com.hiarc.Hiting.global.enums.DefaultDate;
@@ -165,8 +164,9 @@ public class AdminService {
         recentSeasonRepository.deleteAll();
         List<Students> studentsList = studentRepository.findAll();
         for (Students student : studentsList) {
-            Hiting hiting = hitingRepository.findByStudents(student);
-            Streak streak = streakRepository.findByStudents(student);
+            Hiting hiting = student.getHiting();
+            Streak streak = student.getStreak();
+            int tier = student.getTier_level();
             RecentSeason recent = RecentSeason.builder()
                     .name(student.getName())
                     .handle(student.getHandle())
@@ -176,8 +176,8 @@ public class AdminService {
                     .streakStart(streak.getStreakStart())
                     .streakEnd(streak.getStreakEnd())
                     .build();
-
             recentSeasonRepository.save(recent);
+            student.updateDivNum(calculateDiv(tier));
         }
     }
 
