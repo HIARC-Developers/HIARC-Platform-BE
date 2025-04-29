@@ -129,18 +129,6 @@ public class AdminController implements AdminConfiguration{
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.onSuccess());
     }
 
-    @GetMapping("/recent-season")
-    public ResponseEntity<ApiResponse<WrapRecentSeasonDTO>> checkRecentSeason() {
-        WrapRecentSeasonDTO response = adminService.wrapRecentSeason();
-        return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.of(SuccessStatus.OK, response));
-    }
-
-    @GetMapping("/recent-event")
-    public ResponseEntity<ApiResponse<WrapRecentEventDTO>> checkRecentEvent() {
-        WrapRecentEventDTO response = adminService.wrapRecentEvent();
-        return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.of(SuccessStatus.OK, response));
-    }
-
     @PostMapping("/student/test")
     public ResponseEntity<ApiResponse<Void>> addOneStudent(@RequestBody StudentRequestDTO request) {
         try {

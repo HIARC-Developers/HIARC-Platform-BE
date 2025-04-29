@@ -1,0 +1,134 @@
+package com.hiarc.Hiting.domain.admin.controller;
+
+import com.hiarc.Hiting.domain.admin.dto.DateViewDTO;
+import com.hiarc.Hiting.domain.admin.dto.WrapRecentEventDTO;
+import com.hiarc.Hiting.domain.admin.dto.WrapRecentSeasonDTO;
+import com.hiarc.Hiting.global.common.apiPayload.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.ResponseEntity;
+
+@Tag(name = "Admin", description = "관리자 페이지 Get 관련 API ")
+public interface AdminViewConfiguration {
+
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "요청 성공",
+                    content = @Content(mediaType = "application/json", examples = {
+                            @ExampleObject(value = """
+                {
+                    "code": "COMMON200",
+                    "message": "요청 성공",
+                    "data": {
+                        "seasonStart": "2025-04-01T01:15:17.103Z",
+                        "seasonEnd": "2025-04-01T01:15:17.104Z",
+                        "div1List": [
+                            {
+                                 "name": "string",
+                                 "handle": "string",
+                                 "tier_level": 0,
+                                 "totalHiting": 0,
+                                 "seasonHiting": 0,
+                                 "streakStart": "2025-04-01",
+                                 "streakEnd": "2025-04-01"
+                            }
+                        ],
+                        "div2List": [
+                            {
+                                 "name": "string",
+                                 "handle": "string",
+                                 "tier_level": 0,
+                                 "totalHiting": 0,
+                                 "seasonHiting": 0,
+                                 "streakStart": "2025-04-01",
+                                 "streakEnd": "2025-04-01"
+                            },
+                            {
+                                 "name": "string",
+                                 "handle": "string",
+                                 "tier_level": 0,
+                                 "totalHiting": 0,
+                                 "seasonHiting": 0,
+                                 "streakStart": "2025-04-01",
+                                 "streakEnd": "2025-04-01"
+                            }
+                        ],
+                        "div3List": [
+                            {
+                                 "name": "string",
+                                 "handle": "string",
+                                 "tier_level": 0,
+                                 "totalHiting": 0,
+                                 "seasonHiting": 0,
+                                 "streakStart": "2025-04-01",
+                                 "streakEnd": "2025-04-01"
+                            }
+                        ],
+                    },
+                    "success": true
+                }
+                """)
+                    }))
+    })
+    @Operation(summary = "지난 시즌 기록 확인 API")
+    ResponseEntity<ApiResponse<WrapRecentSeasonDTO>> checkRecentSeason();
+
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "요청 성공",
+                    content = @Content(mediaType = "application/json", examples = {
+                            @ExampleObject(value = """
+                {
+                    "code": "COMMON200",
+                    "message": "요청 성공",
+                    "data": {
+                        "eventCategory": "string",
+                        "detailCategory": "string",
+                        "eventStart": "2025-04-01T01:22:34.972Z",
+                        "eventEnd": "2025-04-01T01:22:34.972Z",
+                        "eventList": [
+                            {
+                                "name": "string",
+                                "handle": "string",
+                                "eventHiting": 0
+                            }
+                        ]},
+                    "success": true
+                }
+                """)
+                    }))
+    })
+    @Operation(summary = "지난 이벤트 기록 확인 API")
+    ResponseEntity<ApiResponse<WrapRecentEventDTO>> checkRecentEvent();
+
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "요청 성공",
+                    content = @Content(mediaType = "application/json", examples = {
+                            @ExampleObject(value = """
+                {
+                    "code": "COMMON200",
+                    "message": "요청 성공",
+                    "data": {
+                        "start": "2025-04-01T01:22:34.972Z",
+                        "end": "2025-04-01T01:22:34.972Z",
+                        "start": "2025-04-01T01:22:34.972Z",
+                        "end": "2025-04-01T01:22:34.972Z",
+                        "eventCategory": DOUBLE_EVENT,
+                        "detailCategory": false
+                        },
+                    "success": true
+                }
+                """)
+                    }))
+    })
+    @Operation(summary = "현재 시즌 및 이벤트 확인 API")
+    ResponseEntity<ApiResponse<DateViewDTO>> checkDate();
+
+}
