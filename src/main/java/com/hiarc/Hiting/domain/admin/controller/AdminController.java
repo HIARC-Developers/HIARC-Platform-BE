@@ -8,13 +8,11 @@ import com.hiarc.Hiting.domain.admin.service.DateService;
 import com.hiarc.Hiting.domain.hiting.service.HitingService;
 import com.hiarc.Hiting.global.common.apiPayload.ApiResponse;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
-import com.hiarc.Hiting.global.common.apiPayload.code.status.SuccessStatus;
+import com.hiarc.Hiting.global.common.exception.DuplicateStudentsException;
 import com.hiarc.Hiting.global.common.exception.GeneralException;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
+import com.hiarc.Hiting.global.common.exception.SolvedAcException;
 import com.hiarc.Hiting.global.enums.DefaultDate;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,9 +32,23 @@ public class AdminController implements AdminConfiguration{
     private final HitingService hitingService;
     private final DateRepository dateRepository;
 
+    @PostMapping("/one-student")
+    public ResponseEntity<ApiResponse<?>> addOneStudent(@RequestBody StudentRequestDTO request) {
+        try {
+            adminService.addOneStudent(request);
+            return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.onSuccess());
+
+        } catch (DuplicateStudentsException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.of(ErrorStatus.MEMBER_EXIST, e.getDuplicateHandles()));
+        } catch (SolvedAcException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.of(ErrorStatus.OPEN_API_FAIL, e));
+        } catch (NotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.MEMBER_NOT_FOUND, null));
+        }
+    }
 
     @PostMapping("/reset/term")
-    public ResponseEntity<ApiResponse<Void>> resetTermAndAddStudents(@RequestBody List<StudentRequestDTO> requests) {
+    public ResponseEntity<ApiResponse<?>> resetTermAndAddStudents(@RequestBody List<StudentRequestDTO> requests) {
 
         adminService.newTerm();
 
@@ -44,8 +56,10 @@ public class AdminController implements AdminConfiguration{
             adminService.addStudents(requests);
             hitingService.realTimeHitings();
             return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.onSuccess());
-        } catch (GeneralException e) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(ApiResponse.of(ErrorStatus.OPEN_API_FAIL, null));
+        } catch (DuplicateStudentsException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.of(ErrorStatus.MEMBER_CONFLICT, e.getDuplicateHandles()));
+        } catch (SolvedAcException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.of(ErrorStatus.OPEN_API_FAIL, e));
         } catch (NotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.MEMBER_NOT_FOUND, null));
         }
@@ -127,18 +141,6 @@ public class AdminController implements AdminConfiguration{
         dateRepository.save(date);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.onSuccess());
-    }
-
-    @PostMapping("/student/test")
-    public ResponseEntity<ApiResponse<Void>> addOneStudent(@RequestBody StudentRequestDTO request) {
-        try {
-            adminService.addOneStudent(request);
-            return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.onSuccess());
-        } catch (GeneralException e) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(ApiResponse.of(ErrorStatus.OPEN_API_FAIL, null));
-        } catch (NotFoundException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.MEMBER_NOT_FOUND, null));
-        }
     }
 
 }

@@ -7,8 +7,8 @@ import com.hiarc.Hiting.domain.admin.repository.*;
 import com.hiarc.Hiting.domain.hiting.entity.Hiting;
 import com.hiarc.Hiting.domain.hiting.entity.Streak;
 import com.hiarc.Hiting.domain.hiting.repository.HitingRepository;
-import com.hiarc.Hiting.domain.hiting.repository.StreakRepository;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.Hiting.global.common.exception.DuplicateStudentsException;
 import com.hiarc.Hiting.global.common.exception.GeneralException;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
 import com.hiarc.Hiting.global.enums.DefaultDate;
@@ -31,7 +31,6 @@ public class AdminService {
     private final RecentEventRepository recentEventRepository;
     private final HitingRepository hitingRepository;
     private final EventRepository eventRepository;
-    private final StreakRepository streakRepository;
     private final DateRepository dateRepository;
 
     LocalDateTime defaultStart = DefaultDate.DEFAULT_START.getDateTime();
@@ -39,6 +38,11 @@ public class AdminService {
 
     @Transactional
     public void addStudents(List<StudentRequestDTO> requests) {
+
+        List<String> duplicateHandles = findDuplicateHandles(requests);
+        if (!duplicateHandles.isEmpty()) {
+            throw new DuplicateStudentsException(ErrorStatus.MEMBER_CONFLICT, duplicateHandles);
+        }
 
         for (StudentRequestDTO studentDTO : requests) {
             Optional<RecentSeason> isExistingStudent = recentSeasonRepository.findByHandle(studentDTO.getHandle());
@@ -65,6 +69,47 @@ public class AdminService {
         }
     }
 
+    @Transactional
+    public void addOneStudent(StudentRequestDTO request) {
+
+        String handle = request.getHandle();
+        if (studentRepository.findByHandle(handle).isPresent()) {
+            throw new DuplicateStudentsException(ErrorStatus.MEMBER_CONFLICT, List.of(handle));
+        }
+        Optional<RecentSeason> isExistingStudent = recentSeasonRepository.findByHandle(handle);
+        if (isExistingStudent.isPresent()) {
+            RecentSeason existingStudent = isExistingStudent.get();
+            Students newStudent = Students.builder()
+                    .name(request.getName())
+                    .tier_level(existingStudent.getTier_level())
+                    .handle(existingStudent.getHandle())
+                    .divNum(existingStudent.getDivNum())
+                    .build();
+            studentRepository.save(newStudent);
+            changeStudentTierDiv(newStudent.getHandle());
+            Hiting hiting = newStudent.getHiting();
+            Streak streak = newStudent.getStreak();
+            hiting.updateTotalHiting(existingStudent.getTotalHiting());
+            streak.updateStreakStart(existingStudent.getStreakStart());
+            streak.updateStreakEnd(existingStudent.getStreakEnd());
+        } else {
+            Students newStudent = studentRepository.save(request.toEntity());
+            changeStudentTierDiv(newStudent.getHandle());
+        }
+
+    }
+
+    private List<String> findDuplicateHandles(List<StudentRequestDTO> requests) {
+        Set<String> seen = new HashSet<>();
+        Set<String> duplicates = new HashSet<>();
+
+        for (StudentRequestDTO dto : requests) {
+            if (!seen.add(dto.getHandle())) {
+                duplicates.add(dto.getHandle());
+            }
+        }
+        return new ArrayList<>(duplicates);
+    }
 
     private Integer calculateDiv(int tier) {
         if (tier >= 0 && tier <= 10) {
@@ -236,30 +281,6 @@ public class AdminService {
         studentRepository.deleteAll();
     }
 
-    @Transactional
-    public void addOneStudent(StudentRequestDTO request) {
-        Optional<RecentSeason> isExistingStudent = recentSeasonRepository.findByHandle(request.getHandle());
-        if (isExistingStudent.isPresent()) {
-            RecentSeason existingStudent = isExistingStudent.get();
-            Students newStudent = Students.builder()
-                    .name(request.getName())
-                    .tier_level(existingStudent.getTier_level())
-                    .handle(existingStudent.getHandle())
-                    .divNum(existingStudent.getDivNum())
-                    .build();
-            studentRepository.save(newStudent);
-            changeStudentTierDiv(newStudent.getHandle());
-            Hiting hiting = newStudent.getHiting();
-            Streak streak = newStudent.getStreak();
-            hiting.updateTotalHiting(existingStudent.getTotalHiting());
-            streak.updateStreakStart(existingStudent.getStreakStart());
-            streak.updateStreakEnd(existingStudent.getStreakEnd());
-        } else {
-            Students newStudent = studentRepository.save(request.toEntity());
-            changeStudentTierDiv(newStudent.getHandle());
-        }
-
-    }
 
     @Transactional(readOnly = true)
     public WrapRecentSeasonDTO wrapRecentSeason(){

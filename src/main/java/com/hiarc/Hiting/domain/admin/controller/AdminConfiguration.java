@@ -55,11 +55,25 @@ public interface AdminConfiguration {
                     "success": false
                 }
                 """)
+                    })),
+
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "409",
+                    description = "입력 중 일부 handle이 중복되었습니다.",
+                    content = @Content(mediaType = "application/json", examples = {
+                            @ExampleObject(value = """
+                {
+                    "code": "MEMBER4006",
+                    "message": "입력 중 일부 handle이 중복되었습니다.",
+                    "data": {},
+                    "success": false
+                }
+                """)
                     }))
 
     })
     @Operation(summary = "새로운 학기 시작 및 학생 리스트 추가 API", description = "새로운 학기가 시작될때 학회원 정보 등록. DB 삭제 후 다시 생성. solvedAC에서 티어 받아오고 div계산까지 진행됨.")
-    ResponseEntity<ApiResponse<Void>> resetTermAndAddStudents(@RequestBody List<StudentRequestDTO> requests);
+    ResponseEntity<ApiResponse<?>> resetTermAndAddStudents(@RequestBody List<StudentRequestDTO> requests);
 
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -295,7 +309,7 @@ public interface AdminConfiguration {
                     })),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404",
-                    description = "오픈 API 정보 불러오기 실패",
+                    description = "학회원이 존재하지 않습니다.",
                     content = @Content(mediaType = "application/json", examples = {
                             @ExampleObject(value = """
                 {
@@ -305,10 +319,23 @@ public interface AdminConfiguration {
                     "success": false
                 }
                 """)
+                    })),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "409",
+                    description = "이미 존재하는 학회원입니다.",
+                    content = @Content(mediaType = "application/json", examples = {
+                            @ExampleObject(value = """
+                {
+                    "code": "MEMBER4002",
+                    "message": "이미 존재하는 학회원입니다.",
+                    "data": {},
+                    "success": false
+                }
+                """)
                     }))
 
     })
-    @Operation(summary = "학회원 1명 등록 API", description = "(테스트용 API) 학회원 정보 등록 + solvedAc에서 티어 가져옴 + div 부여")
-    ResponseEntity<ApiResponse<Void>> addOneStudent(@RequestBody StudentRequestDTO request);
+    @Operation(summary = "학회원 1명 등록 API", description = "학회원 정보 등록 + solvedAc에서 티어 가져옴 + div 부여")
+    ResponseEntity<ApiResponse<?>> addOneStudent(@RequestBody StudentRequestDTO request);
 
 }
