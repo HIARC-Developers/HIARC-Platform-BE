@@ -100,7 +100,6 @@ public class AdminService {
             String handle = student.getHandle();
             int tier = solvedAcService.getTierByHandle(handle);
             student.updateTierLevel(tier);
-            student.updateDivNum(calculateDiv(tier));
         }
     }
 
