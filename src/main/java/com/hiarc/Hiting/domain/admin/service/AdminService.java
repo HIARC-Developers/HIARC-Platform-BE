@@ -220,7 +220,7 @@ public class AdminService {
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
         date.updateSeasonStart(defaultStart);
         date.updateSeasonEnd(defaultEnd);
-        hitingRepository.resetSeasonHitingForAll();
+        hitingRepository.resetEventHitingForAll();
 
     }
 
