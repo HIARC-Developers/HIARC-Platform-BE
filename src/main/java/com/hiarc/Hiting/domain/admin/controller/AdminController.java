@@ -34,6 +34,12 @@ public class AdminController implements AdminConfiguration{
     private final HitingService hitingService;
     private final DateRepository dateRepository;
 
+    //관리자 페이지 접근 전 권한 검증용 API
+    @GetMapping("/auth-check")
+    public ResponseEntity<ApiResponse<Void>> authCheck() {
+        return ResponseEntity.ok(ApiResponse.onSuccess());
+    }
+
 
     @PostMapping("/reset/term")
     @Operation(summary = "새로운 학기 시작 및 학생 리스트 추가 API", description = "새로운 학기가 시작될때 학회원 정보 등록. DB 삭제 후 다시 생성. solvedAC에서 티어 받아오고 div계산까지 진행됨.")
