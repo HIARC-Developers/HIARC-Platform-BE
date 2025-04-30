@@ -7,6 +7,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -27,7 +28,7 @@ public class WebSecurityConfig {
                 .cors(corsConfigurer -> corsConfigurer.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/admin/**").authenticated()
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().permitAll())
                 .build();
     }
@@ -42,7 +43,7 @@ public class WebSecurityConfig {
                         "https://hi-rating-front-end.vercel.app",
                         "http://localhost:5173",
                         "https://hi-rating.co.kr",
-                        "https://www.hi-rating.com/")); // (클라이언트 도메인으로 설정 필요) 클라이언트 오리진 허용
+                        "https://www.hi-rating.com/")); // 클라이언트 오리진 허용
         configuration.addAllowedHeader("*"); // 클라이언트의 모든 헤더 허용
         configuration.addAllowedMethod("*"); // 클라이언트의 모든 http 메서드 허용
         configuration.addExposedHeader("Authorization"); // 서버가 노출할 헤더 설정 (set-cookie 적용 필요)
@@ -51,5 +52,10 @@ public class WebSecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration); // 모든 경로에 configuration 적용
         return source;
+    }
+
+    @Bean
+    public BCryptPasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 }
