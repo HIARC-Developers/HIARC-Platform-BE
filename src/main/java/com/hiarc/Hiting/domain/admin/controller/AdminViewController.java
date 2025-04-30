@@ -49,8 +49,12 @@ public class AdminViewController implements AdminViewConfiguration{
 
     @GetMapping("/solved-level")
     public ResponseEntity<ApiResponse<List<LevelSolvedDTO>>> checkLevelSolved(@RequestParam String handle) {
-        List<LevelSolvedDTO> response = adminViewService.getLevelSolved(handle);
-        return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.of(SuccessStatus.OK, response));
+       try {
+           List<LevelSolvedDTO> response = adminViewService.getLevelSolved(handle);
+           return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.of(SuccessStatus.OK, response));
+       } catch (NotFoundException e) {
+           return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.MEMBER_NOT_FOUND, null));
+       }
     }
 
     @GetMapping("/hiting")

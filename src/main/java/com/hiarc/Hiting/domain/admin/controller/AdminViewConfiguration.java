@@ -4,6 +4,7 @@ import com.hiarc.Hiting.domain.admin.dto.DateViewDTO;
 import com.hiarc.Hiting.domain.admin.dto.LevelSolvedDTO;
 import com.hiarc.Hiting.domain.admin.dto.WrapRecentEventDTO;
 import com.hiarc.Hiting.domain.admin.dto.WrapRecentSeasonDTO;
+import com.hiarc.Hiting.domain.hiting.dto.HitingDTO;
 import com.hiarc.Hiting.global.common.apiPayload.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -179,6 +180,44 @@ public interface AdminViewConfiguration {
     })
     @Operation(summary = "현재 level별 solved값 확인")
     ResponseEntity<ApiResponse<List<LevelSolvedDTO>>> checkLevelSolved(@RequestParam String handle);
+
+
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "요청 성공",
+                    content = @Content(mediaType = "application/json", examples = {
+                            @ExampleObject(value = """
+                {
+                    "code": "COMMON200",
+                    "message": "요청 성공",
+                    "data": { "},
+                    "success": true
+                }
+                """)
+                    })),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404",
+                    description = "학회원이 존재하지 않습니다.",
+                    content = @Content(mediaType = "application/json", examples = {
+                            @ExampleObject(value = """
+                {
+                    "code": "MEMBER4001",
+                    "message": "학회원이 존재하지 않습니다.",
+                    "data": {
+                        "totalHiting" : 3,
+                        "seasonHiting" : 4,
+                        "dailyHiting" : 1,
+                        "eventHiting" : 3
+                        },
+                    "success": false
+                }
+                """)
+                    }))
+
+    })
+    @Operation(summary = "현재 하이팅값 확인")
+    ResponseEntity<ApiResponse<HitingDTO>> checkEachHiting(@RequestParam String handle);
 
 
 }
