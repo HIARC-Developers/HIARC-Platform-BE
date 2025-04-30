@@ -17,4 +17,4 @@ server:
 jwt:
   secret-key: ${SECRET_KEY}
   access-token-exp_time: ${JWT_ACCESS_TOKEN_EXP_TIME:3600} # 1시간
-  refresh-token-exp-time: ${JWT_ACCESS_TOKEN_EXP_TIME:86400} # 1일
+  refresh-token-exp-time: ${JWT_REFRESH_TOKEN_EXP_TIME:86400} # 1일
