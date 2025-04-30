@@ -1,11 +1,11 @@
 package com.hiarc.Hiting.domain.admin.controller;
 
 import com.hiarc.Hiting.domain.admin.dto.*;
-import com.hiarc.Hiting.domain.admin.entity.Date;
+import com.hiarc.Hiting.domain.admin.entity.Students;
 import com.hiarc.Hiting.domain.admin.repository.DateRepository;
-import com.hiarc.Hiting.domain.admin.service.AdminService;
 import com.hiarc.Hiting.domain.admin.service.AdminViewService;
-import com.hiarc.Hiting.domain.hiting.dto.view.LevelSolvedDTO;
+import com.hiarc.Hiting.domain.admin.dto.LevelSolvedDTO;
+import com.hiarc.Hiting.domain.hiting.dto.HitingDTO;
 import com.hiarc.Hiting.global.common.apiPayload.ApiResponse;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.SuccessStatus;
@@ -19,13 +19,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/admin/rlaehdghks8383")
 public class AdminViewController implements AdminViewConfiguration{
 
-    private final DateRepository dateRepository;
     private final AdminViewService adminViewService;
 
 
@@ -53,10 +53,16 @@ public class AdminViewController implements AdminViewConfiguration{
         return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.of(SuccessStatus.OK, response));
     }
 
+    @GetMapping("/hiting")
+    public ResponseEntity<ApiResponse<HitingDTO>> checkEachHiting(@RequestParam String handle) {
+        try {
+            HitingDTO response = adminViewService.getEachHiting(handle);
+            return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.of(SuccessStatus.OK, response));
+        } catch (NotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.MEMBER_NOT_FOUND, null));
 
-
-
-
+        }
+    }
 
 }
 

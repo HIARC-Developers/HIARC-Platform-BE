@@ -9,16 +9,14 @@ import com.hiarc.Hiting.domain.admin.repository.DateRepository;
 import com.hiarc.Hiting.domain.admin.repository.RecentEventRepository;
 import com.hiarc.Hiting.domain.admin.repository.RecentSeasonRepository;
 import com.hiarc.Hiting.domain.admin.repository.StudentRepository;
-import com.hiarc.Hiting.domain.hiting.dto.view.LevelSolvedDTO;
+import com.hiarc.Hiting.domain.admin.dto.LevelSolvedDTO;
+import com.hiarc.Hiting.domain.hiting.dto.HitingDTO;
+import com.hiarc.Hiting.domain.hiting.entity.Hiting;
 import com.hiarc.Hiting.domain.hiting.entity.Solved;
 import com.hiarc.Hiting.domain.hiting.repository.SolvedRepository;
-import com.hiarc.Hiting.global.common.apiPayload.ApiResponse;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
-import com.hiarc.Hiting.global.common.apiPayload.code.status.SuccessStatus;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,6 +48,23 @@ public class AdminViewService {
         List<LevelSolvedDTO> response = solvedList.stream()
                 .map(solved -> new LevelSolvedDTO(solved.getLevel(), solved.getEachSolved()))
                 .collect(Collectors.toList());
+
+        return response;
+    }
+
+    public HitingDTO getEachHiting(String handle){
+        Optional<Students> student = studentRepository.findByHandle(handle);
+        if (student.isEmpty()) {
+            throw new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND);
+        }
+        Hiting hiting = student.get().getHiting();
+
+        HitingDTO response = new HitingDTO(
+                hiting.getTotalHiting(),
+                hiting.getSeasonHiting(),
+                hiting.getDailyHiting(),
+                hiting.getEventHiting()
+        );
 
         return response;
     }

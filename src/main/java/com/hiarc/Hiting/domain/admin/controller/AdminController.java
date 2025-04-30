@@ -5,9 +5,11 @@ import com.hiarc.Hiting.domain.admin.entity.Date;
 import com.hiarc.Hiting.domain.admin.repository.DateRepository;
 import com.hiarc.Hiting.domain.admin.service.AdminService;
 import com.hiarc.Hiting.domain.admin.service.DateService;
+import com.hiarc.Hiting.domain.hiting.dto.HitingDTO;
 import com.hiarc.Hiting.domain.hiting.service.HitingService;
 import com.hiarc.Hiting.global.common.apiPayload.ApiResponse;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.Hiting.global.common.apiPayload.code.status.SuccessStatus;
 import com.hiarc.Hiting.global.common.exception.DuplicateStudentsException;
 import com.hiarc.Hiting.global.common.exception.GeneralException;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
@@ -141,6 +143,16 @@ public class AdminController implements AdminConfiguration{
         dateRepository.save(date);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.onSuccess());
+    }
+
+    @PutMapping("/new-solved")
+    public ResponseEntity<ApiResponse<Void>> changeHiting(@RequestParam String handle, @RequestBody HitingDTO request) {
+        try {
+            adminService.changeHiting(handle, request);
+            return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.of(SuccessStatus.OK, null));
+        } catch (NotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.MEMBER_NOT_FOUND, null));
+        }
     }
 
 }

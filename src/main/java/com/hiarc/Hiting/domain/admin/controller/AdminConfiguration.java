@@ -1,6 +1,7 @@
 package com.hiarc.Hiting.domain.admin.controller;
 
 import com.hiarc.Hiting.domain.admin.dto.*;
+import com.hiarc.Hiting.domain.hiting.dto.HitingDTO;
 import com.hiarc.Hiting.global.common.apiPayload.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -9,6 +10,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -337,5 +339,38 @@ public interface AdminConfiguration {
     })
     @Operation(summary = "학회원 1명 등록 API", description = "학회원 정보 등록 + solvedAc에서 티어 가져옴 + div 부여")
     ResponseEntity<ApiResponse<?>> addOneStudent(@RequestBody StudentRequestDTO request);
+
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "요청 성공",
+                    content = @Content(mediaType = "application/json", examples = {
+                            @ExampleObject(value = """
+                {
+                    "code": "COMMON200",
+                    "message": "요청 성공",
+                    "data": {},
+                    "success": true
+                }
+                """)
+                    })),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404",
+                    description = "학회원이 존재하지 않습니다.",
+                    content = @Content(mediaType = "application/json", examples = {
+                            @ExampleObject(value = """
+                {
+                    "code": "MEMBER4001",
+                    "message": "학회원이 존재하지 않습니다.",
+                    "data": {},
+                    "success": false
+                }
+                """)
+                    }))
+
+    })
+    @Operation(summary = "하이팅값 직접 수정 API", description = "현재 하이팅값에서 더하고싶은 값을 입력")
+    ResponseEntity<ApiResponse<Void>> changeHiting(@RequestParam String handle, @RequestBody HitingDTO request);
+
 
 }

@@ -4,9 +4,12 @@ import com.hiarc.Hiting.domain.admin.dto.*;
 import com.hiarc.Hiting.domain.admin.entity.*;
 import com.hiarc.Hiting.domain.admin.entity.Date;
 import com.hiarc.Hiting.domain.admin.repository.*;
+import com.hiarc.Hiting.domain.hiting.dto.HitingDTO;
 import com.hiarc.Hiting.domain.hiting.entity.Hiting;
+import com.hiarc.Hiting.domain.hiting.entity.Solved;
 import com.hiarc.Hiting.domain.hiting.entity.Streak;
 import com.hiarc.Hiting.domain.hiting.repository.HitingRepository;
+import com.hiarc.Hiting.domain.hiting.repository.SolvedRepository;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.exception.DuplicateStudentsException;
 import com.hiarc.Hiting.global.common.exception.GeneralException;
@@ -32,6 +35,8 @@ public class AdminService {
     private final HitingRepository hitingRepository;
     private final EventRepository eventRepository;
     private final DateRepository dateRepository;
+    private final SolvedRepository solvedRepository;
+
 
     LocalDateTime defaultStart = DefaultDate.DEFAULT_START.getDateTime();
     LocalDateTime defaultEnd = DefaultDate.DEFAULT_END.getDateTime();
@@ -281,5 +286,15 @@ public class AdminService {
         studentRepository.deleteAll();
     }
 
+    @Transactional
+    public void changeHiting(String handle, HitingDTO dto) {
+        Students student = studentRepository.findByHandle(handle)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+        Hiting hiting = student.getHiting();
+        hiting.addDailyHiting(dto.getDailyHiting());
+        hiting.addSeasonHiting(dto.getSeasonHiting());
+        hiting.addEventHiting(dto.getEventHiting());
+        hiting.addTotalHiting(dto.getTotalHiting());
+    }
 
 }
