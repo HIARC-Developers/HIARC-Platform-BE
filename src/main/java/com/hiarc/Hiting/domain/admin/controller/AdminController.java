@@ -28,7 +28,6 @@ import java.util.List;
 @RequiredArgsConstructor
 
 @RequestMapping("/admin")
-@Tag(name = "Admin", description = "관리자 페이지 관련 API ")
 public class AdminController implements AdminConfiguration{
 
     private final AdminService adminService;
