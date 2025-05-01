@@ -3,7 +3,6 @@ package com.hiarc.Hiting.domain.hiting.service;
 import com.hiarc.Hiting.domain.admin.entity.Students;
 import com.hiarc.Hiting.domain.admin.repository.StudentRepository;
 import com.hiarc.Hiting.domain.hiting.entity.Streak;
-import com.hiarc.Hiting.domain.hiting.repository.StreakRepository;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;

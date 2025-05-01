@@ -92,8 +92,8 @@ public interface AdminViewConfiguration {
                     "code": "COMMON200",
                     "message": "요청 성공",
                     "data": {
-                        "eventCategory": "string",
-                        "detailCategory": "string",
+                        "eventCategory": "DOUBLE_EVENT",
+                        "detailCategory": "false",
                         "eventStart": "2025-04-01T01:22:34.972Z",
                         "eventEnd": "2025-04-01T01:22:34.972Z",
                         "eventList": [
@@ -117,19 +117,23 @@ public interface AdminViewConfiguration {
                     description = "요청 성공",
                     content = @Content(mediaType = "application/json", examples = {
                             @ExampleObject(value = """
-                {
-                    "code": "COMMON200",
-                    "message": "요청 성공",
-                    "data": {
-                        "start": "2025-04-01T01:22:34.972Z",
-                        "end": "2025-04-01T01:22:34.972Z",
-                        "start": "2025-04-01T01:22:34.972Z",
-                        "end": "2025-04-01T01:22:34.972Z",
-                        "eventCategory": DOUBLE_EVENT,
-                        "detailCategory": false
-                        },
-                    "success": true
-                }
+                                    {
+                                         "code": "COMMON200",
+                                         "message": "요청 성공",
+                                         "data": {
+                                             "season": {
+                                                 "start": "1970-01-01T00:00:00",
+                                                 "end": "1970-01-01T00:00:00"
+                                             },
+                                             "event": {
+                                                 "start": "2025-03-08T16:35:03.884",
+                                                 "end": "2025-03-09T11:35:03.884",
+                                                 "eventCategory": "DOUBLE_EVENT",
+                                                 "detailCategory": "false"
+                                             }
+                                         },
+                                         "success": true
+                                     }
                 """)
                     })),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -158,7 +162,16 @@ public interface AdminViewConfiguration {
                 {
                     "code": "COMMON200",
                     "message": "요청 성공",
-                    "data": {},
+                    "data": [
+                        {
+                            "level": 0,
+                            "each_solved": 0
+                        },
+                        {
+                            "level": 1,
+                            "each_solved": 22
+                        }...
+                    ],
                     "success": true
                 }
                 """)
@@ -209,7 +222,7 @@ public interface AdminViewConfiguration {
                 {
                     "code": "MEMBER4001",
                     "message": "학회원이 존재하지 않습니다.",
-                    "data" : {],
+                    "data" : {},
                     "success": false
                 }
                 """)

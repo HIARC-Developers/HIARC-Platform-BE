@@ -67,7 +67,9 @@ public interface AdminConfiguration {
                 {
                     "code": "MEMBER4006",
                     "message": "입력 중 일부 handle이 중복되었습니다.",
-                    "data": {},
+                    "data": [
+                       "kckc0608"
+                    ],
                     "success": false
                 }
                 """)
@@ -297,7 +299,7 @@ public interface AdminConfiguration {
                 """)
                     })),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "502",
+                    responseCode = "500",
                     description = "오픈 API 정보 불러오기 실패",
                     content = @Content(mediaType = "application/json", examples = {
                             @ExampleObject(value = """
@@ -330,7 +332,9 @@ public interface AdminConfiguration {
                 {
                     "code": "MEMBER4002",
                     "message": "이미 존재하는 학회원입니다.",
-                    "data": {},
+                    "data": [
+                         "optiprime"
+                    ],
                     "success": false
                 }
                 """)

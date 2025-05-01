@@ -64,13 +64,20 @@ public class HitingService {
         boolean isEvent = (!Objects.equals(date.getSeasonStart(), defaultStart) && !Objects.equals(date.getSeasonEnd(), defaultEnd))
                 && !today.isBefore(date.getEventStart()) && !today.isAfter(date.getEventEnd());
 
-        List<Students> allStudents = studentsRepository.findAll();
-        if (allStudents.isEmpty()) {
-            throw new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND);
-        }
+        List<Students> allStudents = studentsRepository.findAllWithRelations();
+        if (allStudents.isEmpty()) { throw new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND);}
 
         if (hour < 6) { today = today.minusDays(1);}
         LocalDate todayDate  = today.toLocalDate();
+
+        List<Solved> allSolved = solvedRepository.findAllByStudentsIn(allStudents);
+
+        // Map<Students, Map<Level, Solved>>
+        Map<Students, Map<Integer, Solved>> solvedByStudentMap = allSolved.stream()
+                .collect(Collectors.groupingBy(
+                        Solved::getStudents,
+                        Collectors.toMap(Solved::getLevel, Function.identity())
+                ));
 
         for (Students student : allStudents) {
 
@@ -78,14 +85,12 @@ public class HitingService {
             Hiting hiting = student.getHiting();
             Streak streak = student.getStreak();
             List<SolvedResponseDTO> solvedList = solvedAcService.SolvedListByHandle(handle);
-            List<Solved> existingSolvedList = solvedRepository.findAllByStudents(student);
 
             // Map<level, solvedNow>
             Map<Integer, Integer> newSolvedMap = solvedList.stream()
                     .collect(Collectors.toMap(SolvedResponseDTO::getLevel, SolvedResponseDTO::getSolved));
             // Map<level, Solved entity>
-            Map<Integer, Solved> dbMap = existingSolvedList.stream()
-                    .collect(Collectors.toMap(Solved::getLevel, Function.identity()));
+            Map<Integer, Solved> dbMap = solvedByStudentMap.getOrDefault(student, Map.of());
 
             int delta = 0;
             for (int level = 0; level <= 30; level++) {
@@ -126,11 +131,10 @@ public class HitingService {
             if (isSeason){
                 hiting.addSeasonHiting(delta);
             } else {
-                Optional<RecentSeason> opt = recentSeasonRepository.findByHandle(handle);
-                int recentTotalHiting = 0;
-                if (opt.isPresent()) {
-                    recentTotalHiting = opt.get().getTotalHiting();
-                }
+                Optional<RecentSeason> recent = Optional.ofNullable(student.getRecentSeason());
+                int recentTotalHiting = recent
+                        .map(RecentSeason::getTotalHiting)
+                        .orElse(0);
                 int mainHiting = hiting.getTotalHiting() - recentTotalHiting;
                 hiting.updateSeasonHiting(mainHiting);
             }

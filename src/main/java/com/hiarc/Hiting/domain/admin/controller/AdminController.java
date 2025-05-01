@@ -43,7 +43,7 @@ public class AdminController implements AdminConfiguration{
         } catch (DuplicateStudentsException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.of(ErrorStatus.MEMBER_EXIST, e.getDuplicateHandles()));
         } catch (SolvedAcException e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.of(ErrorStatus.OPEN_API_FAIL, e));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.of(ErrorStatus.OPEN_API_FAIL, null));
         } catch (NotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.MEMBER_NOT_FOUND, null));
         }
@@ -61,7 +61,7 @@ public class AdminController implements AdminConfiguration{
         } catch (DuplicateStudentsException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.of(ErrorStatus.MEMBER_CONFLICT, e.getDuplicateHandles()));
         } catch (SolvedAcException e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.of(ErrorStatus.OPEN_API_FAIL, e));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.of(ErrorStatus.OPEN_API_FAIL, null));
         } catch (NotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.MEMBER_NOT_FOUND, null));
         }
