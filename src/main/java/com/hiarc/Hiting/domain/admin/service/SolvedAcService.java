@@ -25,7 +25,6 @@ import java.util.List;
 public class SolvedAcService {
 
     private final RestTemplate restTemplate; //solvedAc 위해
-
     public SolvedAcService() { this.restTemplate = new RestTemplate();}
 
     public List<SolvedResponseDTO> SolvedListByHandle(String handle) {

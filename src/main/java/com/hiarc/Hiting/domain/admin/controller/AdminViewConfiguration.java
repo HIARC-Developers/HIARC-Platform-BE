@@ -191,7 +191,12 @@ public interface AdminViewConfiguration {
                 {
                     "code": "COMMON200",
                     "message": "요청 성공",
-                    "data": { "},
+                    "data": {
+                        "totalHiting" : 3,
+                        "seasonHiting" : 4,
+                        "dailyHiting" : 1,
+                        "eventHiting" : 3
+                        },
                     "success": true
                 }
                 """)
@@ -204,12 +209,7 @@ public interface AdminViewConfiguration {
                 {
                     "code": "MEMBER4001",
                     "message": "학회원이 존재하지 않습니다.",
-                    "data": {
-                        "totalHiting" : 3,
-                        "seasonHiting" : 4,
-                        "dailyHiting" : 1,
-                        "eventHiting" : 3
-                        },
+                    "data" : {],
                     "success": false
                 }
                 """)
@@ -218,6 +218,5 @@ public interface AdminViewConfiguration {
     })
     @Operation(summary = "현재 하이팅값 확인")
     ResponseEntity<ApiResponse<HitingDTO>> checkEachHiting(@RequestParam String handle);
-
 
 }

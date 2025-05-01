@@ -1,8 +1,6 @@
 package com.hiarc.Hiting.domain.admin.controller;
 
 import com.hiarc.Hiting.domain.admin.dto.*;
-import com.hiarc.Hiting.domain.admin.entity.Students;
-import com.hiarc.Hiting.domain.admin.repository.DateRepository;
 import com.hiarc.Hiting.domain.admin.service.AdminViewService;
 import com.hiarc.Hiting.domain.admin.dto.LevelSolvedDTO;
 import com.hiarc.Hiting.domain.hiting.dto.HitingDTO;
@@ -19,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequiredArgsConstructor

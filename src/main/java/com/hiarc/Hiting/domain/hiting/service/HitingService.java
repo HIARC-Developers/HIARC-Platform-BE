@@ -25,8 +25,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static com.hiarc.Hiting.global.enums.TierCategory.fromLeveltoTierRating;
 
@@ -48,13 +51,10 @@ public class HitingService {
     public void realTimeHitings() {
 
         LocalDateTime today = LocalDateTime.now();
-
         int hour = LocalDateTime.now().getHour();
-
         if (hour > 6 && hour < 7) {
             return;
         }
-
         LocalDateTime defaultStart = DefaultDate.DEFAULT_START.getDateTime();
         LocalDateTime defaultEnd = DefaultDate.DEFAULT_END.getDateTime();
 
@@ -66,52 +66,52 @@ public class HitingService {
         boolean isEvent = (!Objects.equals(date.getSeasonStart(), defaultStart) && !Objects.equals(date.getSeasonEnd(), defaultEnd))
                 && !today.isBefore(date.getEventStart()) && !today.isAfter(date.getEventEnd());
 
-
         List<Students> allStudents = studentsRepository.findAll();
         if (allStudents.isEmpty()) {
             throw new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND);
         }
 
-        if (hour < 6) {
-            today = today.minusDays(1);
-        }
+        if (hour < 6) { today = today.minusDays(1);}
         LocalDate todayDate  = today.toLocalDate();
 
         for (Students student : allStudents) {
 
             String handle = student.getHandle();
-
+            Hiting hiting = student.getHiting();
+            Streak streak = student.getStreak();
             List<SolvedResponseDTO> solvedList = solvedAcService.SolvedListByHandle(handle);
-            Hiting hiting = hitingRepository.findByStudents(student);
-            Streak streak = streakRepository.findByStudents(student);
+            List<Solved> existingSolvedList = solvedRepository.findAllByStudents(student);
+
+            // Map<level, solvedNow>
+            Map<Integer, Integer> newSolvedMap = solvedList.stream()
+                    .collect(Collectors.toMap(SolvedResponseDTO::getLevel, SolvedResponseDTO::getSolved));
+            // Map<level, Solved entity>
+            Map<Integer, Solved> dbMap = existingSolvedList.stream()
+                    .collect(Collectors.toMap(Solved::getLevel, Function.identity()));
 
             int delta = 0;
+            for (int level = 0; level <= 30; level++) {
+                int solvedNow = newSolvedMap.getOrDefault(level, 0);
 
-            for (SolvedResponseDTO dto : solvedList) {
-                int level = dto.getLevel();
-                int SolvedNow = dto.getSolved();
-                int SolvedBefore;
+                if (dbMap.containsKey(level)) { //이미 존재할경우
+                    Solved solved = dbMap.get(level);
+                    int solvedBefore = solved.getEachSolved();
+                    if (solvedNow > solvedBefore) {
+                        solved.updateEachSolved(solvedNow);
+                        delta += (solvedNow - solvedBefore) * fromLeveltoTierRating(level);
+                    }
 
-                Optional<Solved> optional = solvedRepository.findByStudentsAndLevel(student, level);
-
-                if (optional.isEmpty()) {
-                    SolvedBefore = SolvedNow;
-                    Solved solved = Solved.builder()
-                            .level(level)
-                            .eachSolved(SolvedNow)
-                            .students(student)
-                            .build();
-                    solvedRepository.save(solved);
                 } else {
-                    Solved solved = optional.get();
-                    SolvedBefore = solved.getEachSolved();
-                    solved.updateEachSolved(SolvedNow);
+                    if (solvedNow > 0) {
+                        Solved newSolved = Solved.builder()
+                                .level(level)
+                                .eachSolved(solvedNow)
+                                .students(student)
+                                .build();
+                        solvedRepository.save(newSolved);
+                        delta += solvedNow * fromLeveltoTierRating(level);
+                    }
                 }
-
-                int tierRating = fromLeveltoTierRating(level);
-                int levelDelta = (SolvedNow - SolvedBefore) * tierRating;
-                delta += levelDelta;
-
             }
 
 

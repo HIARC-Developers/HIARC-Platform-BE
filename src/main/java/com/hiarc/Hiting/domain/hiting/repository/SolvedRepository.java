@@ -11,5 +11,5 @@ import java.util.Optional;
 @Repository
 public interface SolvedRepository extends JpaRepository<Solved, Long> {
     Optional <Solved> findByStudentsAndLevel(Students students, Integer level);
-    List<Solved> findAllByStudentsId(Long studentsId);
+    List<Solved> findAllByStudents(Students student);
 }

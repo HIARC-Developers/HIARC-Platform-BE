@@ -43,7 +43,7 @@ public class AdminViewService {
             throw new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND);
         }
 
-        List<Solved> solvedList = solvedRepository.findAllByStudentsId(student.get().getId());
+        List<Solved> solvedList = solvedRepository.findAllByStudents(student.get());
 
         List<LevelSolvedDTO> response = solvedList.stream()
                 .map(solved -> new LevelSolvedDTO(solved.getLevel(), solved.getEachSolved()))
