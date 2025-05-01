@@ -98,7 +98,7 @@ public class ViewService {
 
         List<RankingDTO> response = students.stream()
                 .map(student -> {
-                    Hiting hiting = hitingRepository.findByStudents(student);
+                    Hiting hiting = student.getHiting();
                     if (hiting == null) {
                         throw new GeneralException(ErrorStatus.HITING_NOT_FOUND);
                     }
@@ -141,8 +141,8 @@ public class ViewService {
     public HandleResponseDTO wrapByHandle(String handle) {
         Students student = studentsRepository.findByHandle(handle)
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
-        Hiting hiting = hitingRepository.findByStudents(student);
-        Streak streak = streakRepository.findByStudents(student);
+        Hiting hiting = student.getHiting();
+        Streak streak = student.getStreak();
 
         Date date = dateRepository.findTopByOrderByIdAsc()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.DATE_NOT_FOUND));
@@ -203,7 +203,7 @@ public class ViewService {
         List<Pair<String, Integer>> handlePairs = new ArrayList<>();
 
         for (Students student : list) {
-            Hiting hiting = hitingRepository.findByStudents(student);
+            Hiting hiting = student.getHiting();
             int seasonHiting = (hiting != null) ? hiting.getSeasonHiting() : 0;
 
             handlePairs.add(Pair.of(student.getHandle(), seasonHiting));
@@ -258,7 +258,7 @@ public class ViewService {
 
         List<MainRankingDTO> response = students.stream()
                 .map(student -> {
-                    Hiting hiting = hitingRepository.findByStudents(student);
+                    Hiting hiting = student.getHiting();
                     if (hiting == null) {
                         throw new GeneralException(ErrorStatus.HITING_NOT_FOUND);
                     }
@@ -290,7 +290,7 @@ public class ViewService {
 
         List<MainEventDTO> response = students.stream()
                 .map(student -> {
-                    Hiting hiting = hitingRepository.findByStudents(student);
+                    Hiting hiting = student.getHiting();
                     if (hiting == null) {
                         throw new GeneralException(ErrorStatus.HITING_NOT_FOUND);
                     }

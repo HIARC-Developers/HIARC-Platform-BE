@@ -4,10 +4,9 @@ import com.hiarc.Hiting.domain.admin.dto.SolvedResponseTierDTO;
 import com.hiarc.Hiting.domain.admin.dto.SolvedTagDTO;
 import com.hiarc.Hiting.domain.admin.dto.TagCountDTO;
 import com.hiarc.Hiting.domain.admin.dto.SolvedResponseDTO;
-import com.hiarc.Hiting.domain.admin.entity.Students;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.exception.GeneralException;
-import com.hiarc.Hiting.global.common.exception.NotFoundException;
+import com.hiarc.Hiting.global.common.exception.SolvedAcException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -24,7 +22,6 @@ import java.util.List;
 public class SolvedAcService {
 
     private final RestTemplate restTemplate; //solvedAc 위해
-
     public SolvedAcService() { this.restTemplate = new RestTemplate();}
 
     public List<SolvedResponseDTO> SolvedListByHandle(String handle) {
@@ -49,11 +46,11 @@ public class SolvedAcService {
         try {
             SolvedResponseTierDTO tierDTO = restTemplate.getForObject(url, SolvedResponseTierDTO.class); //단일 객체일때
             if (tierDTO == null) {
-                throw new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND);
+                throw new SolvedAcException(ErrorStatus.OPEN_API_FAIL, handle);
             }
             return tierDTO.getTier();
         } catch (RestClientException e) {
-            throw new GeneralException(ErrorStatus.OPEN_API_FAIL);
+            throw new SolvedAcException(ErrorStatus.OPEN_API_FAIL, handle);
         }
 
     }

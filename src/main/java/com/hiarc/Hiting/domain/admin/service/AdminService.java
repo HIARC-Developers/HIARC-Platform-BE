@@ -4,10 +4,10 @@ import com.hiarc.Hiting.domain.admin.dto.*;
 import com.hiarc.Hiting.domain.admin.entity.*;
 import com.hiarc.Hiting.domain.admin.entity.Date;
 import com.hiarc.Hiting.domain.admin.repository.*;
+import com.hiarc.Hiting.domain.hiting.dto.HitingDTO;
 import com.hiarc.Hiting.domain.hiting.entity.Hiting;
 import com.hiarc.Hiting.domain.hiting.entity.Streak;
 import com.hiarc.Hiting.domain.hiting.repository.HitingRepository;
-import com.hiarc.Hiting.domain.hiting.repository.StreakRepository;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.exception.DuplicateStudentsException;
 import com.hiarc.Hiting.global.common.exception.GeneralException;
@@ -32,14 +32,19 @@ public class AdminService {
     private final RecentEventRepository recentEventRepository;
     private final HitingRepository hitingRepository;
     private final EventRepository eventRepository;
-    private final StreakRepository streakRepository;
     private final DateRepository dateRepository;
+
 
     LocalDateTime defaultStart = DefaultDate.DEFAULT_START.getDateTime();
     LocalDateTime defaultEnd = DefaultDate.DEFAULT_END.getDateTime();
 
     @Transactional
     public void addStudents(List<StudentRequestDTO> requests) {
+
+        List<String> duplicateHandles = findDuplicateHandles(requests);
+        if (!duplicateHandles.isEmpty()) {
+            throw new DuplicateStudentsException(ErrorStatus.MEMBER_CONFLICT, duplicateHandles);
+        }
 
         for (StudentRequestDTO studentDTO : requests) {
             Optional<RecentSeason> isExistingStudent = recentSeasonRepository.findByHandle(studentDTO.getHandle());
@@ -66,6 +71,47 @@ public class AdminService {
         }
     }
 
+    @Transactional
+    public void addOneStudent(StudentRequestDTO request) {
+
+        String handle = request.getHandle();
+        if (studentRepository.findByHandle(handle).isPresent()) {
+            throw new DuplicateStudentsException(ErrorStatus.MEMBER_CONFLICT, List.of(handle));
+        }
+        Optional<RecentSeason> isExistingStudent = recentSeasonRepository.findByHandle(handle);
+        if (isExistingStudent.isPresent()) {
+            RecentSeason existingStudent = isExistingStudent.get();
+            Students newStudent = Students.builder()
+                    .name(request.getName())
+                    .tier_level(existingStudent.getTier_level())
+                    .handle(existingStudent.getHandle())
+                    .divNum(existingStudent.getDivNum())
+                    .build();
+            studentRepository.save(newStudent);
+            changeStudentTierDiv(newStudent.getHandle());
+            Hiting hiting = newStudent.getHiting();
+            Streak streak = newStudent.getStreak();
+            hiting.updateTotalHiting(existingStudent.getTotalHiting());
+            streak.updateStreakStart(existingStudent.getStreakStart());
+            streak.updateStreakEnd(existingStudent.getStreakEnd());
+        } else {
+            Students newStudent = studentRepository.save(request.toEntity());
+            changeStudentTierDiv(newStudent.getHandle());
+        }
+
+    }
+
+    private List<String> findDuplicateHandles(List<StudentRequestDTO> requests) {
+        Set<String> seen = new HashSet<>();
+        Set<String> duplicates = new HashSet<>();
+
+        for (StudentRequestDTO dto : requests) {
+            if (!seen.add(dto.getHandle())) {
+                duplicates.add(dto.getHandle());
+            }
+        }
+        return new ArrayList<>(duplicates);
+    }
 
     private Integer calculateDiv(int tier) {
         if (tier >= 0 && tier <= 10) {
@@ -100,7 +146,6 @@ public class AdminService {
             String handle = student.getHandle();
             int tier = solvedAcService.getTierByHandle(handle);
             student.updateTierLevel(tier);
-            //student.updateDivNum(calculateDiv(tier));
         }
     }
 
@@ -134,7 +179,7 @@ public class AdminService {
             int countBefore = event.getTagCount();
             int countToday = solvedAcService.getTagSolvedByHandle(handle, detailCategory); //점수
             int eventHiting = countToday - countBefore; // 점수 임의로 설정
-            Hiting hiting = hitingRepository.findByStudents(student);
+            Hiting hiting = student.getHiting();
             hiting.updateEventHiting(eventHiting);
             event.updateTagCount(countToday);
         }
@@ -166,8 +211,9 @@ public class AdminService {
         recentSeasonRepository.deleteAll();
         List<Students> studentsList = studentRepository.findAll();
         for (Students student : studentsList) {
-            Hiting hiting = hitingRepository.findByStudents(student);
-            Streak streak = streakRepository.findByStudents(student);
+            Hiting hiting = student.getHiting();
+            Streak streak = student.getStreak();
+            int tier = student.getTier_level();
             RecentSeason recent = RecentSeason.builder()
                     .name(student.getName())
                     .handle(student.getHandle())
@@ -177,8 +223,8 @@ public class AdminService {
                     .streakStart(streak.getStreakStart())
                     .streakEnd(streak.getStreakEnd())
                     .build();
-
             recentSeasonRepository.save(recent);
+            student.updateDivNum(calculateDiv(tier));
         }
     }
 
@@ -190,7 +236,7 @@ public class AdminService {
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
         List<Students> studentsList = studentRepository.findAll();
         for (Students student : studentsList) {
-            Hiting hiting = hitingRepository.findByStudents(student);
+            Hiting hiting = student.getHiting();
             RecentEvent recent = RecentEvent.builder()
                     .eventHiting(hiting.getEventHiting())
                     .eventCategory(String.valueOf(date.getEventCategory()))
@@ -220,7 +266,7 @@ public class AdminService {
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
         date.updateSeasonStart(defaultStart);
         date.updateSeasonEnd(defaultEnd);
-        hitingRepository.resetSeasonHitingForAll();
+        hitingRepository.resetEventHitingForAll();
 
     }
 
@@ -238,102 +284,14 @@ public class AdminService {
     }
 
     @Transactional
-    public void addOneStudent(StudentRequestDTO request) {
-        Optional<RecentSeason> isExistingStudent = recentSeasonRepository.findByHandle(request.getHandle());
-        if (isExistingStudent.isPresent()) {
-            RecentSeason existingStudent = isExistingStudent.get();
-            Students newStudent = Students.builder()
-                    .name(request.getName())
-                    .tier_level(existingStudent.getTier_level())
-                    .handle(existingStudent.getHandle())
-                    .divNum(existingStudent.getDivNum())
-                    .build();
-            studentRepository.save(newStudent);
-            changeStudentTierDiv(newStudent.getHandle());
-            Hiting hiting = newStudent.getHiting();
-            Streak streak = newStudent.getStreak();
-            hiting.updateTotalHiting(existingStudent.getTotalHiting());
-            streak.updateStreakStart(existingStudent.getStreakStart());
-            streak.updateStreakEnd(existingStudent.getStreakEnd());
-        } else {
-            Students newStudent = studentRepository.save(request.toEntity());
-            changeStudentTierDiv(newStudent.getHandle());
-        }
-
-    }
-
-    @Transactional(readOnly = true)
-    public WrapRecentSeasonDTO wrapRecentSeason(){
-
-        List<RecentSeasonDTO> div1List = new ArrayList<>();
-        List<RecentSeasonDTO> div2List = new ArrayList<>();
-        List<RecentSeasonDTO> div3List = new ArrayList<>();
-
-        Optional <Date> opDate = dateRepository.findTopByOrderByIdAsc();
-        Date date = opDate.orElse(null);
-
-        LocalDateTime seasonStart = date.getSeasonStart();
-        LocalDateTime seasonEnd = date.getSeasonEnd();
-
-        for (int i = 1; i <= 3; i++) {
-            List<RecentSeason> recentSeasons = Optional.ofNullable(recentSeasonRepository.findByDivNum(i))
-                    .orElse(Collections.emptyList());
-
-            List<RecentSeasonDTO> recentList = recentSeasons.stream()
-                    .map(recentSeason -> new RecentSeasonDTO(
-                            recentSeason.getName(),
-                            recentSeason.getHandle(),
-                            recentSeason.getTier_level(),
-                            recentSeason.getTotalHiting(),
-                            recentSeason.getSeasonHiting(),
-                            recentSeason.getStreakStart(),
-                            recentSeason.getStreakEnd()
-                    ))
-                    .sorted(Comparator.comparing(RecentSeasonDTO::getSeasonHiting,
-                            Comparator.nullsLast(Comparator.reverseOrder())))
-                    .toList();
-
-            if (i == 1) {
-                div1List = recentList;
-            } else if (i == 2) {
-                div2List = recentList;
-            } else if (i == 3) {
-                div3List = recentList;
-            }
-
-        }
-
-        return new WrapRecentSeasonDTO(seasonStart, seasonEnd, div1List, div2List, div3List);
-
-    }
-
-
-    @Transactional(readOnly = true)
-    public WrapRecentEventDTO wrapRecentEvent(){
-
-        Optional <Date> opDate = dateRepository.findTopByOrderByIdAsc();
-        Date date = opDate.orElse(null);
-
-        LocalDateTime eventStart = date.getEventStart();
-        LocalDateTime eventEnd = date.getEventEnd();
-        String eventCategory = String.valueOf(date.getEventCategory());
-        String detailCategory = date.getDetailCategory();
-
-        List<RecentEvent> recentEvents = Optional.of(recentEventRepository.findAll())
-                .orElse(Collections.emptyList());
-        List<RecentEventDTO> eventList = recentEvents.stream()
-                .map(recentEvent -> new RecentEventDTO(
-                        recentEvent.getName(),
-                        recentEvent.getHandle(),
-                        recentEvent.getEventHiting()
-                ))
-                .sorted(Comparator.comparing(RecentEventDTO::getEventHiting,
-                        Comparator.nullsLast(Comparator.reverseOrder())))
-                .toList();
-
-
-        return new WrapRecentEventDTO(eventCategory, detailCategory, eventStart, eventEnd, eventList);
-
+    public void changeHiting(String handle, HitingDTO dto) {
+        Students student = studentRepository.findByHandle(handle)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+        Hiting hiting = student.getHiting();
+        hiting.addDailyHiting(dto.getDailyHiting());
+        hiting.addSeasonHiting(dto.getSeasonHiting());
+        hiting.addEventHiting(dto.getEventHiting());
+        hiting.addTotalHiting(dto.getTotalHiting());
     }
 
 }

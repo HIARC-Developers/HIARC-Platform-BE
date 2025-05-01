@@ -3,7 +3,6 @@ package com.hiarc.Hiting.domain.hiting.service;
 import com.hiarc.Hiting.domain.admin.entity.Students;
 import com.hiarc.Hiting.domain.admin.repository.StudentRepository;
 import com.hiarc.Hiting.domain.hiting.entity.Streak;
-import com.hiarc.Hiting.domain.hiting.repository.StreakRepository;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +20,6 @@ import java.util.List;
 public class StreakService {
 
     private final StudentRepository studentsRepository;
-    private final StreakRepository streakRepository;
 
     LocalDate defaultStart = LocalDate.of(1970, 1, 1);
     LocalDate defaultEnd = LocalDate.of(1970, 1, 2);
@@ -82,7 +80,7 @@ public class StreakService {
         int streakNum = 0;
 
         for (Students student : students) {
-            Streak streak = streakRepository.findByStudents(student);
+            Streak streak = student.getStreak();
             if (!streak.getStreakStart().equals(defaultStart)) {
                 streakNum += 1;
             }
