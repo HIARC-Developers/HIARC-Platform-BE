@@ -21,7 +21,6 @@ import java.util.List;
 public class StreakService {
 
     private final StudentRepository studentsRepository;
-    private final StreakRepository streakRepository;
 
     LocalDate defaultStart = LocalDate.of(1970, 1, 1);
     LocalDate defaultEnd = LocalDate.of(1970, 1, 2);
@@ -82,7 +81,7 @@ public class StreakService {
         int streakNum = 0;
 
         for (Students student : students) {
-            Streak streak = streakRepository.findByStudents(student);
+            Streak streak = student.getStreak();
             if (!streak.getStreakStart().equals(defaultStart)) {
                 streakNum += 1;
             }

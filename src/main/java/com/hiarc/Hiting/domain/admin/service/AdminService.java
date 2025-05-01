@@ -6,10 +6,8 @@ import com.hiarc.Hiting.domain.admin.entity.Date;
 import com.hiarc.Hiting.domain.admin.repository.*;
 import com.hiarc.Hiting.domain.hiting.dto.HitingDTO;
 import com.hiarc.Hiting.domain.hiting.entity.Hiting;
-import com.hiarc.Hiting.domain.hiting.entity.Solved;
 import com.hiarc.Hiting.domain.hiting.entity.Streak;
 import com.hiarc.Hiting.domain.hiting.repository.HitingRepository;
-import com.hiarc.Hiting.domain.hiting.repository.SolvedRepository;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.exception.DuplicateStudentsException;
 import com.hiarc.Hiting.global.common.exception.GeneralException;
@@ -35,7 +33,6 @@ public class AdminService {
     private final HitingRepository hitingRepository;
     private final EventRepository eventRepository;
     private final DateRepository dateRepository;
-    private final SolvedRepository solvedRepository;
 
 
     LocalDateTime defaultStart = DefaultDate.DEFAULT_START.getDateTime();
@@ -182,7 +179,7 @@ public class AdminService {
             int countBefore = event.getTagCount();
             int countToday = solvedAcService.getTagSolvedByHandle(handle, detailCategory); //점수
             int eventHiting = countToday - countBefore; // 점수 임의로 설정
-            Hiting hiting = hitingRepository.findByStudents(student);
+            Hiting hiting = student.getHiting();
             hiting.updateEventHiting(eventHiting);
             event.updateTagCount(countToday);
         }
@@ -239,7 +236,7 @@ public class AdminService {
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
         List<Students> studentsList = studentRepository.findAll();
         for (Students student : studentsList) {
-            Hiting hiting = hitingRepository.findByStudents(student);
+            Hiting hiting = student.getHiting();
             RecentEvent recent = RecentEvent.builder()
                     .eventHiting(hiting.getEventHiting())
                     .eventCategory(String.valueOf(date.getEventCategory()))

@@ -4,10 +4,8 @@ import com.hiarc.Hiting.domain.admin.dto.SolvedResponseTierDTO;
 import com.hiarc.Hiting.domain.admin.dto.SolvedTagDTO;
 import com.hiarc.Hiting.domain.admin.dto.TagCountDTO;
 import com.hiarc.Hiting.domain.admin.dto.SolvedResponseDTO;
-import com.hiarc.Hiting.domain.admin.entity.Students;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.exception.GeneralException;
-import com.hiarc.Hiting.global.common.exception.NotFoundException;
 import com.hiarc.Hiting.global.common.exception.SolvedAcException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.ParameterizedTypeReference;
@@ -17,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service

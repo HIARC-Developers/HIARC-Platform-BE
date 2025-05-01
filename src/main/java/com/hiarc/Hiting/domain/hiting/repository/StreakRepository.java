@@ -7,5 +7,4 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface StreakRepository extends JpaRepository<Streak, Long> {
-    Streak findByStudents(Students student);
 }

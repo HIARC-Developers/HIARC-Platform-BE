@@ -9,7 +9,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface HitingRepository extends JpaRepository <Hiting, Long> {
-    Hiting findByStudents(Students student);
 
     @Modifying
     @Query("UPDATE Hiting h SET h.seasonHiting = 0")

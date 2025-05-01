@@ -13,7 +13,6 @@ import com.hiarc.Hiting.domain.hiting.entity.Streak;
 import com.hiarc.Hiting.domain.hiting.repository.HitingRepository;
 import com.hiarc.Hiting.domain.hiting.repository.SolvedRepository;
 import com.hiarc.Hiting.domain.admin.service.SolvedAcService;
-import com.hiarc.Hiting.domain.hiting.repository.StreakRepository;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
 import com.hiarc.Hiting.global.enums.DefaultDate;
@@ -44,7 +43,6 @@ public class HitingService {
     private final StreakService streakService;
     private final DateRepository dateRepository;
     private final RecentSeasonRepository recentSeasonRepository;
-    private final StreakRepository streakRepository;
 
     @Scheduled(fixedRate = 900000)
     @Transactional
