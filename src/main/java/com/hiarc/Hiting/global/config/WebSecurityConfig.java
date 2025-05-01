@@ -1,5 +1,6 @@
 package com.hiarc.Hiting.global.config;
 
+import com.hiarc.Hiting.global.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,6 +10,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -20,6 +22,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class WebSecurityConfig {
 
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http.csrf(AbstractHttpConfigurer::disable)
@@ -27,6 +31,7 @@ public class WebSecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .cors(corsConfigurer -> corsConfigurer.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().permitAll())
@@ -43,10 +48,10 @@ public class WebSecurityConfig {
                         "https://hi-rating-front-end.vercel.app",
                         "http://localhost:5173",
                         "https://hi-rating.co.kr",
-                        "https://www.hi-rating.com/")); // 클라이언트 오리진 허용
+                        "https://www.hi-rating.com")); // 클라이언트 오리진 허용
         configuration.addAllowedHeader("*"); // 클라이언트의 모든 헤더 허용
         configuration.addAllowedMethod("*"); // 클라이언트의 모든 http 메서드 허용
-        configuration.addExposedHeader("Authorization"); // 서버가 노출할 헤더 설정 (set-cookie 적용 필요)
+        configuration.addExposedHeader("Authorization"); // 서버가 노출할 헤더 설정 (AT Cookie -> Header로 변경시 필요)
         configuration.setMaxAge(3600L); // 클라이언트의 Preflight 요청 캐싱 시간 설정 (1시간)
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
