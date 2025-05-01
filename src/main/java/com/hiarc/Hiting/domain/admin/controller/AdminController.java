@@ -25,7 +25,7 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/admin/rlaehdghks8383")
+@RequestMapping("/admin")
 @Tag(name = "Admin", description = "관리자 페이지 관련 API ")
 public class AdminController implements AdminConfiguration{
 
@@ -33,6 +33,12 @@ public class AdminController implements AdminConfiguration{
     private final DateService dateService;
     private final HitingService hitingService;
     private final DateRepository dateRepository;
+
+    //관리자 페이지 접근 전 권한 검증용 API
+    @GetMapping("/auth-check")
+    public ResponseEntity<ApiResponse<Void>> authCheck() {
+        return ResponseEntity.ok(ApiResponse.onSuccess());
+    }
 
 
     @PostMapping("/reset/term")
