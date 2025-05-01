@@ -33,6 +33,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
+
+        if (!request.getRequestURI().startsWith("/admin/")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         String accessToken = cookieProvider.extractValueFromCookie(request, "access")
                 .orElseThrow(() -> new ServletException("Missing access token")); // 수정 필요
         String refreshToken = cookieProvider.extractValueFromCookie(request, "refresh")
