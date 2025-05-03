@@ -25,10 +25,7 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private final JwtService jwtService;
     private final JwtProvider jwtProvider;
-    private final JwtProperties jwtProperties;
-    private final CookieProvider cookieProvider;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -39,34 +36,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        String accessToken = cookieProvider.extractValueFromCookie(request, "access")
-                .orElseThrow(() -> new ServletException("Missing access token")); // 수정 필요
-        String refreshToken = cookieProvider.extractValueFromCookie(request, "refresh")
-                .orElseThrow(() -> new ServletException("Missing refresh token"));
+        String accessToken = jwtProvider.extractTokenFromHeader(request);
 
-        try {
-            Authentication authentication = getAuthentication(accessToken);
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-            filterChain.doFilter(request, response);
-        } catch (JwtException accessException) {
-            try {
-                String handle = jwtProvider.validateToken(refreshToken).getSubject();
-
-                //AuthService의 login과 중복 로직.
-                accessToken = jwtService.createAccessToken(handle);
-                refreshToken = jwtService.createRefreshToken(handle);
-                ResponseCookie accessTokenCookie =
-                        cookieProvider.generateCookie("access", accessToken, jwtProperties.accessTokenExpTime());
-                ResponseCookie refreshTokenCookie =
-                        cookieProvider.generateCookie("refresh", refreshToken, jwtProperties.refreshTokenExpTime());
-                response.addHeader(HttpHeaders.SET_COOKIE, accessTokenCookie.toString());
-                response.addHeader(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString());
-
-                filterChain.doFilter(request, response);
-            } catch (JwtException refreshException) {
-                throw new ServletException("Invalid refresh token", refreshException);
-            }
-        }
+        Authentication authentication = getAuthentication(accessToken);
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        filterChain.doFilter(request, response);
     }
 
     // AT, RT DTO 구현해서 메서드 오버로딩

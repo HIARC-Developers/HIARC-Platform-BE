@@ -1,10 +1,8 @@
 package com.hiarc.Hiting.domain.auth.dto;
 
-import org.springframework.http.ResponseCookie;
+public record LoginResponse(String accessToken) {
 
-public record LoginResponse(ResponseCookie accessTokenCookie, ResponseCookie refreshTokenCookie) {
-
-    public static LoginResponse from(ResponseCookie accessTokenCookie, ResponseCookie refreshTokenCookie) {
-        return new LoginResponse(accessTokenCookie, refreshTokenCookie);
+    public static LoginResponse from(String accessToken) {
+        return new LoginResponse(accessToken);
     }
 }

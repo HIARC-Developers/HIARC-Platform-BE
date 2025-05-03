@@ -5,8 +5,10 @@ import com.hiarc.Hiting.global.properties.JwtProperties;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 
 import java.security.Key;
@@ -44,7 +46,7 @@ public class JwtProvider {
     public Claims validateToken(String token) {
         try {
             final Claims claims = parseToken(token);
-            String tokenType = claims.getSubject();
+            String tokenType = claims.get("type", String.class);
             if (tokenType.equals("access") || tokenType.equals("refresh")) {
                 return claims;
             }
@@ -52,6 +54,14 @@ public class JwtProvider {
         } catch (RuntimeException e) {
             throw new JwtException("Invalid token", e);
         }
+    }
+
+    public String extractTokenFromHeader(HttpServletRequest request) {
+        String bearerToken = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
+            return bearerToken.substring(7); // "Bearer ".length() == 7
+        }
+        return null;
     }
 
     private Claims parseToken(String token) {
