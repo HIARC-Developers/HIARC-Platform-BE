@@ -22,13 +22,6 @@ jobs:
       - name: Build with Gradle
         run: ./gradlew clean build
 
-      - name: Upload test report
-        if: always()
-        uses: actions/upload-artifact@v3
-        with:
-          name: test-report
-          path: build/reports/tests/test
-
       - name: Get current time
         uses: josStorer/get-current-time@v2.0.2
         id: current-time
