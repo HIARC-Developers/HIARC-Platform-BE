@@ -18,7 +18,6 @@ public interface StudentRepository extends JpaRepository<Students, Long>{
     LEFT JOIN FETCH s.hiting
     LEFT JOIN FETCH s.streak
     LEFT JOIN FETCH s.event
-    LEFT JOIN FETCH s.recentSeason
     """)
     List<Students> findAllWithRelations();
 }

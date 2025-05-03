@@ -79,6 +79,10 @@ public class HitingService {
                         Collectors.toMap(Solved::getLevel, Function.identity())
                 ));
 
+        List<RecentSeason> allRecentSeasons = recentSeasonRepository.findAll();  // 1 query
+        Map<String, RecentSeason> recentSeasonMap = allRecentSeasons.stream()
+                .collect(Collectors.toMap(RecentSeason::getHandle, Function.identity()));
+
         for (Students student : allStudents) {
 
             String handle = student.getHandle();
@@ -131,10 +135,8 @@ public class HitingService {
             if (isSeason){
                 hiting.addSeasonHiting(delta);
             } else {
-                Optional<RecentSeason> recent = Optional.ofNullable(student.getRecentSeason());
-                int recentTotalHiting = recent
-                        .map(RecentSeason::getTotalHiting)
-                        .orElse(0);
+                RecentSeason recent = recentSeasonMap.get(student.getHandle());
+                int recentTotalHiting = (recent != null) ? recent.getTotalHiting() : 0;
                 int mainHiting = hiting.getTotalHiting() - recentTotalHiting;
                 hiting.updateSeasonHiting(mainHiting);
             }
