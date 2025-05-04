@@ -217,6 +217,7 @@ public class AdminService {
             RecentSeason recent = RecentSeason.builder()
                     .name(student.getName())
                     .handle(student.getHandle())
+                    .tier_level(tier)
                     .divNum(student.getDivNum())
                     .totalHiting(hiting.getTotalHiting())
                     .seasonHiting(hiting.getSeasonHiting())
