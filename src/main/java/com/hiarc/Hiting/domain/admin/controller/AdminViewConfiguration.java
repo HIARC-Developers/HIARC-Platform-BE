@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-@Tag(name = "Admin", description = "관리자 페이지 Get 관련 API ")
+@Tag(name = "AdminView", description = "관리자 페이지 Get 관련 API ")
 public interface AdminViewConfiguration {
 
     @ApiResponses({

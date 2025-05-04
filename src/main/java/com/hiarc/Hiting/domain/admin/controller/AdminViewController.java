@@ -20,7 +20,7 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/admin/rlaehdghks8383")
+@RequestMapping("/admin")
 public class AdminViewController implements AdminViewConfiguration{
 
     private final AdminViewService adminViewService;
