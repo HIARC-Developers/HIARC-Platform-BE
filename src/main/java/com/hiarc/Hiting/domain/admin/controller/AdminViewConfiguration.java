@@ -170,7 +170,7 @@ public interface AdminViewConfiguration {
                         {
                             "level": 1,
                             "each_solved": 22
-                        }...
+                        }
                     ],
                     "success": true
                 }
