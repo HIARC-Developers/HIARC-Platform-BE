@@ -25,57 +25,48 @@ public interface AdminViewConfiguration {
                     description = "요청 성공",
                     content = @Content(mediaType = "application/json", examples = {
                             @ExampleObject(value = """
-                {
-                    "code": "COMMON200",
-                    "message": "요청 성공",
-                    "data": {
-                        "seasonStart": "2025-04-01T01:15:17.103Z",
-                        "seasonEnd": "2025-04-01T01:15:17.104Z",
-                        "div1List": [
-                            {
-                                 "name": "string",
-                                 "handle": "string",
-                                 "tier_level": 0,
-                                 "totalHiting": 0,
-                                 "seasonHiting": 0,
-                                 "streakStart": "2025-04-01",
-                                 "streakEnd": "2025-04-01"
-                            }
-                        ],
-                        "div2List": [
-                            {
-                                 "name": "string",
-                                 "handle": "string",
-                                 "tier_level": 0,
-                                 "totalHiting": 0,
-                                 "seasonHiting": 0,
-                                 "streakStart": "2025-04-01",
-                                 "streakEnd": "2025-04-01"
-                            },
-                            {
-                                 "name": "string",
-                                 "handle": "string",
-                                 "tier_level": 0,
-                                 "totalHiting": 0,
-                                 "seasonHiting": 0,
-                                 "streakStart": "2025-04-01",
-                                 "streakEnd": "2025-04-01"
-                            }
-                        ],
-                        "div3List": [
-                            {
-                                 "name": "string",
-                                 "handle": "string",
-                                 "tier_level": 0,
-                                 "totalHiting": 0,
-                                 "seasonHiting": 0,
-                                 "streakStart": "2025-04-01",
-                                 "streakEnd": "2025-04-01"
-                            }
-                        ],
-                    },
-                    "success": true
-                }
+                                    {
+                                      "code": "COMMON200",
+                                      "message": "요청 성공",
+                                      "data": {
+                                        "seasonStart": "2025-04-01T01:15:17.103Z",
+                                        "seasonEnd": "2025-04-01T01:15:17.104Z",
+                                        "div1List": [
+                                          {
+                                            "name": "string",
+                                            "handle": "string",
+                                            "tier_level": 0,
+                                            "totalHiting": 0,
+                                            "seasonHiting": 0,
+                                            "streakStart": "2025-04-01",
+                                            "streakEnd": "2025-04-01"
+                                          }
+                                        ],
+                                        "div2List": [
+                                          {
+                                            "name": "string",
+                                            "handle": "string",
+                                            "tier_level": 0,
+                                            "totalHiting": 0,
+                                            "seasonHiting": 0,
+                                            "streakStart": "2025-04-01",
+                                            "streakEnd": "2025-04-01"
+                                          }
+                                        ],
+                                        "div3List": [
+                                          {
+                                            "name": "string",
+                                            "handle": "string",
+                                            "tier_level": 0,
+                                            "totalHiting": 0,
+                                            "seasonHiting": 0,
+                                            "streakStart": "2025-04-01",
+                                            "streakEnd": "2025-04-01"
+                                          }
+                                        ]
+                                      },
+                                      "success": true
+                                    }
                 """)
                     }))
     })
