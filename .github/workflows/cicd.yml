@@ -34,7 +34,6 @@ jobs:
           mkdir -p deploy
           cp build/libs/*.jar deploy/application.jar
           cp -r .platform deploy/.platform
-          cp -r .ebextensions deploy/.ebextensions
           cd deploy && zip -r deploy.zip .
 
       - name: Beanstalk Deploy
@@ -42,8 +41,8 @@ jobs:
         with:
           aws_access_key: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws_secret_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          application_name: Hiting
-          environment_name: Hiting-env-2
+          application_name: HI-ARC
+          environment_name: HI-ARC-env
           version_label: github-action-${{steps.current-time.outputs.formattedTime}}
           region: ap-northeast-2
           deployment_package: ./deploy/deploy.zip
