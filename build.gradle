@@ -71,3 +71,9 @@ spotless {
 		prettier() // host에 npm 설치 필요
 	}
 }
+
+tasks.register('updateGitHooks', Copy) {
+	from 'scripts/pre-commit'
+	into './.git/hooks'
+}
+compileJava.dependsOn updateGitHooks
