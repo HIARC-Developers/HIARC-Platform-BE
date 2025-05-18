@@ -2,6 +2,7 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '3.2.2'
 	id 'io.spring.dependency-management' version '1.1.7'
+	id("com.diffplug.spotless") version "7.0.3"
 }
 
 group = 'com.hiarc'
@@ -56,4 +57,17 @@ jar {
 
 test {
 	useJUnitPlatform()
+}
+
+spotless {
+	java {
+		palantirJavaFormat() // Google Java Format 기반 포맷
+		removeUnusedImports() // 사용되지 않는 Import 제거
+		trimTrailingWhitespace() // 줄 끝 공백 제거
+		endWithNewline() // 파일 끝에 새 줄 추가
+	}
+	yaml {
+		target '**/*.yaml'
+		prettier() // host에 npm 설치 필요
+	}
 }
