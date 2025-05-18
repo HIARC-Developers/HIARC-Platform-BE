@@ -10,5 +10,4 @@ public class RecentEventDTO {
     private String name;
     private String handle;
     private int eventHiting;
-
 }

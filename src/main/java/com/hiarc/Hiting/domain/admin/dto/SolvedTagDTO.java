@@ -2,11 +2,10 @@ package com.hiarc.Hiting.domain.admin.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.Map;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.util.Map;
 
 @Getter
 @Setter
@@ -26,5 +25,4 @@ public class SolvedTagDTO {
     private void unpackTag(Map<String, Object> tag) {
         this.key = (String) tag.get("key");
     }
-
 }

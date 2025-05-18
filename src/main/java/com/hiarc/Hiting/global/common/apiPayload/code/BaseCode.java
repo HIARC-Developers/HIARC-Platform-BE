@@ -5,6 +5,6 @@ import com.hiarc.Hiting.global.common.apiPayload.code.dto.ReasonDTO;
 public interface BaseCode {
 
     public ReasonDTO getReason();
-    public ReasonDTO getReasonHttpStatus();
 
+    public ReasonDTO getReasonHttpStatus();
 }

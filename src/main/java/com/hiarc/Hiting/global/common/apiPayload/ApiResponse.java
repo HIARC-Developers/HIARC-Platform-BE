@@ -19,34 +19,30 @@ public class ApiResponse<T> {
     private boolean isSuccess;
     private String code;
     private String message;
+
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private T data;
 
-    //성공한 경우
+    // 성공한 경우
     public static <T> ApiResponse<T> of(BaseCode code, T result) {
         return new ApiResponse<>(
                 true,
                 code.getReasonHttpStatus().getCode(),
                 code.getReasonHttpStatus().getMessage(),
-                result
-        );
+                result);
     }
 
-    //성공한 경우 - 반환값 없을때
+    // 성공한 경우 - 반환값 없을때
     public static <T> ApiResponse<T> onSuccess() {
         return new ApiResponse<>(true, SuccessStatus.OK.getCode(), SuccessStatus.OK.getMessage(), null);
     }
 
-    //실패한 경우
+    // 실패한 경우
     public static <T> ApiResponse<T> of(BaseErrorCode code, T result) {
         return new ApiResponse<>(
                 false,
                 code.getReasonHttpStatus().getCode(),
                 code.getReasonHttpStatus().getMessage(),
-                result
-        );
+                result);
     }
-
-
 }
-

@@ -14,5 +14,4 @@ public class ErrorReasonDTO {
     private String code;
     private String message;
     private HttpStatus httpStatus;
-
 }

@@ -1,16 +1,13 @@
 package com.hiarc.Hiting.domain.admin.entity;
 
-
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -49,6 +46,4 @@ public class RecentEvent {
     public void updateStudent(Students student) {
         this.students = student;
     }
-
-
 }

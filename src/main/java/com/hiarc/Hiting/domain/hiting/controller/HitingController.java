@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @Tag(name = "Hiting", description = "계산 관련 API")
 @RequestMapping
-public class HitingController implements HitingConfiguration{
+public class HitingController implements HitingConfiguration {
 
     private final HitingService hitingService;
 
@@ -26,11 +26,10 @@ public class HitingController implements HitingConfiguration{
         try {
             hitingService.realTimeHitings();
             return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.onSuccess());
-        } catch (GeneralException e){
+        } catch (GeneralException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(ApiResponse.of(ErrorStatus.OPEN_API_FAIL, null));
-        } catch (NotFoundException e){
+        } catch (NotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.MEMBER_NOT_FOUND, null));
         }
     }
-
 }

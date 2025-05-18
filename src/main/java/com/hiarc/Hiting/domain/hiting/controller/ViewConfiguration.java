@@ -10,15 +10,19 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
-
 public interface ViewConfiguration {
 
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200",
-                    description = "요청 성공",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "200",
+                description = "요청 성공",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "COMMON200",
                     "message": "요청 성공",
@@ -38,12 +42,17 @@ public interface ViewConfiguration {
                     "success": true
                 }
                 """)
-                    })),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404",
-                    description = "DATE entity가 존재하지 않습니다.",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+                                })),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "404",
+                description = "DATE entity가 존재하지 않습니다.",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "DATE4002",
                     "message": "DATE entity가 존재하지 않습니다.",
@@ -51,16 +60,21 @@ public interface ViewConfiguration {
                     "success": false
                 }
                 """)
-                    }))
+                                }))
     })
     ResponseEntity<ApiResponse<WrapStreakListDTO>> streakListView();
 
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200",
-                    description = "요청 성공",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "200",
+                description = "요청 성공",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "COMMON200",
                     "message": "요청 성공",
@@ -86,12 +100,17 @@ public interface ViewConfiguration {
                     "success": true
                 }
                 """)
-                    })),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404",
-                    description = "학회원이 존재하지 않습니다.",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+                                })),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "404",
+                description = "학회원이 존재하지 않습니다.",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "MEMBER4001",
                     "message": "학회원이 존재하지 않습니다.",
@@ -99,12 +118,17 @@ public interface ViewConfiguration {
                     "success": false
                 }
                 """)
-                    })),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404",
-                    description = "HITING entity가 존재하지 않습니다.",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+                                })),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "404",
+                description = "HITING entity가 존재하지 않습니다.",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "MEMBER4004",
                     "message": "HITING entity가 존재하지 않습니다.",
@@ -112,17 +136,21 @@ public interface ViewConfiguration {
                     "success": false
                 }
                 """)
-                    }))
-
+                                }))
     })
     ResponseEntity<ApiResponse<?>> divListView(@PathVariable("div") int div);
 
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200",
-                    description = "요청 성공",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "200",
+                description = "요청 성공",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                             {
                                 "code": "COMMON200",
                                 "message": "요청 성공",
@@ -172,12 +200,17 @@ public interface ViewConfiguration {
                                 "success": true
                             }
                             """)
-                    })),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404",
-                    description = "학회원이 존재하지 않습니다.",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+                                })),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "404",
+                description = "학회원이 존재하지 않습니다.",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "MEMBER4001",
                     "message": "학회원이 존재하지 않습니다.",
@@ -185,12 +218,17 @@ public interface ViewConfiguration {
                     "success": false
                 }
                 """)
-                    })),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404",
-                    description = "HITING entity가 존재하지 않습니다.",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+                                })),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "404",
+                description = "HITING entity가 존재하지 않습니다.",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "MEMBER4004",
                     "message": "HITING entity가 존재하지 않습니다.",
@@ -198,17 +236,21 @@ public interface ViewConfiguration {
                     "success": false
                 }
                 """)
-                    }))
-
+                                }))
     })
     ResponseEntity<ApiResponse<HandleResponseDTO>> findByHandleView(@RequestParam String handle);
 
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200",
-                    description = "요청 성공",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "200",
+                description = "요청 성공",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "COMMON200",
                     "message": "요청 성공",
@@ -216,10 +258,7 @@ public interface ViewConfiguration {
                     "success": true
                 }
                 """)
-                    }))
+                                }))
     })
     ResponseEntity<ApiResponse<?>> mainView();
-
 }
-
-

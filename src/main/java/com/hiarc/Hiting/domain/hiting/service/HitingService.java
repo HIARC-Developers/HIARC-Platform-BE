@@ -1,26 +1,23 @@
 package com.hiarc.Hiting.domain.hiting.service;
 
+import static com.hiarc.Hiting.global.enums.TierCategory.fromLeveltoTierRating;
+
+import com.hiarc.Hiting.domain.admin.dto.SolvedResponseDTO;
 import com.hiarc.Hiting.domain.admin.entity.Date;
 import com.hiarc.Hiting.domain.admin.entity.RecentSeason;
 import com.hiarc.Hiting.domain.admin.entity.Students;
 import com.hiarc.Hiting.domain.admin.repository.DateRepository;
 import com.hiarc.Hiting.domain.admin.repository.RecentSeasonRepository;
 import com.hiarc.Hiting.domain.admin.repository.StudentRepository;
-import com.hiarc.Hiting.domain.admin.dto.SolvedResponseDTO;
+import com.hiarc.Hiting.domain.admin.service.SolvedAcService;
 import com.hiarc.Hiting.domain.hiting.entity.Hiting;
 import com.hiarc.Hiting.domain.hiting.entity.Solved;
 import com.hiarc.Hiting.domain.hiting.entity.Streak;
 import com.hiarc.Hiting.domain.hiting.repository.HitingRepository;
 import com.hiarc.Hiting.domain.hiting.repository.SolvedRepository;
-import com.hiarc.Hiting.domain.admin.service.SolvedAcService;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
 import com.hiarc.Hiting.global.enums.DefaultDate;
-import lombok.RequiredArgsConstructor;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,8 +26,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-
-import static com.hiarc.Hiting.global.enums.TierCategory.fromLeveltoTierRating;
+import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -59,29 +58,35 @@ public class HitingService {
         Optional<Date> dateOptional = dateRepository.findTopByOrderByIdAsc();
         Date date = dateOptional.orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
 
-        boolean isSeason = (!Objects.equals(date.getSeasonStart(), defaultStart) && !Objects.equals(date.getSeasonEnd(), defaultEnd))
-                && !today.isBefore(date.getSeasonStart()) && !today.isAfter(date.getSeasonEnd());
-        boolean isEvent = (!Objects.equals(date.getSeasonStart(), defaultStart) && !Objects.equals(date.getSeasonEnd(), defaultEnd))
-                && !today.isBefore(date.getEventStart()) && !today.isAfter(date.getEventEnd());
+        boolean isSeason = (!Objects.equals(date.getSeasonStart(), defaultStart)
+                        && !Objects.equals(date.getSeasonEnd(), defaultEnd))
+                && !today.isBefore(date.getSeasonStart())
+                && !today.isAfter(date.getSeasonEnd());
+        boolean isEvent = (!Objects.equals(date.getSeasonStart(), defaultStart)
+                        && !Objects.equals(date.getSeasonEnd(), defaultEnd))
+                && !today.isBefore(date.getEventStart())
+                && !today.isAfter(date.getEventEnd());
 
         List<Students> allStudents = studentsRepository.findAllWithRelations();
-        if (allStudents.isEmpty()) { throw new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND);}
+        if (allStudents.isEmpty()) {
+            throw new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND);
+        }
 
-        if (hour < 6) { today = today.minusDays(1);}
-        LocalDate todayDate  = today.toLocalDate();
+        if (hour < 6) {
+            today = today.minusDays(1);
+        }
+        LocalDate todayDate = today.toLocalDate();
 
         List<Solved> allSolved = solvedRepository.findAllByStudentsIn(allStudents);
 
         // Map<Students, Map<Level, Solved>>
         Map<Students, Map<Integer, Solved>> solvedByStudentMap = allSolved.stream()
                 .collect(Collectors.groupingBy(
-                        Solved::getStudents,
-                        Collectors.toMap(Solved::getLevel, Function.identity())
-                ));
+                        Solved::getStudents, Collectors.toMap(Solved::getLevel, Function.identity())));
 
-        List<RecentSeason> allRecentSeasons = recentSeasonRepository.findAll();  // 1 query
-        Map<String, RecentSeason> recentSeasonMap = allRecentSeasons.stream()
-                .collect(Collectors.toMap(RecentSeason::getHandle, Function.identity()));
+        List<RecentSeason> allRecentSeasons = recentSeasonRepository.findAll(); // 1 query
+        Map<String, RecentSeason> recentSeasonMap =
+                allRecentSeasons.stream().collect(Collectors.toMap(RecentSeason::getHandle, Function.identity()));
 
         for (Students student : allStudents) {
 
@@ -100,7 +105,7 @@ public class HitingService {
             for (int level = 0; level <= 30; level++) {
                 int solvedNow = newSolvedMap.getOrDefault(level, 0);
 
-                if (dbMap.containsKey(level)) { //이미 존재할경우
+                if (dbMap.containsKey(level)) { // 이미 존재할경우
                     Solved solved = dbMap.get(level);
                     int solvedBefore = solved.getEachSolved();
                     if (solvedNow > solvedBefore) {
@@ -121,9 +126,8 @@ public class HitingService {
                 }
             }
 
-
-            if (isEvent){
-                delta = delta*2;
+            if (isEvent) {
+                delta = delta * 2;
                 hiting.addEventHiting(delta);
             } else {
                 hiting.updateEventHiting(0);
@@ -132,7 +136,7 @@ public class HitingService {
             hiting.addDailyHiting(delta);
             hiting.addTotalHiting(delta);
 
-            if (isSeason){
+            if (isSeason) {
                 hiting.addSeasonHiting(delta);
             } else {
                 RecentSeason recent = recentSeasonMap.get(student.getHandle());
@@ -141,10 +145,11 @@ public class HitingService {
                 hiting.updateSeasonHiting(mainHiting);
             }
 
-            if (!streak.isDailyStreak()){
-                boolean dailyStreak = streakService.calculateDailyStreak(student.getTier_level(), hiting.getDailyHiting());
+            if (!streak.isDailyStreak()) {
+                boolean dailyStreak =
+                        streakService.calculateDailyStreak(student.getTier_level(), hiting.getDailyHiting());
 
-                if (dailyStreak){
+                if (dailyStreak) {
                     streak.updateDailyStreak(true);
                     if (streak.getStreakEnd().equals(defaultEnd.toLocalDate())) {
                         streak.updateStreakStart(todayDate);
@@ -154,8 +159,6 @@ public class HitingService {
                     }
                 }
             }
-
-
         }
     }
 
@@ -164,5 +167,4 @@ public class HitingService {
     public void resetDailyHiting() {
         hitingRepository.resetDailyHitingForAll();
     }
-
 }

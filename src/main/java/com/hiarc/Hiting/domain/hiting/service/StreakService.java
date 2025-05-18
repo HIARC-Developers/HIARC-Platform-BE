@@ -5,15 +5,13 @@ import com.hiarc.Hiting.domain.admin.repository.StudentRepository;
 import com.hiarc.Hiting.domain.hiting.entity.Streak;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
-import java.util.List;
-
 
 @Service
 @RequiredArgsConstructor
@@ -39,8 +37,7 @@ public class StreakService {
         }
     }
 
-
-    public boolean calculateDailyStreak(int level, int dailyHiting){
+    public boolean calculateDailyStreak(int level, int dailyHiting) {
 
         int streakLimit;
 
@@ -55,18 +52,19 @@ public class StreakService {
         }
 
         return dailyHiting >= streakLimit;
-
     }
 
-    public int calculateDays(LocalDate Start, LocalDate End){
+    public int calculateDays(LocalDate Start, LocalDate End) {
 
         int betweenDays;
 
         if (Start.equals(defaultStart) || End.equals(defaultEnd)) {
-            betweenDays=0;
+            betweenDays = 0;
         } else betweenDays = (int) ChronoUnit.DAYS.between(Start, End) + 1;
 
-        if (betweenDays < 0) { betweenDays = 0;}
+        if (betweenDays < 0) {
+            betweenDays = 0;
+        }
 
         return betweenDays;
     }
@@ -87,5 +85,4 @@ public class StreakService {
         }
         return (int) ((streakNum * 100.0) / studentSize);
     }
-
 }

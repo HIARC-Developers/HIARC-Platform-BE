@@ -7,13 +7,10 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-
 @Getter
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@Table(uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"studentId","level"})
-})
+@Table(uniqueConstraints = {@UniqueConstraint(columnNames = {"studentId", "level"})})
 public class Solved {
 
     @Id
@@ -22,9 +19,9 @@ public class Solved {
 
     @Column(nullable = false)
     private Integer level;
+
     @Column(nullable = false)
     private Integer eachSolved;
-
 
     @ManyToOne
     @JoinColumn(name = "studentsId")
@@ -40,5 +37,4 @@ public class Solved {
     public void updateEachSolved(Integer eachSolved) {
         this.eachSolved = eachSolved;
     }
-
 }

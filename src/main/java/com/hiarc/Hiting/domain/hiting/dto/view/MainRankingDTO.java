@@ -13,5 +13,7 @@ public class MainRankingDTO {
     private int rank;
     private int tier;
 
-    public void updateRank(int rank){ this.rank = rank; }
+    public void updateRank(int rank) {
+        this.rank = rank;
+    }
 }

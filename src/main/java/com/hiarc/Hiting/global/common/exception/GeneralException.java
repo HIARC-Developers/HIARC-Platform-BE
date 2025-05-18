@@ -5,7 +5,6 @@ import com.hiarc.Hiting.global.common.apiPayload.code.dto.ErrorReasonDTO;
 
 public class GeneralException extends RuntimeException {
 
-
     private final BaseErrorCode code;
 
     public GeneralException(BaseErrorCode code) {
@@ -16,6 +15,7 @@ public class GeneralException extends RuntimeException {
     public ErrorReasonDTO getErrorReason() {
         return this.code.getReason();
     }
+
     public ErrorReasonDTO getErrorReasonHttpStatus() {
         return this.code.getReasonHttpStatus();
     }

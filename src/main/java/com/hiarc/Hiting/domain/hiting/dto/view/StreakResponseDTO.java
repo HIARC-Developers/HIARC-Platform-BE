@@ -1,10 +1,9 @@
 package com.hiarc.Hiting.domain.hiting.dto.view;
 
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDate;
 
 @Getter
 @AllArgsConstructor
@@ -17,5 +16,4 @@ public class StreakResponseDTO {
     private int seasonStreak;
     private int totalStreak;
     private LocalDate startDate;
-
 }

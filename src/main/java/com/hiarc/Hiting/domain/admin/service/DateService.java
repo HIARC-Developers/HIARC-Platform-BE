@@ -11,12 +11,11 @@ import com.hiarc.Hiting.global.common.exception.NotFoundException;
 import com.hiarc.Hiting.global.enums.DefaultDate;
 import com.hiarc.Hiting.global.enums.EventCategory;
 import com.hiarc.Hiting.global.enums.TagCategory;
+import java.time.LocalDateTime;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -29,11 +28,11 @@ public class DateService {
     LocalDateTime defaultStart = DefaultDate.DEFAULT_START.getDateTime();
     LocalDateTime defaultEnd = DefaultDate.DEFAULT_END.getDateTime();
 
-
     @Transactional
     public void changeSeasonDate(DateDTO request) {
         validateDateRange(request.getStart(), request.getEnd());
-        Date date = dateRepository.findTopByOrderByIdAsc()
+        Date date = dateRepository
+                .findTopByOrderByIdAsc()
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
 
         date.updateSeasonStart(request.getStart());
@@ -49,7 +48,8 @@ public class DateService {
         LocalDateTime end = request.getEnd();
 
         validateDateRange(start, end);
-        Date date = dateRepository.findTopByOrderByIdAsc()
+        Date date = dateRepository
+                .findTopByOrderByIdAsc()
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
 
         date.updateEventStart(start);
@@ -70,12 +70,12 @@ public class DateService {
         }
 
         hitingRepository.resetEventHitingForAll();
-
     }
 
     @Transactional
     public void changeSeasonEndOnly(LocalDateTime end) {
-        Date date = dateRepository.findTopByOrderByIdAsc()
+        Date date = dateRepository
+                .findTopByOrderByIdAsc()
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
 
         date.updateSeasonEnd(end);
@@ -85,7 +85,8 @@ public class DateService {
 
     @Transactional
     public void changeEventEndOnly(LocalDateTime end) {
-        Date date = dateRepository.findTopByOrderByIdAsc()
+        Date date = dateRepository
+                .findTopByOrderByIdAsc()
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
 
         date.updateEventEnd(end);
@@ -93,7 +94,7 @@ public class DateService {
         dateRepository.save(date);
     }
 
-    //날짜 순서 검증
+    // 날짜 순서 검증
     public void validateDateRange(LocalDateTime start, LocalDateTime end) {
 
         if (start.isAfter(end)) {
@@ -106,20 +107,20 @@ public class DateService {
         LocalDateTime today = LocalDateTime.now();
 
         boolean isSeason = (!Objects.equals(Start, defaultStart) && !Objects.equals(End, defaultEnd))
-                && !today.isBefore(Start) && !today.isAfter(End);
+                && !today.isBefore(Start)
+                && !today.isAfter(End);
 
         return isSeason;
     }
 
     public boolean isEvent(LocalDateTime Start, LocalDateTime End) {
 
-
         LocalDateTime today = LocalDateTime.now();
 
         boolean isEvent = (!Objects.equals(Start, defaultStart) && !Objects.equals(End, defaultEnd))
-                && !today.isBefore(Start) && !today.isAfter(End);
+                && !today.isBefore(Start)
+                && !today.isAfter(End);
 
         return isEvent;
     }
-
 }

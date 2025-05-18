@@ -1,15 +1,14 @@
 package com.hiarc.Hiting.domain.admin.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -39,7 +38,15 @@ public class RecentSeason {
     private Students students;
 
     @Builder
-    public RecentSeason(String name, String handle, Integer tier_level, Integer divNum, Integer totalHiting, Integer seasonHiting, LocalDate streakStart, LocalDate streakEnd) {
+    public RecentSeason(
+            String name,
+            String handle,
+            Integer tier_level,
+            Integer divNum,
+            Integer totalHiting,
+            Integer seasonHiting,
+            LocalDate streakStart,
+            LocalDate streakEnd) {
 
         this.name = name;
         this.handle = handle;
@@ -49,12 +56,9 @@ public class RecentSeason {
         this.seasonHiting = seasonHiting;
         this.streakStart = streakStart;
         this.streakEnd = streakEnd;
-
     }
 
     public void updateStudent(Students student) {
         this.students = student;
     }
-
-
 }

@@ -10,12 +10,12 @@ import org.springframework.http.HttpStatus;
 @AllArgsConstructor
 public enum ErrorStatus implements BaseErrorCode {
 
-    //기본 응답
+    // 기본 응답
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON500", "서버 에러"),
-    BAD_REQUEST(HttpStatus.BAD_REQUEST,"COMMON400","잘못된 요청입니다."),
+    BAD_REQUEST(HttpStatus.BAD_REQUEST, "COMMON400", "잘못된 요청입니다."),
     NOT_CORRECT_PERIOD(HttpStatus.BAD_REQUEST, "COMMON4001", "해당 기간이 아닙니다."),
 
-    //학회원 관련
+    // 학회원 관련
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER4001", "학회원이 존재하지 않습니다."),
     MEMBER_EXIST(HttpStatus.CONFLICT, "MEMBER4002", "이미 존재하는 학회원입니다."),
     MEMBER_INFO_INVALID(HttpStatus.BAD_REQUEST, "MEMBER4003", "학회원 정보 형식이 잘못되었습니다."),
@@ -23,18 +23,16 @@ public enum ErrorStatus implements BaseErrorCode {
     HITING_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER4004", "HITING entity가 존재하지 않습니다."),
     EVENT_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER4005", "EVENT entity가 존재하지 않습니다."),
     MEMBER_CONFLICT(HttpStatus.CONFLICT, "MEMBER4006", "입력 중 일부 handle이 중복되었습니다."),
-    //solvedAC정보 불러오기 관련
+    // solvedAC정보 불러오기 관련
     OPEN_API_FAIL(HttpStatus.INTERNAL_SERVER_ERROR, "OPENAPI5001", "오픈 API 정보 불러오기 실패"),
 
-    //날짜 관련
+    // 날짜 관련
     INVALID_DATE_FORMAT(HttpStatus.BAD_REQUEST, "DATE4001", "날짜 형식이 올바르지 않습니다."),
     DATE_NOT_FOUND(HttpStatus.NOT_FOUND, "DATE4002", "DATE entity가 존재하지 않습니다."),
 
-    //enum관련
+    // enum관련
     TIER_LEVEL_INVALID(HttpStatus.BAD_REQUEST, "ENUM4001", "존재하지 않는 티어 레벨입니다."),
-    TAG_INVALID(HttpStatus.NOT_FOUND, "ENUM4002", "적절하지 않은 태그 입니다.")
-
-    ;
+    TAG_INVALID(HttpStatus.NOT_FOUND, "ENUM4002", "적절하지 않은 태그 입니다.");
 
     private final HttpStatus httpStatus;
     private final String code;
@@ -58,6 +56,4 @@ public enum ErrorStatus implements BaseErrorCode {
                 .httpStatus(httpStatus)
                 .build();
     }
-
-
 }

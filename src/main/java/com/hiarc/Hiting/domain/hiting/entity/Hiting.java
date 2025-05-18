@@ -2,6 +2,7 @@ package com.hiarc.Hiting.domain.hiting.entity;
 
 import com.hiarc.Hiting.domain.admin.entity.Students;
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -9,8 +10,6 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.ColumnDefault;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-
-import java.time.LocalDateTime;
 
 @Getter
 @Entity
@@ -25,10 +24,13 @@ public class Hiting {
 
     @ColumnDefault("0")
     private Integer dailyHiting;
+
     @ColumnDefault("0")
     private Integer totalHiting;
+
     @ColumnDefault("0")
     private Integer seasonHiting;
+
     @ColumnDefault("0")
     private Integer eventHiting;
 
@@ -38,8 +40,6 @@ public class Hiting {
 
     @LastModifiedDate
     private LocalDateTime modified;
-
-
 
     @Builder
     public Hiting(Integer dailyHiting, Integer totalHiting, Integer seasonHiting, Integer eventHiting) {
@@ -81,9 +81,7 @@ public class Hiting {
         this.totalHiting += delta;
     }
 
-    public void addEventHiting(Integer delta){
+    public void addEventHiting(Integer delta) {
         this.eventHiting += delta;
     }
-
-
 }

@@ -2,7 +2,6 @@ package com.hiarc.Hiting.global.common.exception;
 
 import com.hiarc.Hiting.global.common.apiPayload.code.BaseErrorCode;
 import com.hiarc.Hiting.global.common.apiPayload.code.dto.ErrorReasonDTO;
-
 import java.util.List;
 
 public class DuplicateStudentsException extends RuntimeException {
@@ -27,5 +26,4 @@ public class DuplicateStudentsException extends RuntimeException {
     public List<String> getDuplicateHandles() {
         return duplicateHandles;
     }
-
 }

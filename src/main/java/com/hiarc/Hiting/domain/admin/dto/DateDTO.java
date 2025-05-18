@@ -1,10 +1,9 @@
 package com.hiarc.Hiting.domain.admin.dto;
 
 import com.hiarc.Hiting.domain.admin.entity.Date;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-
-import java.time.LocalDateTime;
 
 @Getter
 @AllArgsConstructor
@@ -13,10 +12,6 @@ public class DateDTO {
     private LocalDateTime end;
 
     public Date toEntitySeason() {
-        return Date.builder()
-                .seasonStart(start)
-                .seasonEnd(end)
-                .build();
+        return Date.builder().seasonStart(start).seasonEnd(end).build();
     }
-
 }

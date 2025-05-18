@@ -13,14 +13,12 @@ import com.hiarc.Hiting.global.common.exception.DuplicateStudentsException;
 import com.hiarc.Hiting.global.common.exception.GeneralException;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
 import com.hiarc.Hiting.global.enums.DefaultDate;
+import java.time.LocalDateTime;
+import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.util.*;
-
 
 @Service
 @RequiredArgsConstructor
@@ -33,7 +31,6 @@ public class AdminService {
     private final HitingRepository hitingRepository;
     private final EventRepository eventRepository;
     private final DateRepository dateRepository;
-
 
     LocalDateTime defaultStart = DefaultDate.DEFAULT_START.getDateTime();
     LocalDateTime defaultEnd = DefaultDate.DEFAULT_END.getDateTime();
@@ -67,7 +64,6 @@ public class AdminService {
                 Students newStudent = studentRepository.save(studentDTO.toEntity());
                 changeStudentTierDiv(newStudent.getHandle());
             }
-
         }
     }
 
@@ -98,7 +94,6 @@ public class AdminService {
             Students newStudent = studentRepository.save(request.toEntity());
             changeStudentTierDiv(newStudent.getHandle());
         }
-
     }
 
     private List<String> findDuplicateHandles(List<StudentRequestDTO> requests) {
@@ -126,7 +121,8 @@ public class AdminService {
 
     @Transactional
     public void changeStudentTierDiv(String studentHandle) {
-        Students students = studentRepository.findByHandle(studentHandle)
+        Students students = studentRepository
+                .findByHandle(studentHandle)
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
 
         int tier = solvedAcService.getTierByHandle(studentHandle);
@@ -151,9 +147,10 @@ public class AdminService {
 
     @Scheduled(cron = "0 30 6 * * *", zone = "Asia/Seoul")
     @Transactional
-    public void changeAllStudentsTagEvent() { //태그 이벤트 관련
+    public void changeAllStudentsTagEvent() { // 태그 이벤트 관련
 
-        Date date = dateRepository.findTopByOrderByIdAsc()
+        Date date = dateRepository
+                .findTopByOrderByIdAsc()
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
 
         LocalDateTime today = LocalDateTime.now();
@@ -161,7 +158,8 @@ public class AdminService {
         LocalDateTime End = date.getSeasonEnd();
 
         boolean isSeason = (!Objects.equals(Start, defaultStart) && !Objects.equals(End, defaultEnd))
-                && !today.isBefore(Start) && !today.isAfter(End);
+                && !today.isBefore(Start)
+                && !today.isAfter(End);
 
         if (isSeason) {
             return;
@@ -177,7 +175,7 @@ public class AdminService {
             String handle = student.getHandle();
             Event event = eventRepository.findByStudents(student);
             int countBefore = event.getTagCount();
-            int countToday = solvedAcService.getTagSolvedByHandle(handle, detailCategory); //점수
+            int countToday = solvedAcService.getTagSolvedByHandle(handle, detailCategory); // 점수
             int eventHiting = countToday - countBefore; // 점수 임의로 설정
             Hiting hiting = student.getHiting();
             hiting.updateEventHiting(eventHiting);
@@ -188,7 +186,8 @@ public class AdminService {
     @Transactional
     public void initialAllStudentsTagCount() {
 
-        Date date = dateRepository.findTopByOrderByIdAsc()
+        Date date = dateRepository
+                .findTopByOrderByIdAsc()
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
         String detailCategory = date.getDetailCategory();
         List<Students> allStudents = studentRepository.findAll();
@@ -203,7 +202,6 @@ public class AdminService {
             event.updateTagCount(countToday);
         }
     }
-
 
     @Transactional
     public void resetRecentSeason() {
@@ -233,7 +231,8 @@ public class AdminService {
     public void resetRecentEvent() {
 
         recentEventRepository.deleteAll();
-        Date date = dateRepository.findTopByOrderByIdAsc()
+        Date date = dateRepository
+                .findTopByOrderByIdAsc()
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
         List<Students> studentsList = studentRepository.findAll();
         for (Students student : studentsList) {
@@ -250,32 +249,32 @@ public class AdminService {
     }
 
     @Transactional
-    public void seasonEndReset(){
+    public void seasonEndReset() {
         resetRecentSeason();
-        Date date = dateRepository.findTopByOrderByIdAsc()
+        Date date = dateRepository
+                .findTopByOrderByIdAsc()
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
         date.updateSeasonStart(defaultStart);
         date.updateSeasonEnd(defaultEnd);
         hitingRepository.resetSeasonHitingForAll();
-
     }
 
     @Transactional
-    public void eventEndReset(){
+    public void eventEndReset() {
         resetRecentEvent();
-        Date date = dateRepository.findTopByOrderByIdAsc()
+        Date date = dateRepository
+                .findTopByOrderByIdAsc()
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
         date.updateSeasonStart(defaultStart);
         date.updateSeasonEnd(defaultEnd);
         hitingRepository.resetEventHitingForAll();
-
     }
 
-
     @Transactional
-    public void newTerm(){
+    public void newTerm() {
         resetRecentSeason();
-        Date date = dateRepository.findTopByOrderByIdAsc()
+        Date date = dateRepository
+                .findTopByOrderByIdAsc()
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
         date.updateSeasonStart(defaultStart);
         date.updateSeasonEnd(defaultEnd);
@@ -286,7 +285,8 @@ public class AdminService {
 
     @Transactional
     public void changeHiting(String handle, HitingDTO dto) {
-        Students student = studentRepository.findByHandle(handle)
+        Students student = studentRepository
+                .findByHandle(handle)
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
         Hiting hiting = student.getHiting();
         hiting.addDailyHiting(dto.getDailyHiting());
@@ -294,5 +294,4 @@ public class AdminService {
         hiting.addEventHiting(dto.getEventHiting());
         hiting.addTotalHiting(dto.getTotalHiting());
     }
-
 }

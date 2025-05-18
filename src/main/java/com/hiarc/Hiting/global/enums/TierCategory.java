@@ -44,7 +44,6 @@ public enum TierCategory {
     private final String tier;
     private final Integer tierRating;
 
-
     public static int fromLeveltoTierRating(Integer level) {
         for (TierCategory tier : values()) {
             if (tier.level.equals(level)) {
@@ -53,5 +52,4 @@ public enum TierCategory {
         }
         throw new NotFoundException(ErrorStatus.TIER_LEVEL_INVALID);
     }
-
 }

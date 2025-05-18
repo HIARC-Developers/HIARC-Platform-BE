@@ -22,8 +22,8 @@ public class AuthService {
         final String handle = request.handle();
         final String password = request.password();
 
-        Students student = studentRepository.findByHandle(handle)
-                .orElseThrow(() -> new RuntimeException("Student not found"));
+        Students student =
+                studentRepository.findByHandle(handle).orElseThrow(() -> new RuntimeException("Student not found"));
 
         if (!passwordEncoder.matches(password, student.getPassword())) {
             throw new RuntimeException("Wrong password");
