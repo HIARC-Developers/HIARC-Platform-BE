@@ -11,20 +11,24 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestParam;
-
-import java.util.List;
 
 @Tag(name = "AdminView", description = "관리자 페이지 Get 관련 API ")
 public interface AdminViewConfiguration {
 
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200",
-                    description = "요청 성공",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "200",
+                description = "요청 성공",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                                     {
                                       "code": "COMMON200",
                                       "message": "요청 성공",
@@ -68,17 +72,22 @@ public interface AdminViewConfiguration {
                                       "success": true
                                     }
                 """)
-                    }))
+                                }))
     })
     @Operation(summary = "지난 시즌 기록 확인 API")
     ResponseEntity<ApiResponse<WrapRecentSeasonDTO>> checkRecentSeason();
 
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200",
-                    description = "요청 성공",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "200",
+                description = "요청 성공",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "COMMON200",
                     "message": "요청 성공",
@@ -97,17 +106,22 @@ public interface AdminViewConfiguration {
                     "success": true
                 }
                 """)
-                    }))
+                                }))
     })
     @Operation(summary = "지난 이벤트 기록 확인 API")
     ResponseEntity<ApiResponse<WrapRecentEventDTO>> checkRecentEvent();
 
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200",
-                    description = "요청 성공",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "200",
+                description = "요청 성공",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                                     {
                                          "code": "COMMON200",
                                          "message": "요청 성공",
@@ -126,12 +140,17 @@ public interface AdminViewConfiguration {
                                          "success": true
                                      }
                 """)
-                    })),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404",
-                    description = "DATE entity가 존재하지 않습니다.",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+                                })),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "404",
+                description = "DATE entity가 존재하지 않습니다.",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "DATE4002",
                     "message": "DATE entity가 존재하지 않습니다.",
@@ -139,17 +158,22 @@ public interface AdminViewConfiguration {
                     "success": false
                 }
                 """)
-                    }))
+                                }))
     })
     @Operation(summary = "현재 시즌 및 이벤트 확인 API")
     ResponseEntity<ApiResponse<DateViewDTO>> checkDate();
 
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200",
-                    description = "요청 성공",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "200",
+                description = "요청 성공",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "COMMON200",
                     "message": "요청 성공",
@@ -166,12 +190,17 @@ public interface AdminViewConfiguration {
                     "success": true
                 }
                 """)
-                    })),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404",
-                    description = "학회원이 존재하지 않습니다.",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+                                })),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "404",
+                description = "학회원이 존재하지 않습니다.",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "MEMBER4001",
                     "message": "학회원이 존재하지 않습니다.",
@@ -179,19 +208,22 @@ public interface AdminViewConfiguration {
                     "success": false
                 }
                 """)
-                    }))
-
+                                }))
     })
     @Operation(summary = "현재 level별 solved값 확인")
     ResponseEntity<ApiResponse<List<LevelSolvedDTO>>> checkLevelSolved(@RequestParam String handle);
 
-
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200",
-                    description = "요청 성공",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "200",
+                description = "요청 성공",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "COMMON200",
                     "message": "요청 성공",
@@ -204,12 +236,17 @@ public interface AdminViewConfiguration {
                     "success": true
                 }
                 """)
-                    })),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404",
-                    description = "학회원이 존재하지 않습니다.",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+                                })),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "404",
+                description = "학회원이 존재하지 않습니다.",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "MEMBER4001",
                     "message": "학회원이 존재하지 않습니다.",
@@ -217,10 +254,8 @@ public interface AdminViewConfiguration {
                     "success": false
                 }
                 """)
-                    }))
-
+                                }))
     })
     @Operation(summary = "현재 하이팅값 확인")
     ResponseEntity<ApiResponse<HitingDTO>> checkEachHiting(@RequestParam String handle);
-
 }

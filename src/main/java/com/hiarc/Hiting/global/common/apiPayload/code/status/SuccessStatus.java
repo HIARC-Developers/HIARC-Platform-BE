@@ -16,9 +16,7 @@ public enum SuccessStatus implements BaseCode {
 
     // 학회원 관련
     MEMBER_CREATE_SUCCESS(HttpStatus.CREATED, "MEMBER2001", "학회원 등록 성공"),
-    MEMBER_DELETE_SUCCESS(HttpStatus.OK, "MEMBER2002", "학회원 삭제 성공")
-
-    ;
+    MEMBER_DELETE_SUCCESS(HttpStatus.OK, "MEMBER2002", "학회원 삭제 성공");
 
     private final HttpStatus httpStatus;
     private final String code;
@@ -26,11 +24,7 @@ public enum SuccessStatus implements BaseCode {
 
     @Override
     public ReasonDTO getReason() {
-        return ReasonDTO.builder()
-                .message(message)
-                .code(code)
-                .isSuccess(true)
-                .build();
+        return ReasonDTO.builder().message(message).code(code).isSuccess(true).build();
     }
 
     @Override
@@ -42,10 +36,4 @@ public enum SuccessStatus implements BaseCode {
                 .httpStatus(httpStatus)
                 .build();
     }
-
-
-
-
-
-
 }

@@ -4,13 +4,10 @@ import com.hiarc.Hiting.domain.hiting.entity.Hiting;
 import com.hiarc.Hiting.domain.hiting.entity.Solved;
 import com.hiarc.Hiting.domain.hiting.entity.Streak;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-
+import lombok.*;
 
 @Getter
 @Entity
@@ -28,7 +25,7 @@ public class Students {
     @Enumerated(EnumType.STRING)
     private StudentRole role;
 
-    //Default
+    // Default
     private Integer tier_level;
 
     @Column(nullable = false)
@@ -36,11 +33,10 @@ public class Students {
 
     private String password;
 
-    //Default
+    // Default
     private Integer divNum = 0;
 
-
-    //다른 그룹과의 관계
+    // 다른 그룹과의 관계
     @OneToOne(mappedBy = "students", cascade = CascadeType.ALL, orphanRemoval = true)
     private Hiting hiting;
 
@@ -56,7 +52,6 @@ public class Students {
     @OneToOne(mappedBy = "students")
     private RecentSeason recentSeason;
 
-
     @Builder
     public Students(String name, Integer tier_level, String handle, Integer divNum) {
         this.name = name;
@@ -66,22 +61,18 @@ public class Students {
         this.hiting = new Hiting(0, 0, 0, 0);
         this.streak = new Streak(false, LocalDate.of(1970, 1, 1), LocalDate.of(1970, 1, 2));
         this.event = new Event(0);
-        this.hiting.updateStudentHiting(this); //양방향 참조 동기화
+        this.hiting.updateStudentHiting(this); // 양방향 참조 동기화
         this.streak.updateStudentStreak(this);
         this.event.updateStudentEvent(this);
         this.role = StudentRole.MEMBER;
         this.password = "";
     }
 
-
     public void updateTierLevel(Integer tier_level) {
         this.tier_level = tier_level;
     }
 
     public void updateDivNum(Integer divNum) {
-        this.divNum= divNum;
+        this.divNum = divNum;
     }
-
-
-
 }

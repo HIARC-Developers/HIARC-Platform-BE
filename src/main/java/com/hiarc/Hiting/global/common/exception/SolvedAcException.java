@@ -20,4 +20,3 @@ public class SolvedAcException extends RuntimeException {
         return handle;
     }
 }
-

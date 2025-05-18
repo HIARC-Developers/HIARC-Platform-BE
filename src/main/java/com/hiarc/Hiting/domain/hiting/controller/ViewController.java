@@ -18,26 +18,24 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @Tag(name = "View", description = "뷰 관련 API")
 @RequestMapping
-public class ViewController implements ViewConfiguration{
+public class ViewController implements ViewConfiguration {
 
     private final ViewService viewService;
 
-
     @GetMapping("/streak")
     @Operation(summary = "스트릭 목차 반환 API", description = "스트릭 상세 페이지. 누적 스트릭이 가장 큰 사람부터 보여줌")
-    public ResponseEntity<ApiResponse<WrapStreakListDTO>> streakListView(){
+    public ResponseEntity<ApiResponse<WrapStreakListDTO>> streakListView() {
         try {
             WrapStreakListDTO response = viewService.wrapStreakListData();
             return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.of(SuccessStatus.OK, response));
         } catch (NotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.DATE_NOT_FOUND, null));
         }
-
     }
 
     @GetMapping("/rating/{div}")
     @Operation(summary = "디비전별로 목차 반환 API", description = "디비전 상세 페이지. seasonHiting이 가장 큰 사람부터 보여줌")
-    public ResponseEntity<ApiResponse<?>> divListView(@PathVariable("div") int div){
+    public ResponseEntity<ApiResponse<?>> divListView(@PathVariable("div") int div) {
         try {
             WrapDivListDTO response = viewService.wrapDivListData(div);
             return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.of(SuccessStatus.OK, response));
@@ -50,7 +48,7 @@ public class ViewController implements ViewConfiguration{
 
     @GetMapping("/search")
     @Operation(summary = "검색 및 핸들별 정보 API", description = "핸들별 상세 페이지. 검색했을때의 결과")
-    public ResponseEntity<ApiResponse<HandleResponseDTO>> findByHandleView(@RequestParam String handle){
+    public ResponseEntity<ApiResponse<HandleResponseDTO>> findByHandleView(@RequestParam String handle) {
         try {
             HandleResponseDTO response = viewService.wrapByHandle(handle);
             return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.of(SuccessStatus.OK, response));
@@ -59,18 +57,12 @@ public class ViewController implements ViewConfiguration{
         } catch (GeneralException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.HITING_NOT_FOUND, null));
         }
-
     }
 
     @GetMapping("/")
     @Operation(summary = "메인 화면 API")
-    public ResponseEntity<ApiResponse<?>> mainView(){
+    public ResponseEntity<ApiResponse<?>> mainView() {
         WrapMainDTO response = viewService.wrapMainData();
         return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.of(SuccessStatus.OK, response));
-
     }
-
-
-
-
 }

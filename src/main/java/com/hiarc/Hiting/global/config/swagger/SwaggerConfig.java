@@ -9,9 +9,6 @@ public class SwaggerConfig {
     @Bean
     public OpenAPI openAPI() {
         return new OpenAPI()
-                .info(new Info()
-                        .title("하이팅 API")
-                        .description("구현된 API 테스트")
-                        .version("1.0.0"));
+                .info(new Info().title("하이팅 API").description("구현된 API 테스트").version("1.0.0"));
     }
 }

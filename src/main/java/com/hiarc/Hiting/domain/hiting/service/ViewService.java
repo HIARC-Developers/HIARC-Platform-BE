@@ -1,12 +1,10 @@
 package com.hiarc.Hiting.domain.hiting.service;
 
-import com.hiarc.Hiting.domain.admin.service.DateService;
-import com.hiarc.Hiting.global.enums.DefaultDate;
-import org.springframework.data.util.Pair;
 import com.hiarc.Hiting.domain.admin.entity.Date;
 import com.hiarc.Hiting.domain.admin.entity.Students;
 import com.hiarc.Hiting.domain.admin.repository.DateRepository;
 import com.hiarc.Hiting.domain.admin.repository.StudentRepository;
+import com.hiarc.Hiting.domain.admin.service.DateService;
 import com.hiarc.Hiting.domain.hiting.dto.view.*;
 import com.hiarc.Hiting.domain.hiting.entity.Hiting;
 import com.hiarc.Hiting.domain.hiting.entity.Streak;
@@ -15,14 +13,15 @@ import com.hiarc.Hiting.domain.hiting.repository.StreakRepository;
 import com.hiarc.Hiting.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.Hiting.global.common.exception.GeneralException;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.hiarc.Hiting.global.enums.DefaultDate;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.util.Pair;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -38,8 +37,7 @@ public class ViewService {
     LocalDate defaultStart = DefaultDate.DEFAULT_START.getDateTime().toLocalDate();
     LocalDate defaultEnd = DefaultDate.DEFAULT_END.getDateTime().toLocalDate();
 
-
-    public WrapStreakListDTO wrapStreakListData(){
+    public WrapStreakListDTO wrapStreakListData() {
 
         Optional<Date> dateOptional = dateRepository.findTopByOrderByIdAsc();
         Date date = dateOptional.orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
@@ -61,17 +59,20 @@ public class ViewService {
                     int totalStreak = 0;
                     int seasonStreak = 0;
 
-                    if ( !streakStart.isEqual(defaultStart) && !streakEnd.isEqual(defaultEnd)) {
+                    if (!streakStart.isEqual(defaultStart) && !streakEnd.isEqual(defaultEnd)) {
                         totalStreak = streakService.calculateDays(streakStart, streakEnd);
                         if (isSeason) {
-                            if( streakStart.isBefore(startDate)) {
+                            if (streakStart.isBefore(startDate)) {
                                 seasonStreak = streakService.calculateDays(startDate, streak.getStreakEnd());
+                            } else {
+                                seasonStreak = totalStreak;
                             }
-                            else { seasonStreak = totalStreak; }
                         }
                     }
 
-                    if (streakStart.isEqual(defaultStart)) { streakStart = null; }
+                    if (streakStart.isEqual(defaultStart)) {
+                        streakStart = null;
+                    }
 
                     return new StreakResponseDTO(
                             student.getHandle(),
@@ -79,18 +80,16 @@ public class ViewService {
                             student.getDivNum(),
                             seasonStreak,
                             totalStreak,
-                            streakStart
-                    );
+                            streakStart);
                 })
                 .sorted((dto1, dto2) -> Integer.compare(dto2.getTotalStreak(), dto1.getTotalStreak()))
                 .collect(Collectors.toList());
 
         return new WrapStreakListDTO(seasonTotal, streakList);
-
     }
 
     @Transactional(readOnly = true)
-    public List<RankingDTO> divRankList(int div){
+    public List<RankingDTO> divRankList(int div) {
         List<Students> students = studentsRepository.findByDivNum(div);
         if (students.isEmpty()) {
             throw new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND);
@@ -108,8 +107,7 @@ public class ViewService {
                             student.getTier_level(),
                             isEvent,
                             hiting.getDailyHiting(),
-                            hiting.getSeasonHiting()
-                    );
+                            hiting.getSeasonHiting());
                 })
                 .sorted(Comparator.comparingInt(RankingDTO::getTotalHiting).reversed())
                 .collect(Collectors.toList());
@@ -118,7 +116,7 @@ public class ViewService {
     }
 
     @Transactional(readOnly = true)
-    public WrapDivListDTO wrapDivListData(int div){
+    public WrapDivListDTO wrapDivListData(int div) {
 
         int streakRatio = streakService.calculateDivStreakRatio(div);
         List<RankingDTO> rankingList = divRankList(div);
@@ -126,25 +124,29 @@ public class ViewService {
         return new WrapDivListDTO(streakRatio, rankingList);
     }
 
-    public int calculateSeasonTotal(LocalDate Start, LocalDate End, boolean isSeason){
+    public int calculateSeasonTotal(LocalDate Start, LocalDate End, boolean isSeason) {
 
         int seasonTotal;
 
         if (isSeason) {
             seasonTotal = streakService.calculateDays(Start, End);
-        } else { seasonTotal = 0; }
+        } else {
+            seasonTotal = 0;
+        }
 
         return seasonTotal;
     }
 
     @Transactional(readOnly = true)
     public HandleResponseDTO wrapByHandle(String handle) {
-        Students student = studentsRepository.findByHandle(handle)
+        Students student = studentsRepository
+                .findByHandle(handle)
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
         Hiting hiting = student.getHiting();
         Streak streak = student.getStreak();
 
-        Date date = dateRepository.findTopByOrderByIdAsc()
+        Date date = dateRepository
+                .findTopByOrderByIdAsc()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.DATE_NOT_FOUND));
 
         LocalDateTime start = date.getSeasonStart();
@@ -162,17 +164,20 @@ public class ViewService {
         int totalStreak = 0;
         int seasonStreak = 0;
 
-        if ( !streakStart.isEqual(defaultStart) && !streakEnd.isEqual(defaultEnd)) {
+        if (!streakStart.isEqual(defaultStart) && !streakEnd.isEqual(defaultEnd)) {
             totalStreak = streakService.calculateDays(streakStart, streakEnd);
             if (isSeason) {
-                if( streakStart.isBefore(start.toLocalDate())) {
+                if (streakStart.isBefore(start.toLocalDate())) {
                     seasonStreak = streakService.calculateDays(start.toLocalDate(), streakEnd);
+                } else {
+                    seasonStreak = totalStreak;
                 }
-                else { seasonStreak = totalStreak; }
             }
         }
 
-        if (streakStart.isEqual(defaultStart)) { streakStart = null; }
+        if (streakStart.isEqual(defaultStart)) {
+            streakStart = null;
+        }
 
         int rank = calculateRank(handle, student.getDivNum());
 
@@ -187,9 +192,7 @@ public class ViewService {
                 seasonTotal,
                 hiting.getTotalHiting(),
                 hiting.getSeasonHiting(),
-                hiting.getDailyHiting()
-        );
-
+                hiting.getDailyHiting());
     }
 
     @Transactional(readOnly = true)
@@ -220,7 +223,7 @@ public class ViewService {
         return 0;
     }
 
-    public WrapMainDTO wrapMainData(){
+    public WrapMainDTO wrapMainData() {
 
         Optional<Date> dateOptional = dateRepository.findTopByOrderByIdAsc();
         Date date = dateOptional.orElseThrow(() -> new NotFoundException(ErrorStatus.DATE_NOT_FOUND));
@@ -243,14 +246,14 @@ public class ViewService {
 
         if (isEvent) {
             EventList = eightEventData();
-        } else { EventList = null; }
-
+        } else {
+            EventList = null;
+        }
 
         return new WrapMainDTO(Div1List, Div2List, Div3List, StreakList, EventList);
-
     }
 
-    public List<MainRankingDTO> fiveDivRankData(int div){
+    public List<MainRankingDTO> fiveDivRankData(int div) {
         List<Students> students = studentsRepository.findByDivNum(div);
         if (students.isEmpty()) {
             return Collections.emptyList();
@@ -263,11 +266,7 @@ public class ViewService {
                         throw new GeneralException(ErrorStatus.HITING_NOT_FOUND);
                     }
                     return new MainRankingDTO(
-                            student.getHandle(),
-                            hiting.getSeasonHiting(),
-                            0,
-                            student.getTier_level()
-                    );
+                            student.getHandle(), hiting.getSeasonHiting(), 0, student.getTier_level());
                 })
                 .sorted(Comparator.comparingInt(MainRankingDTO::getTotalHiting).reversed())
                 .collect(Collectors.toList());
@@ -283,9 +282,7 @@ public class ViewService {
         }
     }
 
-
-
-    public List<MainEventDTO> eightEventData(){
+    public List<MainEventDTO> eightEventData() {
         List<Students> students = studentsRepository.findAll();
 
         List<MainEventDTO> response = students.stream()
@@ -294,15 +291,10 @@ public class ViewService {
                     if (hiting == null) {
                         throw new GeneralException(ErrorStatus.HITING_NOT_FOUND);
                     }
-                    if (hiting.getEventHiting()>0){
-                        return new MainEventDTO(
-                                student.getHandle(),
-                                student.getTier_level(),
-                                hiting.getEventHiting()
-                        );
+                    if (hiting.getEventHiting() > 0) {
+                        return new MainEventDTO(student.getHandle(), student.getTier_level(), hiting.getEventHiting());
                     }
                     return null;
-
                 })
                 .filter(Objects::nonNull)
                 .sorted(Comparator.comparingInt(MainEventDTO::getEventHiting).reversed())
@@ -313,7 +305,5 @@ public class ViewService {
         } else {
             return response;
         }
-
     }
-
 }

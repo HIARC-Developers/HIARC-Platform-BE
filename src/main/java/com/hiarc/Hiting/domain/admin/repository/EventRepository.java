@@ -1,12 +1,11 @@
 package com.hiarc.Hiting.domain.admin.repository;
 
-import com.hiarc.Hiting.domain.admin.entity.Students;
 import com.hiarc.Hiting.domain.admin.entity.Event;
+import com.hiarc.Hiting.domain.admin.entity.Students;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
-
 
 @Repository
 public interface EventRepository extends JpaRepository<Event, Long> {
@@ -15,5 +14,4 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @Modifying
     @Query("UPDATE Event e SET e.tagCount = 0")
     void resetTagCountForAll();
-
 }

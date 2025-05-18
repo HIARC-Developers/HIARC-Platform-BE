@@ -6,13 +6,12 @@ import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.HttpServletRequest;
+import java.security.Key;
+import java.util.Date;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
-
-import java.security.Key;
-import java.util.Date;
 
 @Component
 @RequiredArgsConstructor
@@ -76,10 +75,7 @@ public class JwtProvider {
         final Date now = new Date();
         final Date expiration = new Date(now.getTime() + expTime * 1000);
 
-        return Jwts.claims()
-                .setIssuer("HI-ARC")
-                .setIssuedAt(now)
-                .setExpiration(expiration);
+        return Jwts.claims().setIssuer("HI-ARC").setIssuedAt(now).setExpiration(expiration);
     }
 
     private Key getSecretKey() {

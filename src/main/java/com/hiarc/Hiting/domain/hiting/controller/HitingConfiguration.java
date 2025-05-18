@@ -9,11 +9,16 @@ import org.springframework.http.ResponseEntity;
 public interface HitingConfiguration {
 
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200",
-                    description = "요청 성공",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "200",
+                description = "요청 성공",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "COMMON200",
                     "message": "요청 성공",
@@ -21,12 +26,17 @@ public interface HitingConfiguration {
                     "success": true
                 }
                 """)
-                    })),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "502",
-                    description = "오픈 API 정보 불러오기 실패",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+                                })),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "502",
+                description = "오픈 API 정보 불러오기 실패",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "OPENAPI5001",
                     "message": "오픈 API 정보 불러오기 실패",
@@ -34,12 +44,17 @@ public interface HitingConfiguration {
                     "success": false
                 }
                 """)
-                    })),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404",
-                    description = "학회원이 존재하지 않습니다.",
-                    content = @Content(mediaType = "application/json", examples = {
-                            @ExampleObject(value = """
+                                })),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "404",
+                description = "학회원이 존재하지 않습니다.",
+                content =
+                        @Content(
+                                mediaType = "application/json",
+                                examples = {
+                                    @ExampleObject(
+                                            value =
+                                                    """
                 {
                     "code": "MEMBER4001",
                     "message": "학회원이 존재하지 않습니다.",
@@ -47,8 +62,7 @@ public interface HitingConfiguration {
                     "success": false
                 }
                 """)
-                    }))
-
+                                }))
     })
     ResponseEntity<ApiResponse<Void>> calculateHitingAndStreak();
 }

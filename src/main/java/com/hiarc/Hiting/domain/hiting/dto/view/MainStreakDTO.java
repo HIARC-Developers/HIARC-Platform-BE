@@ -1,10 +1,9 @@
 package com.hiarc.Hiting.domain.hiting.dto.view;
 
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDate;
 
 @Getter
 @AllArgsConstructor

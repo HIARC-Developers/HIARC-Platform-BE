@@ -15,32 +15,29 @@ import com.hiarc.Hiting.global.common.exception.GeneralException;
 import com.hiarc.Hiting.global.common.exception.NotFoundException;
 import com.hiarc.Hiting.global.common.exception.SolvedAcException;
 import com.hiarc.Hiting.global.enums.DefaultDate;
+import java.time.LocalDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
-
 @RestController
 @RequiredArgsConstructor
-
 @RequestMapping("/admin")
-public class AdminController implements AdminConfiguration{
+public class AdminController implements AdminConfiguration {
 
     private final AdminService adminService;
     private final DateService dateService;
     private final HitingService hitingService;
     private final DateRepository dateRepository;
 
-    //관리자 페이지 접근 전 권한 검증용 API
+    // 관리자 페이지 접근 전 권한 검증용 API
     @GetMapping("/auth-check")
     public ResponseEntity<ApiResponse<Void>> authCheck() {
         return ResponseEntity.ok(ApiResponse.onSuccess());
     }
-  
+
     @PostMapping("/one-student")
     public ResponseEntity<ApiResponse<?>> addOneStudent(@RequestBody StudentRequestDTO request) {
         try {
@@ -48,15 +45,15 @@ public class AdminController implements AdminConfiguration{
             return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.onSuccess());
 
         } catch (DuplicateStudentsException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.of(ErrorStatus.MEMBER_EXIST, e.getDuplicateHandles()));
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(ApiResponse.of(ErrorStatus.MEMBER_EXIST, e.getDuplicateHandles()));
         } catch (SolvedAcException e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.of(ErrorStatus.OPEN_API_FAIL, null));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.of(ErrorStatus.OPEN_API_FAIL, null));
         } catch (NotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.MEMBER_NOT_FOUND, null));
         }
     }
-
-
 
     @PostMapping("/reset/term")
     public ResponseEntity<ApiResponse<?>> resetTermAndAddStudents(@RequestBody List<StudentRequestDTO> requests) {
@@ -68,13 +65,14 @@ public class AdminController implements AdminConfiguration{
             hitingService.realTimeHitings();
             return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.onSuccess());
         } catch (DuplicateStudentsException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.of(ErrorStatus.MEMBER_CONFLICT, e.getDuplicateHandles()));
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(ApiResponse.of(ErrorStatus.MEMBER_CONFLICT, e.getDuplicateHandles()));
         } catch (SolvedAcException e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.of(ErrorStatus.OPEN_API_FAIL, null));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.of(ErrorStatus.OPEN_API_FAIL, null));
         } catch (NotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.MEMBER_NOT_FOUND, null));
         }
-
     }
 
     @PostMapping("/reset/season")
@@ -97,9 +95,9 @@ public class AdminController implements AdminConfiguration{
         } catch (NotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.DATE_NOT_FOUND, null));
         } catch (GeneralException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.of(ErrorStatus.INVALID_DATE_FORMAT, null));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.of(ErrorStatus.INVALID_DATE_FORMAT, null));
         }
-
     }
 
     @PostMapping("/event/new")
@@ -110,9 +108,9 @@ public class AdminController implements AdminConfiguration{
         } catch (NotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.DATE_NOT_FOUND, null));
         } catch (GeneralException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.of(ErrorStatus.INVALID_DATE_FORMAT, null));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.of(ErrorStatus.INVALID_DATE_FORMAT, null));
         }
-
     }
 
     @PostMapping("/season/end")
@@ -123,7 +121,6 @@ public class AdminController implements AdminConfiguration{
         } catch (NotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.DATE_NOT_FOUND, null));
         }
-
     }
 
     @PostMapping("/event/end")
@@ -134,7 +131,6 @@ public class AdminController implements AdminConfiguration{
         } catch (NotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.DATE_NOT_FOUND, null));
         }
-
     }
 
     @PostMapping("/first-season")
@@ -163,5 +159,4 @@ public class AdminController implements AdminConfiguration{
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.of(ErrorStatus.MEMBER_NOT_FOUND, null));
         }
     }
-
 }

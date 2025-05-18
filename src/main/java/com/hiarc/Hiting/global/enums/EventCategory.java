@@ -6,5 +6,6 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum EventCategory {
-    DOUBLE_EVENT, TAG_EVENT
+    DOUBLE_EVENT,
+    TAG_EVENT
 }

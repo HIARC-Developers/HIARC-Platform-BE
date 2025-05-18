@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface HitingRepository extends JpaRepository <Hiting, Long> {
+public interface HitingRepository extends JpaRepository<Hiting, Long> {
 
     @Modifying
     @Query("UPDATE Hiting h SET h.seasonHiting = 0")
@@ -20,5 +20,4 @@ public interface HitingRepository extends JpaRepository <Hiting, Long> {
     @Modifying(clearAutomatically = true)
     @Query("UPDATE Hiting h SET h.dailyHiting = 0")
     void resetDailyHitingForAll();
-
 }

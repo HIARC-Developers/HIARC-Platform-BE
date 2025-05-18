@@ -1,9 +1,8 @@
 package com.hiarc.Hiting.domain.admin.dto;
 
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-
-import java.time.LocalDate;
 
 @Getter
 @AllArgsConstructor
@@ -16,5 +15,4 @@ public class RecentSeasonDTO {
     private Integer seasonHiting;
     private LocalDate streakStart;
     private LocalDate streakEnd;
-
 }

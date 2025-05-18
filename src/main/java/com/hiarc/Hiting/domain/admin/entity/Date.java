@@ -2,9 +2,8 @@ package com.hiarc.Hiting.domain.admin.entity;
 
 import com.hiarc.Hiting.global.enums.EventCategory;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDateTime;
+import lombok.*;
 
 @Getter
 @Entity
@@ -26,7 +25,13 @@ public class Date {
     private String detailCategory;
 
     @Builder
-    public Date(LocalDateTime seasonStart, LocalDateTime seasonEnd, LocalDateTime eventStart, LocalDateTime eventEnd, EventCategory eventCategory, String detailCategory) {
+    public Date(
+            LocalDateTime seasonStart,
+            LocalDateTime seasonEnd,
+            LocalDateTime eventStart,
+            LocalDateTime eventEnd,
+            EventCategory eventCategory,
+            String detailCategory) {
         this.seasonStart = (seasonStart != null) ? seasonStart : LocalDateTime.of(1970, 1, 1, 0, 0, 0);
         this.seasonEnd = (seasonEnd != null) ? seasonEnd : LocalDateTime.of(1970, 1, 2, 0, 0, 0);
         this.eventStart = (eventStart != null) ? eventStart : LocalDateTime.of(1970, 1, 1, 0, 0, 0);
@@ -58,5 +63,4 @@ public class Date {
     public void updateDetailCategory(String detailCategory) {
         this.detailCategory = detailCategory;
     }
-
 }
