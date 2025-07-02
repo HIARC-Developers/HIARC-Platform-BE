@@ -1,0 +1,4 @@
+jwt:
+  secret-key: ${JWT_SECRET_KEY}
+  access-token-exp_time: ${JWT_ACCESS_TOKEN_EXP_TIME}
+  refresh-token-exp-time: ${JWT_REFRESH_TOKEN_EXP_TIME}
