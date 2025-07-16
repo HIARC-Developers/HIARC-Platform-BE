@@ -1,14 +1,38 @@
 version: "3.8"
 
-# 이후에 nginx 컨테이너 도입 시 8080 닫고 https 도입.
+networks:
+  test-network:
+    driver: bridge
+
 services:
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - ./nginx/test.conf:/etc/nginx/conf.d/test.conf
+      - certbot-etc:/etc/letsencrypt
+      - certbot-var:/var/www/certbot
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      - test-network
+    restart: unless-stopped
+
   server:
     image: ${DOCKERHUB_USERNAME}/${IMAGE_NAME}:test
-    container_name: hi-arc-server
-    restart: always
+    container_name: test-server
     ports:
       - "8080:8080"
+    networks:
+      - test-network
+    restart: unless-stopped
     env_file:
       - .env
     environment:
       - SPRING_PROFILES_ACTIVE=test
+
+volumes:
+  certbot-etc:
+  certbot-var:
