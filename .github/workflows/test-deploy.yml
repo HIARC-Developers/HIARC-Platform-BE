@@ -47,6 +47,15 @@ jobs:
           source: docker-compose-test.yml
           target: /home/${{ secrets.EC2_USERNAME }}/
 
+      - name: Copy nginx config files to EC2 via SSH
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: default.conf, test.conf
+          target: /home/${{ secrets.EC2_USERNAME }}/nginx
+
   deploy:
     runs-on: ubuntu-latest
     environment: test
