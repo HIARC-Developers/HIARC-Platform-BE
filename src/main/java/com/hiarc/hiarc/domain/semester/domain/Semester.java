@@ -17,7 +17,7 @@ public class Semester {
     @Column(name = "semester_id")
     private Long id;
 
-    private Integer year;
+    private Integer semesterYear;
 
     @Enumerated(EnumType.STRING)
     private SemesterType semesterType;
