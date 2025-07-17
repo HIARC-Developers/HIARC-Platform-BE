@@ -36,3 +36,44 @@ Last Modified at 2025-07-02
      - Reviewer에게 코드 리뷰 연락
 - Production: main 브랜치로 커밋
 - Test: develop(기본) 브랜치로 커밋
+
+## Structure
+
+```text
+com.example.example
+├── domain
+│   ├── xxx
+│   │   ├── api
+│   │   │   ├── XxxController.java
+│   │   │   └── XxxAdminController.java
+│   │   ├── application
+│   │   │   ├── XxxService.java
+│   │   │   └── XxxAdminService.java (필요하다면 분리함)
+│   │   ├── dao
+│   │   │   └── XxxRepository.java
+│   │   ├── domain
+│   │   │   └── Xxx.java
+│   │   ├── dto
+│   │   │   ├── request
+│   │   │   │   └──Xxx~~~Request.java
+│   │   │   └──response
+│   │   │         └── Xxx~~~Response.java
+│   │   └── exception
+│   │         ├── XxxErrorCode.java
+│   │         └── XxxException.java
+│   │
+│   ├── yyy
+│   │
+│   ...
+│
+├── global
+│   ├── exception
+│   │   ├── GlobalExceptionHandler.java
+│   │   ├── ErrorCode.java
+│   │   └── CustomException.java
+│   ├── config
+│   │   └── SecurityConfig.java
+│   └── util
+│       └── JwtUtil.java
+
+```
