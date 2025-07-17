@@ -1,4 +1,4 @@
-package com.hiarc.hiarc.domain.user.domain;
+package com.hiarc.hiarc.domain.member.domain;
 
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
@@ -11,11 +11,11 @@ import lombok.NoArgsConstructor;
 @Getter
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class User {
+public class Member {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "user_id")
+    @Column(name = "member_id")
     private Long id;
 
     private String bojHandle;

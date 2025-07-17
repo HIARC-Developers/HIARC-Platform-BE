@@ -23,7 +23,7 @@ public class Study {
 
     private String name;
 
-    private String description;
+    private String introduction;
 
     private Integer totalRound;
 

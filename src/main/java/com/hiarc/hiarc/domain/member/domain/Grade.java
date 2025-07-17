@@ -1,4 +1,4 @@
-package com.hiarc.hiarc.domain.user.domain;
+package com.hiarc.hiarc.domain.member.domain;
 
 public enum Grade {
     FRESHMAN,

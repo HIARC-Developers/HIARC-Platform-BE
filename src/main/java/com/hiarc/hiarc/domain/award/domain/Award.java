@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.award.domain;
 
-import com.hiarc.hiarc.domain.user.domain.User;
+import com.hiarc.hiarc.domain.member.domain.Member;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import lombok.AccessLevel;
@@ -29,5 +29,5 @@ public class Award {
     private AwardType awardType;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    private User user;
+    private Member member;
 }
