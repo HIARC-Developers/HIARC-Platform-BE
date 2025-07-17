@@ -1,0 +1,27 @@
+package com.hiarc.hiarc.domain.rating.domain;
+
+import com.hiarc.hiarc.domain.common.vo.time.DateTimeRange;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Getter
+@Entity
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Season {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "season_id")
+    private Long id;
+
+    private String description;
+
+    @Embedded
+    private DateTimeRange dateTimeRange;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private Semester semester;
+}
