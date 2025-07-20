@@ -31,7 +31,7 @@ public class Member {
     @Enumerated(EnumType.STRING)
     private Grade grade;
 
-    private String oAuthId;
+    private String oauthId;
 
     @Enumerated(EnumType.STRING)
     private MemberRole memberRole;
@@ -60,7 +60,7 @@ public class Member {
             String phoneAddress,
             String studentId,
             Grade grade,
-            String oAuthId,
+            String oauthId,
             MemberRole memberRole,
             AdminRole adminRole,
             String department,
@@ -74,7 +74,7 @@ public class Member {
         this.phoneAddress = phoneAddress;
         this.studentId = studentId;
         this.grade = grade;
-        this.oAuthId = oAuthId;
+        this.oauthId = oauthId;
         this.memberRole = memberRole;
         this.adminRole = adminRole;
         this.department = department;
@@ -88,7 +88,7 @@ public class Member {
     public static Member createGuestOf(OAuth2User oAuth2User) {
         return Member.builder()
                 .email((String) oAuth2User.getAttributes().get("email"))
-                .oAuthId(oAuth2User.getName())
+                .oauthId(oAuth2User.getName())
                 .memberRole(MemberRole.GUEST)
                 .adminRole(AdminRole.NONE)
                 .isSignupCompleted(false)

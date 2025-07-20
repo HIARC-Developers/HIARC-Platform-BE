@@ -16,7 +16,7 @@ public class MemberService {
     @Transactional
     public Member fetchOrCreateFromOAuth(OAuth2User oAuth2User) {
         return memberRepository
-                .findByOAuthId(oAuth2User.getName())
+                .findByOauthId(oAuth2User.getName())
                 .orElseGet(() -> memberRepository.save(Member.createGuestOf(oAuth2User)));
     }
 }
