@@ -5,8 +5,10 @@ import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.security.oauth2.core.user.OAuth2User;
 
 @Getter
 @Entity
@@ -20,6 +22,8 @@ public class Member {
 
     private String bojHandle;
 
+    private String email;
+
     private String phoneAddress;
 
     private String studentId;
@@ -27,7 +31,7 @@ public class Member {
     @Enumerated(EnumType.STRING)
     private Grade grade;
 
-    private String oauthId;
+    private String oAuthId;
 
     @Enumerated(EnumType.STRING)
     private MemberRole memberRole;
@@ -48,4 +52,46 @@ public class Member {
 
     @OneToOne(fetch = FetchType.LAZY)
     private Rating rating;
+
+    @Builder(access = AccessLevel.PRIVATE)
+    private Member(
+            String bojHandle,
+            String email,
+            String phoneAddress,
+            String studentId,
+            Grade grade,
+            String oAuthId,
+            MemberRole memberRole,
+            AdminRole adminRole,
+            String department,
+            Boolean isSignupCompleted,
+            Boolean isDoubleMajor,
+            AbsenceStatus absenceStatus,
+            String introduction,
+            Rating rating) {
+        this.bojHandle = bojHandle;
+        this.email = email;
+        this.phoneAddress = phoneAddress;
+        this.studentId = studentId;
+        this.grade = grade;
+        this.oAuthId = oAuthId;
+        this.memberRole = memberRole;
+        this.adminRole = adminRole;
+        this.department = department;
+        this.isSignupCompleted = isSignupCompleted;
+        this.isDoubleMajor = isDoubleMajor;
+        this.absenceStatus = absenceStatus;
+        this.introduction = introduction;
+        this.rating = rating;
+    }
+
+    public static Member createGuestOf(OAuth2User oAuth2User) {
+        return Member.builder()
+                .email((String) oAuth2User.getAttributes().get("email"))
+                .oAuthId(oAuth2User.getName())
+                .memberRole(MemberRole.GUEST)
+                .adminRole(AdminRole.NONE)
+                .isSignupCompleted(false)
+                .build();
+    }
 }
