@@ -1,23 +1,54 @@
 package com.hiarc.hiarc.global.security;
 
+import com.hiarc.hiarc.global.properties.JwtProperties;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.WebUtils;
 
 @Component
+@RequiredArgsConstructor
 public class CookieProvider {
 
-    public ResponseCookie generateCookie(String name, String value, Long maxAge) {
-        return ResponseCookie.from(name, value)
-                .maxAge(maxAge)
-                .domain("hi-rating.co.kr")
+    private final JwtProperties jwtProperties;
+
+    // test 서버용 test.hiarc-official.com 입니다.
+    // prod 서버로 배포 시 변경 필요합니다.
+    // spring profile 활용하여 @ConfigurationProperties로 domain 받아오는 방식을 구현하거나, env file을 설정해야 합니다.
+
+    public ResponseCookie generateAccessTokenCookie(String accessToken) {
+        return ResponseCookie.from("access", accessToken)
+                .maxAge(jwtProperties.accessTokenExpSeconds())
+                .domain("test.hiarc-official.com")
                 .path("/")
                 .secure(true)
                 .httpOnly(true)
-                .sameSite("Lax")
+                .sameSite("None")
+                .build();
+    }
+
+    public ResponseCookie generateRefreshTokenCookie(String refreshToken) {
+        return ResponseCookie.from("refresh", refreshToken)
+                .maxAge(jwtProperties.refreshTokenExpSeconds())
+                .domain("test.hiarc-official.com")
+                .path("/auth/refresh")
+                .secure(true)
+                .httpOnly(true)
+                .sameSite("None")
+                .build();
+    }
+
+    public ResponseCookie generateExpiredCookie(Cookie cookie) {
+        return ResponseCookie.from(cookie.getName(), "")
+                .maxAge(0)
+                .domain("test.hiarc-official.com")
+                .path(cookie.getPath())
+                .secure(true)
+                .httpOnly(true)
+                .sameSite("None")
                 .build();
     }
 
