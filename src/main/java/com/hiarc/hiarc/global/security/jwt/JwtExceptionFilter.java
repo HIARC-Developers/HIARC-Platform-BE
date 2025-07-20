@@ -1,4 +1,4 @@
-package com.hiarc.hiarc.global.security;
+package com.hiarc.hiarc.global.security.jwt;
 
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;

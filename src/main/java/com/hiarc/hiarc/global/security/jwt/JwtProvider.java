@@ -1,6 +1,7 @@
-package com.hiarc.hiarc.global.security;
+package com.hiarc.hiarc.global.security.jwt;
 
 // import com.hiarc.hiarc.domain.admin.entity.StudentRole;
+import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.global.properties.JwtProperties;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
@@ -20,25 +21,36 @@ public class JwtProvider {
     private final JwtProperties jwtProperties;
     private final RedisTemplate<String, String> redisTemplate;
 
-    /*
-        public String generateAccessToken(String handle, StudentRole role) {
-            return Jwts.builder()
-                    .setHeaderParam(Header.TYPE, Header.JWT_TYPE)
-                    .setClaims(buildBaseClaims(jwtProperties.accessTokenExpTime()))
-                    .claim("type", "access")
-                    .setSubject(handle)
-                    .claim("role", role.name())
-                    .signWith(getSecretKey(), SignatureAlgorithm.HS256)
-                    .compact();
-        }
-    */
+    // Member는 변경되어서는 안됨. dto 고려.
+    // Study별 권한은 그 안에서 검증합니다.
+    public String generateAccessToken(Member member) {
+        final Date now = new Date();
+        final Date expiration = new Date(now.getTime() + jwtProperties.accessTokenExpSeconds() * 1000);
 
-    public String generateRefreshToken(String handle) {
         return Jwts.builder()
                 .setHeaderParam(Header.TYPE, Header.JWT_TYPE)
-                .setClaims(buildBaseClaims(jwtProperties.refreshTokenExpTime()))
+                .setIssuer("HI-ARC")
+                .setIssuer(member.getId().toString())
+                .setIssuedAt(now)
+                .setExpiration(expiration)
+                .claim("type", "access")
+                .claim("memberRole", member.getMemberRole())
+                .claim("adminRole", member.getAdminRole())
+                .signWith(getSecretKey(), SignatureAlgorithm.HS256)
+                .compact();
+    }
+
+    public String generateRefreshToken(Member member) {
+        final Date now = new Date();
+        final Date expiration = new Date(now.getTime() + jwtProperties.accessTokenExpSeconds() * 1000);
+
+        return Jwts.builder()
+                .setHeaderParam(Header.TYPE, Header.JWT_TYPE)
+                .setIssuer("HI-ARC")
+                .setIssuer(member.getId().toString())
+                .setIssuedAt(now)
+                .setExpiration(expiration)
                 .claim("type", "refresh")
-                .setSubject(handle)
                 .signWith(getSecretKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
@@ -71,13 +83,6 @@ public class JwtProvider {
                 .build()
                 .parseClaimsJws(token) // 서명 검증 포함
                 .getBody();
-    }
-
-    private Claims buildBaseClaims(Long expTime) {
-        final Date now = new Date();
-        final Date expiration = new Date(now.getTime() + expTime * 1000);
-
-        return Jwts.claims().setIssuer("HI-ARC").setIssuedAt(now).setExpiration(expiration);
     }
 
     private Key getSecretKey() {

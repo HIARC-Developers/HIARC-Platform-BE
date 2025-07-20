@@ -1,5 +1,6 @@
-package com.hiarc.hiarc.global.security;
+package com.hiarc.hiarc.global.security.jwt;
 
+import com.hiarc.hiarc.global.security.UserPrincipal;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
