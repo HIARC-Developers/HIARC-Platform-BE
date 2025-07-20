@@ -1,7 +1,9 @@
 package com.hiarc.hiarc.global.config;
 
-import com.hiarc.hiarc.global.security.JwtAuthenticationFilter;
-import com.hiarc.hiarc.global.security.JwtExceptionFilter;
+import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFilter;
+import com.hiarc.hiarc.global.security.jwt.JwtExceptionFilter;
+import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2SuccessHandler;
+import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2UserService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -22,6 +24,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @RequiredArgsConstructor
 public class WebSecurityConfig {
 
+    private final CustomOAuth2UserService customOAuth2UserService;
+    private final CustomOAuth2SuccessHandler customOAuthSuccessHandler;
     private final JwtExceptionFilter jwtExceptionFilter;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
@@ -32,6 +36,9 @@ public class WebSecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .cors(corsConfigurer -> corsConfigurer.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .oauth2Login(
+                        oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.userService(customOAuth2UserService))
+                                .successHandler(customOAuthSuccessHandler))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/admin/**")
                         .hasRole("ADMIN")
