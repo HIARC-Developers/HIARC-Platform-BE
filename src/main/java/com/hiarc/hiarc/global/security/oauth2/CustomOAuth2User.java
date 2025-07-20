@@ -11,7 +11,7 @@ public class CustomOAuth2User extends DefaultOAuth2User {
     private final Member member;
 
     public CustomOAuth2User(OAuth2User oAuth2User, Member member) {
-        super(oAuth2User.getAuthorities(), oAuth2User.getAttributes(), oAuth2User.getName());
+        super(oAuth2User.getAuthorities(), oAuth2User.getAttributes(), "sub");
         this.member = member;
     }
 }
