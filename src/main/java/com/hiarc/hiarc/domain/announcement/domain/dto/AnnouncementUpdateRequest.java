@@ -1,5 +1,6 @@
-package com.hiarc.hiarc.domain.announcement.domain;
+package com.hiarc.hiarc.domain.announcement.domain.dto;
 
+import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -13,5 +14,6 @@ public class AnnouncementUpdateRequest {
 
     private String title;
     private String description;
+    private AnnouncementType type;
     private Boolean isPublic;
 }
