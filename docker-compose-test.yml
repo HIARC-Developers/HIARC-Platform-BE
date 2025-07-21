@@ -32,3 +32,12 @@ services:
       - .env
     environment:
       - SPRING_PROFILES_ACTIVE=test
+
+  redis:
+    image: redis:alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - test-network
+    restart: unless-stopped
