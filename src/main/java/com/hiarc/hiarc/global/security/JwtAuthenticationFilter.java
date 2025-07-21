@@ -24,7 +24,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
-        if (!request.getRequestURI().startsWith("/admin/")) {
+        if (SecurityContextHolder.getContext().getAuthentication() != null
+                || !request.getRequestURI().startsWith("/admin/")) {
             filterChain.doFilter(request, response);
             return;
         }

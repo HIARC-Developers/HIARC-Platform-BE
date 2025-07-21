@@ -2,6 +2,9 @@ package com.hiarc.hiarc.domain.announcement.domain;
 
 import static org.assertj.core.api.Assertions.*;
 
+import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementDetailResponse;
+import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementRequest;
+import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementUpdateRequest;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import jakarta.transaction.Transactional;
 import java.util.List;
@@ -34,7 +37,7 @@ public class AnnouncementServiceTest {
         // when
         AnnouncementUpdateRequest request =
                 AnnouncementUpdateRequest.builder().description(newDescription).build();
-        AnnouncementResponse response = service.updateAnnouncement(announcement.getId(), request);
+        AnnouncementDetailResponse response = service.updateAnnouncement(announcement.getId(), request);
 
         // then
         assertThat(response).isNotNull();
@@ -71,7 +74,7 @@ public class AnnouncementServiceTest {
                 .build();
 
         // when
-        AnnouncementResponse response = service.createAnnouncement(request);
+        AnnouncementDetailResponse response = service.createAnnouncement(request);
 
         // then
         assertThat(response).isNotNull();
@@ -142,7 +145,7 @@ public class AnnouncementServiceTest {
         Long id = savedAnnouncement.getId();
 
         // when
-        AnnouncementResponse response = service.getAnnouncement(id);
+        AnnouncementDetailResponse response = service.getAnnouncement(id);
 
         // then
         assertThat(response).isNotNull();
@@ -168,7 +171,7 @@ public class AnnouncementServiceTest {
         repository.save(Announcement.builder().title("공지2").build());
 
         // when
-        List<AnnouncementResponse> announcements = service.getAllAnnouncements();
+        List<AnnouncementDetailResponse> announcements = service.getAllAnnouncements();
 
         // then
         assertThat(announcements).isNotNull();
@@ -182,7 +185,7 @@ public class AnnouncementServiceTest {
         // 데이터가 없는 상태
 
         // when
-        List<AnnouncementResponse> announcements = service.getAllAnnouncements();
+        List<AnnouncementDetailResponse> announcements = service.getAllAnnouncements();
 
         // then
         assertThat(announcements).isNotNull();

@@ -1,10 +1,75 @@
 package com.hiarc.hiarc.domain.announcement.domain;
 
+import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementDetailResponse;
+import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementListResponse;
+import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementRequest;
+import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementUpdateRequest;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.NotFoundException;
+import jakarta.transaction.Transactional;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Service
+@Transactional
 public class AnnouncementService {
     @Autowired
     private AnnouncementRepository announcementRepository;
+
+    public Page<AnnouncementListResponse> searchAnnouncements(
+            @PageableDefault(page = 0, size = 10) Pageable pageable,
+            @RequestParam(required = false) AnnouncementType type,
+            @RequestParam(required = false) String query) {
+        return null;
+    }
+
+    public AnnouncementDetailResponse updateAnnouncement(Long id, AnnouncementUpdateRequest request) {
+        Announcement existingAnnouncement = announcementRepository
+                .findById(id)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+        existingAnnouncement.update(
+                request.getTitle(), request.getDescription(), request.getType(), request.getIsPublic());
+        return AnnouncementDetailResponse.fromEntity(existingAnnouncement);
+    }
+
+    public List<AnnouncementDetailResponse> getAllAnnouncements() {
+        List<Announcement> announcements = announcementRepository.findAll();
+        return announcements.stream()
+                .map(AnnouncementDetailResponse::fromEntity)
+                .toList();
+    }
+
+    public AnnouncementDetailResponse getAnnouncement(Long id) throws NotFoundException {
+        Announcement announcement = announcementRepository
+                .findById(id)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+        return AnnouncementDetailResponse.fromEntity(announcement);
+    }
+
+    public AnnouncementDetailResponse createAnnouncement(AnnouncementRequest request) {
+        if (request.getTitle() == null) {
+            throw new IllegalArgumentException("제목은 필수 입력 항목입니다");
+        }
+        if (request.getDescription() == null) {
+            throw new IllegalArgumentException("내용은 필수 입력 항목입니다");
+        }
+        Announcement announcement = Announcement.builder()
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .announcementType(request.getType())
+                .build();
+        return AnnouncementDetailResponse.fromEntity(announcementRepository.save(announcement));
+    }
+
+    public void deleteAnnouncement(Long id) throws NotFoundException {
+        if (!announcementRepository.existsById(id)) {
+            throw new NotFoundException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND);
+        }
+        announcementRepository.deleteById(id);
+    }
 }
