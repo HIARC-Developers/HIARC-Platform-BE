@@ -8,11 +8,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementDetailResponse;
-import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementListResponse;
-import com.hiarc.hiarc.global.common.apiPayload.ApiResponse;
+import com.hiarc.hiarc.domain.announcement.domain.application.AnnouncementService;
+import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementDetailResponse;
+import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementListResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import jakarta.transaction.Transactional;
@@ -64,8 +63,8 @@ public class AnnouncementControllerTest {
                         .param("announcementType", "GENERAL")
                         .param("query", "제목"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.notices.length()").value(1))
-                .andExpect(jsonPath("$.data.pageInfo.currentPage").value(1));
+                .andExpect(jsonPath("$.notices.length()").value(1))
+                .andExpect(jsonPath("$.pageInfo.currentPage").value(1));
     }
 
     @Test
@@ -83,8 +82,8 @@ public class AnnouncementControllerTest {
         // when & then
         mockMvc.perform(get("/announcements")) // 파라미터 없이 호출
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.notices.length()").value(2))
-                .andExpect(jsonPath("$.data.pageInfo.totalElements").value(2));
+                .andExpect(jsonPath("$.notices.length()").value(2))
+                .andExpect(jsonPath("$.pageInfo.totalElements").value(2));
     }
 
     @Test
@@ -97,8 +96,8 @@ public class AnnouncementControllerTest {
         // when & then
         mockMvc.perform(get("/announcements"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.notices.length()").value(0))
-                .andExpect(jsonPath("$.data.pageInfo.totalElements").value(0));
+                .andExpect(jsonPath("$.notices.length()").value(0))
+                .andExpect(jsonPath("$.pageInfo.totalElements").value(0));
     }
 
     @Test
@@ -121,9 +120,7 @@ public class AnnouncementControllerTest {
 
         // then
         String jsonResponse = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
-        ApiResponse<AnnouncementDetailResponse> apiResponse =
-                objectMapper.readValue(jsonResponse, new TypeReference<>() {});
-        AnnouncementDetailResponse data = apiResponse.getData();
+        AnnouncementDetailResponse data = objectMapper.readValue(jsonResponse, AnnouncementDetailResponse.class);
 
         assertThat(data.getId()).isEqualTo(targetId);
         assertThat(data.getTitle()).isEqualTo("테스트 제목");
