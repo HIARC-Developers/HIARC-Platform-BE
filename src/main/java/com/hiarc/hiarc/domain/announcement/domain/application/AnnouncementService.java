@@ -1,9 +1,12 @@
-package com.hiarc.hiarc.domain.announcement.domain;
+package com.hiarc.hiarc.domain.announcement.domain.application;
 
-import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementDetailResponse;
-import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementListResponse;
-import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementRequest;
-import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementUpdateRequest;
+import com.hiarc.hiarc.domain.announcement.domain.Announcement;
+import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
+import com.hiarc.hiarc.domain.announcement.domain.dao.AnnouncementRepository;
+import com.hiarc.hiarc.domain.announcement.domain.dto.request.AnnouncementRequest;
+import com.hiarc.hiarc.domain.announcement.domain.dto.request.AnnouncementUpdateRequest;
+import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementDetailResponse;
+import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementListResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import jakarta.transaction.Transactional;

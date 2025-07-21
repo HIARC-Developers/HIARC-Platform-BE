@@ -1,4 +1,4 @@
-package com.hiarc.hiarc.domain.announcement.domain.dto;
+package com.hiarc.hiarc.domain.announcement.domain.dto.response;
 
 import com.hiarc.hiarc.domain.announcement.domain.PageInfo;
 import java.util.List;

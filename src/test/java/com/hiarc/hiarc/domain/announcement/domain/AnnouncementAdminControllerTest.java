@@ -8,9 +8,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementDetailResponse;
-import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementRequest;
-import com.hiarc.hiarc.domain.announcement.domain.dto.AnnouncementUpdateRequest;
+import com.hiarc.hiarc.domain.announcement.domain.application.AnnouncementService;
+import com.hiarc.hiarc.domain.announcement.domain.dao.AnnouncementRepository;
+import com.hiarc.hiarc.domain.announcement.domain.dto.request.AnnouncementRequest;
+import com.hiarc.hiarc.domain.announcement.domain.dto.request.AnnouncementUpdateRequest;
+import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementDetailResponse;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,7 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-public class AdminAnnoncmentControllerTest {
+public class AnnouncementAdminControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
@@ -64,7 +66,7 @@ public class AdminAnnoncmentControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.title").value("새 공지 제목"));
+                .andExpect(jsonPath("$.title").value("새 공지 제목"));
     }
 
     @Test
@@ -134,8 +136,8 @@ public class AdminAnnoncmentControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.title").value("수정된 제목"))
-                .andExpect(jsonPath("$.data.description").value("원본 내용"));
+                .andExpect(jsonPath("$.title").value("수정된 제목"))
+                .andExpect(jsonPath("$.description").value("원본 내용"));
     }
 
     @Test
@@ -183,7 +185,7 @@ public class AdminAnnoncmentControllerTest {
         doNothing().when(service).deleteAnnouncement(targetId);
 
         // when & then
-        mockMvc.perform(delete("/admin/announcements/{id}", targetId)).andExpect(status().isOk());
+        mockMvc.perform(delete("/admin/announcements/{id}", targetId)).andExpect(status().isNoContent());
     }
 
     @Test
