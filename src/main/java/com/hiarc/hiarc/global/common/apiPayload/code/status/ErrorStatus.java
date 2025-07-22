@@ -32,7 +32,12 @@ public enum ErrorStatus implements BaseErrorCode {
 
     // enum관련
     TIER_LEVEL_INVALID(HttpStatus.BAD_REQUEST, "ENUM4001", "존재하지 않는 티어 레벨입니다."),
-    TAG_INVALID(HttpStatus.NOT_FOUND, "ENUM4002", "적절하지 않은 태그 입니다.");
+    TAG_INVALID(HttpStatus.NOT_FOUND, "ENUM4002", "적절하지 않은 태그 입니다."),
+
+    // 공지 관련
+    ANNOUNCEMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "ANNOUNCEMENT4001", "존재하지 않는 공지입니다"),
+    TITLE_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4002", "제목은 필수 입력 항목입니다"),
+    DESCRIPTION_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4003", "내용은 필수 입력 항목입니다");
 
     private final HttpStatus httpStatus;
     private final String code;
