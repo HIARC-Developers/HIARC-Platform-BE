@@ -22,6 +22,8 @@ public class Member {
 
     private String bojHandle;
 
+    private String name;
+
     private String email;
 
     private String phoneAddress;
@@ -56,6 +58,7 @@ public class Member {
     @Builder(access = AccessLevel.PROTECTED)
     private Member(
             String bojHandle,
+            String name,
             String email,
             String phoneAddress,
             String studentId,
@@ -70,6 +73,7 @@ public class Member {
             String introduction,
             Rating rating) {
         this.bojHandle = bojHandle;
+        this.name = name;
         this.email = email;
         this.phoneAddress = phoneAddress;
         this.studentId = studentId;

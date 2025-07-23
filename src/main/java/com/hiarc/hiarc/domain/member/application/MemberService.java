@@ -3,10 +3,12 @@ package com.hiarc.hiarc.domain.member.application;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
-import com.hiarc.hiarc.domain.member.dto.response.MemberProfileResponse;
+import com.hiarc.hiarc.domain.member.dto.response.*;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import java.nio.file.AccessDeniedException;
+import java.util.List;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
@@ -31,7 +33,9 @@ public class MemberService {
 
         return MemberProfileResponse.builder()
                 .bojHandle(member.getBojHandle())
-                .email(member.getEmail())
+                .name(member.getName())
+                .division(member.getRating().getDivision())
+                .tier(member.getRating().getTier())
                 .introduction(member.getIntroduction())
                 .build();
     }
@@ -69,4 +73,33 @@ public class MemberService {
             throw new IllegalArgumentException("자기소개는 42자를 초과할 수 없습니다.");
         }
     }
+
+    @Transactional(readOnly = true)
+    public HitingScoreResponse getHitingScore(Long memberId) {
+        Member member = findMemberById(memberId);
+
+        return HitingScoreResponse
+                .builder()
+                .seasonScore(member.getRating().)
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public StreakInfoResponse getStreakInfo(Long memberId) {
+
+        return hitingService.getMemberStreakInfo(memberId);
+    }
+
+    @Transactional(readOnly = true)
+    public StreakHeatmapResposne getStreakHeatmap(Long memberId) {
+        return hitingService.getMemberStreakHeatmap(memberId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ExcellentSeasonResponse> getExcellentSeasons(Long memberId) {
+        return hitingService.getMemberExcellentSeasons(memberId);
+    }
+
+    @Transactional(readOnly = true)
+    public
 }

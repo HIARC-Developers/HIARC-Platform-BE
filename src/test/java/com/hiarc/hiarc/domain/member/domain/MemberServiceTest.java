@@ -214,7 +214,6 @@ public class MemberServiceTest {
         // then
         assertNotNull(response);
         assertEquals(member.getBojHandle(), response.getBojHandle());
-        assertEquals(member.getEmail(), response.getEmail());
         assertEquals(member.getIntroduction(), response.getIntroduction());
     }
 
