@@ -2,6 +2,11 @@ package com.hiarc.hiarc.domain.member.application;
 
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
+import com.hiarc.hiarc.domain.member.dto.response.MemberProfileResponse;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.NotFoundException;
+import java.nio.file.AccessDeniedException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
@@ -18,5 +23,50 @@ public class MemberService {
         return memberRepository
                 .findByOauthId(oAuth2User.getName())
                 .orElseGet(() -> memberRepository.save(Member.createGuestOf(oAuth2User)));
+    }
+
+    @Transactional(readOnly = true)
+    public MemberProfileResponse getMemberProfile(Long memberId) {
+        Member member = findMemberById(memberId);
+
+        return MemberProfileResponse.builder()
+                .bojHandle(member.getBojHandle())
+                .email(member.getEmail())
+                .introduction(member.getIntroduction())
+                .build();
+    }
+
+    private Member findMemberById(Long memberId) {
+        return memberRepository
+                .findById(memberId)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+    }
+
+    private Member findMemberByHandle(String handle) {
+        return memberRepository
+                .findByBojHandle(handle)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+    }
+
+    @Transactional
+    public void updateIntroduction(Long memberId, UpdateIntroductionRequest requestDto, Long requesterId)
+            throws AccessDeniedException {
+        validateSelfAccess(memberId, requesterId);
+        validateIntroduction(requestDto.getIntroduction());
+
+        Member member = findMemberById(memberId);
+        member.updateIntroduction(requestDto.getIntroduction());
+    }
+
+    private void validateSelfAccess(Long memberId, Long requesterId) throws AccessDeniedException {
+        if (!memberId.equals(requesterId)) {
+            throw new AccessDeniedException("본인만 접근할 수 있습니다.");
+        }
+    }
+
+    private void validateIntroduction(String introduction) throws IllegalArgumentException {
+        if (introduction != null && introduction.length() > 42) {
+            throw new IllegalArgumentException("자기소개는 42자를 초과할 수 없습니다.");
+        }
     }
 }

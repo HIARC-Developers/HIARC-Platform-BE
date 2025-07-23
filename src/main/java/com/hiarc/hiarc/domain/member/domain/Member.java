@@ -53,7 +53,7 @@ public class Member {
     @OneToOne(fetch = FetchType.LAZY)
     private Rating rating;
 
-    @Builder(access = AccessLevel.PRIVATE)
+    @Builder(access = AccessLevel.PROTECTED)
     private Member(
             String bojHandle,
             String email,
@@ -93,5 +93,9 @@ public class Member {
                 .adminRole(AdminRole.NONE)
                 .isSignupCompleted(false)
                 .build();
+    }
+
+    public void updateIntroduction(String introduction) {
+        this.introduction = introduction;
     }
 }
