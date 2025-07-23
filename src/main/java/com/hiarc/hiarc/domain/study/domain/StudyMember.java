@@ -5,13 +5,16 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.domain.vo.Assignment;
 import com.hiarc.hiarc.domain.study.domain.vo.Attendance;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class StudyMember {
 
     @Id

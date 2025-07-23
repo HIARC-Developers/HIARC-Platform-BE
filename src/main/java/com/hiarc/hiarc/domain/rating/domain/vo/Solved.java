@@ -1,17 +1,20 @@
 package com.hiarc.hiarc.domain.rating.domain.vo;
 
 import jakarta.persistence.Embeddable;
+import jakarta.persistence.Lob;
 import java.time.LocalDate;
-import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Getter
 @Embeddable
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
+@NoArgsConstructor
 public class Solved {
 
-    private Byte[] rawStreakData;
+    @Lob
+    private byte[] rawStreakData;
 
     private Integer currentStreak;
 

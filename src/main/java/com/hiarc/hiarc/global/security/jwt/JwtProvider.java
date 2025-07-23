@@ -32,6 +32,7 @@ public class JwtProvider {
                 .setIssuedAt(now)
                 .setExpiration(expiration)
                 .claim("type", "access")
+                .claim("handle", member.getBojHandle()) // handle 추가
                 .claim("memberRole", member.getMemberRole())
                 .claim("adminRole", member.getAdminRole())
                 .signWith(getSecretKey(), SignatureAlgorithm.HS256)

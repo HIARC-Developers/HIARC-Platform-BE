@@ -7,13 +7,16 @@ import com.hiarc.hiarc.domain.common.vo.time.TimeRange;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import jakarta.persistence.*;
 import java.time.DayOfWeek;
-import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class Study {
 
     @Id

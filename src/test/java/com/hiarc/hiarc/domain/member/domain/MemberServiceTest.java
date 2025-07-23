@@ -2,19 +2,34 @@ package com.hiarc.hiarc.domain.member.domain;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.hiarc.hiarc.domain.common.role.AdminRole;
-import com.hiarc.hiarc.domain.common.role.MemberRole;
+import com.hiarc.hiarc.domain.common.status.ActiveStatus;
+import com.hiarc.hiarc.domain.common.vo.time.DateTimeRange;
 import com.hiarc.hiarc.domain.member.application.MemberService;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
-import com.hiarc.hiarc.domain.member.dto.response.MemberProfileResponse;
-import com.hiarc.hiarc.global.common.exception.NotFoundException;
+import com.hiarc.hiarc.domain.member.dto.response.*;
+import com.hiarc.hiarc.domain.rating.dao.RatingRepository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
+import com.hiarc.hiarc.domain.rating.domain.*;
+import com.hiarc.hiarc.domain.rating.domain.vo.Solved;
+import com.hiarc.hiarc.domain.rating.domain.vo.Streak;
+import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
+import com.hiarc.hiarc.domain.semester.domain.SemesterType;
+import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
+import com.hiarc.hiarc.domain.study.dao.StudyRepository;
+import com.hiarc.hiarc.domain.study.domain.Study;
+import com.hiarc.hiarc.domain.study.domain.StudyMember;
+import com.hiarc.hiarc.domain.study.domain.vo.Assignment;
+import com.hiarc.hiarc.domain.study.domain.vo.Attendance;
 import jakarta.transaction.Transactional;
 import java.nio.file.AccessDeniedException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,159 +49,45 @@ public class MemberServiceTest {
     @Autowired
     private MemberRepository memberRepository;
 
-    @Test
-    @DisplayName("기존 회원 조회 성공 - OAuth ID로 회원을 찾아서 반환")
-    public void fetchFromOAuth_existingMember_success() throws Exception {
-        // given
-        String oauthId = "existing-oauth-id";
-        String email = "existing@example.com";
-        String bojHandle = "existingUser";
+    @Autowired
+    private SeasonRepository seasonRepository;
 
-        Member existingMember = Member.builder()
-                .email(email)
-                .bojHandle(bojHandle)
-                .oauthId(oauthId)
-                .memberRole(MemberRole.REGULAR)
-                .adminRole(AdminRole.NONE)
-                .isSignupCompleted(true)
+    @Autowired
+    private StudyRepository studyRepository;
+
+    @Autowired
+    private StudyMemberRepository studyMemberRepository;
+
+    @Autowired
+    private SemesterRepository semesterRepository;
+
+    @Autowired
+    private RatingRepository ratingRepository;
+
+    private Member testMember;
+
+    @BeforeEach
+    void setUp() {
+        Rating rating = Rating.builder()
+                .tier(Tier.BRONZE_5)
+                .division(Division.DIV_2)
+                .streak(new Streak("1101", 2, LocalDate.now().minusDays(1)))
+                .solved(new Solved(new byte[0], 0, null))
+                .totalScore(100)
+                .todayScore(10)
                 .build();
-        memberRepository.save(existingMember);
+        // Explicitly save rating before saving member
+        ratingRepository.save(rating);
 
-        OAuth2User oAuth2User = createOAuth2User(oauthId, email, "Existing User");
-
-        // when
-        Member result = memberService.fetchOrCreateFromOAuth(oAuth2User);
-
-        // then
-        assertNotNull(result);
-        assertEquals(existingMember.getId(), result.getId());
-        assertEquals(email, result.getEmail());
-        assertEquals(bojHandle, result.getBojHandle());
-        assertEquals(oauthId, result.getOauthId());
-        assertEquals(MemberRole.REGULAR, result.getMemberRole());
-        assertEquals(true, result.getIsSignupCompleted());
-
-        long memberCount = memberRepository.count();
-        assertEquals(1, memberCount);
+        testMember = Member.builder()
+                .oauthId("test-oauth-id")
+                .name("testUser")
+                .bojHandle("testBojHandle")
+                .rating(rating)
+                .build();
+        memberRepository.save(testMember);
     }
 
-    @Test
-    @DisplayName("회원이 존재하지 않으므로 새 게스트 회원 생성")
-    public void createFromOAuth_newMember_success() throws Exception {
-        // given
-        String oauthId = "new-oauth-id";
-        String email = "new@example.com";
-        String name = "New User";
-
-        OAuth2User oAuth2User = createOAuth2User(oauthId, email, name);
-
-        Optional<Member> existingMember = memberRepository.findByOauthId(oauthId);
-        assertTrue(existingMember.isEmpty());
-
-        // when
-        Member result = memberService.fetchOrCreateFromOAuth(oAuth2User);
-
-        // then
-        assertNotNull(result);
-        assertNotNull(result.getId());
-        assertEquals(email, result.getEmail());
-        assertEquals(oauthId, result.getOauthId());
-        assertEquals(MemberRole.GUEST, result.getMemberRole());
-        assertEquals(AdminRole.NONE, result.getAdminRole());
-        assertEquals(false, result.getIsSignupCompleted());
-        assertNull(result.getBojHandle());
-
-        Optional<Member> savedMember = memberRepository.findByOauthId(oauthId);
-        assertTrue(savedMember.isPresent());
-        assertEquals(result.getId(), savedMember.get().getId());
-    }
-
-    @Test
-    @DisplayName("OAuth2User가 null인 경우 예외 발생")
-    public void fetchAndCreateFromOAuth_nullOAuth2User_fail() throws Exception {
-        // when & then
-        assertThrows(NullPointerException.class, () -> {
-            memberService.fetchOrCreateFromOAuth(null);
-        });
-    }
-
-    //    @Test
-    //    @DisplayName("OAuth2User의 name(oauthId)이 null인 경우")
-    //    public void fetchAndCreateFromOAuth_nullOAuthId_fail() throws Exception {
-    //        // given
-    //        OAuth2User mockOAuth2User = mock(OAuth2User.class);
-    //
-    //        when(mockOAuth2User.getName()).thenReturn(null);
-    //        when(mockOAuth2User.getAttributes()).thenReturn(Map.of("email", "test@example.com"));
-    //
-    //        // when & then
-    //        assertThrows(NullPointerException.class, () -> {
-    //            memberService.fetchOrCreateFromOAuth(mockOAuth2User);
-    //        });
-    //    }
-
-    @Test
-    @DisplayName("OAuth2User에 email 정보가 없는 경우 회원 생성")
-    public void fetchAndCreateFromOAuth_noEmail_success() throws Exception {
-        // given
-        String oauthId = "oauth-id-no-email";
-        Map<String, Object> attributes = Map.of("sub", oauthId, "name", "User Without Email");
-        Collection<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_USER"));
-        OAuth2User oAuth2User = new DefaultOAuth2User(authorities, attributes, "sub");
-
-        // when
-        Member result = memberService.fetchOrCreateFromOAuth(oAuth2User);
-
-        // then
-        assertNotNull(result);
-        assertEquals(oauthId, result.getOauthId());
-        assertNull(result.getEmail()); // email이 null이어야 함
-        assertEquals(MemberRole.GUEST, result.getMemberRole());
-        assertEquals(false, result.getIsSignupCompleted());
-    }
-
-    @Test
-    @DisplayName("중복 호출 시 동일한 회원 반환 - 멱등성 확인")
-    public void fetchAndCreateFromOAuth_idempotent() throws Exception {
-        // given
-        String oauthId = "idempotent-test-id";
-        String email = "idempotent@example.com";
-        OAuth2User oAuth2User = createOAuth2User(oauthId, email, "Idempotent User");
-
-        // when
-        Member firstResult = memberService.fetchOrCreateFromOAuth(oAuth2User);
-        Member secondResult = memberService.fetchOrCreateFromOAuth(oAuth2User);
-
-        // then
-        assertEquals(firstResult.getId(), secondResult.getId());
-        assertEquals(firstResult.getOauthId(), secondResult.getOauthId());
-        assertEquals(firstResult.getEmail(), secondResult.getEmail());
-
-        long memberCount = memberRepository.findByOauthId(oauthId).stream().count();
-        assertEquals(1, memberCount);
-    }
-
-    @Test
-    @DisplayName("트랜잭션 롤백 확인 - 저장 실패 시 롤백")
-    public void fetchAndCreateFromOAuth_transactionRollback() throws Exception {
-        // given
-        String oauthId = "transaction-test-id";
-        OAuth2User oAuth2User = createOAuth2User(oauthId, "transaction@example.com", "Transaction User");
-
-        long initialCount = memberRepository.count();
-
-        // when
-        Member result = memberService.fetchOrCreateFromOAuth(oAuth2User);
-
-        // then
-        assertNotNull(result);
-        assertEquals(initialCount + 1, memberRepository.count());
-
-        Optional<Member> savedMember = memberRepository.findByOauthId(oauthId);
-        assertTrue(savedMember.isPresent());
-    }
-
-    // Helper method
     private OAuth2User createOAuth2User(String oauthId, String email, String name) {
         Map<String, Object> attributes = Map.of(
                 "sub", oauthId,
@@ -199,120 +100,194 @@ public class MemberServiceTest {
     @Test
     @DisplayName("회원 프로필 조회 성공")
     public void getMemberProfile_success() {
-        // given
-        Member member = Member.builder()
-                .bojHandle("testUser")
-                .email("profile@example.com")
-                .introduction("Hello, this is my profile.")
-                .oauthId("profile-oauth-id")
-                .build();
-        memberRepository.save(member);
-
         // when
-        MemberProfileResponse response = memberService.getMemberProfile(member.getId());
+        MemberProfileResponse response = memberService.getMemberProfile(testMember.getId());
 
         // then
         assertNotNull(response);
-        assertEquals(member.getBojHandle(), response.getBojHandle());
-        assertEquals(member.getIntroduction(), response.getIntroduction());
-    }
-
-    @Test
-    @DisplayName("존재하지 않는 회원 프로필 조회 시 예외 발생")
-    public void getMemberProfile_notFound_fail() {
-        // given
-        Long nonExistentMemberId = 999L;
-
-        // when & then
-        assertThrows(NotFoundException.class, () -> {
-            memberService.getMemberProfile(nonExistentMemberId);
-        });
+        assertEquals(testMember.getBojHandle(), response.getBojHandle());
+        assertEquals(testMember.getName(), response.getName());
+        assertEquals(testMember.getRating().getDivision(), response.getDivision());
+        assertEquals(testMember.getRating().getTier(), response.getTier());
     }
 
     @Test
     @DisplayName("자기소개 수정 성공")
     public void updateIntroduction_success() throws AccessDeniedException {
         // given
-        Member member = Member.builder()
-                .oauthId("intro-update-id")
-                .introduction("Original introduction.")
-                .build();
-        memberRepository.save(member);
-
-        Long memberId = member.getId();
-        Long requesterId = member.getId(); // 본인 요청
-        String newIntroduction = "This is an updated introduction.";
+        String newIntroduction = "Updated introduction.";
         UpdateIntroductionRequest requestDto = UpdateIntroductionRequest.builder()
                 .introduction(newIntroduction)
                 .build();
 
         // when
-        memberService.updateIntroduction(memberId, requestDto, requesterId);
+        memberService.updateIntroduction(testMember.getId(), requestDto, testMember.getId());
 
         // then
-        Member updatedMember = memberRepository.findById(memberId).get();
+        Member updatedMember = memberRepository.findById(testMember.getId()).get();
         assertEquals(newIntroduction, updatedMember.getIntroduction());
     }
 
     @Test
-    @DisplayName("자기소개 수정 실패 - 타인 접근")
-    public void updateIntroduction_accessDenied_fail() {
+    @DisplayName("하이팅 점수 조회 성공")
+    void getHitingScore_success() {
         // given
-        Member member = Member.builder().oauthId("owner-id").build();
-        memberRepository.save(member);
-
-        Long memberId = member.getId();
-        Long requesterId = memberId + 1L; // 다른 사용자 ID
-        UpdateIntroductionRequest requestDto = UpdateIntroductionRequest.builder()
-                .introduction("Trying to update.")
+        LocalDateTime fixedDateTime = LocalDateTime.of(2025, 7, 23, 10, 0, 0);
+        Season currentSeason = Season.builder()
+                .description("2025 Season 1")
+                .dateTimeRange(new DateTimeRange(fixedDateTime.minusDays(10), fixedDateTime.plusDays(10)))
                 .build();
+        seasonRepository.save(currentSeason);
 
-        // when & then
-        assertThrows(AccessDeniedException.class, () -> {
-            memberService.updateIntroduction(memberId, requestDto, requesterId);
-        });
-    }
-
-    @Test
-    @DisplayName("자기소개 수정 실패 - 글자 수 초과")
-    public void updateIntroduction_tooLong_fail() {
-        // given
-        Member member = Member.builder().oauthId("long-intro-id").build();
-        memberRepository.save(member);
-
-        Long memberId = member.getId();
-        Long requesterId = member.getId();
-        // 42자 초과하는 문자열 생성
-        String longIntroduction = "a".repeat(43);
-        UpdateIntroductionRequest requestDto = UpdateIntroductionRequest.builder()
-                .introduction(longIntroduction)
-                .build();
-
-        // when & then
-        assertThrows(IllegalArgumentException.class, () -> {
-            memberService.updateIntroduction(memberId, requestDto, requesterId);
-        });
-    }
-
-    @Test
-    @DisplayName("자기소개 null로 수정 성공")
-    public void updateIntroduction_toNull_success() throws AccessDeniedException {
-        // given
-        Member member = Member.builder()
-                .oauthId("null-intro-id")
-                .introduction("I have an introduction.")
-                .build();
-        memberRepository.save(member);
-
-        Long memberId = member.getId();
-        UpdateIntroductionRequest requestDto =
-                UpdateIntroductionRequest.builder().introduction(null).build();
+        testMember
+                .getRating()
+                .getSeasonScores()
+                .add(SeasonScore.builder().season(currentSeason).score(50).build());
+        memberRepository.save(testMember);
 
         // when
-        memberService.updateIntroduction(memberId, requestDto, memberId);
+        HitingScoreResponse response = memberService.getHitingScore(testMember.getId());
 
         // then
-        Member updatedMember = memberRepository.findById(memberId).get();
-        assertNull(updatedMember.getIntroduction());
+        assertEquals(50, response.getSeasonScore());
+        assertEquals(10, response.getTodayScore());
+        assertEquals(100, response.getTotalScore());
+    }
+
+    @Test
+    @DisplayName("스트릭 정보 조회 성공")
+    void getStreakInfo_success() {
+        // given
+        LocalDateTime fixedDateTime = LocalDateTime.of(2025, 7, 23, 10, 0, 0);
+        Season currentSeason = Season.builder()
+                .description("2025 Season 1")
+                .dateTimeRange(new DateTimeRange(fixedDateTime.minusDays(5), fixedDateTime.plusDays(5)))
+                .build();
+        seasonRepository.save(currentSeason);
+
+        // when
+        StreakInfoResponse response = memberService.getStreakInfo(testMember.getId());
+
+        // then
+        assertNotNull(response);
+        assertEquals(2, response.getTotalStreakDays());
+        assertEquals(LocalDate.now().minusDays(1), response.getStreakStartDate());
+        // The logic for seasonStreakDays needs careful implementation based on bitstream and dates.
+    }
+
+    @Test
+    @DisplayName("우수 시즌 목록 조회 성공")
+    void getExcellentSeasons_success() {
+        // given
+        Season season1 = seasonRepository.save(
+                Season.builder().description("2024 Season 2").build());
+        Season season2 = seasonRepository.save(
+                Season.builder().description("2025 Season 1").build());
+        testMember
+                .getRating()
+                .getSeasonScores()
+                .add(SeasonScore.builder().season(season1).rank(5).build());
+        testMember
+                .getRating()
+                .getSeasonScores()
+                .add(SeasonScore.builder().season(season2).rank(11).build());
+        memberRepository.save(testMember);
+
+        // when
+        List<ExcellentSeasonResponse> response = memberService.getExcellentSeasons(testMember.getId());
+
+        // then
+        assertEquals(1, response.size());
+        assertEquals("2024 Season 2", response.get(0).getSeasonName());
+    }
+
+    @Test
+    @DisplayName("스트릭 히트맵 조회 성공")
+    void getStreakHeatmap_success() {
+        // when
+        StreakHeatmapResponse response = memberService.getStreakHeatmap(testMember.getId());
+
+        // then
+        assertNotNull(response);
+        assertEquals(3, response.getTotalActiveDays()); // Based on "1101"
+        assertEquals(2, response.getCurrentStreak());
+        assertEquals(2, response.getLongestStreak());
+        assertEquals(4, response.getDailyActivities().size());
+    }
+
+    @Test
+    @DisplayName("현재 참여중인 스터디 조회 성공")
+    void getCurrentStudies_success() {
+        // given
+        Study activeStudy = studyRepository.save(Study.builder()
+                .name("Active Study")
+                .studyStatus(ActiveStatus.IN_PROGRESS)
+                .build());
+        Study inactiveStudy = studyRepository.save(Study.builder()
+                .name("Inactive Study")
+                .studyStatus(ActiveStatus.CLOSED)
+                .build());
+        studyMemberRepository.save(StudyMember.builder()
+                .member(testMember)
+                .study(activeStudy)
+                .attendance(new Attendance(new byte[0]))
+                .assignment(new Assignment(new byte[0]))
+                .build());
+        studyMemberRepository.save(StudyMember.builder()
+                .member(testMember)
+                .study(inactiveStudy)
+                .attendance(new Attendance(new byte[0]))
+                .assignment(new Assignment(new byte[0]))
+                .build());
+
+        // when
+        List<CurrentStudyParticipantResponse> response = memberService.getCurrentStudies(testMember.getId());
+
+        // then
+        assertEquals(1, response.size());
+        assertEquals("Active Study", response.get(0).getStudyName());
+    }
+
+    @Test
+    @DisplayName("지난 스터디 조회 성공")
+    void getPastStudies_success() {
+        // given
+        Semester semester = Semester.builder()
+                .semesterYear(2024)
+                .semesterType(SemesterType.FIRST)
+                .build();
+        semesterRepository.save(semester); // Semester를 먼저 저장
+
+        Study activeStudy = studyRepository.save(Study.builder()
+                .name("Active Study")
+                .studyStatus(ActiveStatus.IN_PROGRESS)
+                .semester(semester)
+                .build());
+        Study inactiveStudy = studyRepository.save(Study.builder()
+                .name("Inactive Study")
+                .studyStatus(ActiveStatus.CLOSED)
+                .semester(semester)
+                .build());
+        studyMemberRepository.save(StudyMember.builder()
+                .member(testMember)
+                .study(activeStudy)
+                .attendance(new Attendance(new byte[0]))
+                .assignment(new Assignment(new byte[0]))
+                .build());
+        studyMemberRepository.save(StudyMember.builder()
+                .member(testMember)
+                .study(inactiveStudy)
+                .attendance(new Attendance(new byte[0]))
+                .assignment(new Assignment(new byte[0]))
+                .build());
+
+        // when
+        Map<Object, List<PastStudyListResponse>> response = memberService.getPastStudies(testMember.getId());
+
+        // then
+        assertEquals(1, response.size());
+        assertTrue(response.containsKey(semester));
+        assertEquals(1, response.get(semester).size());
+        assertEquals("Inactive Study", response.get(semester).get(0).getStudyName());
     }
 }

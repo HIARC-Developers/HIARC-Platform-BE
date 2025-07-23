@@ -52,7 +52,7 @@ public class Member {
 
     private String introduction;
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private Rating rating;
 
     @Builder(access = AccessLevel.PROTECTED)

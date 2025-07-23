@@ -1,13 +1,14 @@
 package com.hiarc.hiarc.domain.member.dto.response;
 
-import com.hiarc.hiarc.domain.rating.domain.vo.Solved;
-import com.hiarc.hiarc.domain.rating.domain.vo.Streak;
+import java.time.LocalDate;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
 @Builder
 public class StreakInfoResponse {
-    private Solved solved;
-    private Streak streak;
+    private Integer totalStreakDays;
+    private LocalDate streakStartDate;
+    private Integer seasonStreakDays;
+    private Integer seasonTotalDays;
 }
