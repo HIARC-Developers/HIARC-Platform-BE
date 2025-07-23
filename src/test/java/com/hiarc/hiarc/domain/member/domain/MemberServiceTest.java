@@ -6,7 +6,11 @@ import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.application.MemberService;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
+import com.hiarc.hiarc.domain.member.dto.response.MemberProfileResponse;
+import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import jakarta.transaction.Transactional;
+import java.nio.file.AccessDeniedException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -190,5 +194,126 @@ public class MemberServiceTest {
                 "email", email);
         Collection<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_USER"));
         return new DefaultOAuth2User(authorities, attributes, "sub");
+    }
+
+    @Test
+    @DisplayName("회원 프로필 조회 성공")
+    public void getMemberProfile_success() {
+        // given
+        Member member = Member.builder()
+                .bojHandle("testUser")
+                .email("profile@example.com")
+                .introduction("Hello, this is my profile.")
+                .oauthId("profile-oauth-id")
+                .build();
+        memberRepository.save(member);
+
+        // when
+        MemberProfileResponse response = memberService.getMemberProfile(member.getId());
+
+        // then
+        assertNotNull(response);
+        assertEquals(member.getBojHandle(), response.getBojHandle());
+        assertEquals(member.getEmail(), response.getEmail());
+        assertEquals(member.getIntroduction(), response.getIntroduction());
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 회원 프로필 조회 시 예외 발생")
+    public void getMemberProfile_notFound_fail() {
+        // given
+        Long nonExistentMemberId = 999L;
+
+        // when & then
+        assertThrows(NotFoundException.class, () -> {
+            memberService.getMemberProfile(nonExistentMemberId);
+        });
+    }
+
+    @Test
+    @DisplayName("자기소개 수정 성공")
+    public void updateIntroduction_success() throws AccessDeniedException {
+        // given
+        Member member = Member.builder()
+                .oauthId("intro-update-id")
+                .introduction("Original introduction.")
+                .build();
+        memberRepository.save(member);
+
+        Long memberId = member.getId();
+        Long requesterId = member.getId(); // 본인 요청
+        String newIntroduction = "This is an updated introduction.";
+        UpdateIntroductionRequest requestDto = UpdateIntroductionRequest.builder()
+                .introduction(newIntroduction)
+                .build();
+
+        // when
+        memberService.updateIntroduction(memberId, requestDto, requesterId);
+
+        // then
+        Member updatedMember = memberRepository.findById(memberId).get();
+        assertEquals(newIntroduction, updatedMember.getIntroduction());
+    }
+
+    @Test
+    @DisplayName("자기소개 수정 실패 - 타인 접근")
+    public void updateIntroduction_accessDenied_fail() {
+        // given
+        Member member = Member.builder().oauthId("owner-id").build();
+        memberRepository.save(member);
+
+        Long memberId = member.getId();
+        Long requesterId = memberId + 1L; // 다른 사용자 ID
+        UpdateIntroductionRequest requestDto = UpdateIntroductionRequest.builder()
+                .introduction("Trying to update.")
+                .build();
+
+        // when & then
+        assertThrows(AccessDeniedException.class, () -> {
+            memberService.updateIntroduction(memberId, requestDto, requesterId);
+        });
+    }
+
+    @Test
+    @DisplayName("자기소개 수정 실패 - 글자 수 초과")
+    public void updateIntroduction_tooLong_fail() {
+        // given
+        Member member = Member.builder().oauthId("long-intro-id").build();
+        memberRepository.save(member);
+
+        Long memberId = member.getId();
+        Long requesterId = member.getId();
+        // 42자 초과하는 문자열 생성
+        String longIntroduction = "a".repeat(43);
+        UpdateIntroductionRequest requestDto = UpdateIntroductionRequest.builder()
+                .introduction(longIntroduction)
+                .build();
+
+        // when & then
+        assertThrows(IllegalArgumentException.class, () -> {
+            memberService.updateIntroduction(memberId, requestDto, requesterId);
+        });
+    }
+
+    @Test
+    @DisplayName("자기소개 null로 수정 성공")
+    public void updateIntroduction_toNull_success() throws AccessDeniedException {
+        // given
+        Member member = Member.builder()
+                .oauthId("null-intro-id")
+                .introduction("I have an introduction.")
+                .build();
+        memberRepository.save(member);
+
+        Long memberId = member.getId();
+        UpdateIntroductionRequest requestDto =
+                UpdateIntroductionRequest.builder().introduction(null).build();
+
+        // when
+        memberService.updateIntroduction(memberId, requestDto, memberId);
+
+        // then
+        Member updatedMember = memberRepository.findById(memberId).get();
+        assertNull(updatedMember.getIntroduction());
     }
 }
