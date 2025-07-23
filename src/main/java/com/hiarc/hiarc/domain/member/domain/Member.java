@@ -92,6 +92,7 @@ public class Member {
     public static Member createGuestOf(OAuth2User oAuth2User) {
         return Member.builder()
                 .email((String) oAuth2User.getAttributes().get("email"))
+                .name((String) oAuth2User.getAttributes().get("name")) // Add this line
                 .oauthId(oAuth2User.getName())
                 .memberRole(MemberRole.GUEST)
                 .adminRole(AdminRole.NONE)

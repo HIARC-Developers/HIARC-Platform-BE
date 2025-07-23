@@ -76,7 +76,7 @@ public class MemberServiceTest {
                 .totalScore(100)
                 .todayScore(10)
                 .build();
-        // Explicitly save rating before saving member
+
         ratingRepository.save(rating);
 
         testMember = Member.builder()
@@ -88,13 +88,49 @@ public class MemberServiceTest {
         memberRepository.save(testMember);
     }
 
-    private OAuth2User createOAuth2User(String oauthId, String email, String name) {
-        Map<String, Object> attributes = Map.of(
-                "sub", oauthId,
-                "name", name,
-                "email", email);
-        Collection<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_USER"));
-        return new DefaultOAuth2User(authorities, attributes, "sub");
+    @Test
+    @DisplayName("OAuth를 통해 기존 회원 조회 성공")
+    void fetchOrCreateFromOAuth_memberExists() {
+        // given
+        String oauthId = "test-oauth-id";
+        String name = "testUser";
+        Collection<? extends GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_USER"));
+        Map<String, Object> attributes = Map.of("id", oauthId, "name", name);
+        OAuth2User oAuth2User = new DefaultOAuth2User(authorities, attributes, "id");
+
+        // when
+        Member foundMember = memberService.fetchOrCreateFromOAuth(oAuth2User);
+
+        // then
+        assertNotNull(foundMember);
+        assertEquals(oauthId, foundMember.getOauthId());
+        assertEquals(name, foundMember.getName());
+        assertEquals(testMember.getId(), foundMember.getId());
+    }
+
+    @Test
+    @DisplayName("OAuth를 통해 새로운 회원 생성 성공")
+    void fetchOrCreateFromOAuth_memberCreated() {
+        // given
+        String newOauthId = "new-oauth-id";
+        String newName = "newTestUser";
+        Collection<? extends GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_USER"));
+        Map<String, Object> attributes = Map.of("id", newOauthId, "name", newName);
+        OAuth2User oAuth2User = new DefaultOAuth2User(authorities, attributes, "id");
+
+        // when
+        Member createdMember = memberService.fetchOrCreateFromOAuth(oAuth2User);
+
+        // then
+        assertNotNull(createdMember);
+        assertEquals(newOauthId, createdMember.getOauthId());
+        assertEquals(newName, createdMember.getName());
+        assertNotNull(createdMember.getId());
+        assertEquals(
+                1,
+                memberRepository.findAll().stream()
+                        .filter(m -> m.getOauthId().equals(newOauthId))
+                        .count());
     }
 
     @Test
