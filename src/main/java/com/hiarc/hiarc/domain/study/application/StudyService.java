@@ -1,7 +1,6 @@
 package com.hiarc.hiarc.domain.study.application;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
-import com.hiarc.hiarc.domain.global.exception.NotFoundException;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
@@ -21,6 +20,8 @@ import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.AttendanceStatusResponse;
 import com.hiarc.hiarc.domain.study.dto.response.HomeworkStatusResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudyMemberListResponse;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -53,7 +54,7 @@ public class StudyService {
     public void createStudy(CreateStudyRequest request) {
         Semester semester = semesterRepository
                 .findById(request.getSemesterId())
-                .orElseThrow(() -> new NotFoundException("Semester not found"));
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         Study study = Study.builder()
                 .name(request.getName())
@@ -64,7 +65,7 @@ public class StudyService {
                 .dayOfWeek(request.getDayOfWeek())
                 .recruitment(request.getRecruitment())
                 .semester(semester)
-                .studyStatus(ActiveStatus.INACTIVE)
+                .studyStatus(ActiveStatus.RECRUITING)
                 .build();
 
         studyRepository.save(study);
@@ -72,10 +73,12 @@ public class StudyService {
 
     @PreAuthorize("hasRole('ADMIN')")
     public void assignMentor(Long studyId, AssignMentorRequest request) {
-        Study study = studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException("Study not found"));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
         Member member = memberRepository
                 .findById(request.getMemberId())
-                .orElseThrow(() -> new NotFoundException("Member not found"));
+                .orElseThrow(() ->
+                        new com.hiarc.hiarc.global.common.exception.NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
 
         StudyMember studyMember = StudyMember.builder()
                 .study(study)
@@ -88,14 +91,16 @@ public class StudyService {
 
     @PreAuthorize("hasRole('ADMIN')")
     public void setStudyVisible(Long studyId) {
-        Study study = studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException("Study not found"));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
 
-        study.setStudyStatus(ActiveStatus.ACTIVE);
+        study.setStudyStatus(ActiveStatus.PRE_OPEN);
     }
 
     @PreAuthorize("hasRole('ADMIN') or @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
     public List<StudyMemberListResponse> getStudyMembers(Long studyId) {
-        Study study = studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException("Study not found"));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
 
         return studyMemberRepository.findAllByStudy(study).stream()
                 .map(studyMember -> StudyMemberListResponse.of(studyMember.getMember()))
@@ -104,14 +109,16 @@ public class StudyService {
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")
     public void recruitStudyMembers(Long studyId) {
-        Study study = studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException("Study not found"));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
 
         study.getRecruitment().setRecruiting(true);
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")
     public void createStudyNotice(Long studyId, CreateStudyNoticeRequest request) {
-        Study study = studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException("Study not found"));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
 
         StudyAnnouncement announcement = StudyAnnouncement.builder()
                 .study(study)
@@ -124,7 +131,8 @@ public class StudyService {
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")
     public List<AttendanceStatusResponse> getAttendanceStatus(Long studyId) {
-        Study study = studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException("Study not found"));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
 
         return studyMemberRepository.findAllByStudy(study).stream()
                 .map(studyMember -> {
@@ -139,14 +147,15 @@ public class StudyService {
     public void checkAttendance(Long studyId, CheckAttendanceRequest request) {
         StudyMember studyMember = studyMemberRepository
                 .findByStudyIdAndMemberId(studyId, request.getMemberId())
-                .orElseThrow(() -> new NotFoundException("Study member not found"));
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
 
         studyMember.getAttendance().updateStatus(request.getWeek(), request.getStatus());
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")
     public List<HomeworkStatusResponse> getHomeworkStatus(Long studyId) {
-        Study study = studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException("Study not found"));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
 
         return studyMemberRepository.findAllByStudy(study).stream()
                 .map(studyMember -> {

@@ -13,4 +13,6 @@ public interface StudyMemberRepository extends JpaRepository<StudyMember, Long> 
     Optional<StudyMember> findByStudyIdAndMemberId(Long studyId, Long memberId);
 
     List<StudyMember> findAllByStudy(Study study);
+
+    List<StudyMember> findByMemberId(Long memberId);
 }
