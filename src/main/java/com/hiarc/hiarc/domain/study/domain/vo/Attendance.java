@@ -12,4 +12,12 @@ import lombok.NoArgsConstructor;
 public class Attendance {
 
     private byte[] rawAttendanceData;
+
+    public void updateStatus(Integer week, Boolean status) {
+        this.status.put(week, status);
+    }
+
+    public int getPresentCount() {
+        return (int) status.values().stream().filter(Boolean::booleanValue).count();
+    }
 }

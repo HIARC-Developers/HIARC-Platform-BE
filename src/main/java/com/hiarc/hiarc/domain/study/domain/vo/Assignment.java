@@ -12,4 +12,8 @@ import lombok.NoArgsConstructor;
 public class Assignment {
 
     private byte[] rawAssignmentData;
+
+    public int getCompletedCount() {
+        return (int) status.values().stream().filter(Boolean::booleanValue).count();
+    }
 }

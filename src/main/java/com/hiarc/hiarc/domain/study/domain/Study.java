@@ -47,4 +47,8 @@ public class Study {
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Semester semester;
+
+    public void setStudyStatus(ActiveStatus studyStatus) {
+        this.studyStatus = studyStatus;
+    }
 }

@@ -15,4 +15,8 @@ public class Recruitment {
     private String description;
 
     private DateTimeRange dateTimeRange;
+
+    public void setRecruiting(boolean recruiting) {
+        isRecruiting = recruiting;
+    }
 }
