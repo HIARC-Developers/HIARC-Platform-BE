@@ -3,13 +3,18 @@ package com.hiarc.hiarc.domain.rating.domain;
 import com.hiarc.hiarc.domain.rating.domain.vo.Solved;
 import com.hiarc.hiarc.domain.rating.domain.vo.Streak;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class Rating {
 
     @Id
@@ -24,12 +29,28 @@ public class Rating {
     private Division division;
 
     @Embedded
-    private Streak streak;
+    @AttributeOverrides({
+        @AttributeOverride(name = "bitStream", column = @Column(name = "streak_bit_stream")),
+        @AttributeOverride(name = "currentStreak", column = @Column(name = "streak_current_streak")),
+        @AttributeOverride(name = "startedAt", column = @Column(name = "streak_started_at"))
+    })
+    @Builder.Default
+    private Streak streak = null;
 
     @Embedded
-    private Solved solved;
+    @AttributeOverrides({
+        @AttributeOverride(name = "rawStreakData", column = @Column(name = "solved_raw_streak_data")),
+        @AttributeOverride(name = "currentStreak", column = @Column(name = "solved_current_streak")),
+        @AttributeOverride(name = "startedAt", column = @Column(name = "solved_started_at"))
+    })
+    @Builder.Default
+    private Solved solved = null;
 
     private Integer totalScore;
 
     private Integer todayScore;
+
+    @Builder.Default
+    @OneToMany(mappedBy = "rating", cascade = CascadeType.ALL)
+    private List<SeasonScore> seasonScores = new ArrayList<>();
 }

@@ -2,13 +2,14 @@ package com.hiarc.hiarc.domain.common.vo.time;
 
 import jakarta.persistence.Embeddable;
 import java.time.LocalDateTime;
-import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Getter
 @Embeddable
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
+@NoArgsConstructor
 public class DateTimeRange {
 
     private LocalDateTime startDateTime;

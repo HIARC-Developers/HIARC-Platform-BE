@@ -1,13 +1,16 @@
 package com.hiarc.hiarc.domain.rating.domain;
 
 import jakarta.persistence.*;
-import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class SeasonScore {
 
     @Id
@@ -23,5 +26,6 @@ public class SeasonScore {
     private Season season;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "rating_id")
     private Rating rating;
 }

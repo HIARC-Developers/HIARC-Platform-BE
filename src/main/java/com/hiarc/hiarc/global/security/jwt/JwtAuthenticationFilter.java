@@ -53,11 +53,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         // DTO 구현해서 Claims 대신 필요한 정보만 받게 구현 필요
         final Claims claims = jwtService.getClaimsFromToken(accessToken);
 
-        String memberId = claims.getSubject();
+        Long memberId = Long.valueOf(claims.getSubject());
+        String handle = claims.get("handle", String.class);
         String memberRole = "ROLE_" + claims.get("memberRole", String.class);
         String adminRole = "ROLE_" + claims.get("adminRole", String.class);
 
-        UserDetails userDetails = new UserPrincipal(memberId, memberRole, adminRole);
+        UserDetails userDetails = new UserPrincipal(memberId, handle, memberRole, adminRole);
         return new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
     }
 }

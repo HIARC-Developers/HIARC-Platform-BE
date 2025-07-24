@@ -3,13 +3,16 @@ package com.hiarc.hiarc.domain.rating.domain;
 import com.hiarc.hiarc.domain.common.vo.time.DateTimeRange;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class Season {
 
     @Id

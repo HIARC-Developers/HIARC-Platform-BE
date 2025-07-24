@@ -22,6 +22,8 @@ public class Member {
 
     private String bojHandle;
 
+    private String name;
+
     private String email;
 
     private String phoneAddress;
@@ -50,12 +52,13 @@ public class Member {
 
     private String introduction;
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private Rating rating;
 
-    @Builder(access = AccessLevel.PRIVATE)
+    @Builder(access = AccessLevel.PROTECTED)
     private Member(
             String bojHandle,
+            String name,
             String email,
             String phoneAddress,
             String studentId,
@@ -70,6 +73,7 @@ public class Member {
             String introduction,
             Rating rating) {
         this.bojHandle = bojHandle;
+        this.name = name;
         this.email = email;
         this.phoneAddress = phoneAddress;
         this.studentId = studentId;
@@ -88,10 +92,15 @@ public class Member {
     public static Member createGuestOf(OAuth2User oAuth2User) {
         return Member.builder()
                 .email((String) oAuth2User.getAttributes().get("email"))
+                .name((String) oAuth2User.getAttributes().get("name")) // Add this line
                 .oauthId(oAuth2User.getName())
                 .memberRole(MemberRole.GUEST)
                 .adminRole(AdminRole.NONE)
                 .isSignupCompleted(false)
                 .build();
+    }
+
+    public void updateIntroduction(String introduction) {
+        this.introduction = introduction;
     }
 }
