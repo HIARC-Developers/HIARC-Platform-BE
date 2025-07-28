@@ -147,7 +147,11 @@ public class StudyService {
     public void checkAttendance(Long studyId, CheckAttendanceRequest request) {
         StudyMember studyMember = studyMemberRepository
                 .findByStudyIdAndMemberId(studyId, request.getMemberId())
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_MEMBER_NOT_FOUND));
+
+        if (studyMember.getStudyRole() != StudyRole.STUDENT) {
+            throw new IllegalArgumentException("강사는 출석 체크 대상이 아닙니다.");
+        }
 
         studyMember.getAttendance().updateStatus(request.getWeek(), request.getStatus());
     }

@@ -15,4 +15,6 @@ public interface StudyMemberRepository extends JpaRepository<StudyMember, Long> 
     List<StudyMember> findAllByStudy(Study study);
 
     List<StudyMember> findByMemberId(Long memberId);
+
+    boolean existsByStudyIdAndMemberId(Long studyId, Long memberId);
 }

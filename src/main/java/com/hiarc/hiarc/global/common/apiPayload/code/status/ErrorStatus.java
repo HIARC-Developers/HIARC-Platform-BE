@@ -43,7 +43,8 @@ public enum ErrorStatus implements BaseErrorCode {
 
     // 스터디 관련
     STUDY_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4001", "존재하지 않는 스터디입니다"),
-    SEMESTER_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4002", "존재하지 않는 학기입니다.");
+    SEMESTER_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4002", "존재하지 않는 학기입니다."),
+    STUDY_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4003", "이 스터디의 수강생이 아닙니다.");
 
     private final HttpStatus httpStatus;
     private final String code;

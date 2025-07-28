@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.study.domain.vo;
 
-import jakarta.persistence.Embeddable;
+import jakarta.persistence.*;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.AllArgsConstructor;
@@ -14,6 +14,11 @@ import lombok.NoArgsConstructor;
 public class Assignment {
 
     private byte[] rawAssignmentData;
+
+    @ElementCollection
+    @CollectionTable(name = "assignment_status", joinColumns = @JoinColumn(name = "study_member_id"))
+    @MapKeyColumn(name = "assignment_key")
+    @Column(name = "is_completed")
     private Map<Integer, Boolean> status = new HashMap<>();
 
     public int getCompletedCount() {

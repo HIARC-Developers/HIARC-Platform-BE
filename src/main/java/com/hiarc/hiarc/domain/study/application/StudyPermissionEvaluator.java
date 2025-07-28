@@ -22,4 +22,11 @@ public class StudyPermissionEvaluator {
                 .map(studyMember -> studyMember.getStudyRole() == StudyRole.INSTRUCTOR)
                 .orElse(false);
     }
+
+    public boolean isStudyMember(Authentication authentication, Long studyId) {
+        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+        Long memberId = userPrincipal.getMemberId();
+
+        return studyMemberRepository.existsByStudyIdAndMemberId(studyId, memberId);
+    }
 }
