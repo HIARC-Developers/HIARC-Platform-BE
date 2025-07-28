@@ -1,6 +1,8 @@
 package com.hiarc.hiarc.domain.auth.api;
 
 import com.hiarc.hiarc.domain.auth.application.AuthService;
+import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
+import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -14,12 +16,16 @@ public class AuthController {
 
     private final AuthService authService;
 
-    /*
-        @GetMapping("/oauth-url")
-        public ResponseEntity<Map<String, String>> getOauthUrl(@RequestParam List<String> providers) {
-            return ResponseEntity.ok(authService.getOauthUrl(providers));
-        }
-    */
+    @PostMapping("/signup")
+    public ResponseEntity<Void> signup(@RequestBody SignupRequest request) {
+        authService.signup(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<MyInfoResponse> getMyInfo() {
+        return ResponseEntity.ok(authService.getMyInfo());
+    }
 
     @PostMapping("/refresh")
     public ResponseEntity<Void> refreshJwtAndRotate(

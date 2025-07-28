@@ -33,7 +33,7 @@ public class UserPrincipal implements UserDetails {
 
     @Override
     public String getUsername() {
-        return handle;
+        return memberId.toString();
     }
 
     @Override
