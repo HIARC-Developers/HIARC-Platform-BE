@@ -1,6 +1,12 @@
 package com.hiarc.hiarc.domain.study.dao;
 
+import com.hiarc.hiarc.domain.common.status.ActiveStatus;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.domain.Study;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface StudyRepository extends JpaRepository<Study, Long> {}
+public interface StudyRepository extends JpaRepository<Study, Long> {
+
+    List<Study> findBySemesterAndActiveStatusIn(Semester semester, List<ActiveStatus> activeStatuses);
+}

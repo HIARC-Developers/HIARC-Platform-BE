@@ -42,6 +42,9 @@ public class Study {
     @Enumerated(EnumType.STRING)
     private ActiveStatus studyStatus;
 
+    @Enumerated(EnumType.STRING)
+    private Difficulty difficulty;
+
     @Embedded
     private Recruitment recruitment;
 
