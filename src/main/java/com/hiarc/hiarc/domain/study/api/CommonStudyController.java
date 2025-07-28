@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.study.application;
 
+import com.hiarc.hiarc.domain.study.dto.response.MyStudyInfoResponse;
 import com.hiarc.hiarc.domain.study.dto.response.PublicStudyResponse;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -18,5 +19,10 @@ public class CommonStudyController {
     @GetMapping("/")
     public ResponseEntity<List<PublicStudyResponse>> getPublicStudy() {
         return ResponseEntity.ok(commonStudyService.getPublicStudy());
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<MyStudyInfoResponse> getMyStudyInfo() {
+        return ResponseEntity.ok(commonStudyService.getMyStudyInfo());
     }
 }
