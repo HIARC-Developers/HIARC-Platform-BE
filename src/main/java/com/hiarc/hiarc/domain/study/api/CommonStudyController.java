@@ -6,10 +6,7 @@ import com.hiarc.hiarc.domain.study.dto.response.StudyDetailResponse;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/studies")
@@ -31,5 +28,11 @@ public class CommonStudyController {
     @GetMapping("/{studyId}")
     public ResponseEntity<StudyDetailResponse> getStudyDetail(@PathVariable Long studyId) {
         return ResponseEntity.ok(commonStudyService.getStudyDetail(studyId));
+    }
+
+    @PostMapping("/{studyId}/application")
+    public ResponseEntity<Void> applyToStudy(@PathVariable Long studyId) {
+        commonStudyService.applyToStudy(studyId);
+        return ResponseEntity.ok().build();
     }
 }

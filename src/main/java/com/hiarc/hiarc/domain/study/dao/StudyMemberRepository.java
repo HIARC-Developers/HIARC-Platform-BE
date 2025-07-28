@@ -6,6 +6,7 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.domain.StudyMember;
 import com.hiarc.hiarc.domain.study.domain.StudyRole;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface StudyMemberRepository extends JpaRepository<StudyMember, Long> {
@@ -13,6 +14,8 @@ public interface StudyMemberRepository extends JpaRepository<StudyMember, Long> 
     List<StudyMember> findByMemberId(Long memberId);
 
     List<StudyMember> findByMemberAndApplicationStatus(Member member, ApplicationStatus applicationStatus);
+
+    Optional<StudyMember> findByMemberAndStudy(Member member, Study study);
 
     // TODO: List<StudyMember>로 변경
     StudyMember findByStudyAndStudyRole(Study study, StudyRole studyRole);

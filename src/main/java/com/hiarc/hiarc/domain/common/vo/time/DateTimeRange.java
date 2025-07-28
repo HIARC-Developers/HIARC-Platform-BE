@@ -15,4 +15,8 @@ public class DateTimeRange {
     private LocalDateTime startDateTime;
 
     private LocalDateTime endDateTime;
+
+    public boolean isInRange(LocalDateTime localDateTime) {
+        return startDateTime.isBefore(localDateTime) && endDateTime.isAfter(localDateTime);
+    }
 }

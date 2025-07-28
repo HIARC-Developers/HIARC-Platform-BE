@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.study.application;
 
+import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
@@ -80,6 +81,28 @@ public class CommonStudyService {
                 .findByStudyAndStudyRole(study, StudyRole.INSTRUCTOR)
                 .getMember();
         return StudyDetailResponse.from(study, instructor);
+    }
+
+    @Transactional
+    public void applyToStudy(Long studyId) {
+        Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));
+
+        if (!study.getRecruitment().isRecruitingNow()) {
+            throw new RuntimeException("스터디 모집 진행 중이 아닙니다.");
+        }
+
+        Long memberId = getCurrentMemberId();
+        Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
+
+        if (member.getMemberRole() == MemberRole.GUEST || member.getMemberRole() == MemberRole.ASSOCIATE) {
+            throw new RuntimeException("학회원이 아닙니다.");
+        }
+
+        if (studyMemberRepository.findByMemberAndStudy(member, study).isPresent()) {
+            throw new RuntimeException("스터디장이거나, 스터디에 신청한 이력이 있어 신청 불가합니다.");
+        }
+
+        StudyMember.createStudyMember(member, study);
     }
 
     private Long getCurrentMemberId() {

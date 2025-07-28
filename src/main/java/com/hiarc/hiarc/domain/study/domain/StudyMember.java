@@ -5,10 +5,7 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.domain.vo.Assignment;
 import com.hiarc.hiarc.domain.study.domain.vo.Attendance;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Getter
 @Entity
@@ -39,4 +36,24 @@ public class StudyMember {
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Study study;
+
+    @Builder(access = AccessLevel.PRIVATE)
+    private StudyMember(
+            ApplicationStatus applicationStatus,
+            StudyRole studyRole,
+            Attendance attendance,
+            Assignment assignment,
+            Member member,
+            Study study) {}
+
+    public static StudyMember createStudyMember(Member member, Study study) {
+        return StudyMember.builder()
+                .applicationStatus(ApplicationStatus.PENDING_APPROVAL)
+                .studyRole(StudyRole.STUDENT)
+                .attendance(new Attendance())
+                .assignment(new Assignment())
+                .member(member)
+                .study(study)
+                .build();
+    }
 }
