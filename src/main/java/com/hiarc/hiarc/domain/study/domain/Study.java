@@ -45,6 +45,9 @@ public class Study {
     @Enumerated(EnumType.STRING)
     private Difficulty difficulty;
 
+    @Enumerated(EnumType.STRING)
+    private StudyFormat studyFormat;
+
     @Embedded
     private Recruitment recruitment;
 

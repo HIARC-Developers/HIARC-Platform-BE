@@ -1,7 +1,7 @@
 package com.hiarc.hiarc.domain.study.dto.response;
 
+import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.domain.Study;
-import com.hiarc.hiarc.domain.study.domain.StudyMember;
 
 public record PublicStudyResponse(
         Long studyId,
@@ -10,9 +10,10 @@ public record PublicStudyResponse(
         String semesterType,
         String difficulty,
         String name,
+        Long instructorId,
         String instructorName,
         String instructorBojHandle) {
-    public static PublicStudyResponse from(Study study, StudyMember instructor) {
+    public static PublicStudyResponse from(Study study, Member instructor) {
         return new PublicStudyResponse(
                 study.getId(),
                 study.getStudyStatus().getValue(),
@@ -20,7 +21,8 @@ public record PublicStudyResponse(
                 study.getSemester().getSemesterType().getValue(),
                 study.getDifficulty().getValue(),
                 study.getName(),
-                instructor.getMember().getName(),
-                instructor.getMember().getBojHandle());
+                instructor.getId(),
+                instructor.getName(),
+                instructor.getBojHandle());
     }
 }

@@ -13,6 +13,7 @@ import com.hiarc.hiarc.domain.study.domain.StudyMember;
 import com.hiarc.hiarc.domain.study.domain.StudyRole;
 import com.hiarc.hiarc.domain.study.dto.response.MyStudyInfoResponse;
 import com.hiarc.hiarc.domain.study.dto.response.PublicStudyResponse;
+import com.hiarc.hiarc.domain.study.dto.response.StudyDetailResponse;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +38,9 @@ public class CommonStudyService {
                 List.of(ActiveStatus.PRE_OPEN, ActiveStatus.RECRUITING, ActiveStatus.IN_PROGRESS, ActiveStatus.CLOSED));
         List<PublicStudyResponse> response = new ArrayList<>();
         for (Study study : publicStudies) {
-            StudyMember instructor = studyMemberRepository.findByStudyAndStudyRole(study, StudyRole.INSTRUCTOR);
+            Member instructor = studyMemberRepository
+                    .findByStudyAndStudyRole(study, StudyRole.INSTRUCTOR)
+                    .getMember();
             response.add(PublicStudyResponse.from(study, instructor));
         }
         return response;
@@ -65,6 +68,18 @@ public class CommonStudyService {
         }
 
         return MyStudyInfoResponse.from(currentStudies, pastStudies);
+    }
+
+    // TODO: 관리자 아니어도 지난 학기 스터디 상세정보 조회 가능한가?
+    // TODO: 요일 여러개 받기, 관리자 여러개 받기, 참여 인원 최적화
+    // TODO: 진행 언어 추가
+    @Transactional(readOnly = true)
+    public StudyDetailResponse getStudyDetail(Long studyId) {
+        Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));
+        Member instructor = studyMemberRepository
+                .findByStudyAndStudyRole(study, StudyRole.INSTRUCTOR)
+                .getMember();
+        return StudyDetailResponse.from(study, instructor);
     }
 
     private Long getCurrentMemberId() {
