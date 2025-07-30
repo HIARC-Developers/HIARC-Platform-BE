@@ -1,6 +1,8 @@
 package com.hiarc.hiarc.domain.study.domain.vo;
 
-import jakarta.persistence.Embeddable;
+import jakarta.persistence.*;
+import java.util.HashMap;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -12,4 +14,18 @@ import lombok.NoArgsConstructor;
 public class Attendance {
 
     private byte[] rawAttendanceData;
+
+    @ElementCollection
+    @CollectionTable(name = "attendance_status", joinColumns = @JoinColumn(name = "study_member_id"))
+    @MapKeyColumn(name = "week_number")
+    @Column(name = "is_present")
+    private Map<Integer, Boolean> status = new HashMap<>();
+
+    public void updateStatus(Integer week, Boolean status) {
+        this.status.put(week, status);
+    }
+
+    public int getPresentCount() {
+        return (int) status.values().stream().filter(Boolean::booleanValue).count();
+    }
 }

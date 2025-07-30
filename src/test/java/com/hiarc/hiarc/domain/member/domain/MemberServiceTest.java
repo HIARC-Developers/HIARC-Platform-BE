@@ -27,6 +27,7 @@ import java.nio.file.AccessDeniedException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -266,14 +267,14 @@ public class MemberServiceTest {
         studyMemberRepository.save(StudyMember.builder()
                 .member(testMember)
                 .study(activeStudy)
-                .attendance(new Attendance(new byte[0]))
-                .assignment(new Assignment(new byte[0]))
+                .attendance(new Attendance(new byte[0], new HashMap<>()))
+                .assignment(new Assignment(new byte[0], new HashMap<>()))
                 .build());
         studyMemberRepository.save(StudyMember.builder()
                 .member(testMember)
                 .study(inactiveStudy)
-                .attendance(new Attendance(new byte[0]))
-                .assignment(new Assignment(new byte[0]))
+                .attendance(new Attendance(new byte[0], new HashMap<>()))
+                .assignment(new Assignment(new byte[0], new HashMap<>()))
                 .build());
 
         // when
@@ -307,14 +308,14 @@ public class MemberServiceTest {
         studyMemberRepository.save(StudyMember.builder()
                 .member(testMember)
                 .study(activeStudy)
-                .attendance(new Attendance(new byte[0]))
-                .assignment(new Assignment(new byte[0]))
+                .attendance(new Attendance(new byte[0], new HashMap<>()))
+                .assignment(new Assignment(new byte[0], new HashMap<>()))
                 .build());
         studyMemberRepository.save(StudyMember.builder()
                 .member(testMember)
                 .study(inactiveStudy)
-                .attendance(new Attendance(new byte[0]))
-                .assignment(new Assignment(new byte[0]))
+                .attendance(new Attendance(new byte[0], new HashMap<>()))
+                .assignment(new Assignment(new byte[0], new HashMap<>()))
                 .build());
 
         // when
