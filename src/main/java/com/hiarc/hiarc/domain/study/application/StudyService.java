@@ -12,6 +12,7 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.domain.StudyAnnouncement;
 import com.hiarc.hiarc.domain.study.domain.StudyMember;
 import com.hiarc.hiarc.domain.study.domain.StudyRole;
+import com.hiarc.hiarc.domain.study.dto.StudyMemberDto;
 import com.hiarc.hiarc.domain.study.dto.request.AssignMentorRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyNoticeRequest;
@@ -23,6 +24,8 @@ import com.hiarc.hiarc.domain.study.dto.response.StudyMemberListResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -168,5 +171,39 @@ public class StudyService {
                     return HomeworkStatusResponse.of(studyMember.getMember(), completedCount, totalCount);
                 })
                 .toList();
+    }
+
+    public List<StudyMemberDto> findStudyMembersByStudyId(Long studyId) {
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
+
+        List<StudyMember> studyMembers = studyMemberRepository.findAllByStudy(study);
+
+        return studyMembers.stream()
+                .map(studyMember -> {
+                    List<Boolean> attendances = studyMember.getAttendance().getStatus().entrySet().stream()
+                            .sorted(Map.Entry.comparingByKey())
+                            .map(Map.Entry::getValue)
+                            .collect(Collectors.toList());
+
+                    List<Boolean> assignments = studyMember.getAssignment().getStatus().entrySet().stream()
+                            .sorted(Map.Entry.comparingByKey())
+                            .map(Map.Entry::getValue)
+                            .collect(Collectors.toList());
+
+                    return StudyMemberDto.builder()
+                            .memberName(studyMember.getMember().getName())
+                            .bojHandle(studyMember.getMember().getBojHandle())
+                            .studentId(studyMember.getMember().getStudentId())
+                            .phoneAddress(studyMember.getMember().getPhoneAddress())
+                            .email(studyMember.getMember().getEmail())
+                            .department(studyMember.getMember().getDepartment())
+                            .attendances(attendances)
+                            .attendanceCount(studyMember.getAttendance().getPresentCount())
+                            .assignments(assignments)
+                            .assignmentCount(studyMember.getAssignment().getCompletedCount())
+                            .build();
+                })
+                .collect(Collectors.toList());
     }
 }
