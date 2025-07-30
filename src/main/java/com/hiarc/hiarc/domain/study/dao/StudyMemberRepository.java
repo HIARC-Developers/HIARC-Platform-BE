@@ -11,12 +11,18 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface StudyMemberRepository extends JpaRepository<StudyMember, Long> {
 
+    // TODO: List<StudyMember>로 변경
+    Optional<StudyMember> findByStudyAndStudyRole(Study study, StudyRole studyRole);
+
+    Optional<StudyMember> findByStudyIdAndMemberId(Long studyId, Long memberId);
+
+    List<StudyMember> findAllByStudy(Study study);
+
     List<StudyMember> findByMemberId(Long memberId);
 
     List<StudyMember> findByMemberAndApplicationStatus(Member member, ApplicationStatus applicationStatus);
 
     Optional<StudyMember> findByMemberAndStudy(Member member, Study study);
 
-    // TODO: List<StudyMember>로 변경
-    StudyMember findByStudyAndStudyRole(Study study, StudyRole studyRole);
+    boolean existsByStudyIdAndMemberId(Long studyId, Long memberId);
 }

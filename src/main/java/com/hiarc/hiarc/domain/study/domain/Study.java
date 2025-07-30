@@ -7,10 +7,7 @@ import com.hiarc.hiarc.domain.common.vo.time.TimeRange;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import jakarta.persistence.*;
 import java.time.DayOfWeek;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Getter
 @Entity
@@ -39,6 +36,7 @@ public class Study {
     @Enumerated(EnumType.STRING)
     private DayOfWeek dayOfWeek;
 
+    @Setter
     @Enumerated(EnumType.STRING)
     private ActiveStatus studyStatus;
 

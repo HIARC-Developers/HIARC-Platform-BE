@@ -3,11 +3,14 @@ package com.hiarc.hiarc.domain.member.application;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dto.MemberDto;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.member.dto.response.*;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
 import com.hiarc.hiarc.domain.study.domain.StudyMember;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -32,6 +35,7 @@ public class MemberService {
     private final MemberRepository memberRepository;
     private final SeasonRepository seasonRepository;
     private final StudyMemberRepository studyMemberRepository;
+    private final SemesterMemberRepository semesterMemberRepository;
 
     @Transactional
     public Member fetchOrCreateFromOAuth(OAuth2User oAuth2User) {
@@ -230,6 +234,24 @@ public class MemberService {
                 .map(ExcellentSeasonResponse::of)
                 .sorted((s1, s2) -> s2.getSeasonName().compareTo(s1.getSeasonName())) // 최신 시즌부터 정렬 (예시: 시즌명으로)
                 .limit(10) // 최대 10개
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<MemberDto> findMembersBySemester(Long semesterId) {
+        List<SemesterMember> semesterMembers = semesterMemberRepository.findBySemesterId(semesterId);
+        return semesterMembers.stream()
+                .map(semesterMember -> {
+                    Member member = semesterMember.getMember();
+                    return MemberDto.builder()
+                            .name(member.getName())
+                            .bojHandle(member.getBojHandle())
+                            .studentId(member.getStudentId())
+                            .phoneAddress(member.getPhoneAddress())
+                            .email(member.getEmail())
+                            .department(member.getDepartment())
+                            .build();
+                })
                 .collect(Collectors.toList());
     }
 }

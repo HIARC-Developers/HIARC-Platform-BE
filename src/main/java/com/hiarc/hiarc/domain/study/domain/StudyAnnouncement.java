@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.study.domain;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -17,13 +18,18 @@ public class StudyAnnouncement {
 
     private String title;
 
-    private String description;
-
-    private String attachedUrl;
+    private String content;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Study study;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Lecture lecture;
+
+    @Builder
+    public StudyAnnouncement(String title, String content, Study study) {
+        this.title = title;
+        this.content = content;
+        this.study = study;
+    }
 }
