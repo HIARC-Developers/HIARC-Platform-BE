@@ -1,5 +1,6 @@
-package com.hiarc.hiarc.domain.study.application;
+package com.hiarc.hiarc.domain.study.api;
 
+import com.hiarc.hiarc.domain.study.application.CommonStudyService;
 import com.hiarc.hiarc.domain.study.dto.response.MyStudyInfoResponse;
 import com.hiarc.hiarc.domain.study.dto.response.PublicStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudyDetailResponse;

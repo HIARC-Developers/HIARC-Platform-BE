@@ -11,5 +11,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class Assignment {
 
+    // VARBINARY(255)
     private byte[] rawAssignmentData;
 }

@@ -11,5 +11,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class Attendance {
 
+    // VARBINARY(255)
     private byte[] rawAttendanceData;
 }
