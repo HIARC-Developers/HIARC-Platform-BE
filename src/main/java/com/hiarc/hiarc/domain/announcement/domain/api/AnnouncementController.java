@@ -7,7 +7,7 @@ import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementDetai
 import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementListResponse;
 import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementSearchResponse;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -15,10 +15,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@RequestMapping("/announcements")
+@RequiredArgsConstructor
 public class AnnouncementController {
 
-    @Autowired
-    private AnnouncementService announcementService;
+    private final AnnouncementService announcementService;
 
     @GetMapping("/announcements")
     public ResponseEntity<AnnouncementSearchResponse> searchAnnouncements(

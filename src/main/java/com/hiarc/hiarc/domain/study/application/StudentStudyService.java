@@ -8,8 +8,8 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.domain.StudyMember;
 import com.hiarc.hiarc.domain.study.dto.response.MyAssignmentStatusResponse;
 import com.hiarc.hiarc.domain.study.dto.response.MyAttendanceStatusResponse;
+import com.hiarc.hiarc.global.util.MemberUtil;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,10 +20,11 @@ public class StudentStudyService {
     private final MemberRepository memberRepository;
     private final StudyRepository studyRepository;
     private final StudyMemberRepository studyMemberRepository;
+    private final MemberUtil memberUtil;
 
     @Transactional(readOnly = true)
     public MyAttendanceStatusResponse getMyAttendanceStatus(Long studyId) {
-        Long memberId = getCurrentMemberId();
+        Long memberId = memberUtil.getCurrentMemberId();
         Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
 
         Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));
@@ -37,7 +38,7 @@ public class StudentStudyService {
 
     @Transactional(readOnly = true)
     public MyAssignmentStatusResponse getMyAssignmentStatus(Long studyId) {
-        Long memberId = getCurrentMemberId();
+        Long memberId = memberUtil.getCurrentMemberId();
         Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
 
         Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));
@@ -51,7 +52,7 @@ public class StudentStudyService {
 
     @Transactional
     public void attendRound(Long studyId, Integer round) {
-        Long memberId = getCurrentMemberId();
+        Long memberId = memberUtil.getCurrentMemberId();
         Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
 
         Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));
@@ -63,10 +64,5 @@ public class StudentStudyService {
         // instructor가 어떤 주차 출결번호를 시간 지정해서 생성했다고 가정.
         // 출결 입력 시간이 아니라면 예외
         // 출결 입력 시간이라면 통과
-    }
-
-    private Long getCurrentMemberId() {
-        return Long.valueOf(
-                SecurityContextHolder.getContext().getAuthentication().getName());
     }
 }

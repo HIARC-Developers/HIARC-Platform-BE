@@ -7,12 +7,12 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
+import com.hiarc.hiarc.global.util.MemberUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,13 +24,15 @@ public class AuthService {
     private final JwtService jwtService;
     private final CookieProvider cookieProvider;
     private final MemberRepository memberRepository;
+    private final MemberUtil memberUtil;
 
     @Transactional
     public void signup(SignupRequest request) {
-        Long currentMemberId = getCurrentMemberId();
+        Long currentMemberId = memberUtil.getCurrentMemberId();
         Member member =
                 memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("Member not found"));
-        // validateBojHandle()
+        // TODO: 학번 중복 검사
+        // 백준 핸들 검사
         member.updateMemberInfo(
                 request.name(),
                 request.phoneAddress(),
@@ -42,15 +44,13 @@ public class AuthService {
                 request.bojHandle());
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public MyInfoResponse getMyInfo() {
-        Long currentMemberId = getCurrentMemberId();
+        Long currentMemberId = memberUtil.getCurrentMemberId();
         Member member =
                 memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("Member not found"));
         return MyInfoResponse.of(member);
     }
-
-    // validateBojHandle()
 
     public void refreshJwtAndRotate(Cookie refreshTokenCookie, HttpServletResponse response) {
         // RT 만료되었는지 판단하기, 만료 또는 변조시 Exception
@@ -106,10 +106,5 @@ public class AuthService {
 
         // redis에서 RT 삭제하기
         jwtService.deleteRefreshTokenFromRedis(member);
-    }
-
-    private Long getCurrentMemberId() {
-        return Long.valueOf(
-                SecurityContextHolder.getContext().getAuthentication().getName());
     }
 }

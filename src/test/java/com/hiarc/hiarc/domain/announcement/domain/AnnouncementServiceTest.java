@@ -37,8 +37,7 @@ public class AnnouncementServiceTest {
         String title = announcement.getTitle();
 
         // when
-        AnnouncementUpdateRequest request =
-                AnnouncementUpdateRequest.builder().description(newDescription).build();
+        AnnouncementUpdateRequest request = new AnnouncementUpdateRequest(null, newDescription, null, null);
         AnnouncementDetailResponse response = service.updateAnnouncement(announcement.getId(), request);
 
         // then
@@ -54,8 +53,7 @@ public class AnnouncementServiceTest {
     void updateAnnouncement_fail() throws Exception {
         // given
         long nonExistentId = 999L;
-        AnnouncementUpdateRequest request =
-                AnnouncementUpdateRequest.builder().description("수정된 내용").build();
+        AnnouncementUpdateRequest request = new AnnouncementUpdateRequest(null, "수정된 내용", null, null);
 
         // when & then
         assertThatThrownBy(() -> service.updateAnnouncement(nonExistentId, request))
@@ -69,11 +67,7 @@ public class AnnouncementServiceTest {
         String title = "등록";
         String description = "성공";
         AnnouncementType type = AnnouncementType.GENERAL;
-        AnnouncementRequest request = AnnouncementRequest.builder()
-                .title(title)
-                .description(description)
-                .type(type)
-                .build();
+        AnnouncementRequest request = new AnnouncementRequest(title, description, type, null);
 
         // when
         AnnouncementDetailResponse response = service.createAnnouncement(request);
@@ -89,8 +83,7 @@ public class AnnouncementServiceTest {
     @DisplayName("제목이 null이면 등록 실패")
     void createAnnouncement_fail_title() throws Exception {
         // given
-        AnnouncementRequest request =
-                AnnouncementRequest.builder().description("제목이 없고 내용만 있음").build();
+        AnnouncementRequest request = new AnnouncementRequest(null, "제목이 없고 내용만 있음", null, null);
 
         // when & then
         assertThatThrownBy(() -> service.createAnnouncement(request))
@@ -102,8 +95,7 @@ public class AnnouncementServiceTest {
     @DisplayName("내용이 null이면 등록 실패")
     void createAnnouncement_fail_description() throws Exception {
         // given
-        AnnouncementRequest request =
-                AnnouncementRequest.builder().title("내용이 없고 제목만 있음").build();
+        AnnouncementRequest request = new AnnouncementRequest("내용이 없고 제목만 있음", null, null, null);
 
         // when & then
         assertThatThrownBy(() -> service.createAnnouncement(request))

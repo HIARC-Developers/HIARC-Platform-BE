@@ -11,18 +11,20 @@ import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import jakarta.transaction.Transactional;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestParam;
 
+// Todo: Admin Service 클래스 분리
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class AnnouncementService {
-    @Autowired
-    private AnnouncementRepository announcementRepository;
+
+    private final AnnouncementRepository announcementRepository;
 
     public Page<AnnouncementListResponse> searchAnnouncements(
             @PageableDefault(page = 0, size = 10) Pageable pageable,
@@ -35,8 +37,7 @@ public class AnnouncementService {
         Announcement existingAnnouncement = announcementRepository
                 .findById(id)
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
-        existingAnnouncement.update(
-                request.getTitle(), request.getDescription(), request.getType(), request.getIsPublic());
+        existingAnnouncement.update(request.title(), request.description(), request.type(), request.isPublic());
         return AnnouncementDetailResponse.fromEntity(existingAnnouncement);
     }
 
@@ -55,16 +56,16 @@ public class AnnouncementService {
     }
 
     public AnnouncementDetailResponse createAnnouncement(AnnouncementRequest request) {
-        if (request.getTitle() == null) {
+        if (request.title() == null) {
             throw new IllegalArgumentException("제목은 필수 입력 항목입니다");
         }
-        if (request.getDescription() == null) {
+        if (request.description() == null) {
             throw new IllegalArgumentException("내용은 필수 입력 항목입니다");
         }
         Announcement announcement = Announcement.builder()
-                .title(request.getTitle())
-                .description(request.getDescription())
-                .announcementType(request.getType())
+                .title(request.title())
+                .description(request.description())
+                .announcementType(request.type())
                 .build();
         return AnnouncementDetailResponse.fromEntity(announcementRepository.save(announcement));
     }
