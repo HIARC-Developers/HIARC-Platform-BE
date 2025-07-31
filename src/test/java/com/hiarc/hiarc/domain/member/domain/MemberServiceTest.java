@@ -209,7 +209,7 @@ public class MemberServiceTest {
         assertNotNull(response);
         assertEquals(2, response.getTotalStreakDays());
         assertEquals(LocalDate.now().minusDays(1), response.getStreakStartDate());
-        // The logic for seasonStreakDays needs careful implementation based on bitstream and dates.
+        assertEquals(2, response.getSeasonStreakDays()); // "1101" -> 2 days in season
     }
 
     @Test

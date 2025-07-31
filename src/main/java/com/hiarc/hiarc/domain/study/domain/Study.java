@@ -45,4 +45,10 @@ public class Study {
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Semester semester;
+
+    public void startRecruitment() {
+        if (this.recruitment != null) {
+            this.recruitment = this.recruitment.withRecruiting(true);
+        }
+    }
 }

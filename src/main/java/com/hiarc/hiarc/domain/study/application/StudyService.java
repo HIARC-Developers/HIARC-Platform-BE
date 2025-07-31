@@ -42,11 +42,12 @@ public class StudyService {
 
     @PreAuthorize("hasRole('ADMIN')")
     public List<AllStudyResponse> getAllStudies() {
-        return studyRepository.findAll().stream()
+        return studyRepository.findAllWithInstructor().stream()
                 .map(study -> {
-                    String instructorName = studyMemberRepository
-                            .findByStudyAndStudyRole(study, StudyRole.INSTRUCTOR)
-                            .map(studyMember -> studyMember.getMember().getName())
+                    String instructorName = study.getStudyMembers().stream()
+                            .filter(sm -> sm.getStudyRole() == StudyRole.INSTRUCTOR)
+                            .map(sm -> sm.getMember().getName())
+                            .findFirst()
                             .orElse("N/A");
                     return AllStudyResponse.of(study, instructorName);
                 })
@@ -153,10 +154,10 @@ public class StudyService {
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_MEMBER_NOT_FOUND));
 
         if (studyMember.getStudyRole() != StudyRole.STUDENT) {
-            throw new IllegalArgumentException("강사는 출석 체크 대상이 아닙니다.");
+            throw new GeneralException(ErrorStatus.INVALID_REQUEST, "강사는 출석 체크 대상이 아닙니다.");
         }
 
-        studyMember.getAttendance().updateStatus(request.getWeek(), request.getStatus());
+        studyMember.setAttendance(studyMember.getAttendance().updateStatus(request.getWeek(), request.getStatus()));
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")

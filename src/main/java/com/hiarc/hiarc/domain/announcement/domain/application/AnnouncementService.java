@@ -7,14 +7,20 @@ import com.hiarc.hiarc.domain.announcement.domain.dto.request.AnnouncementReques
 import com.hiarc.hiarc.domain.announcement.domain.dto.request.AnnouncementUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementDetailResponse;
 import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementListResponse;
+import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
+import com.hiarc.hiarc.global.security.UserPrincipal;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -24,11 +30,24 @@ public class AnnouncementService {
     @Autowired
     private AnnouncementRepository announcementRepository;
 
+    @Autowired
+    private MemberRepository memberRepository;
+
     public Page<AnnouncementListResponse> searchAnnouncements(
             @PageableDefault(page = 0, size = 10) Pageable pageable,
             @RequestParam(required = false) AnnouncementType type,
             @RequestParam(required = false) String query) {
-        return null;
+        Specification<Announcement> spec = (root, cq, cb) -> {
+            Predicate p = cb.conjunction();
+            if (type != null) {
+                p = cb.and(p, cb.equal(root.get("announcementType"), type));
+            }
+            if (query != null && !query.trim().isEmpty()) {
+                p = cb.and(p, cb.like(root.get("title"), "%" + query + "%"));
+            }
+            return p;
+        };
+        return announcementRepository.findAll(spec, pageable).map(AnnouncementListResponse::fromEntity);
     }
 
     public AnnouncementDetailResponse updateAnnouncement(Long id, AnnouncementUpdateRequest request) {
@@ -55,6 +74,12 @@ public class AnnouncementService {
     }
 
     public AnnouncementDetailResponse createAnnouncement(AnnouncementRequest request) {
+        UserPrincipal userPrincipal = (UserPrincipal)
+                SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        Member author = memberRepository
+                .findById(userPrincipal.getMemberId())
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+
         if (request.getTitle() == null) {
             throw new IllegalArgumentException("제목은 필수 입력 항목입니다");
         }
@@ -65,6 +90,7 @@ public class AnnouncementService {
                 .title(request.getTitle())
                 .description(request.getDescription())
                 .announcementType(request.getType())
+                .author(author)
                 .build();
         return AnnouncementDetailResponse.fromEntity(announcementRepository.save(announcement));
     }
