@@ -7,6 +7,7 @@ import com.hiarc.hiarc.domain.announcement.domain.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.announcement.domain.dto.request.AnnouncementRequest;
 import com.hiarc.hiarc.domain.announcement.domain.dto.request.AnnouncementUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementDetailResponse;
+import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementListResponse;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import jakarta.transaction.Transactional;
 import java.util.List;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 
 @SpringBootTest
 @Transactional
@@ -170,6 +173,33 @@ public class AnnouncementServiceTest {
         // then
         assertThat(announcements).isNotNull();
         assertThat(announcements.size()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("공지사항 검색 성공")
+    void searchAnnouncements_success() {
+        // given
+        repository.save(Announcement.builder()
+                .title("검색용 공지")
+                .announcementType(AnnouncementType.GENERAL)
+                .build());
+        repository.save(Announcement.builder()
+                .title("일반 공지")
+                .announcementType(AnnouncementType.GENERAL)
+                .build());
+        repository.save(Announcement.builder()
+                .title("검색용 아닌 공지")
+                .announcementType(AnnouncementType.RATING)
+                .build());
+
+        // when
+        Page<AnnouncementListResponse> result =
+                service.searchAnnouncements(PageRequest.of(0, 10), AnnouncementType.GENERAL, "검색용");
+
+        // then
+        assertThat(result).isNotNull();
+        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result.getContent().get(0).getTitle()).isEqualTo("검색용 공지");
     }
 
     @Test

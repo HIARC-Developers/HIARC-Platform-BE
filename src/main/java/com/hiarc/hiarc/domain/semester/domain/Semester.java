@@ -25,7 +25,7 @@ public class Semester {
     @Enumerated(EnumType.STRING)
     private SemesterType semesterType;
 
-    @Embedded
+    @Enumerated(EnumType.STRING)
     private ActiveStatus semesterStatus;
 
     @Embedded

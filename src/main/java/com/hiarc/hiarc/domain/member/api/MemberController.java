@@ -6,7 +6,6 @@ import com.hiarc.hiarc.domain.member.dto.response.*;
 import com.hiarc.hiarc.global.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.nio.file.AccessDeniedException;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -31,8 +30,7 @@ public class MemberController {
     @Operation(summary = "Update Introduction", description = "자기소개를 수정합니다.")
     @PatchMapping("/me/introduction")
     public ResponseEntity<Void> updateIntroduction(
-            @AuthenticationPrincipal UserPrincipal userPrincipal, @RequestBody UpdateIntroductionRequest requestDto)
-            throws AccessDeniedException {
+            @AuthenticationPrincipal UserPrincipal userPrincipal, @RequestBody UpdateIntroductionRequest requestDto) {
         memberService.updateIntroduction(userPrincipal.getMemberId(), requestDto, userPrincipal.getMemberId());
         return ResponseEntity.ok().build();
     }

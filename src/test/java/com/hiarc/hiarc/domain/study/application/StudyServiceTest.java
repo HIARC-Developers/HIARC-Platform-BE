@@ -419,7 +419,7 @@ class StudyServiceTest {
         // when & then
         assertThatThrownBy(() -> studyService.checkAttendance(studyId, request))
                 .isInstanceOf(NotFoundException.class)
-                .hasMessageContaining(ErrorStatus.MEMBER_NOT_FOUND.getMessage());
+                .hasMessageContaining(ErrorStatus.STUDY_MEMBER_NOT_FOUND.getMessage());
     }
 
     @Test

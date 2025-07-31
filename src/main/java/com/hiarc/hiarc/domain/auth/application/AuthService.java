@@ -4,6 +4,9 @@ import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
 import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
@@ -58,11 +61,13 @@ public class AuthService {
         Long memberId = Long.valueOf(jwtService.getClaimsFromToken(refreshToken).getSubject());
 
         // 존재하지 않는 Member이면 Exception
-        Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
+        Member member = memberRepository
+                .findById(memberId)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
 
         // request cookie의 RT와 Redis의 RT 대조
         if (!jwtService.isRefreshTokenValid(member, refreshToken)) {
-            throw new RuntimeException("Invalid refresh token");
+            throw new GeneralException(ErrorStatus.INVALID_REFRESH_TOKEN);
         }
 
         // AT 발급
@@ -89,11 +94,13 @@ public class AuthService {
         Long memberId = Long.valueOf(jwtService.getClaimsFromToken(refreshToken).getSubject());
 
         // 존재하지 않는 Member이면 Exception
-        Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
+        Member member = memberRepository
+                .findById(memberId)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
 
         // request cookie의 RT와 Redis의 RT 대조
         if (!jwtService.isRefreshTokenValid(member, refreshToken)) {
-            throw new RuntimeException("Invalid refresh token");
+            throw new GeneralException(ErrorStatus.INVALID_REFRESH_TOKEN);
         }
 
         // AT Cookie 만료시키기

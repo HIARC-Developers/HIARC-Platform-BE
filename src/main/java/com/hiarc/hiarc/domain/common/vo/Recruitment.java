@@ -17,6 +17,13 @@ public class Recruitment {
 
     private DateTimeRange dateTimeRange;
 
+    // Todo: 운영진 측에서 기간으로 컨트롤하는가? 아니면 토글로 컨트롤하는가?
+    private boolean isRecruiting;
+
+    public Recruitment withRecruiting(boolean newStatus) {
+        return new Recruitment(this.description, this.dateTimeRange, newStatus);
+    }
+
     public boolean isRecruitingNow() {
         return dateTimeRange.isInRange(LocalDateTime.now());
     }
