@@ -8,5 +8,5 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     Optional<Member> findByOauthId(String oauthId);
 
-    Optional<Member> findByBojHandle(String email);
+    Optional<Member> findByBojHandle(String bojHandle);
 }

@@ -17,7 +17,7 @@ public class Recruitment {
     private DateTimeRange dateTimeRange;
     private boolean isRecruiting;
 
-    public void setRecruiting(boolean recruiting) {
-        isRecruiting = recruiting;
+    public Recruitment withRecruiting(boolean newStatus) {
+        return new Recruitment(this.description, this.dateTimeRange, newStatus);
     }
 }

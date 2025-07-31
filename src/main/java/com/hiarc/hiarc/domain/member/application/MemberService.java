@@ -14,11 +14,10 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
 import com.hiarc.hiarc.domain.study.domain.StudyMember;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
-import java.nio.file.AccessDeniedException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -36,6 +35,7 @@ public class MemberService {
     private final SeasonRepository seasonRepository;
     private final StudyMemberRepository studyMemberRepository;
     private final SemesterMemberRepository semesterMemberRepository;
+    private final StreakService streakService;
 
     @Transactional
     public Member fetchOrCreateFromOAuth(OAuth2User oAuth2User) {
@@ -70,8 +70,7 @@ public class MemberService {
     }
 
     @Transactional
-    public void updateIntroduction(Long memberId, UpdateIntroductionRequest requestDto, Long requesterId)
-            throws AccessDeniedException {
+    public void updateIntroduction(Long memberId, UpdateIntroductionRequest requestDto, Long requesterId) {
         validateSelfAccess(memberId, requesterId);
         validateIntroduction(requestDto.getIntroduction());
 
@@ -79,9 +78,9 @@ public class MemberService {
         member.updateIntroduction(requestDto.getIntroduction());
     }
 
-    private void validateSelfAccess(Long memberId, Long requesterId) throws AccessDeniedException {
+    private void validateSelfAccess(Long memberId, Long requesterId) {
         if (!memberId.equals(requesterId)) {
-            throw new AccessDeniedException("본인만 접근할 수 있습니다.");
+            throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
     }
 
@@ -176,54 +175,7 @@ public class MemberService {
     @Transactional(readOnly = true)
     public StreakHeatmapResponse getStreakHeatmap(Long memberId) {
         Member member = findMemberById(memberId);
-        String bitStream = member.getRating().getStreak().getBitStream();
-
-        if (bitStream == null || bitStream.isEmpty()) {
-            return StreakHeatmapResponse.builder()
-                    .totalActiveDays(0)
-                    .currentStreak(0)
-                    .longestStreak(0)
-                    .dailyActivities(List.of())
-                    .build();
-        }
-
-        LocalDate today = LocalDate.now();
-        List<StreakHeatmapResponse.DailyActivity> dailyActivities = new ArrayList<>();
-        int totalActiveDays = 0;
-        int longestStreak = 0;
-        int currentStreak = 0;
-
-        // bitStream은 역순으로 저장되어 있다고 가정 (오늘이 인덱스 0)
-        for (int i = 0; i < bitStream.length(); i++) {
-            LocalDate date = today.minusDays(i);
-            if (bitStream.charAt(i) == '1') {
-                dailyActivities.add(StreakHeatmapResponse.DailyActivity.builder()
-                        .date(date)
-                        .count(1)
-                        .build());
-                totalActiveDays++;
-                currentStreak++;
-            } else {
-                dailyActivities.add(StreakHeatmapResponse.DailyActivity.builder()
-                        .date(date)
-                        .count(0)
-                        .build()); // 비활성화된 날짜도 추가
-                if (currentStreak > longestStreak) {
-                    longestStreak = currentStreak;
-                }
-                currentStreak = 0;
-            }
-        }
-        if (currentStreak > longestStreak) {
-            longestStreak = currentStreak;
-        }
-
-        return StreakHeatmapResponse.builder()
-                .totalActiveDays(totalActiveDays)
-                .currentStreak(member.getRating().getStreak().getCurrentStreak())
-                .longestStreak(longestStreak)
-                .dailyActivities(dailyActivities)
-                .build();
+        return streakService.calculateStreakHeatmap(member);
     }
 
     @Transactional(readOnly = true)
