@@ -1,4 +1,4 @@
-package com.hiarc.hiarc.domain.common.vo;
+package com.hiarc.hiarc.domain.study.domain;
 
 import com.hiarc.hiarc.domain.common.vo.time.DateTimeRange;
 import jakarta.persistence.Embeddable;
@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @Embeddable
 @AllArgsConstructor
 @NoArgsConstructor
-public class Recruitment {
+public class StudyRecruitment {
 
     private String description;
 
@@ -20,11 +20,11 @@ public class Recruitment {
     // Todo: 운영진 측에서 기간으로 컨트롤하는가? 아니면 토글로 컨트롤하는가?
     private boolean isRecruiting;
 
-    public Recruitment withRecruiting(boolean newStatus) {
-        return new Recruitment(this.description, this.dateTimeRange, newStatus);
+    public StudyRecruitment withRecruiting(boolean newStatus) {
+        return new StudyRecruitment(this.description, this.dateTimeRange, newStatus);
     }
 
     public boolean isRecruitingNow() {
-        return dateTimeRange.isInRange(LocalDateTime.now());
+        return dateTimeRange.contains(LocalDateTime.now());
     }
 }

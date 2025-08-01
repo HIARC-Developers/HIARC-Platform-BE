@@ -23,6 +23,7 @@ public class SeasonScore {
     private Integer rank;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "season_id")
     private Season season;
 
     @ManyToOne(fetch = FetchType.LAZY)

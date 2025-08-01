@@ -6,6 +6,7 @@ import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -29,8 +30,33 @@ public class SemesterMember {
     private AdminRole adminRole;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "member_id")
     private Member member;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "semester_id")
     private Semester semester;
+
+    @Builder(access = AccessLevel.PRIVATE)
+    private SemesterMember(
+            ApplicationStatus applicationStatus,
+            MemberRole memberRole,
+            AdminRole adminRole,
+            Member member,
+            Semester semester) {
+        this.applicationStatus = applicationStatus;
+        this.memberRole = memberRole;
+        this.adminRole = adminRole;
+        this.member = member;
+        this.semester = semester;
+    }
+
+    public static SemesterMember createPendingSemesterMember(Semester semester, Member member) {
+        return SemesterMember.builder()
+                .applicationStatus(ApplicationStatus.PENDING_APPROVAL)
+                .memberRole(member.getMemberRole())
+                .adminRole(member.getAdminRole())
+                .semester(semester)
+                .build();
+    }
 }

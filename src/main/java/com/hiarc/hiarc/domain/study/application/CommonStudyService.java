@@ -5,7 +5,6 @@ import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.semester.application.SemesterService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
@@ -15,6 +14,7 @@ import com.hiarc.hiarc.domain.study.domain.StudyRole;
 import com.hiarc.hiarc.domain.study.dto.response.MyStudyInfoResponse;
 import com.hiarc.hiarc.domain.study.dto.response.PublicStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudyDetailResponse;
+import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -29,11 +29,12 @@ public class CommonStudyService {
     private final MemberRepository memberRepository;
     private final StudyRepository studyRepository;
     private final StudyMemberRepository studyMemberRepository;
-    private final SemesterService semesterService;
+    private final SemesterUtil semesterUtil;
 
     @Transactional(readOnly = true)
     public List<PublicStudyResponse> getPublicStudy() {
-        Semester currentSemester = semesterService.getCurrentSemester();
+        Semester currentSemester =
+                semesterUtil.getCurrentSemester().orElseThrow(() -> new RuntimeException("Semester Not Found"));
         List<Study> publicStudies = studyRepository.findBySemesterAndActiveStatusIn(
                 currentSemester,
                 List.of(ActiveStatus.PRE_OPEN, ActiveStatus.RECRUITING, ActiveStatus.IN_PROGRESS, ActiveStatus.CLOSED));
@@ -41,7 +42,8 @@ public class CommonStudyService {
         for (Study study : publicStudies) {
             Member instructor = studyMemberRepository
                     .findByStudyAndStudyRole(study, StudyRole.INSTRUCTOR)
-                    .getMember();
+                    .map(StudyMember::getMember)
+                    .orElseThrow(() -> new RuntimeException("Study Member Not Found"));
             response.add(PublicStudyResponse.from(study, instructor));
         }
         return response;
@@ -58,7 +60,9 @@ public class CommonStudyService {
         List<Study> currentStudies = new ArrayList<>();
         List<Study> pastStudies = new ArrayList<>();
 
-        Semester currentSemester = semesterService.getCurrentSemester();
+        Semester currentSemester =
+                semesterUtil.getCurrentSemester().orElseThrow(() -> new RuntimeException("Semester Not Found"));
+
         for (StudyMember studyMember : studyMembers) {
             Study study = studyMember.getStudy();
             if (study.getSemester().getId().equals(currentSemester.getId())) {
@@ -79,7 +83,8 @@ public class CommonStudyService {
         Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));
         Member instructor = studyMemberRepository
                 .findByStudyAndStudyRole(study, StudyRole.INSTRUCTOR)
-                .getMember();
+                .map(StudyMember::getMember)
+                .orElseThrow(() -> new RuntimeException("Study Member Not Found"));
         return StudyDetailResponse.from(study, instructor);
     }
 

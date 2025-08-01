@@ -36,9 +36,11 @@ public class Announcement extends BaseEntity {
     private Boolean isPublic;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "semester_id")
     private Semester semester;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "author_id")
     private Member author;
 
     public void update(String title, String description, AnnouncementType type, Boolean isPublic) {

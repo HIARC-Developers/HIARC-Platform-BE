@@ -1,4 +1,4 @@
-package com.hiarc.hiarc.domain.announcement.domain.dto.request;
+package com.hiarc.hiarc.domain.announcement.dto.request;
 
 import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
 

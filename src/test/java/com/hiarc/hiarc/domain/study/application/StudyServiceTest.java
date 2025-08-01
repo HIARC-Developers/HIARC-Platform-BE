@@ -8,7 +8,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
-import com.hiarc.hiarc.domain.common.vo.Recruitment;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.common.vo.time.TimeRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
@@ -18,10 +17,7 @@ import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.dao.StudyAnnouncementRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
-import com.hiarc.hiarc.domain.study.domain.Study;
-import com.hiarc.hiarc.domain.study.domain.StudyAnnouncement;
-import com.hiarc.hiarc.domain.study.domain.StudyMember;
-import com.hiarc.hiarc.domain.study.domain.StudyRole;
+import com.hiarc.hiarc.domain.study.domain.*;
 import com.hiarc.hiarc.domain.study.domain.vo.Assignment;
 import com.hiarc.hiarc.domain.study.domain.vo.Attendance;
 import com.hiarc.hiarc.domain.study.dto.request.AssignMentorRequest;
@@ -266,7 +262,7 @@ class StudyServiceTest {
         // given
         Long studyId = 1L;
         Study mockStudy = mock(Study.class);
-        Recruitment mockRecruitment = mock(Recruitment.class);
+        StudyRecruitment mockRecruitment = mock(StudyRecruitment.class);
 
         when(studyRepository.findById(studyId)).thenReturn(Optional.of(mockStudy));
         when(mockStudy.getRecruitment()).thenReturn(mockRecruitment);
@@ -275,7 +271,7 @@ class StudyServiceTest {
         studyService.recruitStudyMembers(studyId);
 
         // then
-        verify(mockRecruitment).setRecruiting(true);
+        verify(mockRecruitment).withRecruiting(true);
     }
 
     @Test

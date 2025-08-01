@@ -21,9 +21,11 @@ public class StudyAnnouncement {
     private String content;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "study_id")
     private Study study;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lecture_id")
     private Lecture lecture;
 
     @Builder

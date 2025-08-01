@@ -24,5 +24,6 @@ public class Event {
     private DateTimeRange dateTimeRange;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "season_id")
     private Season season;
 }

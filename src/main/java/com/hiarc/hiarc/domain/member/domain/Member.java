@@ -53,6 +53,7 @@ public class Member {
     private String introduction;
 
     @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = "rating_id")
     private Rating rating;
 
     @Builder(access = AccessLevel.PRIVATE)

@@ -2,8 +2,8 @@ package com.hiarc.hiarc.domain.semester.application;
 
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterType;
-import java.time.LocalDate;
+import com.hiarc.hiarc.domain.semester.dto.response.SemesterInfoResponse;
+import com.hiarc.hiarc.global.util.SemesterUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,16 +13,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class SemesterService {
 
     private final SemesterRepository semesterRepository;
+    private final SemesterUtil semesterUtil;
 
-    // TODO: SemesterUtil로 이동
-    @Transactional(readOnly = true)
-    public Semester getCurrentSemester() {
-        LocalDate currentDate = LocalDate.now();
-        Integer currentYear = currentDate.getYear();
-        Integer currentMonth = currentDate.getMonthValue();
-        SemesterType currentSemesterType = SemesterType.of(currentMonth);
-        return semesterRepository
-                .findBySemesterYearAndSemesterType(currentYear, currentSemesterType)
-                .orElseThrow(() -> new RuntimeException("Semester not found"));
+    @Transactional
+    public SemesterInfoResponse getCurrentSemesterInfo() {
+        Semester currentSemester =
+                semesterUtil.getCurrentSemester().orElseThrow(() -> new RuntimeException("현재 진행중인 학기가 없습니다."));
+        return semesterUtil
+                .getCurrentRecruitingSemester()
+                .map(recruitingSemester -> SemesterInfoResponse.from(currentSemester, recruitingSemester))
+                .orElseGet(() -> SemesterInfoResponse.from(currentSemester));
     }
 }

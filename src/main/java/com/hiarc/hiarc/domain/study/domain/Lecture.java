@@ -36,5 +36,6 @@ public class Lecture {
     private String assignmentCode;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "study_id")
     private Study study;
 }

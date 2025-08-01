@@ -32,9 +32,11 @@ public class StudyMember {
     private Assignment assignment;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "member_id")
     private Member member;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "study_id")
     private Study study;
 
     @Builder(access = AccessLevel.PRIVATE)

@@ -116,7 +116,7 @@ public class StudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
 
-        study.getRecruitment().setRecruiting(true);
+        study.getRecruitment().withRecruiting(true);
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")

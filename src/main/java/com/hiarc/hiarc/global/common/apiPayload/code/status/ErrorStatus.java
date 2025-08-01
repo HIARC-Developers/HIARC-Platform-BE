@@ -16,6 +16,9 @@ public enum ErrorStatus implements BaseErrorCode {
     NOT_CORRECT_PERIOD(HttpStatus.BAD_REQUEST, "COMMON4001", "해당 기간이 아닙니다."),
     FORBIDDEN(HttpStatus.FORBIDDEN, "COMMON403", "접근 권한이 없습니다"),
 
+    // 인증 관련
+    INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4001", "유효하지 않은 redis 토큰입니다."),
+
     // 학회원 관련
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER4001", "학회원이 존재하지 않습니다."),
     MEMBER_EXIST(HttpStatus.CONFLICT, "MEMBER4002", "이미 존재하는 학회원입니다."),

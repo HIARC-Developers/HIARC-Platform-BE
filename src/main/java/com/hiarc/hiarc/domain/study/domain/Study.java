@@ -1,7 +1,6 @@
 package com.hiarc.hiarc.domain.study.domain;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
-import com.hiarc.hiarc.domain.common.vo.Recruitment;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.common.vo.time.TimeRange;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -47,9 +46,10 @@ public class Study {
     private StudyFormat studyFormat;
 
     @Embedded
-    private Recruitment recruitment;
+    private StudyRecruitment recruitment;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "semester_id")
     private Semester semester;
 
     public void startRecruitment() {

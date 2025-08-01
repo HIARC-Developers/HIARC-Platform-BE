@@ -2,12 +2,13 @@ package com.hiarc.hiarc.domain.announcement.domain;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.hiarc.hiarc.domain.announcement.domain.application.AnnouncementService;
-import com.hiarc.hiarc.domain.announcement.domain.dao.AnnouncementRepository;
-import com.hiarc.hiarc.domain.announcement.domain.dto.request.AnnouncementRequest;
-import com.hiarc.hiarc.domain.announcement.domain.dto.request.AnnouncementUpdateRequest;
-import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementDetailResponse;
-import com.hiarc.hiarc.domain.announcement.domain.dto.response.AnnouncementListResponse;
+import com.hiarc.hiarc.domain.announcement.application.AdminAnnounceService;
+import com.hiarc.hiarc.domain.announcement.application.AnnouncementService;
+import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementRequest;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementUpdateRequest;
+import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
+import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementListResponse;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import jakarta.transaction.Transactional;
 import java.util.List;
@@ -23,7 +24,10 @@ import org.springframework.data.domain.PageRequest;
 public class AnnouncementServiceTest {
 
     @Autowired
-    private AnnouncementService service;
+    private AnnouncementService announcementService;
+
+    @Autowired
+    private AdminAnnounceService adminAnnounceService;
 
     @Autowired
     private AnnouncementRepository repository;
@@ -41,7 +45,7 @@ public class AnnouncementServiceTest {
 
         // when
         AnnouncementUpdateRequest request = new AnnouncementUpdateRequest(null, newDescription, null, null);
-        AnnouncementDetailResponse response = service.updateAnnouncement(announcement.getId(), request);
+        AnnouncementDetailResponse response = adminAnnounceService.updateAnnouncement(announcement.getId(), request);
 
         // then
         assertThat(response).isNotNull();
@@ -59,7 +63,7 @@ public class AnnouncementServiceTest {
         AnnouncementUpdateRequest request = new AnnouncementUpdateRequest(null, "수정된 내용", null, null);
 
         // when & then
-        assertThatThrownBy(() -> service.updateAnnouncement(nonExistentId, request))
+        assertThatThrownBy(() -> adminAnnounceService.updateAnnouncement(nonExistentId, request))
                 .isInstanceOf(NotFoundException.class);
     }
 
@@ -73,7 +77,7 @@ public class AnnouncementServiceTest {
         AnnouncementRequest request = new AnnouncementRequest(title, description, type, null);
 
         // when
-        AnnouncementDetailResponse response = service.createAnnouncement(request);
+        AnnouncementDetailResponse response = adminAnnounceService.createAnnouncement(request);
 
         // then
         assertThat(response).isNotNull();
@@ -89,7 +93,7 @@ public class AnnouncementServiceTest {
         AnnouncementRequest request = new AnnouncementRequest(null, "제목이 없고 내용만 있음", null, null);
 
         // when & then
-        assertThatThrownBy(() -> service.createAnnouncement(request))
+        assertThatThrownBy(() -> adminAnnounceService.createAnnouncement(request))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("제목은 필수 입력 항목입니다");
     }
@@ -101,7 +105,7 @@ public class AnnouncementServiceTest {
         AnnouncementRequest request = new AnnouncementRequest("내용이 없고 제목만 있음", null, null, null);
 
         // when & then
-        assertThatThrownBy(() -> service.createAnnouncement(request))
+        assertThatThrownBy(() -> adminAnnounceService.createAnnouncement(request))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("내용은 필수 입력 항목입니다");
     }
@@ -115,7 +119,7 @@ public class AnnouncementServiceTest {
         Long id = announcement.getId();
 
         // when
-        service.deleteAnnouncement(id);
+        adminAnnounceService.deleteAnnouncement(id);
 
         // then
         assertThat(repository.findById(id)).isEmpty();
@@ -128,7 +132,8 @@ public class AnnouncementServiceTest {
         long nonExistentId = 999L;
 
         // when & then
-        assertThatThrownBy(() -> service.deleteAnnouncement(nonExistentId)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> adminAnnounceService.deleteAnnouncement(nonExistentId))
+                .isInstanceOf(NotFoundException.class);
     }
 
     @Test
@@ -142,7 +147,7 @@ public class AnnouncementServiceTest {
         Long id = savedAnnouncement.getId();
 
         // when
-        AnnouncementDetailResponse response = service.getAnnouncement(id);
+        AnnouncementDetailResponse response = announcementService.getAnnouncement(id);
 
         // then
         assertThat(response).isNotNull();
@@ -157,7 +162,8 @@ public class AnnouncementServiceTest {
         long nonExistentId = 999L;
 
         // when & then
-        assertThatThrownBy(() -> service.getAnnouncement(nonExistentId)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> announcementService.getAnnouncement(nonExistentId))
+                .isInstanceOf(NotFoundException.class);
     }
 
     @Test
@@ -168,7 +174,7 @@ public class AnnouncementServiceTest {
         repository.save(Announcement.builder().title("공지2").build());
 
         // when
-        List<AnnouncementDetailResponse> announcements = service.getAllAnnouncements();
+        List<AnnouncementDetailResponse> announcements = announcementService.getAllAnnouncements();
 
         // then
         assertThat(announcements).isNotNull();
@@ -194,7 +200,7 @@ public class AnnouncementServiceTest {
 
         // when
         Page<AnnouncementListResponse> result =
-                service.searchAnnouncements(PageRequest.of(0, 10), AnnouncementType.GENERAL, "검색용");
+                announcementService.searchAnnouncements(PageRequest.of(0, 10), AnnouncementType.GENERAL, "검색용");
 
         // then
         assertThat(result).isNotNull();
@@ -209,7 +215,7 @@ public class AnnouncementServiceTest {
         // 데이터가 없는 상태
 
         // when
-        List<AnnouncementDetailResponse> announcements = service.getAllAnnouncements();
+        List<AnnouncementDetailResponse> announcements = announcementService.getAllAnnouncements();
 
         // then
         assertThat(announcements).isNotNull();
