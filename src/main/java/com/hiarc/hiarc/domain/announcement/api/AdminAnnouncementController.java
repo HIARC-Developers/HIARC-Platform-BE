@@ -1,9 +1,9 @@
 package com.hiarc.hiarc.domain.announcement.api;
 
 import com.hiarc.hiarc.domain.announcement.application.AdminAnnounceService;
-import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementRequest;
-import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementUpdateRequest;
-import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateUpdateRequest;
+import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementSimpleResponse;
+import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -16,23 +16,47 @@ public class AdminAnnouncementController {
 
     private final AdminAnnounceService adminAnnouncementService;
 
+    // Todo: 공지 생성 로직 개편. StudyInstructorService에서 AdminAnnouncementService를 참조하도록. 이하동일
+    @Operation(summary = "presigned URL 생성", description = "이미지 업로드용 S3 presigned URL을 생성합니다.")
+    @GetMapping("/image/upload-url")
+    public ResponseEntity<PresignedUrlResponse> getPresignedUrl(@RequestParam String contentType) {
+        return ResponseEntity.ok(adminAnnouncementService.getPresignedUrl(contentType));
+    }
+
+    // Todo: 공지 생성 로직 개편.
     @Operation(summary = "공지 생성", description = "공지를 생성합니다")
     @PostMapping
-    public ResponseEntity<AnnouncementDetailResponse> createAnnouncement(@RequestBody AnnouncementRequest request) {
+    public ResponseEntity<AnnouncementSimpleResponse> createAnnouncement(
+            @RequestBody AnnouncementCreateUpdateRequest request) {
         return ResponseEntity.ok(adminAnnouncementService.createAnnouncement(request));
     }
 
-    @Operation(summary = "공지 수정", description = "공지를 수정합니다")
-    @PatchMapping("/{id}")
-    public ResponseEntity<AnnouncementDetailResponse> updateAnnouncement(
-            @PathVariable Long id, @RequestBody AnnouncementUpdateRequest requestDto) { // 수정할 내용을 담은 DTO
-        return ResponseEntity.ok(adminAnnouncementService.updateAnnouncement(id, requestDto));
-    }
+    /*
+        @Operation(summary = "공지 전체 조회", description = "공지를 전체 조회합니다. admin용 정보를 담고 있습니다.")
+        @PatchMapping
+        public ResponseEntity<AdminAnnouncementDetailResponse> getAllAnnouncements() {
+        }
 
-    @Operation(summary = "특정 공지 수정", description = "특정 id의 공지를 수정합니다")
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteAnnouncement(@PathVariable Long id) {
-        adminAnnouncementService.deleteAnnouncement(id);
+        @Operation(summary = "공지 조회", description = "공지를 조회합니다. admin용 정보를 담고 있습니다.")
+        @PatchMapping("/{id}")
+        public ResponseEntity<AdminAnnouncementDetailResponse> getAnnouncement() {
+        }
+    */
+
+    // Todo: 공지 수정 로직 개편.
+    /*
+        @Operation(summary = "공지 수정", description = "공지를 수정합니다")
+        @PatchMapping("/{announcementId}")
+        public ResponseEntity<AnnouncementSimpleResponse> updateAnnouncement(
+                @PathVariable Long announcementId, @RequestBody AnnouncementCreateUpdateRequest request) {
+            return ResponseEntity.ok(announcementService.updateAnnouncement(announcementId, request));
+        }
+    */
+
+    @Operation(summary = "공지 삭제", description = "특정 id의 공지를 삭제합니다")
+    @DeleteMapping("/{announcementId}")
+    public ResponseEntity<Void> deleteAnnouncement(@PathVariable Long announcementId) {
+        adminAnnouncementService.deleteAnnouncement(announcementId);
         return ResponseEntity.ok().build();
     }
 }

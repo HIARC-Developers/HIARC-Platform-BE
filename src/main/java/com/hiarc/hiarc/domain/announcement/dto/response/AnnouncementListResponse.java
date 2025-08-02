@@ -18,7 +18,8 @@ public class AnnouncementListResponse {
     private final String createdAt;
 
     public static AnnouncementListResponse fromEntity(Announcement entity) {
-        String authorName = (entity.getAuthor() != null) ? entity.getAuthor().getBojHandle() : "N/A";
+        String authorName =
+                (entity.getCreatedBy() != null) ? entity.getCreatedBy().getBojHandle() : "N/A";
         return new AnnouncementListResponse(
                 entity.getId(),
                 entity.getAnnouncementType(),

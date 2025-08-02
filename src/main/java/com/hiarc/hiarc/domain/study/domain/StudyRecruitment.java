@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class StudyRecruitment {
 
-    private String description;
+    private String precaution;
 
     private DateTimeRange dateTimeRange;
 
@@ -21,7 +21,7 @@ public class StudyRecruitment {
     private boolean isRecruiting;
 
     public StudyRecruitment withRecruiting(boolean newStatus) {
-        return new StudyRecruitment(this.description, this.dateTimeRange, newStatus);
+        return new StudyRecruitment(this.precaution, this.dateTimeRange, newStatus);
     }
 
     public boolean isRecruitingNow() {

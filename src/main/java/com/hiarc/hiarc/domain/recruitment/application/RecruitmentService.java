@@ -2,7 +2,6 @@ package com.hiarc.hiarc.domain.recruitment.application;
 
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentDetailResponse;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -42,9 +41,9 @@ public class RecruitmentService {
                 SemesterMember.createPendingSemesterMember(currentRecruitingSemester, currentMember));
     }
 
-    @Transactional
+    /*    @Transactional
     public RecruitmentDetailResponse getRecruitmentDetail(Long semesterId) {
         Semester semester =
                 semesterRepository.findById(semesterId).orElseThrow(() -> new RuntimeException("존재하지 않는 학기입니다."));
-    }
+    }*/
 }

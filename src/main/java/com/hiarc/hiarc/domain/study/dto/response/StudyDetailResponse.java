@@ -1,6 +1,5 @@
 package com.hiarc.hiarc.domain.study.dto.response;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -19,7 +18,9 @@ public record StudyDetailResponse(
         Long instructorId,
         String instructorName,
         String instructorBojHandle) {
-    public static StudyDetailResponse from(Study study, Member instructor) {
+
+    // Todo: 변경 요구사항에 맞춰 수정
+    public static StudyDetailResponse from(Study study) {
         return new StudyDetailResponse(
                 study.getId(),
                 study.getName(),
@@ -28,11 +29,11 @@ public record StudyDetailResponse(
                 study.getRecruitment().getDateTimeRange().getEndDateTime().toLocalDate(),
                 study.getSemester().getSemesterYear(),
                 study.getSemester().getSemesterType().getValue(),
-                study.getDayOfWeek().name(),
-                study.getTimeRange().getStartTime(),
-                study.getStudyFormat().getValue(),
-                instructor.getId(),
-                instructor.getName(),
-                instructor.getBojHandle());
+                null,
+                null,
+                null,
+                study.getInstructor().getId(),
+                study.getInstructor().getName(),
+                study.getInstructor().getBojHandle());
     }
 }

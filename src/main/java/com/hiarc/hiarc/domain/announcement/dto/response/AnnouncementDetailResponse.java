@@ -1,20 +1,4 @@
 package com.hiarc.hiarc.domain.announcement.dto.response;
 
-import com.hiarc.hiarc.domain.announcement.domain.Announcement;
-import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
-import lombok.Builder;
-import lombok.Getter;
-
-@Builder
-@Getter
-public class AnnouncementDetailResponse {
-    private final Long id;
-    private final String title;
-    private final String description;
-    private final AnnouncementType type;
-
-    public static AnnouncementDetailResponse fromEntity(Announcement entity) {
-        return new AnnouncementDetailResponse(
-                entity.getId(), entity.getTitle(), entity.getDescription(), entity.getAnnouncementType());
-    }
-}
+// Todo:  .findFirstByCreatedAtAfterOrderByCreatedAtAsc 이용해서 이전 이후 게시글 받아오기
+public record AnnouncementDetailResponse() {}

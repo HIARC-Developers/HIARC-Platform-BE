@@ -1,18 +1,18 @@
 package com.hiarc.hiarc.domain.announcement.domain;
 
+import static com.hiarc.hiarc.domain.announcement.domain.AnnouncementType.*;
+
 import com.hiarc.hiarc.domain.common.BaseEntity;
-import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
+import com.hiarc.hiarc.domain.study.domain.Lecture;
+import com.hiarc.hiarc.domain.study.domain.Study;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import lombok.*;
 
 @Getter
 @Entity
-@SuperBuilder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PROTECTED)
 public class Announcement extends BaseEntity {
@@ -24,14 +24,18 @@ public class Announcement extends BaseEntity {
 
     private String title;
 
-    private String description;
+    private String place;
 
-    private String applicationUrl;
+    private LocalDateTime scheduledAt;
 
-    private String attachedUrl;
+    @Column(length = 3000)
+    private String content;
 
     @Enumerated(EnumType.STRING)
     private AnnouncementType announcementType;
+
+    @Embedded
+    private ApplicationForm applicationForm;
 
     private Boolean isPublic;
 
@@ -40,12 +44,83 @@ public class Announcement extends BaseEntity {
     private Semester semester;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "author_id")
-    private Member author;
+    @JoinColumn(name = "study_id")
+    private Study study;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lecture_id")
+    private Lecture lecture;
+
+    @Builder(access = AccessLevel.PRIVATE)
+    private Announcement(
+            String title,
+            String content,
+            AnnouncementType announcementType,
+            ApplicationForm applicationForm,
+            Boolean isPublic,
+            Semester semester,
+            Study study,
+            Lecture lecture) {
+        this.title = title;
+        this.content = content;
+        this.announcementType = announcementType;
+        this.applicationForm = applicationForm;
+        this.isPublic = isPublic;
+        this.semester = semester;
+        this.study = study;
+        this.lecture = lecture;
+    }
+
+    /**
+     * 일반 공지
+     * ADMIN 전용
+     */
+    public static Announcement createCommonAnnouncement(
+            String title,
+            String content,
+            AnnouncementType announcementType,
+            String applicationUrl,
+            LocalDate applicationStartAt,
+            LocalDate applicationEndAt,
+            Boolean isPublic,
+            Semester semester) {
+        ApplicationForm applicationForm = applicationUrl != null
+                ? ApplicationForm.from(applicationUrl, applicationStartAt, applicationEndAt)
+                : null;
+        return Announcement.builder()
+                .title(title)
+                .content(content)
+                .announcementType(announcementType)
+                .applicationForm(applicationForm)
+                .isPublic(isPublic)
+                .semester(semester)
+                .build();
+    }
+
+    /**
+     * 회차 있는 스터디 공지
+     * INSTRUCTOR, ADMIN 전용
+     */
+    public static Announcement createStudyAnnouncement(
+            String title, String content, Boolean isPublic, Semester semester, Study study, Lecture lecture) {
+        return Announcement.builder()
+                .title(title)
+                .content(content)
+                .announcementType(STUDY)
+                .isPublic(isPublic)
+                .semester(semester)
+                .study(study)
+                .lecture(lecture)
+                .build();
+    }
+
+    public boolean hasApplicationForm() {
+        return this.applicationForm != null;
+    }
 
     public void update(String title, String description, AnnouncementType type, Boolean isPublic) {
         if (title != null) this.title = title;
-        if (description != null) this.description = description;
+        if (description != null) this.content = description;
         if (type != null) this.announcementType = type;
         if (isPublic != null) this.isPublic = isPublic;
     }

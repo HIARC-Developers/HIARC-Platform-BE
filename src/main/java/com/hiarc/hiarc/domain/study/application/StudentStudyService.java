@@ -34,6 +34,7 @@ public class StudentStudyService {
                 .orElseThrow(() -> new RuntimeException("소속 스터디가 아닙니다."));
 
         // 주호 PR과 비교 후 Attendance 구조 수정
+        return null;
     }
 
     @Transactional(readOnly = true)
@@ -48,6 +49,7 @@ public class StudentStudyService {
                 .orElseThrow(() -> new RuntimeException("소속 스터디가 아닙니다."));
 
         // 주호 PR과 비교 후 Assignment 구조 수정
+        return null;
     }
 
     @Transactional

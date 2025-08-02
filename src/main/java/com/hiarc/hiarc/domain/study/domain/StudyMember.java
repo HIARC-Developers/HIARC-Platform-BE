@@ -22,6 +22,8 @@ public class StudyMember {
     @Enumerated(EnumType.STRING)
     private ApplicationStatus applicationStatus;
 
+    // Todo: StudyRole 삭제. StudyMember -> Student로 변경
+    // instructor을 Study에 따로 할당했음.
     @Enumerated(EnumType.STRING)
     private StudyRole studyRole;
 

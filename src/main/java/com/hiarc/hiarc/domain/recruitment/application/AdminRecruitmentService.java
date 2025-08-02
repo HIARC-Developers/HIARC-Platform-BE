@@ -4,8 +4,6 @@ import com.hiarc.hiarc.domain.common.vo.time.DateTimeRange;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitingMemberUpdateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentCreateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentUpdateRequest;
-import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitingMemberResponse;
-import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentDetailResponse;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
@@ -53,10 +51,10 @@ public class AdminRecruitmentService {
         semester.updateRecruitment(recruitment);
     }
 
-    public RecruitmentDetailResponse getRecruitmentDetail(Long semesterId) {
+    /*    public RecruitmentDetailResponse getRecruitmentDetail(Long semesterId) {
         Semester semester =
                 semesterRepository.findById(semesterId).orElseThrow(() -> new RuntimeException("존재하지 않는 학기입니다."));
-    }
+    }*/
 
     @Transactional
     public void updateRecruitment(RecruitmentUpdateRequest request) {
@@ -71,7 +69,7 @@ public class AdminRecruitmentService {
         recruitmentUtil.validateRecruitmentTime(request.startDateTime(), request.endDateTime());
     }
 
-    public RecruitingMemberResponse getRecruitingMembers() {}
+    //    public RecruitingMemberResponse getRecruitingMembers() {}
 
     public void updateRecruitingMember(Long memberId, RecruitingMemberUpdateRequest request) {}
 }

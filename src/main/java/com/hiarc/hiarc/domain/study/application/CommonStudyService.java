@@ -35,7 +35,7 @@ public class CommonStudyService {
     public List<PublicStudyResponse> getPublicStudy() {
         Semester currentSemester =
                 semesterUtil.getCurrentSemester().orElseThrow(() -> new RuntimeException("Semester Not Found"));
-        List<Study> publicStudies = studyRepository.findBySemesterAndActiveStatusIn(
+        List<Study> publicStudies = studyRepository.findBySemesterAndStudyStatusIn(
                 currentSemester,
                 List.of(ActiveStatus.PRE_OPEN, ActiveStatus.RECRUITING, ActiveStatus.IN_PROGRESS, ActiveStatus.CLOSED));
         List<PublicStudyResponse> response = new ArrayList<>();
@@ -85,7 +85,7 @@ public class CommonStudyService {
                 .findByStudyAndStudyRole(study, StudyRole.INSTRUCTOR)
                 .map(StudyMember::getMember)
                 .orElseThrow(() -> new RuntimeException("Study Member Not Found"));
-        return StudyDetailResponse.from(study, instructor);
+        return StudyDetailResponse.from(study);
     }
 
     @Transactional
