@@ -3,7 +3,8 @@ spring:
     group:
       test: "test, datasource"
     include:
-      - security, aws
+      - security
+      - aws
 
   servlet:
     multipart:
