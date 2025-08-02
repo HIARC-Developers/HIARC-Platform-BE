@@ -29,5 +29,6 @@ public class Award {
     private AwardType awardType;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "member_id")
     private Member member;
 }

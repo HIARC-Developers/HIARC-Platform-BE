@@ -4,6 +4,7 @@ spring:
       test: "test, datasource"
     include:
       - security
+      - aws
 
   servlet:
     multipart:

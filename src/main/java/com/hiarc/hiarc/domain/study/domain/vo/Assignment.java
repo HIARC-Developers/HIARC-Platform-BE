@@ -13,6 +13,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class Assignment {
 
+    // Todo: Int로 비트마스킹
+    // VARBINARY(255)
     private byte[] rawAssignmentData;
 
     @ElementCollection

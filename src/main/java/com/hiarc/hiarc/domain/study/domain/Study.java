@@ -1,12 +1,12 @@
 package com.hiarc.hiarc.domain.study.domain;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
-import com.hiarc.hiarc.domain.common.vo.Recruitment;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
-import com.hiarc.hiarc.domain.common.vo.time.TimeRange;
+import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
+import com.hiarc.hiarc.domain.study.domain.vo.ScheduledDay;
 import jakarta.persistence.*;
-import java.time.DayOfWeek;
+import java.time.LocalTime;
 import lombok.*;
 
 @Getter
@@ -23,28 +23,39 @@ public class Study {
 
     private String name;
 
-    private String introduction;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "instructor_id")
+    private Member instructor;
 
-    private Integer totalRound;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "semester_id")
+    private Semester semester;
 
     @Embedded
     private DateRange dateRange;
 
     @Embedded
-    private TimeRange timeRange;
+    private ScheduledDay scheduledDay;
 
-    @Enumerated(EnumType.STRING)
-    private DayOfWeek dayOfWeek;
+    private LocalTime startTime;
+
+    private boolean isOnline;
+
+    private String lang;
+
+    private String introduction;
+
+    private Integer totalRound;
 
     @Setter
     @Enumerated(EnumType.STRING)
     private ActiveStatus studyStatus;
 
-    @Embedded
-    private Recruitment recruitment;
+    @Enumerated(EnumType.STRING)
+    private Difficulty difficulty;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    private Semester semester;
+    @Embedded
+    private StudyRecruitment recruitment;
 
     public void startRecruitment() {
         if (this.recruitment != null) {

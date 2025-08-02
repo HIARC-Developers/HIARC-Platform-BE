@@ -1,5 +1,7 @@
 package com.hiarc.hiarc.domain.auth.application;
 
+import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
+import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -8,12 +10,14 @@ import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
+import com.hiarc.hiarc.global.util.MemberUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -23,13 +27,33 @@ public class AuthService {
     private final JwtService jwtService;
     private final CookieProvider cookieProvider;
     private final MemberRepository memberRepository;
+    private final MemberUtil memberUtil;
 
-    /*
-        public Map<String, String> getOauthUrl(List<String> providers) {
-            Map<String, String> oAuthUrls = new HashMap<>();
-            for (String provider : providers) {}
-        }
-    */
+    @Transactional
+    public void signup(SignupRequest request) {
+        Long currentMemberId = memberUtil.getCurrentMemberId();
+        Member member =
+                memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("Member not found"));
+        // TODO: 학번 중복 검사
+        // 백준 핸들 검사
+        member.updateMemberInfo(
+                request.name(),
+                request.phoneAddress(),
+                request.studentId(),
+                request.department(),
+                request.isDoubleMajor(),
+                request.grade(),
+                request.absenceStatus(),
+                request.bojHandle());
+    }
+
+    @Transactional(readOnly = true)
+    public MyInfoResponse getMyInfo() {
+        Long currentMemberId = memberUtil.getCurrentMemberId();
+        Member member =
+                memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("Member not found"));
+        return MyInfoResponse.of(member);
+    }
 
     public void refreshJwtAndRotate(Cookie refreshTokenCookie, HttpServletResponse response) {
         // RT 만료되었는지 판단하기, 만료 또는 변조시 Exception

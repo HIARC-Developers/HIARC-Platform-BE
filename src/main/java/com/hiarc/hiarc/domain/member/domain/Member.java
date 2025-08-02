@@ -53,9 +53,10 @@ public class Member {
     private String introduction;
 
     @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = "rating_id")
     private Rating rating;
 
-    @Builder(access = AccessLevel.PROTECTED)
+    @Builder(access = AccessLevel.PRIVATE)
     private Member(
             String bojHandle,
             String name,
@@ -102,5 +103,24 @@ public class Member {
 
     public void updateIntroduction(String introduction) {
         this.introduction = introduction;
+    }
+
+    public void updateMemberInfo(
+            String name,
+            String phoneAddress,
+            String studentId,
+            String department,
+            Boolean isDoubleMajor,
+            Grade grade,
+            AbsenceStatus absenceStatus,
+            String bojHandle) {
+        this.name = name;
+        this.phoneAddress = phoneAddress;
+        this.studentId = studentId;
+        this.department = department;
+        this.isDoubleMajor = isDoubleMajor;
+        this.grade = grade;
+        this.absenceStatus = absenceStatus;
+        this.bojHandle = bojHandle;
     }
 }

@@ -26,5 +26,6 @@ public class Season {
     private DateTimeRange dateTimeRange;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "semester_id")
     private Semester semester;
 }

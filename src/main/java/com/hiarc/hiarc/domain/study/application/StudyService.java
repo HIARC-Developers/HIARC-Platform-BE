@@ -42,16 +42,17 @@ public class StudyService {
 
     @PreAuthorize("hasRole('ADMIN')")
     public List<AllStudyResponse> getAllStudies() {
-        return studyRepository.findAllWithInstructor().stream()
-                .map(study -> {
-                    String instructorName = study.getStudyMembers().stream()
-                            .filter(sm -> sm.getStudyRole() == StudyRole.INSTRUCTOR)
-                            .map(sm -> sm.getMember().getName())
-                            .findFirst()
-                            .orElse("N/A");
-                    return AllStudyResponse.of(study, instructorName);
-                })
-                .toList();
+        /*return studyRepository.findAllWithInstructor().stream()
+        .map(study -> {
+            String instructorName = study.getStudyMembers().stream()
+                    .filter(sm -> sm.getStudyRole() == StudyRole.INSTRUCTOR)
+                    .map(sm -> sm.getMember().getName())
+                    .findFirst()
+                    .orElse("N/A");
+            return AllStudyResponse.of(study, instructorName);
+        })
+        .toList();*/
+        return null;
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -65,8 +66,6 @@ public class StudyService {
                 .introduction(request.getIntroduction())
                 .totalRound(request.getTotalRound())
                 .dateRange(request.getDateRange())
-                .timeRange(request.getTimeRange())
-                .dayOfWeek(request.getDayOfWeek())
                 .recruitment(request.getRecruitment())
                 .semester(semester)
                 .studyStatus(ActiveStatus.RECRUITING)
@@ -116,7 +115,7 @@ public class StudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
 
-        study.getRecruitment().setRecruiting(true);
+        study.getRecruitment().withRecruiting(true);
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")
@@ -153,11 +152,11 @@ public class StudyService {
                 .findByStudyIdAndMemberId(studyId, request.getMemberId())
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_MEMBER_NOT_FOUND));
 
-        if (studyMember.getStudyRole() != StudyRole.STUDENT) {
+        /*if (studyMember.getStudyRole() != StudyRole.STUDENT) {
             throw new GeneralException(ErrorStatus.INVALID_REQUEST, "강사는 출석 체크 대상이 아닙니다.");
         }
 
-        studyMember.setAttendance(studyMember.getAttendance().updateStatus(request.getWeek(), request.getStatus()));
+        studyMember.setAttendance(studyMember.getAttendance().updateStatus(request.getWeek(), request.getStatus()));*/
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")

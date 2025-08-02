@@ -13,6 +13,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class Attendance {
 
+    // Todo: Int로 비트마스킹 (32자리 표현)
+    // VARBINARY(255)
     private byte[] rawAttendanceData;
 
     @ElementCollection

@@ -20,8 +20,10 @@ public class EventScore {
     private Integer rank;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "event_id")
     private Event event;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "rating_id")
     private Rating rating;
 }

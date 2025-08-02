@@ -1,0 +1,24 @@
+package com.hiarc.hiarc.domain.semester.api;
+
+import com.hiarc.hiarc.domain.semester.application.SemesterService;
+import com.hiarc.hiarc.domain.semester.dto.response.SemesterInfoResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/semesters")
+@RequiredArgsConstructor
+public class SemesterController {
+
+    private final SemesterService semesterService;
+
+    @Operation(summary = "현재 학기 정보 조회", description = "현재 학기, 현재 모집중인 학기 정보를 조회합니다.")
+    @GetMapping("/now")
+    public ResponseEntity<SemesterInfoResponse> getCurrentSemesterInfo() {
+        return ResponseEntity.ok(semesterService.getCurrentSemesterInfo());
+    }
+}
