@@ -1,7 +1,6 @@
 package com.hiarc.hiarc.domain.study.application;
 
 import com.hiarc.hiarc.domain.common.role.MemberRole;
-import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
@@ -33,20 +32,7 @@ public class CommonStudyService {
 
     @Transactional(readOnly = true)
     public List<PublicStudyResponse> getPublicStudy() {
-        Semester currentSemester =
-                semesterUtil.getCurrentSemester().orElseThrow(() -> new RuntimeException("Semester Not Found"));
-        List<Study> publicStudies = studyRepository.findBySemesterAndStudyStatusIn(
-                currentSemester,
-                List.of(ActiveStatus.PRE_OPEN, ActiveStatus.RECRUITING, ActiveStatus.IN_PROGRESS, ActiveStatus.CLOSED));
-        List<PublicStudyResponse> response = new ArrayList<>();
-        for (Study study : publicStudies) {
-            Member instructor = studyMemberRepository
-                    .findByStudyAndStudyRole(study, StudyRole.INSTRUCTOR)
-                    .map(StudyMember::getMember)
-                    .orElseThrow(() -> new RuntimeException("Study Member Not Found"));
-            response.add(PublicStudyResponse.from(study, instructor));
-        }
-        return response;
+        return studyRepository.findPublicStudies();
     }
 
     @Transactional(readOnly = true)

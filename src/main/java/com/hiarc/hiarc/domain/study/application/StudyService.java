@@ -40,19 +40,12 @@ public class StudyService {
     private final SemesterRepository semesterRepository;
     private final StudyAnnouncementRepository studyAnnouncementRepository;
 
+    import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
     @PreAuthorize("hasRole('ADMIN')")
-    public List<AllStudyResponse> getAllStudies() {
-        /*return studyRepository.findAllWithInstructor().stream()
-        .map(study -> {
-            String instructorName = study.getStudyMembers().stream()
-                    .filter(sm -> sm.getStudyRole() == StudyRole.INSTRUCTOR)
-                    .map(sm -> sm.getMember().getName())
-                    .findFirst()
-                    .orElse("N/A");
-            return AllStudyResponse.of(study, instructorName);
-        })
-        .toList();*/
-        return null;
+    public Page<AllStudyResponse> getAllStudies(Pageable pageable) {
+        return studyRepository.searchAllStudies(pageable);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -100,14 +93,12 @@ public class StudyService {
         study.setStudyStatus(ActiveStatus.PRE_OPEN);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
-    public List<StudyMemberListResponse> getStudyMembers(Long studyId) {
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
+    import com.hiarc.hiarc.domain.study.dto.response.StudyMemberDetailResponse;
 
-        return studyMemberRepository.findAllByStudy(study).stream()
-                .map(studyMember -> StudyMemberListResponse.of(studyMember.getMember()))
-                .toList();
+    @PreAuthorize("hasRole('ADMIN') or @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
+    public List<StudyMemberDetailResponse> getStudyMembers(Long studyId) {
+        studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
+        return studyMemberRepository.findStudyMembersWithDetails(studyId);
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")

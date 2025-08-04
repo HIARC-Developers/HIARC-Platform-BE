@@ -32,6 +32,8 @@ public class StreakService {
         return seasonStreakDays;
     }
 
+    import java.time.format.DateTimeFormatter;
+
     public StreakHeatmapResponse calculateStreakHeatmap(Member member) {
         String bitStream = member.getRating().getStreak().getBitStream();
 
@@ -40,30 +42,23 @@ public class StreakService {
                     .totalActiveDays(0)
                     .currentStreak(0)
                     .longestStreak(0)
-                    .dailyActivities(List.of())
+                    .solvedDates(List.of())
                     .build();
         }
 
         LocalDate today = LocalDate.now();
-        List<StreakHeatmapResponse.DailyActivity> dailyActivities = new ArrayList<>();
+        List<String> solvedDates = new ArrayList<>();
         int totalActiveDays = 0;
         int longestStreak = 0;
         int currentStreak = 0;
 
         for (int i = 0; i < bitStream.length(); i++) {
-            LocalDate date = today.minusDays(i);
             if (bitStream.charAt(i) == '1') {
-                dailyActivities.add(StreakHeatmapResponse.DailyActivity.builder()
-                        .date(date)
-                        .count(1)
-                        .build());
+                LocalDate date = today.minusDays(i);
+                solvedDates.add(date.format(DateTimeFormatter.ISO_LOCAL_DATE));
                 totalActiveDays++;
                 currentStreak++;
             } else {
-                dailyActivities.add(StreakHeatmapResponse.DailyActivity.builder()
-                        .date(date)
-                        .count(0)
-                        .build());
                 if (currentStreak > longestStreak) {
                     longestStreak = currentStreak;
                 }
@@ -78,7 +73,7 @@ public class StreakService {
                 .totalActiveDays(totalActiveDays)
                 .currentStreak(member.getRating().getStreak().getCurrentStreak())
                 .longestStreak(longestStreak)
-                .dailyActivities(dailyActivities)
+                .solvedDates(solvedDates)
                 .build();
     }
 }

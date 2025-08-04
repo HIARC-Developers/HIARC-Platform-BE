@@ -189,6 +189,16 @@ public class MemberService {
                 .collect(Collectors.toList());
     }
 
+    import com.hiarc.hiarc.domain.member.dto.request.MemberSearchRequest;
+import com.hiarc.hiarc.domain.member.dto.response.MemberSearchResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+    @Transactional(readOnly = true)
+    public Page<MemberSearchResponse> searchMembers(MemberSearchRequest request, Pageable pageable) {
+        return memberRepository.search(request, pageable);
+    }
+
     @Transactional(readOnly = true)
     public List<MemberDto> findMembersBySemester(Long semesterId) {
         List<SemesterMember> semesterMembers = semesterMemberRepository.findBySemesterId(semesterId);
