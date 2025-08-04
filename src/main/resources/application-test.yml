@@ -3,6 +3,7 @@ spring:
     activate:
       on-profile: "datasource"
 
+# Todo: create -> update, none
   jpa:
     hibernate:
       ddl-auto: create
