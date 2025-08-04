@@ -60,9 +60,7 @@ public class WebSecurityConfig {
                 "http://localhost:3000",
                 "http://localhost:5173",
                 "https://hiarc-official.com",
-                "https://intra.hiarc-official.com",
-                "https://admin.hiarc-official.com",
-                "https://rating.hiarc-official.com")); // 클라이언트 오리진 허용
+                "https://*.hiarc-official.com")); // 클라이언트 오리진 허용
         configuration.addAllowedHeader("*"); // 클라이언트의 모든 헤더 허용
         configuration.addAllowedMethod("*"); // 클라이언트의 모든 http 메서드 허용
         configuration.addExposedHeader("Authorization"); // 서버가 노출할 헤더 설정 (AT Cookie -> Header로 변경시 필요)
