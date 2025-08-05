@@ -2,7 +2,6 @@ package com.hiarc.hiarc.domain.member.application;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.dao.MemberRepositoryCustom;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.MemberDto;
 import com.hiarc.hiarc.domain.member.dto.request.MemberSearchRequest;
@@ -10,7 +9,6 @@ import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.member.dto.response.*;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.domain.Season;
-import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
@@ -36,7 +34,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class MemberService {
 
     private final MemberRepository memberRepository;
-    private final MemberRepositoryCustom memberRepositoryCustom;
     private final SeasonRepository seasonRepository;
     private final StudyMemberRepository studyMemberRepository;
     private final SemesterMemberRepository semesterMemberRepository;
@@ -98,17 +95,11 @@ public class MemberService {
     @Transactional(readOnly = true)
     public HitingScoreResponse getHitingScore(Long memberId) {
         Member member = findMemberById(memberId);
-        Optional<Season> currentSeasonOpt = seasonRepository.findCurrentSeason(LocalDateTime.now());
+        Season currentSeason = seasonRepository
+                .findCurrentSeason(LocalDateTime.now())
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.SEASON_NOT_FOUND));
 
-        Integer seasonScore = currentSeasonOpt
-                .map(season -> member.getRating() != null
-                        ? member.getRating().getSeasonScores().stream()
-                                .filter(ss -> ss.getSeason().equals(season))
-                                .map(SeasonScore::getScore)
-                                .findFirst()
-                                .orElse(0)
-                        : 0)
-                .orElse(0);
+        Integer seasonScore = member.getScoreForSeason(currentSeason);
 
         return HitingScoreResponse.builder()
                 .seasonScore(seasonScore)

@@ -20,7 +20,6 @@ import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
-import jakarta.transaction.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -29,6 +28,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -88,12 +88,6 @@ public class StudyService {
                 studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
 
         study.setStudyStatus(ActiveStatus.PRE_OPEN);
-    }
-
-    @PreAuthorize("hasRole('ADMIN') or @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
-    public List<StudyMemberDetailResponse> getStudyMembers(Long studyId) {
-        studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
-        return studyMemberRepository.findStudyMembersWithDetails(studyId);
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")
@@ -193,6 +187,7 @@ public class StudyService {
                 .collect(Collectors.toList());
     }
 
+    @PreAuthorize("hasRole('ADMIN') or @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
     @Transactional(readOnly = true)
     public List<StudyMemberDetailResponse> getStudyMembers(Long studyId) {
         // 1. 리포지토리에서 엔티티 리스트를 조회

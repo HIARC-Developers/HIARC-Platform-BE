@@ -20,7 +20,7 @@ public class StudyMemberDetailResponse {
                 .bojHandle(studyMember.getMember().getBojHandle())
                 // 3. 여기서 계산 메소드 호출
                 .attendanceCount(studyMember.getAttendance().getPresentCount())
-                .completedCount(studyMember.getAssignment().getCompletedCount())
+                .assignmentCount(studyMember.getAssignment().getCompletedCount())
                 .build();
     }
 }

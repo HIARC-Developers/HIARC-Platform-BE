@@ -3,6 +3,8 @@ package com.hiarc.hiarc.domain.member.domain;
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
+import com.hiarc.hiarc.domain.rating.domain.Season;
+import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import jakarta.persistence.*;
 import java.util.ArrayList;
@@ -128,5 +130,16 @@ public class Member {
         this.grade = grade;
         this.absenceStatus = absenceStatus;
         this.bojHandle = bojHandle;
+    }
+
+    public Integer getScoreForSeason(Season season) {
+        if (this.rating == null || season == null) {
+            return 0;
+        }
+        return rating.getSeasonScores().stream()
+                .filter(ss -> ss.getSeason().equals(season))
+                .map(SeasonScore::getScore)
+                .findFirst()
+                .orElse(0);
     }
 }
