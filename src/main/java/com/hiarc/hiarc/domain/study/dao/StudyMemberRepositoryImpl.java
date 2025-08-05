@@ -7,9 +7,7 @@ import com.hiarc.hiarc.domain.study.domain.StudyMember;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Repository;
 
-@Repository
 @RequiredArgsConstructor
 public class StudyMemberRepositoryImpl implements StudyMemberRepositoryCustom {
 
