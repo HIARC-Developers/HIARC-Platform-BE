@@ -4,11 +4,13 @@ import com.hiarc.hiarc.domain.study.application.StudyService;
 import com.hiarc.hiarc.domain.study.dto.request.AssignMentorRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
-import com.hiarc.hiarc.domain.study.dto.response.StudyMemberListResponse;
+import com.hiarc.hiarc.domain.study.dto.response.StudyMemberDetailResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,9 +21,6 @@ import org.springframework.web.bind.annotation.*;
 public class AdminStudyController {
 
     private final StudyService studyService;
-
-    import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
     @Operation(summary = "모든 스터디 조회", description = "모든 스터디 리스트를 조회합니다.")
     @GetMapping
@@ -52,7 +51,7 @@ import org.springframework.data.domain.Pageable;
 
     @Operation(summary = "스터디원 목록 조회", description = "스터디원 리스트를 조회합니다.")
     @GetMapping("/{studyId}/members")
-    public ResponseEntity<List<StudyMemberListResponse>> getStudyMembers(@PathVariable Long studyId) {
+    public ResponseEntity<List<StudyMemberDetailResponse>> getStudyMembers(@PathVariable Long studyId) {
         return ResponseEntity.ok(studyService.getStudyMembers(studyId));
     }
 }

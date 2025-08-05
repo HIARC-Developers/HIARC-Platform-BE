@@ -24,14 +24,22 @@ repositories {
 	mavenCentral()
 }
 
+def lombokVersion = "1.18.30"
+def querydslVersion = "5.1.0"
+
 dependencies {
+	// Spring Boot Starters
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+
+	// Database
 	implementation 'com.mysql:mysql-connector-j'
 	runtimeOnly 'com.h2database:h2'
 
-	implementation 'org.springframework.boot:spring-boot-starter-security'
-    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+	// JWT (javax.persistence 제외)
 	implementation('io.jsonwebtoken:jjwt-api:0.11.5') {
 		exclude group: 'javax.persistence', module: 'persistence-api'
 	}
@@ -41,68 +49,78 @@ dependencies {
 	implementation('io.jsonwebtoken:jjwt-jackson:0.11.5') {
 		exclude group: 'javax.persistence', module: 'persistence-api'
 	}
-	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
-	implementation 'org.apache.poi:poi-ooxml:5.4.0'
-	implementation 'com.opencsv:opencsv:5.7.1'
-	implementation "com.querydsl:querydsl-jpa:${dependencyManagement.importedProperties['querydsl.version']}:jakarta"
-	annotationProcessor "com.querydsl:querydsl-apt:5.1.0:jakarta"
+
+	// Lombok - 순서 중요: QueryDSL보다 먼저 선언
+	compileOnly "org.projectlombok:lombok:$lombokVersion"
+	annotationProcessor "org.projectlombok:lombok:$lombokVersion"
+
+	// QueryDSL - Lombok 다음에 선언
+	implementation "com.querydsl:querydsl-jpa:$querydslVersion:jakarta"
+	annotationProcessor "com.querydsl:querydsl-apt:$querydslVersion:jakarta"
 	annotationProcessor "jakarta.annotation:jakarta.annotation-api"
 	annotationProcessor "jakarta.persistence:jakarta.persistence-api"
 
-	compileOnly 'org.projectlombok:lombok'
-	annotationProcessor 'org.projectlombok:lombok'
-	testAnnotationProcessor 'org.projectlombok:lombok'
-	testImplementation 'org.projectlombok:lombok'
+	// ETC
+	implementation 'org.apache.poi:poi-ooxml:5.4.0'
+	implementation 'com.opencsv:opencsv:5.7.1'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.2.0' // Swagger
+	implementation 'software.amazon.awssdk:s3:2.32.14' // S3
+
+	// Test
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-	testImplementation("org.assertj:assertj-core:3.25.3") // 최신 버전 사용 권장
 	testImplementation("org.springframework.security:spring-security-test")
-
-	// Swagger 설정
-	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.2.0'
-
-	// S3
-	implementation 'software.amazon.awssdk:s3:2.32.14'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testImplementation "org.projectlombok:lombok:$lombokVersion"
+	testAnnotationProcessor "org.projectlombok:lombok:$lombokVersion"
+	testImplementation("org.assertj:assertj-core:3.25.3")
 }
 
 def generated = 'src/main/generated'
-
-tasks.named('test') {
-	useJUnitPlatform()
-}
 
 jar {
 	enabled = false
 }
 
-test {
+tasks.named('test') {
 	useJUnitPlatform()
 }
 
 spotless {
 	java {
-		palantirJavaFormat() // Google Java Format 기반 포맷
-		removeUnusedImports() // 사용되지 않는 Import 제거
-		trimTrailingWhitespace() // 줄 끝 공백 제거
-		endWithNewline() // 파일 끝에 새 줄 추가
+		palantirJavaFormat()
+		removeUnusedImports()
+		trimTrailingWhitespace()
+		endWithNewline()
 	}
 	yaml {
 		target '**/*.yaml'
-		prettier() // host에 npm 설치 필요
+		prettier()
 	}
 }
 
-tasks.withType(JavaCompile) {
-	options.getGeneratedSourceOutputDirectory().set(file(generated))
-}
+// =================== QueryDSL 설정 (수정됨) ===================
 
+// 생성된 소스 디렉토리를 소스셋에 추가
 sourceSets {
 	main.java.srcDirs += [ generated ]
 }
 
-tasks.withType(Delete) {
+// compileJava 태스크 설정 - Lombok과 QueryDSL이 함께 작동하도록
+compileJava {
+	options.getGeneratedSourceOutputDirectory().set(file(generated))
+
+	// 어노테이션 프로세서가 올바른 순서로 실행되도록 보장
+	doFirst {
+		file(generated).mkdirs()
+	}
+}
+
+// clean 태스크 실행 시 generated 디렉토리 삭제
+clean {
 	delete file(generated)
 }
+
+// ======================================================
 
 tasks.register('updateGitHooks', Copy) {
 	from 'scripts/pre-commit'

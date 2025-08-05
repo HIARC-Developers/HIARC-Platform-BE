@@ -4,6 +4,7 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -31,8 +32,6 @@ public class StreakService {
         }
         return seasonStreakDays;
     }
-
-    import java.time.format.DateTimeFormatter;
 
     public StreakHeatmapResponse calculateStreakHeatmap(Member member) {
         String bitStream = member.getRating().getStreak().getBitStream();

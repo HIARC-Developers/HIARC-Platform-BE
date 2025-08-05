@@ -1,5 +1,7 @@
 package com.hiarc.hiarc.domain.member.api;
 
+import com.hiarc.hiarc.domain.award.application.AwardService;
+import com.hiarc.hiarc.domain.award.dto.response.AwardSearchResponse;
 import com.hiarc.hiarc.domain.member.application.MemberService;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.member.dto.response.*;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 public class MemberController {
 
     private final MemberService memberService;
+    private final AwardService awardService;
 
     @Operation(summary = "Get Member Profile", description = "학회원 기본 정보를 조회합니다.")
     @GetMapping("/{memberId}")
@@ -71,5 +74,11 @@ public class MemberController {
     public ResponseEntity<Map<Object, List<PastStudyListResponse>>> getPastStudies(
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
         return ResponseEntity.ok(memberService.getPastStudies(userPrincipal.getMemberId()));
+    }
+
+    @Operation(summary = "Get Member Awards", description = "회원의 대회 참여/수상 목록을 조회합니다.")
+    @GetMapping("/{memberId}/awards")
+    public ResponseEntity<List<AwardSearchResponse>> getMemberAwards(@PathVariable Long memberId) {
+        return ResponseEntity.ok(awardService.getAwardsByMemberId(memberId));
     }
 }

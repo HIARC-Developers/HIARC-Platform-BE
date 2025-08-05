@@ -1,8 +1,8 @@
 package com.hiarc.hiarc.domain.study.dao;
 
-import com.hiarc.hiarc.domain.study.dto.response.StudyMemberDetailResponse;
+import com.hiarc.hiarc.domain.study.domain.StudyMember;
 import java.util.List;
 
 public interface StudyMemberRepositoryCustom {
-    List<StudyMemberDetailResponse> findStudyMembersWithDetails(Long studyId);
+    List<StudyMember> findStudyMembersWithDetails(Long studyId);
 }

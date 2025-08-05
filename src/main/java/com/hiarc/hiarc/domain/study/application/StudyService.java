@@ -17,16 +17,16 @@ import com.hiarc.hiarc.domain.study.dto.request.AssignMentorRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyNoticeRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
-import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
-import com.hiarc.hiarc.domain.study.dto.response.AttendanceStatusResponse;
-import com.hiarc.hiarc.domain.study.dto.response.HomeworkStatusResponse;
-import com.hiarc.hiarc.domain.study.dto.response.StudyMemberListResponse;
+import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
+import jakarta.transaction.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
@@ -39,9 +39,6 @@ public class StudyService {
     private final MemberRepository memberRepository;
     private final SemesterRepository semesterRepository;
     private final StudyAnnouncementRepository studyAnnouncementRepository;
-
-    import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
     @PreAuthorize("hasRole('ADMIN')")
     public Page<AllStudyResponse> getAllStudies(Pageable pageable) {
@@ -92,8 +89,6 @@ import org.springframework.data.domain.Pageable;
 
         study.setStudyStatus(ActiveStatus.PRE_OPEN);
     }
-
-    import com.hiarc.hiarc.domain.study.dto.response.StudyMemberDetailResponse;
 
     @PreAuthorize("hasRole('ADMIN') or @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
     public List<StudyMemberDetailResponse> getStudyMembers(Long studyId) {
@@ -195,6 +190,17 @@ import org.springframework.data.domain.Pageable;
                             .assignmentCount(studyMember.getAssignment().getCompletedCount())
                             .build();
                 })
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudyMemberDetailResponse> getStudyMembers(Long studyId) {
+        // 1. 리포지토리에서 엔티티 리스트를 조회
+        List<StudyMember> studyMembers = studyMemberRepository.findStudyMembersWithDetails(studyId);
+
+        // 2. 서비스에서 DTO 리스트로 변환
+        return studyMembers.stream()
+                .map(StudyMemberDetailResponse::fromEntity) // 메소드 참조로 깔끔하게 변환
                 .collect(Collectors.toList());
     }
 }

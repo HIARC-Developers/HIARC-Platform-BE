@@ -8,9 +8,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/announcements")
@@ -22,9 +23,7 @@ public class AnnouncementController {
     @Operation(summary = "공지 페이지 검색", description = "공지를 페이징하여 검색합니다.")
     @GetMapping
     public ResponseEntity<AnnouncementSearchResponse> searchAnnouncements(
-            @PageableDefault(page = 0, size = 10) Pageable pageable,
-            @RequestParam(required = false) AnnouncementType announcementType,
-            @RequestParam(required = false) String query) {
+            Pageable pageable, AnnouncementType announcementType, String query) {
 
         Page<AnnouncementListResponse> resultPage =
                 announcementService.searchAnnouncements(pageable, announcementType, query);

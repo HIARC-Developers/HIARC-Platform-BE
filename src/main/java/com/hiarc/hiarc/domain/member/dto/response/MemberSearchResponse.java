@@ -1,6 +1,7 @@
 package com.hiarc.hiarc.domain.member.dto.response;
 
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
+import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -15,4 +16,6 @@ public class MemberSearchResponse {
     private AbsenceStatus absenceStatus;
     private String phoneAddress;
     private String email;
+    private List<String> participatedSemesters;
+    private List<String> currentStudies;
 }

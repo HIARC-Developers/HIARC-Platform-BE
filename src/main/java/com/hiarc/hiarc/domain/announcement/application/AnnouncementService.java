@@ -6,10 +6,8 @@ import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementListResponse
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.RequestParam;
 
 @Service
 @RequiredArgsConstructor
@@ -19,10 +17,7 @@ public class AnnouncementService {
 
     // Todo: 비공개 공지사항은 빼야함, SimpleResponse로 변경
     @Transactional(readOnly = true)
-    public Page<AnnouncementListResponse> searchAnnouncements(
-            @PageableDefault(page = 0, size = 10) Pageable pageable,
-            @RequestParam(required = false) AnnouncementType type,
-            @RequestParam(required = false) String query) {
+    public Page<AnnouncementListResponse> searchAnnouncements(Pageable pageable, AnnouncementType type, String query) {
         return announcementRepository.search(type, query, pageable).map(AnnouncementListResponse::fromEntity);
     }
 

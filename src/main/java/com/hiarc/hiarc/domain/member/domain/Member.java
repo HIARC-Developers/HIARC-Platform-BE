@@ -3,7 +3,10 @@ package com.hiarc.hiarc.domain.member.domain;
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -55,6 +58,9 @@ public class Member {
     @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JoinColumn(name = "rating_id")
     private Rating rating;
+
+    @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SemesterMember> semesterMembers = new ArrayList<>();
 
     @Builder(access = AccessLevel.PRIVATE)
     private Member(
