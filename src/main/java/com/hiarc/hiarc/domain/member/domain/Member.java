@@ -5,16 +5,17 @@ import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.*;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 
 @Getter
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PROTECTED)
 @Builder
 public class Member {
 
@@ -180,4 +181,7 @@ public class Member {
                 .findFirst()
                 .orElse(0);
     }
+
+    @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SemesterMember> semesterMembers = new ArrayList<>();
 }

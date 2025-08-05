@@ -7,6 +7,7 @@ import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardSearchResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,5 +38,11 @@ public class AwardService {
                 request.getAwardStatus(),
                 request.getOrganizer(),
                 request.getPrize());
+    }
+
+    public List<AwardSearchResponse> getAwardsByMemberId(Long memberId) {
+        return awardRepository.findByMemberId(memberId).stream()
+                .map(AwardSearchResponse::fromEntity)
+                .toList();
     }
 }

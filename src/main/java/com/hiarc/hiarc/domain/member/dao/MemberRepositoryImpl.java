@@ -37,9 +37,6 @@ public class MemberRepositoryImpl implements MemberRepositoryCustom {
                         member.email))
                 .from(member)
                 .leftJoin(member.semesterMembers, semesterMember)
-                .where(
-                        // 동적 쿼리 조건들...
-                        )
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
