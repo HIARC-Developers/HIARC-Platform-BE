@@ -17,6 +17,7 @@ import com.hiarc.hiarc.domain.study.dto.request.AssignMentorRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyNoticeRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
+import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
@@ -64,6 +65,20 @@ public class StudyService {
         studyRepository.save(study);
     }
 
+    @PreAuthorize("hasRole('ADMIN') or @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
+    @Transactional
+    public void updateStudy(Long studyId, UpdateStudyRequest request) {
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
+
+        study.updateInfo(
+                request.getName(),
+                request.getLang(),
+                request.getIntroduction(),
+                request.getTotalRound(),
+                request.getDifficulty());
+    }
+
     @PreAuthorize("hasRole('ADMIN')")
     public void assignMentor(Long studyId, AssignMentorRequest request) {
         Study study =
@@ -79,7 +94,7 @@ public class StudyService {
                 .studyRole(StudyRole.INSTRUCTOR)
                 .build();
 
-        studyMemberRepository.save(studyMember);
+        study.addMember(studyMember);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -132,11 +147,7 @@ public class StudyService {
                 .findByStudyIdAndMemberId(studyId, request.getMemberId())
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_MEMBER_NOT_FOUND));
 
-        /*if (studyMember.getStudyRole() != StudyRole.STUDENT) {
-            throw new GeneralException(ErrorStatus.INVALID_REQUEST, "강사는 출석 체크 대상이 아닙니다.");
-        }
-
-        studyMember.setAttendance(studyMember.getAttendance().updateStatus(request.getWeek(), request.getStatus()));*/
+        studyMember.checkAttendance(request.getWeek(), request.getStatus());
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")

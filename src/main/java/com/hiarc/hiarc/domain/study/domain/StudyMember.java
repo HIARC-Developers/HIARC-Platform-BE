@@ -41,6 +41,15 @@ public class StudyMember {
     @JoinColumn(name = "study_id")
     private Study study;
 
+    public void checkAttendance(Integer week, Boolean isPresent) {
+        if (this.studyRole != StudyRole.STUDENT) {
+            throw new com.hiarc.hiarc.global.common.exception.GeneralException(
+                    com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus.INVALID_REQUEST,
+                    "강사는 출석 체크 대상이 아닙니다.");
+        }
+        this.attendance = this.attendance.updateStatus(week, isPresent);
+    }
+
     @Builder(access = AccessLevel.PRIVATE)
     private StudyMember(
             ApplicationStatus applicationStatus,

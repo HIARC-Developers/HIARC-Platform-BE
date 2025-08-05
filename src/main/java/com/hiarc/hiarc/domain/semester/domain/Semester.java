@@ -46,4 +46,17 @@ public class Semester {
     public void updateRecruitment(SemesterRecruitment recruitment) {
         this.recruitment = recruitment;
     }
+
+    public void update(
+            Integer semesterYear,
+            SemesterType semesterType,
+            LocalDate startDate,
+            LocalDate endDate,
+            ActiveStatus semesterStatus) {
+        this.semesterYear = semesterYear;
+        this.semesterType = semesterType;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.semesterStatus = semesterStatus;
+    }
 }

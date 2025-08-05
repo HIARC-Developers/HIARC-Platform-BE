@@ -4,9 +4,6 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -34,45 +31,6 @@ public class StreakService {
     }
 
     public StreakHeatmapResponse calculateStreakHeatmap(Member member) {
-        String bitStream = member.getRating().getStreak().getBitStream();
-
-        if (bitStream == null || bitStream.isEmpty()) {
-            return StreakHeatmapResponse.builder()
-                    .totalActiveDays(0)
-                    .currentStreak(0)
-                    .longestStreak(0)
-                    .solvedDates(List.of())
-                    .build();
-        }
-
-        LocalDate today = LocalDate.now();
-        List<String> solvedDates = new ArrayList<>();
-        int totalActiveDays = 0;
-        int longestStreak = 0;
-        int currentStreak = 0;
-
-        for (int i = 0; i < bitStream.length(); i++) {
-            if (bitStream.charAt(i) == '1') {
-                LocalDate date = today.minusDays(i);
-                solvedDates.add(date.format(DateTimeFormatter.ISO_LOCAL_DATE));
-                totalActiveDays++;
-                currentStreak++;
-            } else {
-                if (currentStreak > longestStreak) {
-                    longestStreak = currentStreak;
-                }
-                currentStreak = 0;
-            }
-        }
-        if (currentStreak > longestStreak) {
-            longestStreak = currentStreak;
-        }
-
-        return StreakHeatmapResponse.builder()
-                .totalActiveDays(totalActiveDays)
-                .currentStreak(member.getRating().getStreak().getCurrentStreak())
-                .longestStreak(longestStreak)
-                .solvedDates(solvedDates)
-                .build();
+        return member.calculateStreakHeatmap();
     }
 }

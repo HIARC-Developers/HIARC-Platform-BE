@@ -5,10 +5,7 @@ import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import jakarta.persistence.*;
-import java.util.ArrayList;
-import java.util.List;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -18,6 +15,7 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 @Getter
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Builder
 public class Member {
 
     @Id
@@ -61,8 +59,48 @@ public class Member {
     @JoinColumn(name = "rating_id")
     private Rating rating;
 
-    @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<SemesterMember> semesterMembers = new ArrayList<>();
+    public com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse calculateStreakHeatmap() {
+        String bitStream = this.getRating().getStreak().getBitStream();
+
+        if (bitStream == null || bitStream.isEmpty()) {
+            return com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse.builder()
+                    .totalActiveDays(0)
+                    .currentStreak(0)
+                    .longestStreak(0)
+                    .solvedDates(java.util.List.of())
+                    .build();
+        }
+
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.util.List<String> solvedDates = new java.util.ArrayList<>();
+        int totalActiveDays = 0;
+        int longestStreak = 0;
+        int currentStreak = 0;
+
+        for (int i = 0; i < bitStream.length(); i++) {
+            if (bitStream.charAt(i) == '1') {
+                java.time.LocalDate date = today.minusDays(i);
+                solvedDates.add(date.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE));
+                totalActiveDays++;
+                currentStreak++;
+            } else {
+                if (currentStreak > longestStreak) {
+                    longestStreak = currentStreak;
+                }
+                currentStreak = 0;
+            }
+        }
+        if (currentStreak > longestStreak) {
+            longestStreak = currentStreak;
+        }
+
+        return com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse.builder()
+                .totalActiveDays(totalActiveDays)
+                .currentStreak(this.getRating().getStreak().getCurrentStreak())
+                .longestStreak(longestStreak)
+                .solvedDates(solvedDates)
+                .build();
+    }
 
     @Builder(access = AccessLevel.PRIVATE)
     private Member(

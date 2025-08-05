@@ -145,67 +145,32 @@ public class AdminAnnounceService {
 
         attachmentRepository.saveAll(attachments);
     }
-    /*
-        @Transactional
-        public AnnouncementSimpleResponse updateAnnouncement(Long announcementId, AnnouncementCreateUpdateRequest request) {
-            Long currentMemberId = memberUtil.getCurrentMemberId();
-            Member author = memberRepository.findById(currentMemberId)
-                    .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
 
-            Announcement announcement = announcementRepository.findById(announcementId)
-                    .orElseThrow(() -> new NotFoundException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+    @Transactional
+    public AnnouncementSimpleResponse updateAnnouncement(Long announcementId, AnnouncementCreateUpdateRequest request) {
+        Long currentMemberId = memberUtil.getCurrentMemberId();
+        Member author = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
 
-            if (announcement.getAnnouncementType() == STUDY) {
-                memberUtil.validateStudyAdmin(author, announcement.getStudy());
-            } else {
-                memberUtil.validateAdmin(author);
-            }
+        Announcement announcement = announcementRepository
+                .findById(announcementId)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
 
-            Semester semester = semesterUtil.getCurrentSemester()
-                    .orElseThrow(() -> new RuntimeException("Semester not found"));
-
-            announcement.updateCommonFields
-
-            if (request.announcementType() == STUDY) {
-                Study study = studyRepository.findById(request.studyId())
-                        .orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
-                memberUtil.validateStudyAdmin(author, study);
-
-                Lecture lecture = Optional.ofNullable(request.lectureRound())
-                        .map(round -> lectureRepository.findByRound(round)
-                                .orElseThrow(() -> new RuntimeException("존재하지 않는 강의회차 입니다.")))
-                        .orElse(null);
-
-                announcement = Announcement.createStudyAnnouncement(
-                        request.title(),
-                        request.content(),
-                        request.isPublic(),
-                        semester,
-                        study,
-                        lecture
-                );
-                announcementRepository.save(announcement);
-            } else {
-                memberUtil.validateAdmin(author);
-
-                announcement = Announcement.createCommonAnnouncement(
-                        request.title(),
-                        request.content(),
-                        request.announcementType(),
-                        request.applicationUrl(),
-                        request.applicationStartAt(),
-                        request.applicationEndAt(),
-                        request.isPublic(),
-                        semester
-                );
-            }
-            announcementRepository.save(announcement);
-            saveImagesAtAnnouncement(announcement, request.imageKeys());
-            saveAttachmentsAtAnnouncement(announcement, request.attachmentUrls());
-
-            return AnnouncementSimpleResponse.of(announcement);
+        if (announcement.getAnnouncementType() == STUDY) {
+            memberUtil.validateStudyAdmin(author, announcement.getStudy());
+        } else {
+            memberUtil.validateAdmin(author);
         }
-    */
+
+        announcement.update(request.title(), request.content(), request.announcementType(), request.isPublic());
+
+        // TODO: 연관관계 편의 메서드 리팩토링 필요
+        // saveImagesAtAnnouncement(announcement, request.imageKeys());
+        // saveAttachmentsAtAnnouncement(announcement, request.attachmentUrls());
+
+        return AnnouncementSimpleResponse.of(announcement);
+    }
 
     // Todo: Attachment 등 연관관계 엔티티 지워야 함.
     @Transactional

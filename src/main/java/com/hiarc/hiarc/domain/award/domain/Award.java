@@ -38,4 +38,21 @@ public class Award {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "member_id")
     private Member member;
+
+    public void update(
+            java.time.LocalDate competitionDate,
+            String competitionName,
+            String awardDetail,
+            AwardType awardType,
+            AwardStatus awardStatus,
+            String organizer,
+            String prize) {
+        this.competitionDate = competitionDate;
+        this.competitionName = competitionName;
+        this.awardDetail = awardDetail;
+        this.awardType = awardType;
+        this.awardStatus = awardStatus;
+        this.organizer = organizer;
+        this.prize = prize;
+    }
 }

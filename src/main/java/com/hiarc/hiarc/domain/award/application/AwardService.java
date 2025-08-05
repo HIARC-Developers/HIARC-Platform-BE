@@ -1,9 +1,12 @@
 package com.hiarc.hiarc.domain.award.application;
 
 import com.hiarc.hiarc.domain.award.dao.AwardRepository;
+import com.hiarc.hiarc.domain.award.domain.Award;
+import com.hiarc.hiarc.domain.award.dto.request.AdminAwardUpdateRequest;
 import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardSearchResponse;
-import java.util.List;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,10 +25,17 @@ public class AwardService {
     }
 
     @Transactional
-    public List<AwardSearchResponse> getAwardsByMemberId(Long memberId) {
+    public void updateAward(Long awardId, AdminAwardUpdateRequest request) {
+        Award award =
+                awardRepository.findById(awardId).orElseThrow(() -> new GeneralException(ErrorStatus.AWARD_NOT_FOUND));
 
-        return awardRepository.findByMemberId(memberId).stream()
-                .map(AwardSearchResponse::fromEntity)
-                .toList();
+        award.update(
+                request.getCompetitionDate(),
+                request.getCompetitionName(),
+                request.getAwardDetail(),
+                request.getAwardType(),
+                request.getAwardStatus(),
+                request.getOrganizer(),
+                request.getPrize());
     }
 }

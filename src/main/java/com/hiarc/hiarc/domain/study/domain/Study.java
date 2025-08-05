@@ -67,4 +67,22 @@ public class Study {
             this.recruitment = this.recruitment.withRecruiting(true);
         }
     }
+
+    public void updateInfo(String name, String lang, String introduction, Integer totalRound, Difficulty difficulty) {
+        this.name = name;
+        this.lang = lang;
+        this.introduction = introduction;
+        this.totalRound = totalRound;
+        this.difficulty = difficulty;
+    }
+
+    public void addMember(StudyMember studyMember) {
+        this.studyMembers.add(studyMember);
+        studyMember.setStudy(this);
+    }
+
+    public void removeMember(StudyMember studyMember) {
+        this.studyMembers.remove(studyMember);
+        studyMember.setStudy(null);
+    }
 }
