@@ -58,7 +58,9 @@ public class WebSecurityConfig {
         configuration.setAllowCredentials(true); // 자격 증명 요청 허용
         configuration.setAllowedOriginPatterns(List.of(
                 "http://localhost:3000",
+                "https://localhost:3000",
                 "http://localhost:5173",
+                "https://localhost:5173",
                 "https://hiarc-official.com",
                 "https://*.hiarc-official.com")); // 클라이언트 오리진 허용
         configuration.addAllowedHeader("*"); // 클라이언트의 모든 헤더 허용
