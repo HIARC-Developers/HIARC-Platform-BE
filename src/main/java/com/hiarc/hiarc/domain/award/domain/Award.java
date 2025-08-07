@@ -19,16 +19,22 @@ public class Award extends BaseEntity {
     @Column(name = "award_id")
     private Long id;
 
+    // 주최명
     private String organization;
 
+    // 대회명
     private String name;
 
-    private String rank;
+    // 수상 (null일경우 참여만. 이외의 경우 금상, 본선 진출)
+    private String awardDetail;
 
+    // 개최 일자
     private LocalDate awardDate;
 
+    // 아카이브용 학생명
     private String studentName;
 
+    // 학회 관리 수상 실적 여부
     private Boolean isOfficial;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -39,14 +45,14 @@ public class Award extends BaseEntity {
     private Award(
             String organization,
             String name,
-            String rank,
+            String awardDetail,
             LocalDate awardDate,
             String studentName,
             Boolean isOfficial,
             Member member) {
         this.organization = organization;
         this.name = name;
-        this.rank = rank;
+        this.awardDetail = awardDetail;
         this.awardDate = awardDate;
         this.studentName = studentName;
         this.isOfficial = isOfficial;
@@ -54,11 +60,11 @@ public class Award extends BaseEntity {
     }
 
     public static Award createOfficialAward(
-            String organization, String name, String rank, LocalDate awardDate, Member member) {
+            String organization, String name, String awardDetail, LocalDate awardDate, Member member) {
         return Award.builder()
                 .organization(organization)
                 .name(name)
-                .rank(rank)
+                .awardDetail(awardDetail)
                 .awardDate(awardDate)
                 .studentName(member.getName())
                 .isOfficial(true)
@@ -67,11 +73,11 @@ public class Award extends BaseEntity {
     }
 
     public static Award createPersonalAward(
-            String organization, String name, String rank, LocalDate awardDate, Member member) {
+            String organization, String name, String awardDetail, LocalDate awardDate, Member member) {
         return Award.builder()
                 .organization(organization)
                 .name(name)
-                .rank(rank)
+                .awardDetail(awardDetail)
                 .awardDate(awardDate)
                 .studentName(member.getName())
                 .isOfficial(false)

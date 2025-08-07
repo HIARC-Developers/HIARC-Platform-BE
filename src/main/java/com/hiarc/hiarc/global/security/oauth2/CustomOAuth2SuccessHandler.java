@@ -58,7 +58,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
         CustomOAuth2User oAuth2User = (CustomOAuth2User) authentication.getPrincipal();
         boolean needSignup = !(oAuth2User.getMember().getIsSignupCompleted());
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString("http://localhost:3000/oauth/callback")
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString("https://localhost:3000/oauth/callback")
                 .queryParam("needSignup", needSignup);
 
         if (needSignup) {

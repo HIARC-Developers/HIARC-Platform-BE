@@ -67,6 +67,25 @@ public class AdminRecruitmentService {
         }
 
         recruitmentUtil.validateRecruitmentTime(request.startDateTime(), request.endDateTime());
+
+        semester.getRecruitment()
+                .update(
+                        new DateTimeRange(request.startDateTime(), request.endDateTime()),
+                        request.generalDescription(),
+                        request.militaryDescription(),
+                        request.greetingDescription());
+    }
+
+    @Transactional
+    public void closeRecruitment(Long semesterId) {
+        Semester semester =
+                semesterRepository.findById(semesterId).orElseThrow(() -> new RuntimeException("존재하지 않는 학기입니다."));
+
+        if (!semester.getRecruitment().isRecruitingNow()) {
+            throw new RuntimeException("모집 중인 학기가 아닙니다.");
+        }
+
+        semester.getRecruitment().close();
     }
 
     //    public RecruitingMemberResponse getRecruitingMembers() {}
