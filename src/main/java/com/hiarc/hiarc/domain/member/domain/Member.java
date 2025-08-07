@@ -181,6 +181,7 @@ public class Member {
                 .orElse(0);
     }
 
+    @Builder.Default
     @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SemesterMember> semesterMembers = new ArrayList<>();
 }

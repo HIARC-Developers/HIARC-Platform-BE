@@ -59,6 +59,7 @@ public class Study {
     @Embedded
     private StudyRecruitment recruitment;
 
+    @Builder.Default
     @OneToMany(mappedBy = "study", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<StudyMember> studyMembers = new ArrayList<>();
 

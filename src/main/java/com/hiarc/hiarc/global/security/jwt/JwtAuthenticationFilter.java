@@ -27,7 +27,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     // Jwt 필요없는 공개 API 전용.
     // 임시로 '/' 경로 허용
     // TODO: 따로 UrlConstants 클래스에서 WHITE_URLS 정의하도록 수정 예정.
-    private static final List<String> EXCLUDED_URLS = List.of("/swagger-ui");
+    private static final List<String> EXCLUDED_URLS = List.of(
+            "/v3/api-docs", // OpenAPI JSON
+            "/v3/api-docs/", // JSON 서브 경로
+            "/swagger-ui.html", // Swagger UI 진입점
+            "/swagger-ui/", // Swagger 리소스
+            "/swagger-resources", // Swagger 리소스 목록
+            "/swagger-resources/" // Swagger 리소스 서브 경로
+            );
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)

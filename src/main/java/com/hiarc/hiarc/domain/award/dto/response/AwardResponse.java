@@ -10,8 +10,9 @@ public record AwardResponse(
         String handle,
         String organization,
         String awardName,
-        String rank,
-        LocalDate awardDate) {
+        String awardDetail,
+        LocalDate awardDate,
+        Boolean isOfficial) {
     public static AwardResponse from(Award award) {
         return new AwardResponse(
                 award.getId(),
@@ -20,7 +21,8 @@ public record AwardResponse(
                 award.getMember().getBojHandle(),
                 award.getOrganization(),
                 award.getName(),
-                award.getRank(),
-                award.getAwardDate());
+                award.getAwardDetail(),
+                award.getAwardDate(),
+                award.getIsOfficial());
     }
 }

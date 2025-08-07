@@ -84,4 +84,11 @@ public class Award extends BaseEntity {
                 .member(member)
                 .build();
     }
+
+    public void update(String organization, String name, String awardDetail, LocalDate awardDate) {
+        this.organization = organization;
+        this.name = name;
+        this.awardDetail = awardDetail;
+        this.awardDate = awardDate;
+    }
 }
