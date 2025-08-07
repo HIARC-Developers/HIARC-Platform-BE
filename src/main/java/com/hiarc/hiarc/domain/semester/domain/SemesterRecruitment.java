@@ -26,4 +26,19 @@ public class SemesterRecruitment {
     public boolean isRecruitingNow() {
         return dateTimeRange.contains(LocalDateTime.now());
     }
+
+    public void update(
+            DateTimeRange dateTimeRange,
+            String generalDescription,
+            String militaryDescription,
+            String greetingDescription) {
+        this.dateTimeRange = dateTimeRange;
+        this.generalDescription = generalDescription;
+        this.militaryDescription = militaryDescription;
+        this.greetingDescription = greetingDescription;
+    }
+
+    public void close() {
+        this.dateTimeRange = new DateTimeRange(this.dateTimeRange.getStartDateTime(), LocalDateTime.now());
+    }
 }

@@ -17,18 +17,19 @@ import com.hiarc.hiarc.domain.study.dto.request.AssignMentorRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyNoticeRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
-import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
-import com.hiarc.hiarc.domain.study.dto.response.AttendanceStatusResponse;
-import com.hiarc.hiarc.domain.study.dto.response.HomeworkStatusResponse;
-import com.hiarc.hiarc.domain.study.dto.response.StudyMemberListResponse;
+import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
+import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -41,18 +42,8 @@ public class StudyService {
     private final StudyAnnouncementRepository studyAnnouncementRepository;
 
     @PreAuthorize("hasRole('ADMIN')")
-    public List<AllStudyResponse> getAllStudies() {
-        /*return studyRepository.findAllWithInstructor().stream()
-        .map(study -> {
-            String instructorName = study.getStudyMembers().stream()
-                    .filter(sm -> sm.getStudyRole() == StudyRole.INSTRUCTOR)
-                    .map(sm -> sm.getMember().getName())
-                    .findFirst()
-                    .orElse("N/A");
-            return AllStudyResponse.of(study, instructorName);
-        })
-        .toList();*/
-        return null;
+    public Page<AllStudyResponse> getAllStudies(Pageable pageable) {
+        return studyRepository.searchAllStudies(pageable);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -74,6 +65,20 @@ public class StudyService {
         studyRepository.save(study);
     }
 
+    @PreAuthorize("hasRole('ADMIN') or @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
+    @Transactional
+    public void updateStudy(Long studyId, UpdateStudyRequest request) {
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
+
+        study.updateInfo(
+                request.getName(),
+                request.getLang(),
+                request.getIntroduction(),
+                request.getTotalRound(),
+                request.getDifficulty());
+    }
+
     @PreAuthorize("hasRole('ADMIN')")
     public void assignMentor(Long studyId, AssignMentorRequest request) {
         Study study =
@@ -89,7 +94,7 @@ public class StudyService {
                 .studyRole(StudyRole.INSTRUCTOR)
                 .build();
 
-        studyMemberRepository.save(studyMember);
+        study.addMember(studyMember);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -98,16 +103,6 @@ public class StudyService {
                 studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
 
         study.setStudyStatus(ActiveStatus.PRE_OPEN);
-    }
-
-    @PreAuthorize("hasRole('ADMIN') or @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
-    public List<StudyMemberListResponse> getStudyMembers(Long studyId) {
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
-
-        return studyMemberRepository.findAllByStudy(study).stream()
-                .map(studyMember -> StudyMemberListResponse.of(studyMember.getMember()))
-                .toList();
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")
@@ -152,11 +147,7 @@ public class StudyService {
                 .findByStudyIdAndMemberId(studyId, request.getMemberId())
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_MEMBER_NOT_FOUND));
 
-        /*if (studyMember.getStudyRole() != StudyRole.STUDENT) {
-            throw new GeneralException(ErrorStatus.INVALID_REQUEST, "강사는 출석 체크 대상이 아닙니다.");
-        }
-
-        studyMember.setAttendance(studyMember.getAttendance().updateStatus(request.getWeek(), request.getStatus()));*/
+        studyMember.checkAttendance(request.getWeek(), request.getStatus());
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")
@@ -204,6 +195,18 @@ public class StudyService {
                             .assignmentCount(studyMember.getAssignment().getCompletedCount())
                             .build();
                 })
+                .collect(Collectors.toList());
+    }
+
+    @PreAuthorize("hasRole('ADMIN') or @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
+    @Transactional(readOnly = true)
+    public List<StudyMemberDetailResponse> getStudyMembers(Long studyId) {
+        // 1. 리포지토리에서 엔티티 리스트를 조회
+        List<StudyMember> studyMembers = studyMemberRepository.findStudyMembersWithDetails(studyId);
+
+        // 2. 서비스에서 DTO 리스트로 변환
+        return studyMembers.stream()
+                .map(StudyMemberDetailResponse::fromEntity) // 메소드 참조로 깔끔하게 변환
                 .collect(Collectors.toList());
     }
 }

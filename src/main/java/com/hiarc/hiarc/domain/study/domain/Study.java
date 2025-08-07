@@ -7,6 +7,8 @@ import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.domain.vo.ScheduledDay;
 import jakarta.persistence.*;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.*;
 
 @Getter
@@ -57,9 +59,30 @@ public class Study {
     @Embedded
     private StudyRecruitment recruitment;
 
+    @OneToMany(mappedBy = "study", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<StudyMember> studyMembers = new ArrayList<>();
+
     public void startRecruitment() {
         if (this.recruitment != null) {
             this.recruitment = this.recruitment.withRecruiting(true);
         }
+    }
+
+    public void updateInfo(String name, String lang, String introduction, Integer totalRound, Difficulty difficulty) {
+        this.name = name;
+        this.lang = lang;
+        this.introduction = introduction;
+        this.totalRound = totalRound;
+        this.difficulty = difficulty;
+    }
+
+    public void addMember(StudyMember studyMember) {
+        this.studyMembers.add(studyMember);
+        studyMember.setStudy(this);
+    }
+
+    public void removeMember(StudyMember studyMember) {
+        this.studyMembers.remove(studyMember);
+        studyMember.setStudy(null);
     }
 }

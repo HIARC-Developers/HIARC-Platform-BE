@@ -16,8 +16,8 @@ public class MemberAwardResponse {
     public static List<MemberAwardResponse> of(List<Award> awards) {
         return awards.stream()
                 .map(award -> MemberAwardResponse.builder()
-                        .name(award.getName())
-                        .rank(award.getRank())
+                        .name(award.getCompetitionName())
+                        .rank(award.getAwardDetail())
                         .build())
                 .collect(Collectors.toList());
     }
