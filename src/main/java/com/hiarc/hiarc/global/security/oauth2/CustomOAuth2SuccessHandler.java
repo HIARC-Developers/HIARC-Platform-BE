@@ -51,14 +51,14 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
         clearAuthenticationAttributes(request);
     }
 
-    // prod에서 localhost 변경 필요. (인증 성공 or 실패, 회원가입 필요 or 필요없음에 따라 redirect-uri 변경)
+    // Todo: prod에서 localhost 변경 필요. (인증 성공 or 실패, 회원가입 필요 or 필요없음에 따라 redirect-uri 변경)
     @Override
     protected String determineTargetUrl(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
         CustomOAuth2User oAuth2User = (CustomOAuth2User) authentication.getPrincipal();
-        boolean needSignup = oAuth2User.getMember().getIsSignupCompleted();
+        boolean needSignup = !(oAuth2User.getMember().getIsSignupCompleted());
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString("http://localhost:3000/oauth/callback")
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString("https://localhost:3000/oauth/callback")
                 .queryParam("needSignup", needSignup);
 
         if (needSignup) {

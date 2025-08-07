@@ -124,4 +124,12 @@ public class Announcement extends BaseEntity {
         if (type != null) this.announcementType = type;
         if (isPublic != null) this.isPublic = isPublic;
     }
+
+    public void publish() {
+        this.isPublic = true;
+    }
+
+    public void unpublish() {
+        this.isPublic = false;
+    }
 }

@@ -2,13 +2,14 @@ package com.hiarc.hiarc.domain.semester.domain;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import jakarta.persistence.*;
+import java.time.LocalDate;
 import lombok.*;
 
 @Getter
 @Entity
 @Builder
 @AllArgsConstructor
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA를 위해 기본 생성자는 열어두되, 무분별한 생성을 막기 위해 protected로 설정
 public class Semester {
 
     @Id
@@ -17,9 +18,9 @@ public class Semester {
     private Long id;
 
     private Integer semesterYear;
-
-    @Enumerated(EnumType.STRING)
     private SemesterType semesterType;
+    private LocalDate startDate;
+    private LocalDate endDate;
 
     @Enumerated(EnumType.STRING)
     private ActiveStatus semesterStatus;
@@ -27,18 +28,7 @@ public class Semester {
     @Embedded
     private SemesterRecruitment recruitment;
 
-    @Builder(access = AccessLevel.PRIVATE)
-    private Semester(
-            Integer semesterYear,
-            SemesterType semesterType,
-            ActiveStatus activeStatus,
-            SemesterRecruitment recruitment) {
-        this.semesterYear = semesterYear;
-        this.semesterType = semesterType;
-        this.semesterStatus = activeStatus;
-        this.recruitment = recruitment;
-    }
-
+    // 정적 팩토리 메서드는 그대로 유지
     public static Semester createEmptySemester() {
         return Semester.builder()
                 .recruitment(SemesterRecruitment.createEmptyRecruitment())
@@ -55,5 +45,18 @@ public class Semester {
 
     public void updateRecruitment(SemesterRecruitment recruitment) {
         this.recruitment = recruitment;
+    }
+
+    public void update(
+            Integer semesterYear,
+            SemesterType semesterType,
+            LocalDate startDate,
+            LocalDate endDate,
+            ActiveStatus semesterStatus) {
+        this.semesterYear = semesterYear;
+        this.semesterType = semesterType;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.semesterStatus = semesterStatus;
     }
 }

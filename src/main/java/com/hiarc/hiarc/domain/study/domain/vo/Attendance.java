@@ -23,13 +23,12 @@ public class Attendance {
     @Column(name = "is_present")
     private Map<Integer, Boolean> status = new HashMap<>();
 
-    public Attendance updateStatus(Integer week, Boolean newStatus) {
-        Map<Integer, Boolean> newMap = new HashMap<>(this.status);
-        newMap.put(week, newStatus);
-        return new Attendance(this.rawAttendanceData, newMap);
-    }
-
     public int getPresentCount() {
         return (int) status.values().stream().filter(Boolean::booleanValue).count();
+    }
+
+    public Attendance updateStatus(Integer week, Boolean isPresent) {
+        this.status.put(week, isPresent);
+        return this;
     }
 }

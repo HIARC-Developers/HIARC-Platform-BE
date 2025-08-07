@@ -4,6 +4,8 @@ import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.domain.vo.Assignment;
 import com.hiarc.hiarc.domain.study.domain.vo.Attendance;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -37,9 +39,17 @@ public class StudyMember {
     @JoinColumn(name = "member_id")
     private Member member;
 
+    @Setter
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "study_id")
     private Study study;
+
+    public void checkAttendance(Integer week, Boolean isPresent) {
+        if (this.studyRole != StudyRole.STUDENT) {
+            throw new GeneralException(ErrorStatus.INSTRUCTOR_CANNOT_ATTEND);
+        }
+        this.attendance = this.attendance.updateStatus(week, isPresent);
+    }
 
     @Builder(access = AccessLevel.PRIVATE)
     private StudyMember(

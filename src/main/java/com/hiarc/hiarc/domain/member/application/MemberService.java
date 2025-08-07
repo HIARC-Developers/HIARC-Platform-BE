@@ -4,11 +4,11 @@ import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.MemberDto;
+import com.hiarc.hiarc.domain.member.dto.request.MemberSearchRequest;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.member.dto.response.*;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.domain.Season;
-import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
@@ -23,6 +23,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,8 +53,8 @@ public class MemberService {
         return MemberProfileResponse.builder()
                 .bojHandle(member.getBojHandle())
                 .name(member.getName())
-                .division(member.getRating().getDivision())
-                .tier(member.getRating().getTier())
+                .division(member.getRating() != null ? member.getRating().getDivision() : null)
+                .tier(member.getRating() != null ? member.getRating().getTier() : null)
                 .introduction(member.getIntroduction())
                 .build();
     }
@@ -93,20 +95,16 @@ public class MemberService {
     @Transactional(readOnly = true)
     public HitingScoreResponse getHitingScore(Long memberId) {
         Member member = findMemberById(memberId);
-        Optional<Season> currentSeasonOpt = seasonRepository.findCurrentSeason(LocalDateTime.now());
+        Season currentSeason = seasonRepository
+                .findCurrentSeason(LocalDateTime.now())
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.SEASON_NOT_FOUND));
 
-        Integer seasonScore = currentSeasonOpt
-                .map(season -> member.getRating().getSeasonScores().stream()
-                        .filter(ss -> ss.getSeason().equals(season))
-                        .map(SeasonScore::getScore)
-                        .findFirst()
-                        .orElse(0))
-                .orElse(0);
+        Integer seasonScore = member.getScoreForSeason(currentSeason);
 
         return HitingScoreResponse.builder()
                 .seasonScore(seasonScore)
-                .todayScore(member.getRating().getTodayScore())
-                .totalScore(member.getRating().getTotalScore())
+                .todayScore(member.getRating() != null ? member.getRating().getTodayScore() : 0)
+                .totalScore(member.getRating() != null ? member.getRating().getTotalScore() : 0)
                 .build();
     }
 
@@ -125,7 +123,8 @@ public class MemberService {
         LocalDate seasonEndDate =
                 currentSeason.getDateTimeRange().getEndDateTime().toLocalDate();
 
-        String bitStream = member.getRating().getStreak().getBitStream();
+        String bitStream =
+                member.getRating() != null ? member.getRating().getStreak().getBitStream() : null;
         int seasonStreakDays = 0;
         if (bitStream != null && !bitStream.isEmpty()) {
             LocalDate today = LocalDate.now();
@@ -138,8 +137,14 @@ public class MemberService {
         }
 
         return StreakInfoResponse.builder()
-                .totalStreakDays(member.getRating().getStreak().getCurrentStreak())
-                .streakStartDate(member.getRating().getStreak().getStartedAt())
+                .totalStreakDays(
+                        member.getRating() != null
+                                ? member.getRating().getStreak().getCurrentStreak()
+                                : 0)
+                .streakStartDate(
+                        member.getRating() != null
+                                ? member.getRating().getStreak().getStartedAt()
+                                : null)
                 .seasonStreakDays(seasonStreakDays)
                 .seasonTotalDays((int) java.time.temporal.ChronoUnit.DAYS.between(seasonStartDate, seasonEndDate) + 1)
                 .build();
@@ -181,12 +186,21 @@ public class MemberService {
     @Transactional(readOnly = true)
     public List<ExcellentSeasonResponse> getExcellentSeasons(Long memberId) {
         Member member = findMemberById(memberId);
-        return member.getRating().getSeasonScores().stream()
-                .filter(seasonScore -> seasonScore.getRank() != null && seasonScore.getRank() <= 10)
-                .map(ExcellentSeasonResponse::of)
-                .sorted((s1, s2) -> s2.getSeasonName().compareTo(s1.getSeasonName())) // 최신 시즌부터 정렬 (예시: 시즌명으로)
-                .limit(10) // 최대 10개
-                .collect(Collectors.toList());
+        return member.getRating() != null
+                ? member.getRating().getSeasonScores().stream()
+                        .filter(seasonScore -> seasonScore.getRank() != null && seasonScore.getRank() <= 10)
+                        .map(ExcellentSeasonResponse::of)
+                        .sorted((s1, s2) -> s2.getSeasonName().compareTo(s1.getSeasonName())) // 최신 시즌부터 정렬 (예시: 시즌명으로)
+                        .limit(10) // 최대 10개
+                        .collect(Collectors.toList())
+                : List.of();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<MemberSearchResponse> searchMembers(MemberSearchRequest request, Pageable pageable) {
+        // 1. 반환 타입을 Page<MemberSearchResponse>로 변경
+        // 2. 별도의 변환 과정 없이 repository의 결과를 그대로 반환
+        return memberRepository.search(request, pageable);
     }
 
     @Transactional(readOnly = true)
