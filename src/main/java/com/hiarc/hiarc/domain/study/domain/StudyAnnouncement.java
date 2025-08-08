@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+// Todo: 엔티티 삭제
 @Getter
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
