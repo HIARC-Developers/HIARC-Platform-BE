@@ -18,8 +18,14 @@ public class Semester {
     private Long id;
 
     private Integer semesterYear;
+
     private SemesterType semesterType;
+
+    // Todo: startDate, endDate 중복 제거
+    @Column(name = "semester_start_date")
     private LocalDate startDate;
+
+    @Column(name = "semester_end_date")
     private LocalDate endDate;
 
     @Enumerated(EnumType.STRING)

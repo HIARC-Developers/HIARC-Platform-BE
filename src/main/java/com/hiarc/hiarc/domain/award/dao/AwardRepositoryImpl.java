@@ -4,7 +4,7 @@ import static com.hiarc.hiarc.domain.award.domain.QAward.award;
 import static com.hiarc.hiarc.domain.member.domain.QMember.member;
 
 import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
-import com.hiarc.hiarc.domain.award.dto.response.AwardSearchResponse;
+import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQuery;
@@ -21,30 +21,30 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
 
     private final JPAQueryFactory queryFactory;
 
+    // Todo: Order By
     @Override
-    public Page<AwardSearchResponse> search(AwardSearchRequest request, Pageable pageable) {
-        List<AwardSearchResponse> content = queryFactory
+    public Page<AwardResponse> search(AwardSearchRequest request, Pageable pageable) {
+        List<AwardResponse> content = queryFactory
                 .select(Projections.constructor(
-                        AwardSearchResponse.class,
+                        AwardResponse.class,
                         award.id,
-                        award.organizer,
-                        award.competitionName,
-                        member.name,
-                        award.prize,
+                        award.member.id,
+                        award.studentName,
+                        member.bojHandle,
+                        award.organization,
+                        award.name,
                         award.awardDetail,
-                        award.competitionDate,
-                        award.adminHandle,
-                        award.awardStatus,
-                        award.awardType))
+                        award.awardDate,
+                        award.isOfficial))
                 .from(award)
                 .join(award.member, member)
                 .where(
-                        organizerContains(request.getOrganizer()),
-                        competitionNameContains(request.getCompetitionName()),
-                        nameContains(request.getName()),
-                        competitionDateEq(request.getCompetitionDate()),
-                        adminHandleContains(request.getAdminHandle()),
-                        awardStatusEq(request.getAwardStatus()))
+                        organizationContains(request.organization()),
+                        awardNameContains(request.awardName()),
+                        studentNameContains(request.memberName()),
+                        handleContains(request.handle()),
+                        awardYearEq(request.awardYear()),
+                        isOfficialEq(request.isOfficial()))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
@@ -54,37 +54,37 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
                 .from(award)
                 .join(award.member, member)
                 .where(
-                        organizerContains(request.getOrganizer()),
-                        competitionNameContains(request.getCompetitionName()),
-                        nameContains(request.getName()),
-                        competitionDateEq(request.getCompetitionDate()),
-                        adminHandleContains(request.getAdminHandle()),
-                        awardStatusEq(request.getAwardStatus()));
+                        organizationContains(request.organization()),
+                        awardNameContains(request.awardName()),
+                        studentNameContains(request.memberName()),
+                        handleContains(request.handle()),
+                        awardYearEq(request.awardYear()),
+                        isOfficialEq(request.isOfficial()));
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
     }
 
-    private BooleanExpression organizerContains(String organizer) {
-        return StringUtils.hasText(organizer) ? award.organizer.contains(organizer) : null;
+    private BooleanExpression organizationContains(String organization) {
+        return StringUtils.hasText(organization) ? award.organization.contains(organization) : null;
     }
 
-    private BooleanExpression competitionNameContains(String competitionName) {
-        return StringUtils.hasText(competitionName) ? award.competitionName.contains(competitionName) : null;
+    private BooleanExpression awardNameContains(String awardName) {
+        return StringUtils.hasText(awardName) ? award.name.contains(awardName) : null;
     }
 
-    private BooleanExpression nameContains(String name) {
-        return StringUtils.hasText(name) ? member.name.contains(name) : null;
+    private BooleanExpression studentNameContains(String name) {
+        return StringUtils.hasText(name) ? award.studentName.contains(name) : null;
     }
 
-    private BooleanExpression competitionDateEq(java.time.LocalDate competitionDate) {
-        return competitionDate != null ? award.competitionDate.eq(competitionDate) : null;
+    private BooleanExpression handleContains(String handle) {
+        return StringUtils.hasText(handle) ? member.bojHandle.contains(handle) : null;
     }
 
-    private BooleanExpression adminHandleContains(String adminHandle) {
-        return StringUtils.hasText(adminHandle) ? award.adminHandle.contains(adminHandle) : null;
+    private BooleanExpression awardYearEq(Integer awardYear) {
+        return awardYear != null ? award.awardDate.year().eq(awardYear) : null;
     }
 
-    private BooleanExpression awardStatusEq(com.hiarc.hiarc.domain.award.domain.AwardStatus awardStatus) {
-        return awardStatus != null ? award.awardStatus.eq(awardStatus) : null;
+    private BooleanExpression isOfficialEq(Boolean isOfficial) {
+        return isOfficial != null ? award.isOfficial.eq(isOfficial) : null;
     }
 }

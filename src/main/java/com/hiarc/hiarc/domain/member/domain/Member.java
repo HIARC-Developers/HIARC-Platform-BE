@@ -170,6 +170,10 @@ public class Member {
         this.bojHandle = bojHandle;
     }
 
+    public void updateMemberRole(MemberRole memberRole) {
+        this.memberRole = memberRole;
+    }
+
     public Integer getScoreForSeason(Season season) {
         if (this.rating == null || season == null) {
             return 0;
@@ -181,6 +185,7 @@ public class Member {
                 .orElse(0);
     }
 
+    @Builder.Default
     @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SemesterMember> semesterMembers = new ArrayList<>();
 }

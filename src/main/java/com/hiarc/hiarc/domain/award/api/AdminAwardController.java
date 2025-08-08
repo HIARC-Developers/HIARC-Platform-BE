@@ -1,15 +1,13 @@
 package com.hiarc.hiarc.domain.award.api;
 
-import com.hiarc.hiarc.domain.award.application.AwardService;
-import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
-import com.hiarc.hiarc.domain.award.dto.response.AwardSearchResponse;
+import com.hiarc.hiarc.domain.award.application.AdminAwardService;
+import com.hiarc.hiarc.domain.award.dto.request.AdminAwardCreateRequest;
+import com.hiarc.hiarc.domain.award.dto.request.AwardCreateUpdateRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -19,11 +17,26 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/admin/awards")
 public class AdminAwardController {
 
-    private final AwardService awardService;
+    private final AdminAwardService adminAwardService;
 
-    @Operation(summary = "Search Awards", description = "수상을 검색합니다.")
-    @GetMapping
-    public ResponseEntity<Page<AwardSearchResponse>> searchAwards(AwardSearchRequest request, Pageable pageable) {
-        return ResponseEntity.ok(awardService.searchAwards(request, pageable));
+    @Operation(summary = "Create Awards", description = "수상을 생성합니다.")
+    @PostMapping
+    public ResponseEntity<Void> createOfficialAward(@RequestBody AdminAwardCreateRequest request) {
+        adminAwardService.createOfficialAward(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "Update Award", description = "수상을 수정합니다.")
+    @PatchMapping("/{awardId}")
+    public ResponseEntity<Void> updateAward(@PathVariable Long awardId, @RequestBody AwardCreateUpdateRequest request) {
+        adminAwardService.updateAward(awardId, request);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "Delete Award", description = "수상을 삭제합니다.")
+    @DeleteMapping("/{awardId}")
+    public ResponseEntity<Void> deleteAward(@PathVariable Long awardId) {
+        adminAwardService.deleteAward(awardId);
+        return ResponseEntity.ok().build();
     }
 }

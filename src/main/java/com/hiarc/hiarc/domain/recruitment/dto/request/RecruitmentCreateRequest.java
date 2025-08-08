@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.recruitment.dto.request;
 
-import java.time.LocalDateTime;
+import jakarta.validation.constraints.NotNull;
+import java.time.LocalDate;
 
-public record RecruitmentCreateRequest(Long semesterId, LocalDateTime startDateTime, LocalDateTime endDateTime) {}
+public record RecruitmentCreateRequest(@NotNull LocalDate startDate, @NotNull LocalDate endDate) {}
