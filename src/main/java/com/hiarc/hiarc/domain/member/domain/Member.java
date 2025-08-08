@@ -170,6 +170,10 @@ public class Member {
         this.bojHandle = bojHandle;
     }
 
+    public void updateMemberRole(MemberRole memberRole) {
+        this.memberRole = memberRole;
+    }
+
     public Integer getScoreForSeason(Season season) {
         if (this.rating == null || season == null) {
             return 0;

@@ -1,11 +1,10 @@
 package com.hiarc.hiarc.domain.recruitment.dto.request;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 public record RecruitmentUpdateRequest(
-        Long semesterId,
-        LocalDateTime startDateTime,
-        LocalDateTime endDateTime,
+        LocalDate startDate,
+        LocalDate endDate,
         String generalDescription,
         String militaryDescription,
         String greetingDescription) {}

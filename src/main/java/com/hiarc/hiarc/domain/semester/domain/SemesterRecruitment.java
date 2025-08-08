@@ -1,8 +1,8 @@
 package com.hiarc.hiarc.domain.semester.domain;
 
-import com.hiarc.hiarc.domain.common.vo.time.DateTimeRange;
+import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import jakarta.persistence.Embeddable;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import lombok.*;
 
 @Getter
@@ -17,28 +17,21 @@ public class SemesterRecruitment {
 
     private String greetingDescription;
 
-    private DateTimeRange dateTimeRange;
+    private DateRange dateRange;
 
     public static SemesterRecruitment createEmptyRecruitment() {
-        return new SemesterRecruitment("", "", "", new DateTimeRange());
+        return new SemesterRecruitment("", "", "", new DateRange());
     }
 
     public boolean isRecruitingNow() {
-        return dateTimeRange.contains(LocalDateTime.now());
+        return dateRange.contains(LocalDate.now());
     }
 
     public void update(
-            DateTimeRange dateTimeRange,
-            String generalDescription,
-            String militaryDescription,
-            String greetingDescription) {
-        this.dateTimeRange = dateTimeRange;
+            DateRange dateRange, String generalDescription, String militaryDescription, String greetingDescription) {
+        this.dateRange = dateRange;
         this.generalDescription = generalDescription;
         this.militaryDescription = militaryDescription;
         this.greetingDescription = greetingDescription;
-    }
-
-    public void close() {
-        this.dateTimeRange = new DateTimeRange(this.dateTimeRange.getStartDateTime(), LocalDateTime.now());
     }
 }

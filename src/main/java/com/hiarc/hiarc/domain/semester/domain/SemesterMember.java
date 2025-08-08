@@ -1,5 +1,7 @@
 package com.hiarc.hiarc.domain.semester.domain;
 
+import static com.hiarc.hiarc.domain.common.status.ApplicationStatus.*;
+
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
@@ -53,10 +55,19 @@ public class SemesterMember {
 
     public static SemesterMember createPendingSemesterMember(Semester semester, Member member) {
         return SemesterMember.builder()
-                .applicationStatus(ApplicationStatus.PENDING_APPROVAL)
+                .applicationStatus(PENDING_APPROVAL)
                 .memberRole(member.getMemberRole())
                 .adminRole(member.getAdminRole())
                 .semester(semester)
                 .build();
+    }
+
+    public void updateApplicationStatus(ApplicationStatus applicationStatus) {
+        this.applicationStatus = applicationStatus;
+        if (this.applicationStatus == PENDING_APPROVAL || this.applicationStatus == REJECTED) {
+            this.member.updateMemberRole(MemberRole.ASSOCIATE);
+        } else if (this.applicationStatus == APPROVED) {
+            this.member.updateMemberRole(MemberRole.REGULAR);
+        }
     }
 }
