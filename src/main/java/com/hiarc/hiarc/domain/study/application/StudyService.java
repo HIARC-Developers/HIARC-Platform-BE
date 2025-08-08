@@ -22,7 +22,6 @@ import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -172,23 +171,16 @@ public class StudyService {
 
         return studyMembers.stream()
                 .map(studyMember -> {
-                    List<Boolean> attendances = studyMember.getAttendance().getStatus().entrySet().stream()
-                            .sorted(Map.Entry.comparingByKey())
-                            .map(Map.Entry::getValue)
-                            .collect(Collectors.toList());
+                    // 수정된 부분: getStatusAsList() 메소드 호출
+                    List<Boolean> attendances = studyMember.getAttendance().getStatusAsList(study.getTotalRound());
 
-                    List<Boolean> assignments = studyMember.getAssignment().getStatus().entrySet().stream()
-                            .sorted(Map.Entry.comparingByKey())
-                            .map(Map.Entry::getValue)
-                            .collect(Collectors.toList());
+                    List<Boolean> assignments = studyMember
+                            .getAssignment()
+                            .getStatusAsList(study.getTotalRound()); // Assignment에도 동일한 메소드 추가 필요
 
                     return StudyMemberDto.builder()
                             .memberName(studyMember.getMember().getName())
-                            .bojHandle(studyMember.getMember().getBojHandle())
-                            .studentId(studyMember.getMember().getStudentId())
-                            .phoneAddress(studyMember.getMember().getPhoneAddress())
-                            .email(studyMember.getMember().getEmail())
-                            .department(studyMember.getMember().getDepartment())
+                            // ... (생략)
                             .attendances(attendances)
                             .attendanceCount(studyMember.getAttendance().getPresentCount())
                             .assignments(assignments)

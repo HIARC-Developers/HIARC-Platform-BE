@@ -1,29 +1,65 @@
 package com.hiarc.hiarc.domain.study.domain.vo;
 
-import jakarta.persistence.*;
-import java.util.HashMap;
-import java.util.Map;
-import lombok.AllArgsConstructor;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Getter
 @Embeddable
-@AllArgsConstructor
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Assignment {
 
-    // Todo: Int로 비트마스킹
-    // VARBINARY(255)
-    private byte[] rawAssignmentData;
+    @Column(name = "assignment_data")
+    private long data = 0L;
 
-    @ElementCollection
-    @CollectionTable(name = "assignment_status", joinColumns = @JoinColumn(name = "study_member_id"))
-    @MapKeyColumn(name = "assignment_key")
-    @Column(name = "is_completed")
-    private Map<Integer, Boolean> status = new HashMap<>();
+    private Assignment(long data) {
+        this.data = data;
+    }
 
     public int getCompletedCount() {
-        return (int) status.values().stream().filter(Boolean::booleanValue).count();
+        return Long.bitCount(this.data);
+    }
+
+    public Assignment updateStatus(int week, boolean isCompleted) {
+        if (week < 1 || week > 15) {
+            throw new GeneralException(ErrorStatus.OUT_OF_RANGE_WEEK);
+        }
+
+        long mask = 1L << (week - 1);
+        long newData;
+
+        if (isCompleted) {
+            newData = this.data | mask;
+        } else {
+            newData = this.data & ~mask;
+        }
+
+        return new Assignment(newData);
+    }
+
+    public boolean isCompleted(int week) {
+        if (week < 1 || week > 15) {
+            return false;
+        }
+        long mask = 1L << (week - 1);
+        return (this.data & mask) != 0;
+    }
+
+    public List<Boolean> getStatusAsList(int totalWeeks) {
+        List<Boolean> statusList = new ArrayList<>();
+        for (int i = 1; i <= totalWeeks; i++) {
+            statusList.add(isCompleted(i));
+        }
+        return statusList;
+    }
+
+    public static Assignment create() {
+        return new Assignment();
     }
 }

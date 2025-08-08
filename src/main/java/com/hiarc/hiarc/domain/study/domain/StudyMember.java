@@ -64,8 +64,8 @@ public class StudyMember {
         return StudyMember.builder()
                 .applicationStatus(ApplicationStatus.PENDING_APPROVAL)
                 .studyRole(StudyRole.STUDENT)
-                .attendance(new Attendance())
-                .assignment(new Assignment())
+                .attendance(Attendance.create())
+                .assignment(Assignment.create())
                 .member(member)
                 .study(study)
                 .build();
