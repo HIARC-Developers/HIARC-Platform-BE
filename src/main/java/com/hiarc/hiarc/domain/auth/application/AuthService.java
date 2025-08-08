@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.auth.application;
 
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
 import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
+import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -34,6 +35,13 @@ public class AuthService {
         Long currentMemberId = memberUtil.getCurrentMemberId();
         Member member =
                 memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("Member not found"));
+
+        if (member.getMemberRole() != MemberRole.GUEST) {
+            throw new RuntimeException("이미 서비스 회원입니다.");
+        }
+
+        member.updateMemberRole(MemberRole.ASSOCIATE);
+
         // TODO: 학번 중복 검사
         // 백준 핸들 검사
         member.updateMemberInfo(
