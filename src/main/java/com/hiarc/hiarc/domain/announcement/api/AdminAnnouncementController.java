@@ -17,7 +17,9 @@ public class AdminAnnouncementController {
     private final AdminAnnounceService adminAnnouncementService;
 
     // Todo: 공지 생성 로직 개편. StudyInstructorService에서 AdminAnnouncementService를 참조하도록. 이하동일
-    @Operation(summary = "presigned URL 생성", description = "이미지 업로드용 S3 presigned URL을 생성합니다.")
+    @Operation(
+            summary = "presigned URL 생성",
+            description = "이미지 업로드용 S3 presigned URL을 생성합니다." + "contentType은 image/jpeg 또는 content image/png 여야 합니다.")
     @GetMapping("/image/upload-url")
     public ResponseEntity<PresignedUrlResponse> getPresignedUrl(@RequestParam String contentType) {
         return ResponseEntity.ok(adminAnnouncementService.getPresignedUrl(contentType));

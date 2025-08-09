@@ -53,6 +53,8 @@ public class AuthService {
                 request.grade(),
                 request.absenceStatus(),
                 request.bojHandle());
+
+        member.completeSignup();
     }
 
     @Transactional(readOnly = true)

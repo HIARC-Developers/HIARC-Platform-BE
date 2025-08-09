@@ -170,6 +170,10 @@ public class Member {
         this.bojHandle = bojHandle;
     }
 
+    public void completeSignup() {
+        this.isSignupCompleted = true;
+    }
+
     public void updateMemberRole(MemberRole memberRole) {
         this.memberRole = memberRole;
     }
