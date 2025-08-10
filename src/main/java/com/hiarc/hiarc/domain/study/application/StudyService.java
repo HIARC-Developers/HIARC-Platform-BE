@@ -117,26 +117,28 @@ public class StudyService {
         studyAnnouncementRepository.save(announcement);
     }
 
+    // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
     @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
-    public List<StudentStatusResponse> getStudentsStatus(Long studyId) {
+    public List<StudentStatusSimpleResponse> getStudentsStatus(Long studyId) {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
 
         return studentRepository.findAllByStudy(study).stream()
-                .map(student -> StudentStatusResponse.of(student, study)) // 새 DTO 사용
+                .map(student -> StudentStatusSimpleResponse.from(
+                        student, study.getTotalRound())) // StudentStatusSimpleResponse 사용
                 .collect(Collectors.toList());
     }
 
-    // 특정 스터디원의 출결/과제 현황 개별 조회
+    // 특정 스터디원의 출결/과제 현황 개별 조회 (상세용 DTO 반환)
     @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
-    public StudentStatusResponse getStudentStatus(Long studyId, Long memberId) {
+    public StudentStatusDetailResponse getStudentStatus(Long studyId, Long memberId) {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
         Student student = studentRepository
                 .findByStudyIdAndMemberId(studyId, memberId)
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.STUDENT_NOT_FOUND));
 
-        return StudentStatusResponse.of(student, study); // 새 DTO 사용
+        return StudentStatusDetailResponse.from(student, study); // StudentStatusDetailResponse 사용
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")

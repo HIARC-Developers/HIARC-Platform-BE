@@ -44,13 +44,13 @@ public class InstructorStudyController {
 
     @Operation(summary = "수강생 출결/과제 현황 목록 조회", description = "모든 수강생의 출결 및 과제 현황을 함께 조회합니다.")
     @GetMapping("/status")
-    public ResponseEntity<List<StudentStatusResponse>> getMembersStatus(@PathVariable Long studyId) {
+    public ResponseEntity<List<StudentStatusSimpleResponse>> getStudentsStatus(@PathVariable Long studyId) {
         return ResponseEntity.ok(studyService.getStudentsStatus(studyId));
     }
 
     @Operation(summary = "수강생 개별 출결/과제 현황 조회", description = "특정 수강생의 출결 및 과제 현황을 함께 조회합니다.")
     @GetMapping("/status/{memberId}")
-    public ResponseEntity<StudentStatusResponse> getMemberStatus(
+    public ResponseEntity<StudentStatusDetailResponse> getStudentStatus(
             @PathVariable Long studyId, @PathVariable Long memberId) {
         return ResponseEntity.ok(studyService.getStudentStatus(studyId, memberId));
     }
