@@ -159,7 +159,8 @@ public class Member {
             Boolean isDoubleMajor,
             Grade grade,
             AbsenceStatus absenceStatus,
-            String bojHandle) {
+            String bojHandle,
+            Rating rating) {
         this.name = name;
         this.phoneAddress = phoneAddress;
         this.studentId = studentId;
@@ -168,6 +169,7 @@ public class Member {
         this.grade = grade;
         this.absenceStatus = absenceStatus;
         this.bojHandle = bojHandle;
+        this.rating = rating;
     }
 
     public void completeSignup() {

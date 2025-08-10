@@ -1,9 +1,14 @@
 package com.hiarc.hiarc.domain.member.application;
 
+import com.hiarc.hiarc.domain.award.dao.AwardRepository;
+import com.hiarc.hiarc.domain.award.domain.Award;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dto.MemberAwardDto;
 import com.hiarc.hiarc.domain.member.dto.MemberDto;
+import com.hiarc.hiarc.domain.member.dto.MemberRatingDto;
+import com.hiarc.hiarc.domain.member.dto.MemberStreakDto;
 import com.hiarc.hiarc.domain.member.dto.request.MemberSearchRequest;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.member.dto.response.*;
@@ -38,6 +43,7 @@ public class MemberService {
     private final StudyMemberRepository studyMemberRepository;
     private final SemesterMemberRepository semesterMemberRepository;
     private final StreakService streakService;
+    private final AwardRepository awardRepository;
 
     @Transactional
     public Member fetchOrCreateFromOAuth(OAuth2User oAuth2User) {
@@ -50,13 +56,18 @@ public class MemberService {
     public MemberProfileResponse getMemberProfile(Long memberId) {
         Member member = findMemberById(memberId);
 
-        return MemberProfileResponse.builder()
-                .bojHandle(member.getBojHandle())
-                .name(member.getName())
-                .division(member.getRating() != null ? member.getRating().getDivision() : null)
-                .tier(member.getRating() != null ? member.getRating().getTier() : null)
-                .introduction(member.getIntroduction())
-                .build();
+        // Rating과 Streak는 현재 구현되지 않았으므로 null로 설정
+        MemberRatingDto rating = null;
+        MemberStreakDto streak = null;
+
+        // Award 정보 수집 - Member를 참조하는 Award 엔티티에서 데이터를 가져와서 매핑
+        List<Award> memberAwards = awardRepository.findByMemberId(memberId);
+        List<MemberAwardDto> awards = memberAwards.stream()
+                .map(award -> new MemberAwardDto(
+                        award.getAwardDate(), award.getOrganization(), award.getName(), award.getAwardDetail()))
+                .collect(Collectors.toList());
+
+        return MemberProfileResponse.of(member, rating, streak, awards);
     }
 
     private Member findMemberById(Long memberId) {
