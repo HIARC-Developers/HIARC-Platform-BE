@@ -2,7 +2,9 @@ package com.hiarc.hiarc.global.common.exception;
 
 import com.hiarc.hiarc.global.common.apiPayload.code.BaseErrorCode;
 import com.hiarc.hiarc.global.common.apiPayload.code.dto.ErrorReasonDTO;
+import lombok.Getter;
 
+@Getter
 public class GeneralException extends RuntimeException {
 
     private final BaseErrorCode code;

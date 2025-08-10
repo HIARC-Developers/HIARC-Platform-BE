@@ -54,6 +54,32 @@ public class CookieProvider {
                 .build();
     }
 
+    // Access 쿠키 전용 만료 메서드 추가
+    public ResponseCookie generateExpiredAccessTokenCookie() {
+        return ResponseCookie.from("access", "")
+                .maxAge(0)
+                .expiresAt(java.time.Instant.EPOCH) // 과거 시간으로 설정하여 즉시 만료
+                .domain("test.hiarc-official.com")
+                .path("/") // Access 쿠키는 전역 경로
+                .secure(true)
+                .httpOnly(true)
+                .sameSite("None")
+                .build();
+    }
+
+    // Refresh 쿠키 전용 만료 메서드 추가
+    public ResponseCookie generateExpiredRefreshTokenCookie() {
+        return ResponseCookie.from("refresh", "")
+                .maxAge(0)
+                .expiresAt(java.time.Instant.EPOCH) // 과거 시간으로 설정하여 즉시 만료
+                .domain("test.hiarc-official.com")
+                .path("/auth/refresh") // Refresh 쿠키는 특정 경로
+                .secure(true)
+                .httpOnly(true)
+                .sameSite("None")
+                .build();
+    }
+
     // CookieService로 이동해야함
     public Optional<String> extractValueFromCookie(HttpServletRequest request, String name) {
         return Optional.ofNullable(WebUtils.getCookie(request, name)).map(Cookie::getValue);

@@ -15,4 +15,12 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(
                 errorResponse, errorCode.getReasonHttpStatus().getHttpStatus());
     }
+
+    @ExceptionHandler(GeneralException.class)
+    public ResponseEntity<ApiResponse<Void>> handleGeneralException(GeneralException e) {
+        BaseErrorCode errorCode = e.getCode();
+        ApiResponse<Void> errorResponse = ApiResponse.of(errorCode, null);
+        return new ResponseEntity<>(
+                errorResponse, errorCode.getReasonHttpStatus().getHttpStatus());
+    }
 }

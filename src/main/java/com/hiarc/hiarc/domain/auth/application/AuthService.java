@@ -103,29 +103,28 @@ public class AuthService {
     // 로그아웃은 어차피 토큰 탈취자가 주인의 AT 만료시키는 것도 불가능하고, 다시 재발급 하는것도 아니므로 RT만 있어도 가능해야 함.
     // 지금도 AT 만료 시킬수 있긴 하지만, 통일성 위해서 그냥 로직을 이렇게 짬.
     public void logout(Cookie accessTokenCookie, Cookie refreshTokenCookie, HttpServletResponse response) {
-        // RT 만료되었는지 판단하기, 만료 또는 변조시 Exception
-        String refreshToken = refreshTokenCookie.getValue();
-        Long memberId = Long.valueOf(jwtService.getClaimsFromToken(refreshToken).getSubject());
+        try {
+            // RT 토큰 검증 시도 (실패해도 로그아웃은 진행)
+            String refreshToken = refreshTokenCookie.getValue();
+            Long memberId =
+                    Long.valueOf(jwtService.getClaimsFromToken(refreshToken).getSubject());
+            Member member = memberRepository.findById(memberId).orElse(null);
 
-        // 존재하지 않는 Member이면 Exception
-        Member member = memberRepository
-                .findById(memberId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
-
-        // request cookie의 RT와 Redis의 RT 대조
-        if (!jwtService.isRefreshTokenValid(member, refreshToken)) {
-            throw new GeneralException(ErrorStatus.INVALID_REFRESH_TOKEN);
+            // Redis 토큰이 유효하면 삭제
+            if (member != null && jwtService.isRefreshTokenValid(member, refreshToken)) {
+                jwtService.deleteRefreshTokenFromRedis(member);
+            }
+        } catch (Exception e) {
+            // 토큰 검증 실패해도 로그아웃은 진행
+            // 로깅만 추가 (선택사항)
         }
 
-        // AT Cookie 만료시키기
-        ResponseCookie expiredAccessTokenCookie = cookieProvider.generateExpiredCookie(accessTokenCookie);
+        // Access 쿠키 만료시키기 (전용 메서드 사용)
+        ResponseCookie expiredAccessTokenCookie = cookieProvider.generateExpiredAccessTokenCookie();
         response.addHeader(HttpHeaders.SET_COOKIE, expiredAccessTokenCookie.toString());
 
-        // RT Cookie 만료시키기
-        ResponseCookie expiredRefreshTokenCookie = cookieProvider.generateExpiredCookie(refreshTokenCookie);
-        response.addHeader(HttpHeaders.SET_COOKIE, expiredAccessTokenCookie.toString());
-
-        // redis에서 RT 삭제하기
-        jwtService.deleteRefreshTokenFromRedis(member);
+        // Refresh 쿠키 만료시키기 (전용 메서드 사용)
+        ResponseCookie expiredRefreshTokenCookie = cookieProvider.generateExpiredRefreshTokenCookie();
+        response.addHeader(HttpHeaders.SET_COOKIE, expiredRefreshTokenCookie.toString());
     }
 }
