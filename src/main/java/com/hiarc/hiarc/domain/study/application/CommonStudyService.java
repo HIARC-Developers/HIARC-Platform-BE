@@ -5,19 +5,20 @@ import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
+import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
+import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
-import com.hiarc.hiarc.domain.study.domain.StudyMember;
-import com.hiarc.hiarc.domain.study.domain.StudyRole;
-import com.hiarc.hiarc.domain.study.dto.response.MyStudyInfoResponse;
+import com.hiarc.hiarc.domain.study.dto.response.MyStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.PublicStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudyDetailResponse;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.NotFoundException;
+import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.global.util.SemesterUtil;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,77 +28,112 @@ public class CommonStudyService {
 
     private final MemberRepository memberRepository;
     private final StudyRepository studyRepository;
-    private final StudyMemberRepository studyMemberRepository;
+    private final StudentRepository studentRepository;
     private final SemesterUtil semesterUtil;
+    private final MemberUtil memberUtil;
 
     @Transactional(readOnly = true)
     public List<PublicStudyResponse> getPublicStudy() {
-        return studyRepository.findPublicStudies();
+        Long memberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+        List<Student> userEnrollments = studentRepository.findByMemberId(memberId).stream()
+                .filter(sm -> sm.getApplicationStatus() == ApplicationStatus.APPROVED)
+                .toList();
+        Set<Long> enrolledStudyIds = userEnrollments.stream()
+                .map(studyMember -> studyMember.getStudy().getId())
+                .collect(Collectors.toSet());
+        List<Study> publicStudies = studyRepository.findPublicStudiesAsEntity();
+        return publicStudies.stream()
+                .map(study -> {
+                    boolean isEnrolled = enrolledStudyIds.contains(study.getId());
+                    return PublicStudyResponse.from(study, study.getInstructor(), isEnrolled);
+                })
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public MyStudyInfoResponse getMyStudyInfo() {
-        Long memberId = getCurrentMemberId();
-        Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
+    public MyStudyResponse getMyStudyInfo(Boolean isCurrent) {
+        Long memberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        List<StudyMember> studyMembers =
-                studyMemberRepository.findByMemberAndApplicationStatus(member, ApplicationStatus.APPROVED);
+        Map<Long, Study> myStudiesMap = new LinkedHashMap<>();
+        Map<Long, String> rolesMap = new HashMap<>();
 
-        List<Study> currentStudies = new ArrayList<>();
-        List<Study> pastStudies = new ArrayList<>();
+        // 1. 학생으로 참여하는 스터디 조회
+        studentRepository.findByMemberId(memberId).stream()
+                .filter(s -> s.getApplicationStatus() == ApplicationStatus.APPROVED)
+                .forEach(student -> {
+                    Study study = student.getStudy();
+                    myStudiesMap.put(study.getId(), study);
+                    rolesMap.put(study.getId(), "STUDENT");
+                });
 
-        Semester currentSemester =
-                semesterUtil.getCurrentSemester().orElseThrow(() -> new RuntimeException("Semester Not Found"));
+        // 2. 강사로 참여하는 스터디 조회
+        studyRepository.findByInstructorId(memberId).forEach(study -> {
+            myStudiesMap.put(study.getId(), study);
+            rolesMap.put(study.getId(), "INSTRUCTOR");
+        });
 
-        for (StudyMember studyMember : studyMembers) {
-            Study study = studyMember.getStudy();
-            if (study.getSemester().getId().equals(currentSemester.getId())) {
-                currentStudies.add(study);
+        List<Study> studiesToFilter = new ArrayList<>(myStudiesMap.values());
+        List<Study> filteredStudies;
+
+        // 3. 쿼리 파라미터에 따라 필터링 (DB 접근 없이)
+        if (isCurrent != null) {
+            Semester currentSemester = semesterUtil
+                    .getCurrentSemester()
+                    .orElseThrow(() -> new NotFoundException(ErrorStatus.SEMESTER_NOT_FOUND));
+
+            if (isCurrent) {
+                filteredStudies = studiesToFilter.stream()
+                        .filter(s -> s.getSemester().getId().equals(currentSemester.getId()))
+                        .toList();
             } else {
-                pastStudies.add(study);
+                filteredStudies = studiesToFilter.stream()
+                        .filter(s -> !s.getSemester().getId().equals(currentSemester.getId()))
+                        .toList();
             }
+        } else {
+            filteredStudies = studiesToFilter;
         }
 
-        return MyStudyInfoResponse.from(currentStudies, pastStudies);
+        // 4. DTO로 변환
+        List<MyStudyResponse.MyStudyDto> resultDtos = filteredStudies.stream()
+                .map(study -> MyStudyResponse.MyStudyDto.of(study, rolesMap.get(study.getId())))
+                .toList();
+
+        return new MyStudyResponse(resultDtos);
     }
 
-    // TODO: 관리자 아니어도 지난 학기 스터디 상세정보 조회 가능한가?
-    // TODO: 요일 여러개 받기, 관리자 여러개 받기, 참여 인원 최적화
-    // TODO: 진행 언어 추가
     @Transactional(readOnly = true)
     public StudyDetailResponse getStudyDetail(Long studyId) {
-        Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));
-        Member instructor = studyMemberRepository
-                .findByStudyAndStudyRole(study, StudyRole.INSTRUCTOR)
-                .map(StudyMember::getMember)
-                .orElseThrow(() -> new RuntimeException("Study Member Not Found"));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
         return StudyDetailResponse.from(study);
     }
 
     @Transactional
     public void applyToStudy(Long studyId) {
-        Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
 
         if (!study.getRecruitment().isRecruitingNow()) {
             throw new RuntimeException("스터디 모집 진행 중이 아닙니다.");
         }
 
-        Long memberId = getCurrentMemberId();
-        Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
+        Long memberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member member = memberRepository
+                .findById(memberId)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
 
         if (member.getMemberRole() == MemberRole.GUEST || member.getMemberRole() == MemberRole.ASSOCIATE) {
             throw new RuntimeException("학회원이 아닙니다.");
         }
 
-        if (studyMemberRepository.findByMemberAndStudy(member, study).isPresent()) {
+        if (studentRepository.findByMemberAndStudy(member, study).isPresent()) {
             throw new RuntimeException("스터디장이거나, 스터디에 신청한 이력이 있어 신청 불가합니다.");
         }
 
-        StudyMember.createStudyMember(member, study);
-    }
-
-    private Long getCurrentMemberId() {
-        return Long.valueOf(
-                SecurityContextHolder.getContext().getAuthentication().getName());
+        Student.createStudyMember(member, study);
     }
 }

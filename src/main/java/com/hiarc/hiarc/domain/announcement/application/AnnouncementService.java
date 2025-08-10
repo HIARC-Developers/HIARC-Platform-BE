@@ -13,7 +13,7 @@ import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
 import com.hiarc.hiarc.domain.common.dao.ImageRepository;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
+import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
@@ -33,7 +33,7 @@ public class AnnouncementService {
 
     private final MemberUtil memberUtil;
     private final MemberRepository memberRepository;
-    private final StudyMemberRepository studyMemberRepository;
+    private final StudentRepository studentRepository;
     private final AnnouncementRepository announcementRepository;
     private final AttachmentRepository attachmentRepository;
     private final ImageRepository imageRepository;
@@ -81,7 +81,7 @@ public class AnnouncementService {
         if (study.getInstructor().equals(currentMember)) {
             return;
         }
-        studyMemberRepository
+        studentRepository
                 .findByMemberAndStudy(currentMember, study)
                 .orElseThrow(() -> new RuntimeException("접근 권한이 없습니다."));
     }

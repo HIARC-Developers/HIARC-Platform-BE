@@ -14,11 +14,11 @@ import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
-import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
+import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Difficulty;
+import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
-import com.hiarc.hiarc.domain.study.domain.StudyMember;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -37,7 +37,7 @@ public class TestDataInitializer implements CommandLineRunner {
     private final SemesterRepository semesterRepository;
     private final SemesterMemberRepository semesterMemberRepository;
     private final StudyRepository studyRepository;
-    private final StudyMemberRepository studyMemberRepository;
+    private final StudentRepository studentRepository;
     private final AwardRepository awardRepository;
     private final AnnouncementRepository announcementRepository;
 
@@ -138,12 +138,12 @@ public class TestDataInitializer implements CommandLineRunner {
         studyRepository.saveAll(List.of(algoStudy, webStudy));
 
         // ---------- 5. StudyMember ----------
-        studyMemberRepository.saveAll(List.of(
+        studentRepository.saveAll(List.of(
                 // 알고리즘 스터디: 강사 + 학생 1
-                StudyMember.createStudyMember(associate, algoStudy),
-                StudyMember.createStudyMember(associate, webStudy),
-                StudyMember.createStudyMember(regular, algoStudy),
-                StudyMember.createStudyMember(regular, webStudy)));
+                Student.createStudyMember(associate, algoStudy),
+                Student.createStudyMember(associate, webStudy),
+                Student.createStudyMember(regular, algoStudy),
+                Student.createStudyMember(regular, webStudy)));
         /*
 
                 // --- Award 데이터 생성 ---

@@ -1,3 +1,4 @@
+// WeeklyStatus.java (기존 Attendance 클래스를 리팩토링)
 package com.hiarc.hiarc.domain.study.domain.vo;
 
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -13,54 +14,50 @@ import lombok.NoArgsConstructor;
 @Getter
 @Embeddable
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Attendance {
+public class WeeklyStatus {
 
-    @Column(name = "attendance_data")
+    @Column(name = "data") // 이 이름은 @AttributeOverride로 덮어쓸 것이므로 기본 이름으로 둡니다.
     private long data = 0L;
 
-    private Attendance(long data) {
+    private WeeklyStatus(long data) {
         this.data = data;
     }
 
-    public int getPresentCount() {
+    // '활성화된' 횟수 (출석 횟수, 과제 제출 횟수 등 범용적으로 사용)
+    public int getActiveCount() {
         return Long.bitCount(this.data);
     }
 
-    public Attendance updateStatus(int week, boolean isPresent) {
-        if (week < 1 || week > 15) {
+    // 특정 주차의 상태를 업데이트
+    public WeeklyStatus updateStatus(int week, boolean isActive) {
+        if (week < 1 || week > 15) { // 스터디 최대 주차 수에 맞게 조정 가능
             throw new GeneralException(ErrorStatus.OUT_OF_RANGE_WEEK);
         }
 
         long mask = 1L << (week - 1);
-        long newData;
-
-        if (isPresent) {
-            newData = this.data | mask;
-        } else {
-            newData = this.data & ~mask;
-        }
-
-        return new Attendance(newData);
+        long newData = isActive ? (this.data | mask) : (this.data & ~mask);
+        return new WeeklyStatus(newData);
     }
 
-    public boolean isPresent(int week) {
+    // 특정 주차의 상태를 확인
+    public boolean isActive(int week) {
         if (week < 1 || week > 15) {
             return false;
         }
         long mask = 1L << (week - 1);
-
         return (this.data & mask) != 0;
     }
 
+    // 전체 주차 상태를 List<Boolean>으로 한 번에 반환
     public List<Boolean> getStatusAsList(int totalWeeks) {
         List<Boolean> statusList = new ArrayList<>();
         for (int i = 1; i <= totalWeeks; i++) {
-            statusList.add(isPresent(i));
+            statusList.add(isActive(i));
         }
         return statusList;
     }
 
-    public static Attendance create() {
-        return new Attendance();
+    public static WeeklyStatus create() {
+        return new WeeklyStatus();
     }
 }

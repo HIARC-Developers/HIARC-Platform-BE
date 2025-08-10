@@ -17,7 +17,6 @@ import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
-import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -48,7 +47,6 @@ public class AdminAnnounceService {
     private final StudyRepository studyRepository;
     private final LectureRepository lectureRepository;
     private final SemesterUtil semesterUtil;
-    private final StudyMemberRepository studyMemberRepository;
 
     @Transactional(readOnly = true)
     public Page<AdminAnnouncementSimpleResponse> searchAnnouncements(

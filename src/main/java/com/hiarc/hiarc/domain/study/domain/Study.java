@@ -56,12 +56,16 @@ public class Study {
     @Enumerated(EnumType.STRING)
     private Difficulty difficulty;
 
+    @Builder.Default
+    @OneToMany(mappedBy = "study", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Assignment> assignments = new ArrayList<>();
+
     @Embedded
     private StudyRecruitment recruitment;
 
     @Builder.Default
     @OneToMany(mappedBy = "study", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<StudyMember> studyMembers = new ArrayList<>();
+    private List<Student> students = new ArrayList<>();
 
     public void startRecruitment() {
         if (this.recruitment != null) {
@@ -77,13 +81,13 @@ public class Study {
         this.difficulty = difficulty;
     }
 
-    public void addMember(StudyMember studyMember) {
-        this.studyMembers.add(studyMember);
-        studyMember.setStudy(this);
+    public void addMember(Student student) {
+        this.students.add(student);
+        student.setStudy(this);
     }
 
-    public void removeMember(StudyMember studyMember) {
-        this.studyMembers.remove(studyMember);
-        studyMember.setStudy(null);
+    public void removeMember(Student student) {
+        this.students.remove(student);
+        student.setStudy(null);
     }
 }
