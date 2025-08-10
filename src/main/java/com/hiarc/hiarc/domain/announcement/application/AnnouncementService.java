@@ -1,8 +1,26 @@
 package com.hiarc.hiarc.domain.announcement.application;
 
 import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
+import com.hiarc.hiarc.domain.announcement.domain.Announcement;
 import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
-import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementListResponse;
+import com.hiarc.hiarc.domain.announcement.dto.NeighborAnnouncementDto;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementSearchRequest;
+import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
+import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementSimpleResponse;
+import com.hiarc.hiarc.domain.common.Attachment;
+import com.hiarc.hiarc.domain.common.Image;
+import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
+import com.hiarc.hiarc.domain.common.dao.ImageRepository;
+import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
+import com.hiarc.hiarc.domain.study.domain.Study;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.NotFoundException;
+import com.hiarc.hiarc.global.s3.S3Service;
+import com.hiarc.hiarc.global.util.MemberUtil;
+import java.util.Comparator;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,22 +31,58 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AnnouncementService {
 
+    private final MemberUtil memberUtil;
+    private final MemberRepository memberRepository;
+    private final StudyMemberRepository studyMemberRepository;
     private final AnnouncementRepository announcementRepository;
+    private final AttachmentRepository attachmentRepository;
+    private final ImageRepository imageRepository;
+    private final S3Service s3Service;
 
-    // Todo: 비공개 공지사항은 빼야함, SimpleResponse로 변경
     @Transactional(readOnly = true)
-    public Page<AnnouncementListResponse> searchAnnouncements(Pageable pageable, AnnouncementType type, String query) {
-        return announcementRepository.search(type, query, pageable).map(AnnouncementListResponse::fromEntity);
+    public Page<AnnouncementSimpleResponse> searchAnnouncements(AnnouncementSearchRequest request, Pageable pageable) {
+        return announcementRepository.search(request, pageable);
     }
 
-    /*
-        // Todo: 비공개 공지사항은 빼야함.
-        @Transactional(readOnly = true)
-        public AnnouncementDetailResponse getAnnouncement(Long id) {
-            Announcement announcement = announcementRepository
-                    .findById(id)
-                    .orElseThrow(() -> new NotFoundException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
-            return AnnouncementDetailResponse.of(announcement);
+    @Transactional(readOnly = true)
+    public AnnouncementDetailResponse getAnnouncement(AnnouncementSearchRequest request, Long announcementId) {
+        Announcement announcement = announcementRepository
+                .findById(announcementId)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+
+        if (announcement.getAnnouncementType() == AnnouncementType.LECTURE) {
+            validateLectureAnnouncementAccess(announcement);
         }
-    */
+
+        List<String> attachments = attachmentRepository.findAllByAnnouncement(announcement).stream()
+                .sorted(Comparator.comparing(Attachment::getSortOrder))
+                .map(Attachment::getUrl)
+                .toList();
+
+        List<String> images = imageRepository.findAllByAnnouncement(announcement).stream()
+                .sorted(Comparator.comparing(Image::getSortOrder))
+                .map(image -> s3Service.generateDownloadPresignedUrl(image.getResourceKey()))
+                .toList();
+
+        NeighborAnnouncementDto prev = announcementRepository.findPrevAnnouncement(request, announcement);
+        NeighborAnnouncementDto next = announcementRepository.findNextAnnouncement(request, announcement);
+
+        return AnnouncementDetailResponse.from(announcement, attachments, images, prev, next);
+    }
+
+    @Transactional(readOnly = true)
+    protected void validateLectureAnnouncementAccess(Announcement announcement) {
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
+
+        Study study = announcement.getStudy();
+        Member currentMember =
+                memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
+        if (study.getInstructor().equals(currentMember)) {
+            return;
+        }
+        studyMemberRepository
+                .findByMemberAndStudy(currentMember, study)
+                .orElseThrow(() -> new RuntimeException("접근 권한이 없습니다."));
+    }
 }

@@ -7,8 +7,10 @@ import static com.hiarc.hiarc.domain.study.domain.StudyRole.*;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
-import com.hiarc.hiarc.domain.study.domain.StudyMember;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,9 +21,18 @@ public class MemberUtil {
 
     private final StudyMemberRepository studyMemberRepository;
 
-    public Long getCurrentMemberId() {
-        return Long.valueOf(
-                SecurityContextHolder.getContext().getAuthentication().getName());
+    public Optional<Long> getCurrentMemberId() {
+        SecurityContext context = SecurityContextHolder.getContext();
+        if (context == null) return Optional.empty();
+        Authentication auth = context.getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) return Optional.empty();
+        String name = auth.getName();
+        if (name == null || "anonymousUser".equals(name)) return Optional.empty();
+        try {
+            return Optional.of(Long.valueOf(name));
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -30,10 +41,7 @@ public class MemberUtil {
             if (member.getMemberRole() != REGULAR) {
                 throw new RuntimeException("권한이 없습니다.");
             }
-            StudyMember studyMember = studyMemberRepository
-                    .findByMemberAndStudy(member, study)
-                    .orElseThrow(() -> new RuntimeException("권한이 없습니다."));
-            if (studyMember.getStudyRole() != INSTRUCTOR) {
+            if (!study.getInstructor().equals(member)) {
                 throw new RuntimeException("권한이 없습니다.");
             }
         }

@@ -1,11 +1,15 @@
 package com.hiarc.hiarc.domain.announcement.api;
 
 import com.hiarc.hiarc.domain.announcement.application.AdminAnnounceService;
+import com.hiarc.hiarc.domain.announcement.dto.request.AdminAnnouncementSearchRequest;
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateUpdateRequest;
-import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementSimpleResponse;
+import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementDetailResponse;
+import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,6 +19,20 @@ import org.springframework.web.bind.annotation.*;
 public class AdminAnnouncementController {
 
     private final AdminAnnounceService adminAnnouncementService;
+
+    @Operation(summary = "공지 목록 조회", description = "공지 목록을 조회합니다. admin용 정보를 담고 있습니다.")
+    @GetMapping
+    public ResponseEntity<Page<AdminAnnouncementSimpleResponse>> getAllAnnouncements(
+            AdminAnnouncementSearchRequest request, Pageable pageable) {
+        return ResponseEntity.ok(adminAnnouncementService.searchAnnouncements(request, pageable));
+    }
+
+    @Operation(summary = "공지 상세 조회", description = "특정 공지를 조회합니다. admin용 정보를 담고 있습니다.")
+    @GetMapping("/{announcementId}")
+    public ResponseEntity<AdminAnnouncementDetailResponse> getAnnouncement(
+            AdminAnnouncementSearchRequest request, @PathVariable Long announcementId) {
+        return ResponseEntity.ok(adminAnnouncementService.getAnnouncement(request, announcementId));
+    }
 
     // Todo: 공지 생성 로직 개편. StudyInstructorService에서 AdminAnnouncementService를 참조하도록. 이하동일
     @Operation(
@@ -28,32 +46,18 @@ public class AdminAnnouncementController {
     // Todo: 공지 생성 로직 개편.
     @Operation(summary = "공지 생성", description = "공지를 생성합니다")
     @PostMapping
-    public ResponseEntity<AnnouncementSimpleResponse> createAnnouncement(
+    public ResponseEntity<AdminAnnouncementSimpleResponse> createAnnouncement(
             @RequestBody AnnouncementCreateUpdateRequest request) {
         return ResponseEntity.ok(adminAnnouncementService.createAnnouncement(request));
     }
 
-    /*
-        @Operation(summary = "공지 전체 조회", description = "공지를 전체 조회합니다. admin용 정보를 담고 있습니다.")
-        @PatchMapping
-        public ResponseEntity<AdminAnnouncementDetailResponse> getAllAnnouncements() {
-        }
-
-        @Operation(summary = "공지 조회", description = "공지를 조회합니다. admin용 정보를 담고 있습니다.")
-        @PatchMapping("/{id}")
-        public ResponseEntity<AdminAnnouncementDetailResponse> getAnnouncement() {
-        }
-    */
-
     // Todo: 공지 수정 로직 개편.
-    /*
-        @Operation(summary = "공지 수정", description = "공지를 수정합니다")
-        @PatchMapping("/{announcementId}")
-        public ResponseEntity<AnnouncementSimpleResponse> updateAnnouncement(
-                @PathVariable Long announcementId, @RequestBody AnnouncementCreateUpdateRequest request) {
-            return ResponseEntity.ok(announcementService.updateAnnouncement(announcementId, request));
-        }
-    */
+    @Operation(summary = "공지 수정", description = "공지를 수정합니다")
+    @PatchMapping("/{announcementId}")
+    public ResponseEntity<AdminAnnouncementSimpleResponse> updateAnnouncement(
+            @PathVariable Long announcementId, @RequestBody AnnouncementCreateUpdateRequest request) {
+        return ResponseEntity.ok(adminAnnouncementService.updateAnnouncement(announcementId, request));
+    }
 
     @Operation(summary = "공지 삭제", description = "특정 id의 공지를 삭제합니다")
     @DeleteMapping("/{announcementId}")

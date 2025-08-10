@@ -47,7 +47,7 @@ public class Announcement extends BaseEntity {
     @JoinColumn(name = "study_id")
     private Study study;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "lecture_id")
     private Lecture lecture;
 
@@ -98,15 +98,31 @@ public class Announcement extends BaseEntity {
     }
 
     /**
-     * 회차 있는 스터디 공지
+     * 회차 없는 스터디 공지
      * INSTRUCTOR, ADMIN 전용
      */
     public static Announcement createStudyAnnouncement(
-            String title, String content, Boolean isPublic, Semester semester, Study study, Lecture lecture) {
+            String title, String content, Boolean isPublic, Semester semester, Study study) {
         return Announcement.builder()
                 .title(title)
                 .content(content)
                 .announcementType(STUDY)
+                .isPublic(isPublic)
+                .semester(semester)
+                .study(study)
+                .build();
+    }
+
+    /**
+     * 회차 있는 스터디 공지
+     * INSTRUCTOR, ADMIN 전용
+     */
+    public static Announcement createLectureAnnouncement(
+            String title, String content, Boolean isPublic, Semester semester, Study study, Lecture lecture) {
+        return Announcement.builder()
+                .title(title)
+                .content(content)
+                .announcementType(LECTURE)
                 .isPublic(isPublic)
                 .semester(semester)
                 .study(study)

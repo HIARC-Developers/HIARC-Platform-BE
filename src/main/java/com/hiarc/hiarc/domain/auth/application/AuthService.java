@@ -32,7 +32,8 @@ public class AuthService {
 
     @Transactional
     public void signup(SignupRequest request) {
-        Long currentMemberId = memberUtil.getCurrentMemberId();
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
         Member member =
                 memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("Member not found"));
 
@@ -59,7 +60,8 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public MyInfoResponse getMyInfo() {
-        Long currentMemberId = memberUtil.getCurrentMemberId();
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
         Member member =
                 memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("Member not found"));
         return MyInfoResponse.of(member);

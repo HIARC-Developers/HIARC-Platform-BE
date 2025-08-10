@@ -28,7 +28,8 @@ public class RecruitmentService {
         Semester currentRecruitingSemester =
                 semesterUtil.getCurrentRecruitingSemester().orElseThrow(() -> new RuntimeException("현재 학회 모집중이 아닙니다."));
 
-        Long currentMemberId = memberUtil.getCurrentMemberId();
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
         Member currentMember =
                 memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("Member not found"));
 
