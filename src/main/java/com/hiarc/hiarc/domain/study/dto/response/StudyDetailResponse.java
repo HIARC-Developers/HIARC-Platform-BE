@@ -3,35 +3,43 @@ package com.hiarc.hiarc.domain.study.dto.response;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 public record StudyDetailResponse(
         Long studyId,
         String name,
+        String studyStatus,
         String introduction,
+        String language,
+        Integer currentParticipants,
+        Integer maxParticipants,
         LocalDate recruitmentStartDate,
         LocalDate recruitmentEndDate,
         Integer semesterYear,
         String semesterType,
-        String dayOfWeek,
+        List<String> scheduledDays,
         LocalTime startTime,
         String studyType,
         Long instructorId,
         String instructorName,
         String instructorBojHandle) {
 
-    // Todo: 변경 요구사항에 맞춰 수정
     public static StudyDetailResponse from(Study study) {
         return new StudyDetailResponse(
                 study.getId(),
                 study.getName(),
+                study.getStudyStatus().getValue(),
                 study.getIntroduction(),
+                study.getLang(),
+                study.getStudents().size(),
+                study.getRecruitment().getMaxParticipants(),
                 study.getRecruitment().getDateTimeRange().getStartDateTime().toLocalDate(),
                 study.getRecruitment().getDateTimeRange().getEndDateTime().toLocalDate(),
                 study.getSemester().getSemesterYear(),
                 study.getSemester().getSemesterType().getValue(),
-                null,
-                null,
-                null,
+                study.getScheduledDay().getDaysOfWeek(),
+                study.getStartTime(),
+                study.isOnline() ? "온라인" : "오프라인",
                 study.getInstructor().getId(),
                 study.getInstructor().getName(),
                 study.getInstructor().getBojHandle());

@@ -1,9 +1,7 @@
 package com.hiarc.hiarc.domain.study.api;
 
 import com.hiarc.hiarc.domain.study.application.CommonStudyService;
-import com.hiarc.hiarc.domain.study.dto.response.MyStudyInfoResponse;
-import com.hiarc.hiarc.domain.study.dto.response.PublicStudyResponse;
-import com.hiarc.hiarc.domain.study.dto.response.StudyDetailResponse;
+import com.hiarc.hiarc.domain.study.dto.response.*;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -22,8 +20,8 @@ public class CommonStudyController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<MyStudyInfoResponse> getMyStudyInfo() {
-        return ResponseEntity.ok(commonStudyService.getMyStudyInfo());
+    public ResponseEntity<MyStudyResponse> getMyStudyInfo(@RequestParam Boolean isCurrent) {
+        return ResponseEntity.ok(commonStudyService.getMyStudyInfo(isCurrent));
     }
 
     @GetMapping("/{studyId}")

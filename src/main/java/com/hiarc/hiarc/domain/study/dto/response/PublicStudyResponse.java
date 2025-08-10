@@ -12,8 +12,9 @@ public record PublicStudyResponse(
         String name,
         Long instructorId,
         String instructorName,
-        String instructorBojHandle) {
-    public static PublicStudyResponse from(Study study, Member instructor) {
+        String instructorBojHandle,
+        Boolean isEnrolled) {
+    public static PublicStudyResponse from(Study study, Member instructor, Boolean isEnrolled) {
         return new PublicStudyResponse(
                 study.getId(),
                 study.getStudyStatus().getValue(),
@@ -23,6 +24,7 @@ public record PublicStudyResponse(
                 study.getName(),
                 instructor.getId(),
                 instructor.getName(),
-                instructor.getBojHandle());
+                instructor.getBojHandle(),
+                isEnrolled);
     }
 }

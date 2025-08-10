@@ -16,8 +16,8 @@ import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
-import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
-import com.hiarc.hiarc.domain.study.domain.StudyMember;
+import com.hiarc.hiarc.domain.study.dao.StudentRepository;
+import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.common.exception.NotFoundException;
@@ -40,7 +40,7 @@ public class MemberService {
 
     private final MemberRepository memberRepository;
     private final SeasonRepository seasonRepository;
-    private final StudyMemberRepository studyMemberRepository;
+    private final StudentRepository studentRepository;
     private final SemesterMemberRepository semesterMemberRepository;
     private final StreakService streakService;
     private final AwardRepository awardRepository;
@@ -163,8 +163,8 @@ public class MemberService {
 
     @Transactional(readOnly = true)
     public List<CurrentStudyParticipantResponse> getCurrentStudies(Long memberId) {
-        List<StudyMember> studyMembers = studyMemberRepository.findByMemberId(memberId);
-        return studyMembers.stream()
+        List<Student> students = studentRepository.findByMemberId(memberId);
+        return students.stream()
                 .filter(sm -> sm.getStudy().getStudyStatus() == ActiveStatus.IN_PROGRESS)
                 .map(sm -> CurrentStudyParticipantResponse.builder()
                         .studyName(sm.getStudy().getName())
@@ -176,8 +176,8 @@ public class MemberService {
 
     @Transactional(readOnly = true)
     public Map<Object, List<PastStudyListResponse>> getPastStudies(Long memberId) {
-        List<StudyMember> studyMembers = studyMemberRepository.findByMemberId(memberId);
-        return studyMembers.stream()
+        List<Student> students = studentRepository.findByMemberId(memberId);
+        return students.stream()
                 .filter(sm -> sm.getStudy().getStudyStatus() != ActiveStatus.IN_PROGRESS)
                 .map(sm -> PastStudyListResponse.builder()
                         .semester(sm.getStudy().getSemester())

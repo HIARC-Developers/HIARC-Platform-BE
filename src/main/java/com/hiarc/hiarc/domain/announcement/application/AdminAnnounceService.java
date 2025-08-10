@@ -79,6 +79,35 @@ public class AdminAnnounceService {
         return AdminAnnouncementDetailResponse.from(announcement, attachments, images, prev, next);
     }
 
+    @Transactional(readOnly = true)
+    public Page<AdminAnnouncementSimpleResponse> searchAnnouncements(
+            AdminAnnouncementSearchRequest request, Pageable pageable) {
+        return announcementRepository.search(request, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public AdminAnnouncementDetailResponse getAnnouncement(
+            AdminAnnouncementSearchRequest request, Long announcementId) {
+        Announcement announcement = announcementRepository
+                .findById(announcementId)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+
+        List<String> attachments = attachmentRepository.findAllByAnnouncement(announcement).stream()
+                .sorted(Comparator.comparing(Attachment::getSortOrder))
+                .map(Attachment::getUrl)
+                .toList();
+
+        List<String> images = imageRepository.findAllByAnnouncement(announcement).stream()
+                .sorted(Comparator.comparing(Image::getSortOrder))
+                .map(image -> s3Service.generateDownloadPresignedUrl(image.getResourceKey()))
+                .toList();
+
+        NeighborAnnouncementDto prev = announcementRepository.findPrevAnnouncement(request, announcement);
+        NeighborAnnouncementDto next = announcementRepository.findNextAnnouncement(request, announcement);
+
+        return AdminAnnouncementDetailResponse.from(announcement, attachments, images, prev, next);
+    }
+
     @Transactional
     public PresignedUrlResponse getPresignedUrl(String contentType) {
         String resourceKey = generateImageKey(contentType);

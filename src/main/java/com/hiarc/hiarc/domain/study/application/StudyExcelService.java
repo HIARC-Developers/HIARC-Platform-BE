@@ -16,11 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class StudyExcelService {
 
-    private final StudyService studyService;
+    private final InstructorStudyService instructorStudyService;
 
     @Transactional(readOnly = true)
     public void downloadStudyMembers(Long studyId, HttpServletResponse response) throws IOException {
-        List<StudyMemberDto> studyMemberList = studyService.findStudyMembersByStudyId(studyId);
+        List<StudyMemberDto> studyMemberList = instructorStudyService.findStudyMembersByStudyId(studyId);
 
         response.setContentType("text/csv");
         response.setHeader("Content-Disposition", "attachment; filename=\"study_members_" + studyId + ".csv\"");
