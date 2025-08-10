@@ -2,10 +2,8 @@ package com.hiarc.hiarc.global.util;
 
 import static com.hiarc.hiarc.domain.common.role.MemberRole.ADMIN;
 import static com.hiarc.hiarc.domain.common.role.MemberRole.REGULAR;
-import static com.hiarc.hiarc.domain.study.domain.StudyRole.*;
 
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -18,8 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @RequiredArgsConstructor
 public class MemberUtil {
-
-    private final StudyMemberRepository studyMemberRepository;
 
     public Optional<Long> getCurrentMemberId() {
         SecurityContext context = SecurityContextHolder.getContext();

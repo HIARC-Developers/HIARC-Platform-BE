@@ -6,15 +6,15 @@ import lombok.Getter;
 
 @Getter
 @Builder
-public class StudyMemberDetailResponse {
+public class StudentDetailResponse {
     private Long id;
     private String name;
     private String bojHandle;
     private Integer attendanceCount;
     private Integer assignmentCount;
 
-    public static StudyMemberDetailResponse fromEntity(Student student) {
-        return StudyMemberDetailResponse.builder()
+    public static StudentDetailResponse fromEntity(Student student) {
+        return StudentDetailResponse.builder()
                 .id(student.getMember().getId())
                 .name(student.getMember().getName())
                 .bojHandle(student.getMember().getBojHandle())

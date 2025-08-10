@@ -5,7 +5,7 @@ import com.hiarc.hiarc.domain.study.dto.request.AssignMentorRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
-import com.hiarc.hiarc.domain.study.dto.response.StudyMemberDetailResponse;
+import com.hiarc.hiarc.domain.study.dto.response.StudentDetailResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
@@ -52,7 +52,7 @@ public class AdminStudyController {
 
     @Operation(summary = "스터디원 목록 조회", description = "스터디원 리스트를 조회합니다.")
     @GetMapping("/{studyId}/members")
-    public ResponseEntity<List<StudyMemberDetailResponse>> getStudyMembers(@PathVariable Long studyId) {
+    public ResponseEntity<List<StudentDetailResponse>> getStudyMembers(@PathVariable Long studyId) {
         return ResponseEntity.ok(studyService.getStudyMembers(studyId));
     }
 

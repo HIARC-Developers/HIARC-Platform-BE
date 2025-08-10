@@ -6,13 +6,13 @@ import lombok.Getter;
 
 @Getter
 @Builder
-public class StudyMemberListResponse {
+public class StudentListResponse {
     private Long id;
     private String name;
     private String email;
 
-    public static StudyMemberListResponse of(Member member) {
-        return StudyMemberListResponse.builder()
+    public static StudentListResponse of(Member member) {
+        return StudentListResponse.builder()
                 .id(member.getId())
                 .name(member.getName())
                 .email(member.getEmail())

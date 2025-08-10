@@ -35,7 +35,8 @@ public class CommonStudyService {
 
     @Transactional(readOnly = true)
     public List<PublicStudyResponse> getPublicStudy() {
-        Long memberId = memberUtil.getCurrentMemberId();
+        Long memberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
         List<Student> userEnrollments = studentRepository.findByMemberId(memberId).stream()
                 .filter(sm -> sm.getApplicationStatus() == ApplicationStatus.APPROVED)
                 .toList();
@@ -53,7 +54,8 @@ public class CommonStudyService {
 
     @Transactional(readOnly = true)
     public MyStudyResponse getMyStudyInfo(String semesterFilter) {
-        Long memberId = memberUtil.getCurrentMemberId();
+        Long memberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
 
         Map<Long, Study> myStudiesMap = new LinkedHashMap<>();
         Map<Long, String> rolesMap = new HashMap<>();
@@ -108,7 +110,8 @@ public class CommonStudyService {
     @Transactional(readOnly = true)
     public MyStudyDetailResponse getMyStudyDetail(Long studyId) {
         // 1. 현재 사용자 정보와 스터디 정보 조회
-        Long memberId = memberUtil.getCurrentMemberId();
+        Long memberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
         Member member = memberRepository
                 .findById(memberId)
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -154,7 +157,8 @@ public class CommonStudyService {
             throw new RuntimeException("스터디 모집 진행 중이 아닙니다.");
         }
 
-        Long memberId = memberUtil.getCurrentMemberId();
+        Long memberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
         Member member = memberRepository
                 .findById(memberId)
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));

@@ -117,18 +117,26 @@ public class StudyService {
         studyAnnouncementRepository.save(announcement);
     }
 
-    @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")
-    public List<AttendanceStatusResponse> getAttendanceStatus(Long studyId) {
+    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
+    public List<StudentStatusResponse> getStudentsStatus(Long studyId) {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
 
         return studentRepository.findAllByStudy(study).stream()
-                .map(studyMember -> {
-                    int presentCount = studyMember.getAttendance().getActiveCount();
-                    int totalCount = study.getTotalRound();
-                    return AttendanceStatusResponse.of(studyMember.getMember(), presentCount, totalCount);
-                })
-                .toList();
+                .map(student -> StudentStatusResponse.of(student, study)) // 새 DTO 사용
+                .collect(Collectors.toList());
+    }
+
+    // 특정 스터디원의 출결/과제 현황 개별 조회
+    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
+    public StudentStatusResponse getStudentStatus(Long studyId, Long memberId) {
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
+        Student student = studentRepository
+                .findByStudyIdAndMemberId(studyId, memberId)
+                .orElseThrow(() -> new NotFoundException(ErrorStatus.STUDENT_NOT_FOUND));
+
+        return StudentStatusResponse.of(student, study); // 새 DTO 사용
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")
@@ -138,20 +146,6 @@ public class StudyService {
                 .orElseThrow(() -> new NotFoundException(ErrorStatus.STUDENT_NOT_FOUND));
 
         student.checkAttendance(request.getWeek(), request.getStatus());
-    }
-
-    @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")
-    public List<AssignmentStatusResponse> getAssignmentStatus(Long studyId) {
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
-
-        return studentRepository.findAllByStudy(study).stream()
-                .map(studyMember -> {
-                    int completedCount = studyMember.getAssignment().getActiveCount();
-                    int totalCount = study.getTotalRound();
-                    return AssignmentStatusResponse.of(studyMember.getMember(), completedCount, totalCount);
-                })
-                .toList();
     }
 
     public List<StudyMemberDto> findStudyMembersByStudyId(Long studyId) {
@@ -183,20 +177,22 @@ public class StudyService {
 
     @PreAuthorize("hasRole('ADMIN') or @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
     @Transactional(readOnly = true)
-    public List<StudyMemberDetailResponse> getStudyMembers(Long studyId) {
+    public List<StudentDetailResponse> getStudyMembers(Long studyId) {
         // 1. 리포지토리에서 엔티티 리스트를 조회
         List<Student> students = studentRepository.findStudyMembersWithDetails(studyId);
 
         // 2. 서비스에서 DTO 리스트로 변환
         return students.stream()
-                .map(StudyMemberDetailResponse::fromEntity) // 메소드 참조로 깔끔하게 변환
+                .map(StudentDetailResponse::fromEntity) // 메소드 참조로 깔끔하게 변환
                 .collect(Collectors.toList());
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication,#studyId)")
     @Transactional
     public void updateStudyIntroduction(Long studyId, UpdateIntroductionRequest request) {
-        Long memberId = memberUtil.getCurrentMemberId(); // 현재 스터디장 ID
+        Long memberId = memberUtil
+                .getCurrentMemberId()
+                .orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN)); // 현재 스터디장 ID
         Study study = studyRepository
                 .findByIdAndInstructorId(studyId, memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN)); // 본인 스터디가 아니면 예외
@@ -222,9 +218,10 @@ public class StudyService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication,#studyId)")
     @Transactional
     public void createOrUpdateAssignment(Long studyId, Integer week, CreateAssignmentRequest request) {
+        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
         // 1. 스터디를 찾고, 현재 사용자가 해당 스터디의 강사인지 확인합니다.
         Study study = studyRepository
-                .findByIdAndInstructorId(studyId, memberUtil.getCurrentMemberId())
+                .findByIdAndInstructorId(studyId, memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
         // 2. 해당 주차(week)에 대한 과제(Assignment) 엔티티를 찾거나 새로 생성합니다.
@@ -248,9 +245,10 @@ public class StudyService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication,#studyId)")
     @Transactional
     public String generateAttendanceCode(Long studyId, Integer week) {
+        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
         // 1. 현재 사용자가 해당 스터디의 강사인지 확인
         studyRepository
-                .findByIdAndInstructorId(studyId, memberUtil.getCurrentMemberId())
+                .findByIdAndInstructorId(studyId, memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
         // 2. 6자리 랜덤 번호 생성

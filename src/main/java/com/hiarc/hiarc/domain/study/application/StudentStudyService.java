@@ -81,7 +81,7 @@ public class StudentStudyService {
 
     @Transactional(readOnly = true)
     public CurrentStudyForAttendanceResponse findCurrentStudyForAttendance() {
-        Long memberId = memberUtil.getCurrentMemberId();
+        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
         List<Student> myStudentships =
                 studentRepository.findByMemberIdAndApplicationStatus(memberId, ApplicationStatus.APPROVED);
 
@@ -126,7 +126,7 @@ public class StudentStudyService {
         }
 
         // 3. 코드가 일치하면 출석 처리
-        Long memberId = memberUtil.getCurrentMemberId();
+        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
         Student student = studentRepository
                 .findByMemberIdAndStudyId(memberId, request.studyId())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
