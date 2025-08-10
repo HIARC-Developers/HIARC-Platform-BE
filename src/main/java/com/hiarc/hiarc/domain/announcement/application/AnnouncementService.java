@@ -16,7 +16,7 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
-import com.hiarc.hiarc.global.common.exception.NotFoundException;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.s3.S3Service;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.Comparator;
@@ -48,7 +48,7 @@ public class AnnouncementService {
     public AnnouncementDetailResponse getAnnouncement(AnnouncementSearchRequest request, Long announcementId) {
         Announcement announcement = announcementRepository
                 .findById(announcementId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
 
         if (announcement.getAnnouncementType() == AnnouncementType.LECTURE) {
             validateLectureAnnouncementAccess(announcement);
@@ -73,16 +73,17 @@ public class AnnouncementService {
     @Transactional(readOnly = true)
     protected void validateLectureAnnouncementAccess(Announcement announcement) {
         Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         Study study = announcement.getStudy();
-        Member currentMember =
-                memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
+        Member currentMember = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         if (study.getInstructor().equals(currentMember)) {
             return;
         }
         studentRepository
                 .findByMemberAndStudy(currentMember, study)
-                .orElseThrow(() -> new RuntimeException("접근 권한이 없습니다."));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.ACCESS_DENIED));
     }
 }

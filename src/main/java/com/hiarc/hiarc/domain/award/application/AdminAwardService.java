@@ -6,6 +6,8 @@ import com.hiarc.hiarc.domain.award.dto.WinnerDto;
 import com.hiarc.hiarc.domain.award.dto.request.AdminAwardCreateRequest;
 import com.hiarc.hiarc.domain.award.dto.request.AwardCreateUpdateRequest;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,14 +29,15 @@ public class AdminAwardService {
                     request.awardDate(),
                     memberRepository
                             .findByBojHandle(winner.handle())
-                            .orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다.")));
+                            .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND)));
             awardRepository.save(award);
         }
     }
 
     @Transactional
     public void updateAward(Long awardId, AwardCreateUpdateRequest request) {
-        Award award = awardRepository.findById(awardId).orElseThrow(() -> new RuntimeException("존재하지 않는 수상실적입니다."));
+        Award award =
+                awardRepository.findById(awardId).orElseThrow(() -> new GeneralException(ErrorStatus.AWARD_NOT_FOUND));
         award.update(request.organization(), request.awardName(), request.awardDetail(), request.awardDate());
     }
 

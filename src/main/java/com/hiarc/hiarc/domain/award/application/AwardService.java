@@ -33,7 +33,7 @@ public class AwardService {
     @Transactional
     public void createPersonalAward(AwardCreateUpdateRequest request) {
         Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Member currentMember = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -45,7 +45,7 @@ public class AwardService {
     @Transactional(readOnly = true)
     public List<AwardResponse> getMyAwards() {
         Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         List<Award> myAwards = awardRepository.findByMemberId(currentMemberId);
 
         return myAwards.stream().map(AwardResponse::from).toList();
@@ -54,7 +54,7 @@ public class AwardService {
     @Transactional
     public void updateMyAward(Long awardId, AwardCreateUpdateRequest request) {
         Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Member currentMember = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -62,10 +62,10 @@ public class AwardService {
                 awardRepository.findById(awardId).orElseThrow(() -> new GeneralException(ErrorStatus.AWARD_NOT_FOUND));
 
         if (!currentMember.equals(award.getMember())) {
-            throw new RuntimeException("본인의 수상 내역이 아닙니다.");
+            throw new GeneralException(ErrorStatus.AWARD_NOT_OWNER);
         }
 
-        if (award.getIsOfficial()) throw new RuntimeException("공식 수상 기록은 수정할 수 없습니다.");
+        if (award.getIsOfficial()) throw new GeneralException(ErrorStatus.AWARD_OFFICIAL_CANNOT_MODIFY);
 
         award.update(request.organization(), request.awardName(), request.awardDetail(), request.awardDate());
     }
@@ -73,7 +73,7 @@ public class AwardService {
     @Transactional
     public void deleteMyAward(Long awardId) {
         Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Member currentMember = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -81,10 +81,10 @@ public class AwardService {
                 awardRepository.findById(awardId).orElseThrow(() -> new GeneralException(ErrorStatus.AWARD_NOT_FOUND));
 
         if (!currentMember.equals(award.getMember())) {
-            throw new RuntimeException("본인의 수상 내역이 아닙니다.");
+            throw new GeneralException(ErrorStatus.AWARD_NOT_OWNER);
         }
 
-        if (award.getIsOfficial()) throw new RuntimeException("공식 수상 기록은 삭제할 수 없습니다.");
+        if (award.getIsOfficial()) throw new GeneralException(ErrorStatus.AWARD_OFFICIAL_CANNOT_DELETE);
 
         awardRepository.delete(award);
     }

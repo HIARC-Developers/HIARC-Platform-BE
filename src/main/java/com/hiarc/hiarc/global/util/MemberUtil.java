@@ -5,6 +5,8 @@ import static com.hiarc.hiarc.domain.common.role.MemberRole.REGULAR;
 
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.domain.Study;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -35,10 +37,10 @@ public class MemberUtil {
     public void validateStudyAdmin(Member member, Study study) {
         if (member.getMemberRole() != ADMIN) {
             if (member.getMemberRole() != REGULAR) {
-                throw new RuntimeException("권한이 없습니다.");
+                throw new GeneralException(ErrorStatus.INSUFFICIENT_PERMISSION);
             }
             if (!study.getInstructor().equals(member)) {
-                throw new RuntimeException("권한이 없습니다.");
+                throw new GeneralException(ErrorStatus.INSUFFICIENT_PERMISSION);
             }
         }
     }
@@ -46,7 +48,7 @@ public class MemberUtil {
     @Transactional(readOnly = true)
     public void validateAdmin(Member member) {
         if (member.getMemberRole() != ADMIN) {
-            throw new RuntimeException("권한이 없습니다.");
+            throw new GeneralException(ErrorStatus.INSUFFICIENT_PERMISSION);
         }
     }
 }

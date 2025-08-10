@@ -8,7 +8,6 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
@@ -34,12 +33,13 @@ public class AuthService {
     @Transactional
     public void signup(SignupRequest request) {
         Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
-        Member member =
-                memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("Member not found"));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member member = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         if (member.getMemberRole() != MemberRole.GUEST) {
-            throw new RuntimeException("이미 서비스 회원입니다.");
+            throw new GeneralException(ErrorStatus.ALREADY_SERVICE_MEMBER);
         }
 
         member.updateMemberRole(MemberRole.ASSOCIATE);
@@ -63,9 +63,10 @@ public class AuthService {
     @Transactional(readOnly = true)
     public MyInfoResponse getMyInfo() {
         Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
-        Member member =
-                memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("Member not found"));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member member = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         return MyInfoResponse.of(member);
     }
 
@@ -77,7 +78,7 @@ public class AuthService {
         // 존재하지 않는 Member이면 Exception
         Member member = memberRepository
                 .findById(memberId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         // request cookie의 RT와 Redis의 RT 대조
         if (!jwtService.isRefreshTokenValid(member, refreshToken)) {
@@ -119,12 +120,12 @@ public class AuthService {
             // 로깅만 추가 (선택사항)
         }
 
-        // Access 쿠키 만료시키기 (전용 메서드 사용)
-        ResponseCookie expiredAccessTokenCookie = cookieProvider.generateExpiredAccessTokenCookie();
+        // Access 쿠키 만료시키기
+        ResponseCookie expiredAccessTokenCookie = cookieProvider.generateExpiredCookie(accessTokenCookie);
         response.addHeader(HttpHeaders.SET_COOKIE, expiredAccessTokenCookie.toString());
 
-        // Refresh 쿠키 만료시키기 (전용 메서드 사용)
-        ResponseCookie expiredRefreshTokenCookie = cookieProvider.generateExpiredRefreshTokenCookie();
+        // Refresh 쿠키 만료시키기
+        ResponseCookie expiredRefreshTokenCookie = cookieProvider.generateExpiredCookie(refreshTokenCookie);
         response.addHeader(HttpHeaders.SET_COOKIE, expiredRefreshTokenCookie.toString());
     }
 }

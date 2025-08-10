@@ -1,5 +1,7 @@
 package com.hiarc.hiarc.global.security.jwt;
 
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.security.UserPrincipal;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import io.jsonwebtoken.Claims;
@@ -49,8 +51,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String accessToken = cookieProvider
                 .extractValueFromCookie(request, "access")
-                .orElseThrow(() -> new RuntimeException(
-                        "Missing access token in cookie: [" + request.getMethod() + "] " + request.getRequestURI()));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.JWT_TOKEN_MISSING_FROM_COOKIE));
 
         Authentication authentication = getAuthentication(accessToken);
         SecurityContextHolder.getContext().setAuthentication(authentication);

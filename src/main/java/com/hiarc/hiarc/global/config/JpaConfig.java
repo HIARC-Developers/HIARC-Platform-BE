@@ -2,6 +2,8 @@ package com.hiarc.hiarc.global.config;
 
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -23,11 +25,12 @@ public class JpaConfig {
 
         @Override
         public Optional<Member> getCurrentAuditor() {
-            Long currentMemberId =
-                    memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
+            Long currentMemberId = memberUtil
+                    .getCurrentMemberId()
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
             return Optional.of(memberRepository
                     .findById(currentMemberId)
-                    .orElseThrow(() -> new RuntimeException("Member not found")));
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND)));
         }
     }
 }

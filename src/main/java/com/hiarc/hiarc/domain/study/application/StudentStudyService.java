@@ -14,7 +14,6 @@ import com.hiarc.hiarc.domain.study.dto.response.MyAttendanceStatusResponse;
 import com.hiarc.hiarc.domain.study.dto.response.MyStudyDetailResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -38,14 +37,18 @@ public class StudentStudyService {
 
     @Transactional(readOnly = true)
     public MyAttendanceStatusResponse getMyAttendanceStatus(Long studyId) {
-        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
-        Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
+        Long memberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member member = memberRepository
+                .findById(memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
         Student student = studentRepository
                 .findByMemberAndStudy(member, study)
-                .orElseThrow(() -> new RuntimeException("소속 스터디가 아닙니다."));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
 
         // 주호 PR과 비교 후 Attendance 구조 수정
         return null;
@@ -53,28 +56,36 @@ public class StudentStudyService {
 
     @Transactional(readOnly = true)
     public MyAssignmentStatusResponse getMyAssignmentStatus(Long studyId) {
-        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
-        Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
+        Long memberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member member = memberRepository
+                .findById(memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
         Student student = studentRepository
                 .findByMemberAndStudy(member, study)
-                .orElseThrow(() -> new RuntimeException("소속 스터디가 아닙니다."));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
 
         return MyAssignmentStatusResponse.of(study, student);
     }
 
     @Transactional
     public void attendRound(Long studyId, Integer round) {
-        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
-        Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
+        Long memberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member member = memberRepository
+                .findById(memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
         Student student = studentRepository
                 .findByMemberAndStudy(member, study)
-                .orElseThrow(() -> new RuntimeException("소속 스터디가 아닙니다."));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
 
         // instructor가 어떤 주차 출결번호를 시간 지정해서 생성했다고 가정.
         // 출결 입력 시간이 아니라면 예외
@@ -143,17 +154,17 @@ public class StudentStudyService {
     public MyStudyDetailResponse getMyStudyDetail(Long studyId) {
         // 1. 현재 사용자 정보와 스터디 정보 조회
         Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Member member = memberRepository
                 .findById(memberId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
         // 2. 스터디 참여 정보(Student) 조회 -> WeeklyStatus를 가져오기 위함
         Student student = studentRepository
                 .findByMemberAndStudy(member, study)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.STUDENT_NOT_FOUND)); // 스터디에 참여하지 않은 경우 예외 처리
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND)); // 스터디에 참여하지 않은 경우 예외 처리
 
         // 3. 나의 스터디 역할(Role) 확인
         String myRole;

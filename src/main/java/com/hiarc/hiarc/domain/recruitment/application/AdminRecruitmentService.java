@@ -13,6 +13,8 @@ import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.RecruitmentUtil;
 import com.hiarc.hiarc.global.util.SemesterUtil;
 import lombok.RequiredArgsConstructor;
@@ -33,15 +35,16 @@ public class AdminRecruitmentService {
 
     @Transactional
     public void createRecruitment(Long semesterId, RecruitmentCreateRequest request) {
-        Semester semester =
-                semesterRepository.findById(semesterId).orElseThrow(() -> new RuntimeException("존재하지 않는 학기입니다."));
+        Semester semester = semesterRepository
+                .findById(semesterId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         if (semesterUtil.getCurrentRecruitingSemester().isPresent()) {
-            throw new RuntimeException("이미 모집 중인 학기가 존재합니다.");
+            throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_EXISTS);
         }
 
         if (semester.getRecruitment().isRecruitingNow()) {
-            throw new RuntimeException("이미 모집 중입니다.");
+            throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_IN_PROGRESS);
         }
 
         recruitmentUtil.validateRecruitmentTime(request.startDate(), request.endDate());
@@ -65,23 +68,25 @@ public class AdminRecruitmentService {
         if (semesterId == null) {
             semesterId = semesterUtil
                     .getCurrentSemester()
-                    .orElseThrow(() -> new RuntimeException("학기가 존재하지 않습니다."))
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND))
                     .getId();
         }
 
-        Semester semester =
-                semesterRepository.findById(semesterId).orElseThrow(() -> new RuntimeException("존재하지 않는 학기입니다."));
+        Semester semester = semesterRepository
+                .findById(semesterId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         return RecruitmentDetailResponse.of(semester.getRecruitment());
     }
 
     @Transactional
     public void updateRecruitment(Long semesterId, RecruitmentUpdateRequest request) {
-        Semester semester =
-                semesterRepository.findById(semesterId).orElseThrow(() -> new RuntimeException("존재하지 않는 학기입니다."));
+        Semester semester = semesterRepository
+                .findById(semesterId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         if (!semester.getRecruitment().isRecruitingNow()) {
-            throw new RuntimeException("모집 중인 학기가 아닙니다.");
+            throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS);
         }
 
         recruitmentUtil.validateRecruitmentTime(request.startDate(), request.endDate());
@@ -96,22 +101,26 @@ public class AdminRecruitmentService {
 
     @Transactional(readOnly = true)
     public Page<RecruitingMemberResponse> getRecruitingMembers(Long semesterId, Pageable pageable) {
-        Semester semester =
-                semesterRepository.findById(semesterId).orElseThrow(() -> new RuntimeException("존재하지 않는 학기입니다."));
+        Semester semester = semesterRepository
+                .findById(semesterId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         return semesterMemberRepository.findBySemester(semester, pageable).map(RecruitingMemberResponse::from);
     }
 
     @Transactional
     public void updateRecruitingMember(Long semesterId, Long memberId, RecruitingMemberUpdateRequest request) {
-        Semester semester =
-                semesterRepository.findById(semesterId).orElseThrow(() -> new RuntimeException("존재하지 않는 학기입니다."));
+        Semester semester = semesterRepository
+                .findById(semesterId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
+        Member member = memberRepository
+                .findById(memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         SemesterMember semesterMember = semesterMemberRepository
                 .findBySemesterAndMember(semester, member)
-                .orElseThrow(() -> new RuntimeException("신청한 회원이 아닙니다."));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_APPLICANT_NOT_FOUND));
 
         semesterMember.updateApplicationStatus(request.applicationStatus());
     }

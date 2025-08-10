@@ -1,6 +1,8 @@
 package com.hiarc.hiarc.domain.member.application;
 
 import com.hiarc.hiarc.domain.member.dto.MemberDto;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.opencsv.CSVWriter;
 import com.opencsv.bean.StatefulBeanToCsv;
 import com.opencsv.bean.StatefulBeanToCsvBuilder;
@@ -38,7 +40,7 @@ public class MemberExcelService {
 
             beanToCsv.write(memberList);
         } catch (CsvDataTypeMismatchException | CsvRequiredFieldEmptyException e) {
-            throw new IOException("Error writing CSV file", e);
+            throw new GeneralException(ErrorStatus.CSV_WRITE_ERROR);
         }
     }
 }

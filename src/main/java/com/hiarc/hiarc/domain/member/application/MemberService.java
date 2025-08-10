@@ -20,7 +20,6 @@ import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -73,13 +72,13 @@ public class MemberService {
     private Member findMemberById(Long memberId) {
         return memberRepository
                 .findById(memberId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 
     private Member findMemberByHandle(String handle) {
         return memberRepository
                 .findByBojHandle(handle)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 
     @Transactional
@@ -97,9 +96,9 @@ public class MemberService {
         }
     }
 
-    private void validateIntroduction(String introduction) throws IllegalArgumentException {
+    private void validateIntroduction(String introduction) {
         if (introduction != null && introduction.length() > 42) {
-            throw new IllegalArgumentException("자기소개는 42자를 초과할 수 없습니다.");
+            throw new GeneralException(ErrorStatus.INVALID_MEMBER_INFO);
         }
     }
 
@@ -108,7 +107,7 @@ public class MemberService {
         Member member = findMemberById(memberId);
         Season currentSeason = seasonRepository
                 .findCurrentSeason(LocalDateTime.now())
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.SEASON_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEASON_NOT_FOUND));
 
         Integer seasonScore = member.getScoreForSeason(currentSeason);
 
@@ -125,7 +124,7 @@ public class MemberService {
         Optional<Season> currentSeasonOpt = seasonRepository.findCurrentSeason(LocalDateTime.now());
 
         if (currentSeasonOpt.isEmpty()) {
-            throw new NotFoundException(ErrorStatus.SEASON_NOT_FOUND);
+            throw new GeneralException(ErrorStatus.SEASON_NOT_FOUND);
         }
 
         Season currentSeason = currentSeasonOpt.get();

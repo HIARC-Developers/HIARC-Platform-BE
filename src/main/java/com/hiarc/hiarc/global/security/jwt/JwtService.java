@@ -1,9 +1,10 @@
 package com.hiarc.hiarc.global.security.jwt;
 
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.redis.RefreshTokenRedisService;
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -32,9 +33,9 @@ public class JwtService {
             if (tokenType.equals("access") || tokenType.equals("refresh")) {
                 return claims;
             }
-            throw new JwtException("Invalid token");
+            throw new GeneralException(ErrorStatus.INVALID_JWT_TOKEN);
         } catch (RuntimeException e) {
-            throw new JwtException("Invalid token", e);
+            throw new GeneralException(ErrorStatus.INVALID_JWT_TOKEN);
         }
     }
 

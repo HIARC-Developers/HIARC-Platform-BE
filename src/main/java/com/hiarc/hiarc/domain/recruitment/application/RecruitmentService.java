@@ -7,6 +7,8 @@ import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.global.util.SemesterUtil;
 import lombok.RequiredArgsConstructor;
@@ -25,18 +27,20 @@ public class RecruitmentService {
 
     @Transactional
     public void applyToClub() {
-        Semester currentRecruitingSemester =
-                semesterUtil.getCurrentRecruitingSemester().orElseThrow(() -> new RuntimeException("현재 학회 모집중이 아닙니다."));
+        Semester currentRecruitingSemester = semesterUtil
+                .getCurrentRecruitingSemester()
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS));
 
         Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
-        Member currentMember =
-                memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("Member not found"));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member currentMember = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         if (semesterMemberRepository
                 .findBySemesterAndMember(currentRecruitingSemester, currentMember)
                 .isPresent()) {
-            throw new RuntimeException("이미 신청을 완료했습니다.");
+            throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_APPLIED);
         }
 
         semesterMemberRepository.save(
@@ -45,8 +49,9 @@ public class RecruitmentService {
 
     @Transactional
     public RecruitmentDetailResponse getRecruitmentDetail() {
-        Semester currentRecruitingSemester =
-                semesterUtil.getCurrentRecruitingSemester().orElseThrow(() -> new RuntimeException("현재 학회 모집중이 아닙니다."));
+        Semester currentRecruitingSemester = semesterUtil
+                .getCurrentRecruitingSemester()
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS));
 
         return RecruitmentDetailResponse.of(currentRecruitingSemester.getRecruitment());
     }
