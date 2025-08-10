@@ -74,19 +74,15 @@ public class AnnouncementService {
     protected void validateLectureAnnouncementAccess(Announcement announcement) {
         Long currentMemberId =
                 memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
-        if (currentMemberId == null) {
-            throw new RuntimeException("권한이 없습니다.");
-        } else {
-            Study study = announcement.getStudy();
-            Member currentMember = memberRepository
-                    .findById(currentMemberId)
-                    .orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
-            if (study.getInstructor().equals(currentMember)) {
-                return;
-            }
-            studyMemberRepository
-                    .findByMemberAndStudy(currentMember, study)
-                    .orElseThrow(() -> new RuntimeException("접근 권한이 없습니다."));
+
+        Study study = announcement.getStudy();
+        Member currentMember =
+                memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
+        if (study.getInstructor().equals(currentMember)) {
+            return;
         }
+        studyMemberRepository
+                .findByMemberAndStudy(currentMember, study)
+                .orElseThrow(() -> new RuntimeException("접근 권한이 없습니다."));
     }
 }

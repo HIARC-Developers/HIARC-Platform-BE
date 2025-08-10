@@ -197,7 +197,8 @@ public class AdminAnnounceService {
 
     // Todo: 미완
     @Transactional
-    public AnnouncementSimpleResponse updateAnnouncement(Long announcementId, AnnouncementCreateUpdateRequest request) {
+    public AdminAnnouncementSimpleResponse updateAnnouncement(
+            Long announcementId, AnnouncementCreateUpdateRequest request) {
         Long currentMemberId =
                 memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
         Member author = memberRepository
@@ -220,7 +221,7 @@ public class AdminAnnounceService {
         // saveImagesAtAnnouncement(announcement, request.imageKeys());
         // saveAttachmentsAtAnnouncement(announcement, request.attachmentUrls());
 
-        return AnnouncementSimpleResponse.from(announcement);
+        return AdminAnnouncementSimpleResponse.from(announcement);
     }
 
     @Transactional

@@ -9,6 +9,8 @@ import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,8 +22,17 @@ public class MemberUtil {
     private final StudyMemberRepository studyMemberRepository;
 
     public Optional<Long> getCurrentMemberId() {
-        return Optional.of(Long.valueOf(
-                SecurityContextHolder.getContext().getAuthentication().getName()));
+        SecurityContext context = SecurityContextHolder.getContext();
+        if (context == null) return Optional.empty();
+        Authentication auth = context.getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) return Optional.empty();
+        String name = auth.getName();
+        if (name == null || "anonymousUser".equals(name)) return Optional.empty();
+        try {
+            return Optional.of(Long.valueOf(name));
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
     }
 
     @Transactional(readOnly = true)

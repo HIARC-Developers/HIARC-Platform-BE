@@ -5,7 +5,6 @@ import com.hiarc.hiarc.domain.announcement.dto.request.AdminAnnouncementSearchRe
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementDetailResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
-import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +30,7 @@ public class AdminAnnouncementController {
     @Operation(summary = "공지 상세 조회", description = "특정 공지를 조회합니다. admin용 정보를 담고 있습니다.")
     @GetMapping("/{announcementId}")
     public ResponseEntity<AdminAnnouncementDetailResponse> getAnnouncement(
-            AdminAnnouncementSearchRequest request, Long announcementId) {
+            AdminAnnouncementSearchRequest request, @PathVariable Long announcementId) {
         return ResponseEntity.ok(adminAnnouncementService.getAnnouncement(request, announcementId));
     }
 
@@ -55,7 +54,7 @@ public class AdminAnnouncementController {
     // Todo: 공지 수정 로직 개편.
     @Operation(summary = "공지 수정", description = "공지를 수정합니다")
     @PatchMapping("/{announcementId}")
-    public ResponseEntity<AnnouncementSimpleResponse> updateAnnouncement(
+    public ResponseEntity<AdminAnnouncementSimpleResponse> updateAnnouncement(
             @PathVariable Long announcementId, @RequestBody AnnouncementCreateUpdateRequest request) {
         return ResponseEntity.ok(adminAnnouncementService.updateAnnouncement(announcementId, request));
     }

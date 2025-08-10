@@ -43,8 +43,12 @@ public record AnnouncementDetailResponse(
                 announcement.getAnnouncementType(),
                 announcement.getCreatedAt(),
                 form != null ? form.getApplicationUrl() : null,
-                form != null ? form.getDateRange().getStartDate() : null,
-                form != null ? form.getDateRange().getEndDate() : null,
+                (form != null && form.getDateRange() != null)
+                        ? form.getDateRange().getStartDate()
+                        : null,
+                (form != null && form.getDateRange() != null)
+                        ? form.getDateRange().getEndDate()
+                        : null,
                 attachmentUrls,
                 imageUrls,
                 announcement.getStudy() != null ? announcement.getStudy().getId() : null,
