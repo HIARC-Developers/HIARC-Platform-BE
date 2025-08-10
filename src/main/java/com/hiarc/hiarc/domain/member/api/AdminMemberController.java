@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "Admin Member", description = "Admin Member related APIs")
+@Tag(name = "운영진 회원 관리", description = "운영진 회원 관리 관련 API")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/admin/members")

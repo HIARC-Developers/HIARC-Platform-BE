@@ -15,7 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "Member", description = "Member related APIs")
+@Tag(name = "회원", description = "회원 관련 API")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/members")

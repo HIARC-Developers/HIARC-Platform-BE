@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "Schedule", description = "Schedule related APIs")
+@Tag(name = "스케줄", description = "스케줄 관련 API")
 @RestController
 @RequestMapping("/schedule")
 @RequiredArgsConstructor

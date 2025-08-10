@@ -13,7 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "Award", description = "Award related APIs")
+@Tag(name = "수상", description = "수상 관련 API")
 @RestController
 @RequestMapping("/awards")
 @RequiredArgsConstructor

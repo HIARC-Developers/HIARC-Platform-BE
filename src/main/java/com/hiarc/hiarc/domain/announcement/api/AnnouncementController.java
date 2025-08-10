@@ -4,6 +4,7 @@ import com.hiarc.hiarc.domain.announcement.application.AnnouncementService;
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementSearchRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.*;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "공지사항", description = "공지사항 관련 API")
 @RestController
 @RequestMapping("/announcements")
 @RequiredArgsConstructor

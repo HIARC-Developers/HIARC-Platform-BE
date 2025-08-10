@@ -1,8 +1,10 @@
 package com.hiarc.hiarc.domain.recruitment.application;
 
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentDetailResponse;
+import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentApplyResponse;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -26,7 +28,7 @@ public class RecruitmentService {
     private final SemesterRepository semesterRepository;
 
     @Transactional
-    public void applyToClub() {
+    public RecruitmentApplyResponse applyToClub() {
         Semester currentRecruitingSemester = semesterUtil
                 .getCurrentRecruitingSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS));
@@ -43,16 +45,49 @@ public class RecruitmentService {
             throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_APPLIED);
         }
 
-        semesterMemberRepository.save(
-                SemesterMember.createPendingSemesterMember(currentRecruitingSemester, currentMember));
+        // 군휴학인 경우 바로 승인된 상태로 저장
+        SemesterMember semesterMember;
+        if (currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE) {
+            semesterMember = SemesterMember.createApprovedSemesterMember(currentRecruitingSemester, currentMember);
+        } else {
+            semesterMember = SemesterMember.createPendingSemesterMember(currentRecruitingSemester, currentMember);
+        }
+
+        semesterMemberRepository.save(semesterMember);
+
+        return new RecruitmentApplyResponse(
+                currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE
+                        ? currentRecruitingSemester.getRecruitment().getMilitaryDescription()
+                        : currentRecruitingSemester.getRecruitment().getGeneralDescription(),
+                currentRecruitingSemester.getRecruitment().getGreetingDescription());
     }
 
-    @Transactional
-    public RecruitmentDetailResponse getRecruitmentDetail() {
+    @Transactional(readOnly = true)
+    public RecruitmentApplyResponse getApplicationInfo() {
         Semester currentRecruitingSemester = semesterUtil
                 .getCurrentRecruitingSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS));
 
-        return RecruitmentDetailResponse.of(currentRecruitingSemester.getRecruitment());
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member currentMember = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        // 학회 신청을 한 사람인지 확인
+        SemesterMember semesterMember = semesterMemberRepository
+                .findBySemesterAndMember(currentRecruitingSemester, currentMember)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_NOT_APPLIED));
+
+        // 승인 대기 상태인지 확인
+        if (semesterMember.getApplicationStatus() != ApplicationStatus.PENDING_APPROVAL) {
+            throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_PROCESSED);
+        }
+
+        return new RecruitmentApplyResponse(
+                currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE
+                        ? currentRecruitingSemester.getRecruitment().getMilitaryDescription()
+                        : currentRecruitingSemester.getRecruitment().getGeneralDescription(),
+                currentRecruitingSemester.getRecruitment().getGreetingDescription());
     }
 }

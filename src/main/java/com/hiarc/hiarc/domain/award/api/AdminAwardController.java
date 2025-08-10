@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "Admin Award", description = "Admin Award related APIs")
+@Tag(name = "운영진 수상 관리", description = "운영진 수상 관리 관련 API")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/admin/awards")

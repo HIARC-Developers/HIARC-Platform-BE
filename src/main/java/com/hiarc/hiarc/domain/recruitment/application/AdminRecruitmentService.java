@@ -4,10 +4,9 @@ import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitingMemberUpdateRequest;
-import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentCreateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentUpdateRequest;
+import com.hiarc.hiarc.domain.recruitment.dto.response.AdminRecruitmentDetailResponse;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitingMemberResponse;
-import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentDetailResponse;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -34,7 +33,7 @@ public class AdminRecruitmentService {
     private final RecruitmentUtil recruitmentUtil;
 
     @Transactional
-    public void createRecruitment(Long semesterId, RecruitmentCreateRequest request) {
+    public void createRecruitment(Long semesterId) {
         Semester semester = semesterRepository
                 .findById(semesterId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
@@ -47,24 +46,18 @@ public class AdminRecruitmentService {
             throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_IN_PROGRESS);
         }
 
-        recruitmentUtil.validateRecruitmentTime(request.startDate(), request.endDate());
-
         SemesterRecruitment previousRecruitment = semesterUtil
                 .findPreviousSemester(semester)
-                .orElse(Semester.createEmptySemester())
-                .getRecruitment();
+                .map(Semester::getRecruitment)
+                .orElseGet(SemesterRecruitment::createEmptySemesterRecruitment);
 
-        SemesterRecruitment recruitment = new SemesterRecruitment(
-                previousRecruitment.getGeneralDescription(),
-                previousRecruitment.getMilitaryDescription(),
-                previousRecruitment.getGreetingDescription(),
-                new DateRange(request.startDate(), request.endDate()));
+        SemesterRecruitment recruitment = SemesterRecruitment.createSemesterRecruitment(previousRecruitment);
 
         semester.updateRecruitment(recruitment);
     }
 
     @Transactional(readOnly = true)
-    public RecruitmentDetailResponse getRecruitmentDetail(Long semesterId) {
+    public AdminRecruitmentDetailResponse getRecruitmentDetail(Long semesterId) {
         if (semesterId == null) {
             semesterId = semesterUtil
                     .getCurrentSemester()
@@ -76,7 +69,7 @@ public class AdminRecruitmentService {
                 .findById(semesterId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        return RecruitmentDetailResponse.of(semester.getRecruitment());
+        return AdminRecruitmentDetailResponse.from(semester);
     }
 
     @Transactional

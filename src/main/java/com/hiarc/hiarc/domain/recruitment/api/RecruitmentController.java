@@ -1,14 +1,14 @@
 package com.hiarc.hiarc.domain.recruitment.api;
 
 import com.hiarc.hiarc.domain.recruitment.application.RecruitmentService;
-import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentDetailResponse;
+import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentApplyResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "Recruitment", description = "Recruitment related APIs")
+@Tag(name = "학회원 신청", description = "학회원 신청 관련 API")
 @RestController
 @RequestMapping("/recruitment")
 @RequiredArgsConstructor
@@ -18,14 +18,13 @@ public class RecruitmentController {
 
     @Operation(summary = "학회원 신청", description = "학회원 신청을 진행합니다.")
     @PostMapping("/application")
-    public ResponseEntity<Void> applyToClub() {
-        recruitmentService.applyToClub();
-        return ResponseEntity.ok().build();
+    public ResponseEntity<RecruitmentApplyResponse> applyToClub() {
+        return ResponseEntity.ok(recruitmentService.applyToClub());
     }
 
-    @Operation(summary = "학회원 모집 정보 조회", description = "학회원 모집 기간, 모집 문구를 조회합니다.")
-    @GetMapping
-    public ResponseEntity<RecruitmentDetailResponse> getRecruitmentDetail() {
-        return ResponseEntity.ok(recruitmentService.getRecruitmentDetail());
+    @Operation(summary = "학회 신청 정보 조회", description = "학회원 신청 후의 안내사항을 다시 조회합니다.")
+    @GetMapping("/application")
+    public ResponseEntity<RecruitmentApplyResponse> getApplicationInfo() {
+        return ResponseEntity.ok(recruitmentService.getApplicationInfo());
     }
 }

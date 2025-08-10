@@ -1,17 +1,24 @@
 package com.hiarc.hiarc.domain.recruitment.dto.response;
 
+import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
 import java.time.LocalDate;
 
-public record RecruitmentDetailResponse(
+public record AdminRecruitmentDetailResponse(
+        Boolean isRecruit,
         LocalDate startDate,
         LocalDate endDate,
         String generalDescription,
         String militaryDescription,
         String greetingDescription) {
 
-    public static RecruitmentDetailResponse of(SemesterRecruitment recruitment) {
-        return new RecruitmentDetailResponse(
+    public static AdminRecruitmentDetailResponse from(Semester semester) {
+        SemesterRecruitment recruitment = semester.getRecruitment();
+        if (recruitment == null) {
+            return new AdminRecruitmentDetailResponse(false, null, null, null, null, null);
+        }
+        return new AdminRecruitmentDetailResponse(
+                true,
                 recruitment.getDateRange().getStartDate(),
                 recruitment.getDateRange().getEndDate(),
                 recruitment.getGeneralDescription(),

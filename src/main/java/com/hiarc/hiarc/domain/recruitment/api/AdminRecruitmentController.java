@@ -2,10 +2,9 @@ package com.hiarc.hiarc.domain.recruitment.api;
 
 import com.hiarc.hiarc.domain.recruitment.application.AdminRecruitmentService;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitingMemberUpdateRequest;
-import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentCreateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentUpdateRequest;
+import com.hiarc.hiarc.domain.recruitment.dto.response.AdminRecruitmentDetailResponse;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitingMemberResponse;
-import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentDetailResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "Admin Recruitment", description = "Admin Recruitment related APIs")
+@Tag(name = "운영진 학회원 신청 관리", description = "운영진 학회원 신청 관리 관련 API")
 @RestController
 @RequestMapping("/admin/recruitment")
 @RequiredArgsConstructor
@@ -24,15 +23,14 @@ public class AdminRecruitmentController {
 
     @Operation(summary = "학회원 모집 시작", description = "학회원 모집을 시작합니다.")
     @PostMapping("/{semesterId}")
-    public ResponseEntity<Void> createRecruitment(
-            @PathVariable Long semesterId, @RequestBody RecruitmentCreateRequest request) {
-        adminRecruitmentService.createRecruitment(semesterId, request);
+    public ResponseEntity<Void> createRecruitment(@PathVariable Long semesterId) {
+        adminRecruitmentService.createRecruitment(semesterId);
         return ResponseEntity.ok().build();
     }
 
     @Operation(summary = "학회원 모집 정보 조회", description = "학회원 모집 기간, 모집 문구를 조회합니다.")
     @GetMapping("/{semesterId}")
-    public ResponseEntity<RecruitmentDetailResponse> getRecruitmentDetail(@PathVariable Long semesterId) {
+    public ResponseEntity<AdminRecruitmentDetailResponse> getRecruitmentDetail(@PathVariable Long semesterId) {
         return ResponseEntity.ok(adminRecruitmentService.getRecruitmentDetail(semesterId));
     }
 
