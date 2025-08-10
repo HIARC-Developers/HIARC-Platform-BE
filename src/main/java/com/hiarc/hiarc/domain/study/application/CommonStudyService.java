@@ -9,7 +9,6 @@ import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
-import com.hiarc.hiarc.domain.study.dto.response.MyStudyDetailResponse;
 import com.hiarc.hiarc.domain.study.dto.response.MyStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.PublicStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudyDetailResponse;
@@ -53,7 +52,7 @@ public class CommonStudyService {
     }
 
     @Transactional(readOnly = true)
-    public MyStudyResponse getMyStudyInfo(String semesterFilter) {
+    public MyStudyResponse getMyStudyInfo(Boolean isCurrent) {
         Long memberId =
                 memberUtil.getCurrentMemberId().orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
 
@@ -79,21 +78,19 @@ public class CommonStudyService {
         List<Study> filteredStudies;
 
         // 3. 쿼리 파라미터에 따라 필터링 (DB 접근 없이)
-        if (semesterFilter != null && !semesterFilter.isBlank()) {
+        if (isCurrent != null) {
             Semester currentSemester = semesterUtil
                     .getCurrentSemester()
                     .orElseThrow(() -> new NotFoundException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-            if ("current".equalsIgnoreCase(semesterFilter)) {
+            if (isCurrent) {
                 filteredStudies = studiesToFilter.stream()
                         .filter(s -> s.getSemester().getId().equals(currentSemester.getId()))
                         .toList();
-            } else if ("past".equalsIgnoreCase(semesterFilter)) {
+            } else {
                 filteredStudies = studiesToFilter.stream()
                         .filter(s -> !s.getSemester().getId().equals(currentSemester.getId()))
                         .toList();
-            } else {
-                filteredStudies = studiesToFilter;
             }
         } else {
             filteredStudies = studiesToFilter;
@@ -105,40 +102,6 @@ public class CommonStudyService {
                 .toList();
 
         return new MyStudyResponse(resultDtos);
-    }
-
-    @Transactional(readOnly = true)
-    public MyStudyDetailResponse getMyStudyDetail(Long studyId) {
-        // 1. 현재 사용자 정보와 스터디 정보 조회
-        Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
-        Member member = memberRepository
-                .findById(memberId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
-
-        // 2. 스터디 참여 정보(Student) 조회 -> WeeklyStatus를 가져오기 위함
-        Student student = studentRepository
-                .findByMemberAndStudy(member, study)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.STUDENT_NOT_FOUND)); // 스터디에 참여하지 않은 경우 예외 처리
-
-        // 3. 나의 스터디 역할(Role) 확인
-        String myRole;
-        if (study.getInstructor().getId().equals(memberId)) {
-            myRole = "INSTRUCTOR";
-        } else {
-            // student 엔티티에 역할 정보가 있다면 그 값을 사용합니다. (예: student.getStudyRole().name())
-            myRole = "STUDENT"; // 또는 student.getStudyRole().name()
-        }
-
-        // 4. 최종 DTO로 변환하여 반환
-        // ✨ WeeklyStatus 객체를 DTO 생성자에 그대로 전달합니다.
-        return MyStudyDetailResponse.of(
-                study,
-                myRole,
-                student.getAttendance().getStatusAsList(15),
-                student.getAssignment().getStatusAsList(15));
     }
 
     @Transactional(readOnly = true)

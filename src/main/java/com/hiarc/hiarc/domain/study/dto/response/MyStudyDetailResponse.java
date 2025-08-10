@@ -9,9 +9,11 @@ public record MyStudyDetailResponse(
         String studyName,
         String myRole, // "INSTRUCTOR" 또는 "STUDENT"
         List<Boolean> attendanceStatus,
-        List<Boolean> assignmentStatus) {
+        List<Boolean> assignmentStatus,
+        Integer totalRounds) {
     public static MyStudyDetailResponse of(
             Study study, String myRole, List<Boolean> attendanceStatus, List<Boolean> assignmentStatus) {
-        return new MyStudyDetailResponse(study.getId(), study.getName(), myRole, attendanceStatus, assignmentStatus);
+        return new MyStudyDetailResponse(
+                study.getId(), study.getName(), myRole, attendanceStatus, assignmentStatus, study.getTotalRound());
     }
 }

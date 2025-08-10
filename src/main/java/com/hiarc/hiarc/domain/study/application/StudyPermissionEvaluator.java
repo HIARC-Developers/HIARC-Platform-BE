@@ -17,7 +17,15 @@ public class StudyPermissionEvaluator {
     public boolean isInstructor(Authentication authentication, Long studyId) {
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
         Long memberId = userPrincipal.getMemberId();
+        boolean isAdmin = userPrincipal.getAdminRole().equals("ADMIN");
 
+        // 어드민이면 스터디 존재 여부와 상관없이 바로 true를 반환할 수도 있습니다.
+        // (정책에 따라 선택)
+        if (isAdmin) {
+            return true;
+        }
+
+        // 어드민이 아닐 경우, 강사인지 확인합니다.
         return studyRepository
                 .findById(studyId)
                 .map(study -> study.getInstructor().getId().equals(memberId))

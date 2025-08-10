@@ -1,7 +1,7 @@
 package com.hiarc.hiarc.domain.study.api;
 
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
-import com.hiarc.hiarc.domain.study.application.StudyService;
+import com.hiarc.hiarc.domain.study.application.InstructorStudyService;
 import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateAssignmentRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyNoticeRequest;
@@ -19,12 +19,12 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/studies/{studyId}/instructor")
 public class InstructorStudyController {
 
-    private final StudyService studyService;
+    private final InstructorStudyService instructorStudyService;
 
     @Operation(summary = "스터디원 모집", description = "스터디원을 모집합니다.")
     @PostMapping("/recruit")
     public ResponseEntity<Void> recruitStudyMembers(@PathVariable Long studyId) {
-        studyService.recruitStudyMembers(studyId);
+        instructorStudyService.recruitStudyMembers(studyId);
         return ResponseEntity.ok().build();
     }
 
@@ -32,34 +32,28 @@ public class InstructorStudyController {
     @PostMapping("/notice")
     public ResponseEntity<Void> createStudyNotice(
             @PathVariable Long studyId, @RequestBody CreateStudyNoticeRequest request) {
-        studyService.createStudyNotice(studyId, request);
+        instructorStudyService.createStudyNotice(studyId, request);
         return ResponseEntity.ok().build();
-    }
-
-    @Operation(summary = "스터디원 목록 조회", description = "스터디원 리스트를 조회합니다.")
-    @GetMapping("/members")
-    public ResponseEntity<List<StudentDetailResponse>> getStudyMembers(@PathVariable Long studyId) {
-        return ResponseEntity.ok(studyService.getStudyMembers(studyId));
     }
 
     @Operation(summary = "수강생 출결/과제 현황 목록 조회", description = "모든 수강생의 출결 및 과제 현황을 함께 조회합니다.")
     @GetMapping("/status")
     public ResponseEntity<List<StudentStatusSimpleResponse>> getStudentsStatus(@PathVariable Long studyId) {
-        return ResponseEntity.ok(studyService.getStudentsStatus(studyId));
+        return ResponseEntity.ok(instructorStudyService.getStudentsStatus(studyId));
     }
 
     @Operation(summary = "수강생 개별 출결/과제 현황 조회", description = "특정 수강생의 출결 및 과제 현황을 함께 조회합니다.")
     @GetMapping("/status/{memberId}")
     public ResponseEntity<StudentStatusDetailResponse> getStudentStatus(
             @PathVariable Long studyId, @PathVariable Long memberId) {
-        return ResponseEntity.ok(studyService.getStudentStatus(studyId, memberId));
+        return ResponseEntity.ok(instructorStudyService.getStudentStatus(studyId, memberId));
     }
 
     @Operation(summary = "수강생 출석 체크", description = "수강생 출석을 체크합니다.")
     @PostMapping("/attendance")
     public ResponseEntity<Void> checkAttendance(
             @PathVariable Long studyId, @RequestBody CheckAttendanceRequest request) {
-        studyService.checkAttendance(studyId, request);
+        instructorStudyService.checkAttendance(studyId, request);
         return ResponseEntity.ok().build();
     }
 
@@ -67,7 +61,7 @@ public class InstructorStudyController {
     @PatchMapping("/introduction")
     public ResponseEntity<Void> updateStudyIntroduction(
             @PathVariable Long studyId, @RequestBody UpdateIntroductionRequest request) {
-        studyService.updateStudyIntroduction(studyId, request);
+        instructorStudyService.updateStudyIntroduction(studyId, request);
         return ResponseEntity.ok().build();
     }
 
@@ -75,7 +69,7 @@ public class InstructorStudyController {
     @PostMapping("/assignments/{week}")
     public ResponseEntity<Void> createOrUpdateAssignment(
             @PathVariable Long studyId, @PathVariable Integer week, @RequestBody CreateAssignmentRequest request) {
-        studyService.createOrUpdateAssignment(studyId, week, request);
+        instructorStudyService.createOrUpdateAssignment(studyId, week, request);
         return ResponseEntity.ok().build();
     }
 
@@ -83,7 +77,7 @@ public class InstructorStudyController {
     @PostMapping("/attendance-code/{week}")
     public ResponseEntity<AttendanceCodeResponse> generateAttendanceCode(
             @PathVariable Long studyId, @PathVariable Integer week) {
-        String code = studyService.generateAttendanceCode(studyId, week);
+        String code = instructorStudyService.generateAttendanceCode(studyId, week);
         return ResponseEntity.ok(new AttendanceCodeResponse(code));
     }
 }

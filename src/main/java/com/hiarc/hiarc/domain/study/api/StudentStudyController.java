@@ -5,6 +5,7 @@ import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceCodeRequest;
 import com.hiarc.hiarc.domain.study.dto.response.CurrentStudyForAttendanceResponse;
 import com.hiarc.hiarc.domain.study.dto.response.MyAssignmentStatusResponse;
 import com.hiarc.hiarc.domain.study.dto.response.MyAttendanceStatusResponse;
+import com.hiarc.hiarc.domain.study.dto.response.MyStudyDetailResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +17,11 @@ import org.springframework.web.bind.annotation.*;
 public class StudentStudyController {
 
     private final StudentStudyService studentStudyService;
+
+    @GetMapping("/{studyId}/me") // ✨ 상세 정보는 여기서 한 번에 조회
+    public ResponseEntity<MyStudyDetailResponse> getMyStudyDetail(@PathVariable Long studyId) {
+        return ResponseEntity.ok(studentStudyService.getMyStudyDetail(studyId));
+    }
 
     @GetMapping("/{studyId}/attendance")
     public ResponseEntity<MyAttendanceStatusResponse> getMyAttendanceStatus(@PathVariable Long studyId) {

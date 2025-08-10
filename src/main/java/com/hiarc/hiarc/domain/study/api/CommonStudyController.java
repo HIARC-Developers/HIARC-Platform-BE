@@ -20,13 +20,8 @@ public class CommonStudyController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<MyStudyResponse> getMyStudyInfo(@RequestParam String semester) {
-        return ResponseEntity.ok(commonStudyService.getMyStudyInfo(semester));
-    }
-
-    @GetMapping("/me/{studyId}") // ✨ 상세 정보는 여기서 한 번에 조회
-    public ResponseEntity<MyStudyDetailResponse> getMyStudyDetail(@PathVariable Long studyId) {
-        return ResponseEntity.ok(commonStudyService.getMyStudyDetail(studyId));
+    public ResponseEntity<MyStudyResponse> getMyStudyInfo(@RequestParam Boolean isCurrent) {
+        return ResponseEntity.ok(commonStudyService.getMyStudyInfo(isCurrent));
     }
 
     @GetMapping("/{studyId}")
