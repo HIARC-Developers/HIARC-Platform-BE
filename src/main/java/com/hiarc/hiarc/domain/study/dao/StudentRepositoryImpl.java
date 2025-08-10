@@ -1,27 +1,27 @@
 package com.hiarc.hiarc.domain.study.dao;
 
 import static com.hiarc.hiarc.domain.member.domain.QMember.member;
-import static com.hiarc.hiarc.domain.study.domain.QStudyMember.studyMember;
+import static com.hiarc.hiarc.domain.study.domain.QStudent.student;
 
-import com.hiarc.hiarc.domain.study.domain.StudyMember;
+import com.hiarc.hiarc.domain.study.domain.Student;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class StudyMemberRepositoryImpl implements StudyMemberRepositoryCustom {
+public class StudentRepositoryImpl implements StudentRepositoryCustom {
 
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public List<StudyMember> findStudyMembersWithDetails(Long studyId) {
+    public List<Student> findStudyMembersWithDetails(Long studyId) {
         // 2. select 절에서 엔티티 자체를 조회
         return queryFactory
-                .select(studyMember)
-                .from(studyMember)
-                .join(studyMember.member, member)
+                .select(student)
+                .from(student)
+                .join(student.member, member)
                 .fetchJoin() // N+1 문제 방지를 위해 fetchJoin 사용
-                .where(studyMember.study.id.eq(studyId))
+                .where(student.study.id.eq(studyId))
                 .fetch();
     }
 }

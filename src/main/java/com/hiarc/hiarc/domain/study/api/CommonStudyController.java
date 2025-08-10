@@ -1,9 +1,7 @@
 package com.hiarc.hiarc.domain.study.api;
 
 import com.hiarc.hiarc.domain.study.application.CommonStudyService;
-import com.hiarc.hiarc.domain.study.dto.response.MyStudyInfoResponse;
-import com.hiarc.hiarc.domain.study.dto.response.PublicStudyResponse;
-import com.hiarc.hiarc.domain.study.dto.response.StudyDetailResponse;
+import com.hiarc.hiarc.domain.study.dto.response.*;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -22,8 +20,13 @@ public class CommonStudyController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<MyStudyInfoResponse> getMyStudyInfo() {
-        return ResponseEntity.ok(commonStudyService.getMyStudyInfo());
+    public ResponseEntity<MyStudyResponse> getMyStudyInfo(@RequestParam String semester) {
+        return ResponseEntity.ok(commonStudyService.getMyStudyInfo(semester));
+    }
+
+    @GetMapping("/me/{studyId}") // ✨ 상세 정보는 여기서 한 번에 조회
+    public ResponseEntity<MyStudyDetailResponse> getMyStudyDetail(@PathVariable Long studyId) {
+        return ResponseEntity.ok(commonStudyService.getMyStudyDetail(studyId));
     }
 
     @GetMapping("/{studyId}")

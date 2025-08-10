@@ -3,6 +3,7 @@ package com.hiarc.hiarc.domain.study.api;
 import com.hiarc.hiarc.domain.study.application.StudyService;
 import com.hiarc.hiarc.domain.study.dto.request.AssignMentorRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
+import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudyMemberDetailResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,5 +54,13 @@ public class AdminStudyController {
     @GetMapping("/{studyId}/members")
     public ResponseEntity<List<StudyMemberDetailResponse>> getStudyMembers(@PathVariable Long studyId) {
         return ResponseEntity.ok(studyService.getStudyMembers(studyId));
+    }
+
+    @Operation(summary = "스터디 정보 전체 수정", description = "운영진이 스터디의 모든 정보를 수정합니다.")
+    @PutMapping("/{studyId}") // 전체를 교체하는 개념이므로 PUT이 더 적합할 수 있습니다.
+    public ResponseEntity<Void> updateStudyByAdmin(
+            @PathVariable Long studyId, @RequestBody UpdateStudyRequest request) {
+        studyService.updateStudyByAdmin(studyId, request);
+        return ResponseEntity.ok().build();
     }
 }

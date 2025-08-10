@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.study.dto.response;
 
-import com.hiarc.hiarc.domain.study.domain.StudyMember;
+import com.hiarc.hiarc.domain.study.domain.Student;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -13,14 +13,14 @@ public class StudyMemberDetailResponse {
     private Integer attendanceCount;
     private Integer assignmentCount;
 
-    public static StudyMemberDetailResponse fromEntity(StudyMember studyMember) {
+    public static StudyMemberDetailResponse fromEntity(Student student) {
         return StudyMemberDetailResponse.builder()
-                .id(studyMember.getMember().getId())
-                .name(studyMember.getMember().getName())
-                .bojHandle(studyMember.getMember().getBojHandle())
+                .id(student.getMember().getId())
+                .name(student.getMember().getName())
+                .bojHandle(student.getMember().getBojHandle())
                 // 3. 여기서 계산 메소드 호출
-                .attendanceCount(studyMember.getAttendance().getPresentCount())
-                .assignmentCount(studyMember.getAssignment().getCompletedCount())
+                .attendanceCount(student.getAttendance().getActiveCount())
+                .assignmentCount(student.getAssignment().getActiveCount())
                 .build();
     }
 }
