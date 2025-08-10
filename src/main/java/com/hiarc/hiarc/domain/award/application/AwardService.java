@@ -32,7 +32,8 @@ public class AwardService {
 
     @Transactional
     public void createPersonalAward(AwardCreateUpdateRequest request) {
-        Long currentMemberId = memberUtil.getCurrentMemberId();
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
         Member currentMember = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -43,7 +44,8 @@ public class AwardService {
 
     @Transactional(readOnly = true)
     public List<AwardResponse> getMyAwards() {
-        Long currentMemberId = memberUtil.getCurrentMemberId();
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
         List<Award> myAwards = awardRepository.findByMemberId(currentMemberId);
 
         return myAwards.stream().map(AwardResponse::from).toList();
@@ -51,7 +53,8 @@ public class AwardService {
 
     @Transactional
     public void updateMyAward(Long awardId, AwardCreateUpdateRequest request) {
-        Long currentMemberId = memberUtil.getCurrentMemberId();
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
         Member currentMember = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -69,7 +72,8 @@ public class AwardService {
 
     @Transactional
     public void deleteMyAward(Long awardId) {
-        Long currentMemberId = memberUtil.getCurrentMemberId();
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
         Member currentMember = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));

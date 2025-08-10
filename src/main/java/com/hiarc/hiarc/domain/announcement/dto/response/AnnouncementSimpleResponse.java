@@ -5,13 +5,22 @@ import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
 import java.time.LocalDateTime;
 
 public record AnnouncementSimpleResponse(
-        Long announcementId, AnnouncementType announcementType, String title, LocalDateTime createdAt) {
+        Long announcementId,
+        AnnouncementType announcementType,
+        String title,
+        LocalDateTime createdAt,
+        Long studyId,
+        String studyName,
+        Integer lectureRound) {
 
-    public static AnnouncementSimpleResponse of(Announcement announcement) {
+    public static AnnouncementSimpleResponse from(Announcement announcement) {
         return new AnnouncementSimpleResponse(
                 announcement.getId(),
                 announcement.getAnnouncementType(),
                 announcement.getTitle(),
-                announcement.getCreatedAt());
+                announcement.getCreatedAt(),
+                announcement.getStudy().getId(),
+                announcement.getStudy().getName(),
+                announcement.getLecture().getRound());
     }
 }

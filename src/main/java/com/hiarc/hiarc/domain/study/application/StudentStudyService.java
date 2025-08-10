@@ -24,7 +24,7 @@ public class StudentStudyService {
 
     @Transactional(readOnly = true)
     public MyAttendanceStatusResponse getMyAttendanceStatus(Long studyId) {
-        Long memberId = memberUtil.getCurrentMemberId();
+        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
         Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
 
         Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));
@@ -39,7 +39,7 @@ public class StudentStudyService {
 
     @Transactional(readOnly = true)
     public MyAssignmentStatusResponse getMyAssignmentStatus(Long studyId) {
-        Long memberId = memberUtil.getCurrentMemberId();
+        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
         Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
 
         Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));
@@ -54,7 +54,7 @@ public class StudentStudyService {
 
     @Transactional
     public void attendRound(Long studyId, Integer round) {
-        Long memberId = memberUtil.getCurrentMemberId();
+        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
         Member member = memberRepository.findById(memberId).orElseThrow(() -> new RuntimeException("Member not found"));
 
         Study study = studyRepository.findById(studyId).orElseThrow(() -> new RuntimeException("Study not found"));

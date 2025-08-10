@@ -11,9 +11,12 @@ public record AdminAnnouncementSimpleResponse(
         Long authorId,
         String authorName,
         LocalDateTime createdAt,
-        Boolean isPublic) {
+        Boolean isPublic,
+        Long studyId,
+        String studyName,
+        Integer lectureRound) {
 
-    public static AdminAnnouncementSimpleResponse of(Announcement announcement) {
+    public static AdminAnnouncementSimpleResponse from(Announcement announcement) {
         return new AdminAnnouncementSimpleResponse(
                 announcement.getId(),
                 announcement.getAnnouncementType(),
@@ -21,6 +24,9 @@ public record AdminAnnouncementSimpleResponse(
                 announcement.getCreatedBy().getId(),
                 announcement.getCreatedBy().getName(),
                 announcement.getCreatedAt(),
-                announcement.getIsPublic());
+                announcement.getIsPublic(),
+                announcement.getStudy().getId(),
+                announcement.getStudy().getName(),
+                announcement.getLecture().getRound());
     }
 }

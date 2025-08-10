@@ -7,7 +7,7 @@ import static com.hiarc.hiarc.domain.study.domain.StudyRole.*;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.dao.StudyMemberRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
-import com.hiarc.hiarc.domain.study.domain.StudyMember;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -19,9 +19,9 @@ public class MemberUtil {
 
     private final StudyMemberRepository studyMemberRepository;
 
-    public Long getCurrentMemberId() {
-        return Long.valueOf(
-                SecurityContextHolder.getContext().getAuthentication().getName());
+    public Optional<Long> getCurrentMemberId() {
+        return Optional.of(Long.valueOf(
+                SecurityContextHolder.getContext().getAuthentication().getName()));
     }
 
     @Transactional(readOnly = true)
@@ -30,10 +30,7 @@ public class MemberUtil {
             if (member.getMemberRole() != REGULAR) {
                 throw new RuntimeException("권한이 없습니다.");
             }
-            StudyMember studyMember = studyMemberRepository
-                    .findByMemberAndStudy(member, study)
-                    .orElseThrow(() -> new RuntimeException("권한이 없습니다."));
-            if (studyMember.getStudyRole() != INSTRUCTOR) {
+            if (!study.getInstructor().equals(member)) {
                 throw new RuntimeException("권한이 없습니다.");
             }
         }

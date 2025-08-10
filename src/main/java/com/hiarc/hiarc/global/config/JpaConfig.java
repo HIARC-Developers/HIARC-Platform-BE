@@ -16,14 +16,15 @@ public class JpaConfig {
 
     @Component
     @RequiredArgsConstructor
-    public class AuditorAwareImpl implements AuditorAware<Member> {
+    public static class AuditorAwareImpl implements AuditorAware<Member> {
 
         private final MemberUtil memberUtil;
         private final MemberRepository memberRepository;
 
         @Override
         public Optional<Member> getCurrentAuditor() {
-            Long currentMemberId = memberUtil.getCurrentMemberId();
+            Long currentMemberId =
+                    memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
             return Optional.of(memberRepository
                     .findById(currentMemberId)
                     .orElseThrow(() -> new RuntimeException("Member not found")));
