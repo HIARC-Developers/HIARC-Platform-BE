@@ -20,7 +20,7 @@ import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
-import com.hiarc.hiarc.global.common.exception.NotFoundException;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.s3.S3Service;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.global.util.SemesterUtil;
@@ -59,7 +59,7 @@ public class AdminAnnounceService {
             AdminAnnouncementSearchRequest request, Long announcementId) {
         Announcement announcement = announcementRepository
                 .findById(announcementId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
 
         List<String> attachments = attachmentRepository.findAllByAnnouncement(announcement).stream()
                 .sorted(Comparator.comparing(Attachment::getSortOrder))
@@ -93,35 +93,36 @@ public class AdminAnnounceService {
         } else if (contentType.equals("image/png")) {
             return "images/" + UUID.randomUUID() + ".png";
         } else {
-            throw new RuntimeException("Unsupported content type: " + contentType);
+            throw new GeneralException(ErrorStatus.UNSUPPORTED_CONTENT_TYPE);
         }
     }
 
     @Transactional
     public AdminAnnouncementSimpleResponse createAnnouncement(AnnouncementCreateUpdateRequest request) {
         Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Member author = memberRepository
                 .findById(currentMemberId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
-        Semester semester =
-                semesterUtil.getCurrentSemester().orElseThrow(() -> new RuntimeException("Semester not found"));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Semester semester = semesterUtil
+                .getCurrentSemester()
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         Announcement announcement;
         if (request.announcementType() == LECTURE) {
             Study study = Optional.ofNullable(request.studyId())
                     .map(studyId -> studyRepository
                             .findById(studyId)
-                            .orElseThrow(() -> new RuntimeException("존재하지 않는 스터디 입니다.")))
-                    .orElseThrow(() -> new RuntimeException("스터디가 할당되지 않았습니다."));
+                            .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND)))
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
             memberUtil.validateStudyAdmin(author, study);
 
             if (request.lectureRound() == null) {
-                throw new RuntimeException("강의가 할당되지 않았습니다.");
+                throw new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ASSIGNED);
             }
             if (lectureRepository.findByRound(request.lectureRound()).isPresent()) {
-                throw new RuntimeException("이미 강의가 존재합니다.");
+                throw new GeneralException(ErrorStatus.STUDY_LECTURE_ALREADY_EXISTS);
             }
 
             // Todo: createLecture, save(lecture)
@@ -133,8 +134,8 @@ public class AdminAnnounceService {
             Study study = Optional.ofNullable(request.studyId())
                     .map(studyId -> studyRepository
                             .findById(studyId)
-                            .orElseThrow(() -> new RuntimeException("존재하지 않는 스터디 입니다.")))
-                    .orElseThrow(() -> new RuntimeException("스터디가 할당되지 않았습니다."));
+                            .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND)))
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
             memberUtil.validateStudyAdmin(author, study);
 
@@ -198,14 +199,14 @@ public class AdminAnnounceService {
     public AdminAnnouncementSimpleResponse updateAnnouncement(
             Long announcementId, AnnouncementCreateUpdateRequest request) {
         Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Member author = memberRepository
                 .findById(currentMemberId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         Announcement announcement = announcementRepository
                 .findById(announcementId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
 
         if (announcement.getAnnouncementType() == STUDY) {
             memberUtil.validateStudyAdmin(author, announcement.getStudy());
@@ -226,7 +227,7 @@ public class AdminAnnounceService {
     public void deleteAnnouncement(Long announcementId) {
         Announcement announcement = announcementRepository
                 .findById(announcementId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
 
         attachmentRepository.deleteAllByAnnouncementId(announcementId);
 

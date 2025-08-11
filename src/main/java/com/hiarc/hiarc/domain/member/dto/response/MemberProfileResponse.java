@@ -1,16 +1,34 @@
 package com.hiarc.hiarc.domain.member.dto.response;
 
+import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dto.MemberAwardDto;
+import com.hiarc.hiarc.domain.member.dto.MemberRatingDto;
+import com.hiarc.hiarc.domain.member.dto.MemberStreakDto;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
-import lombok.Builder;
-import lombok.Getter;
+import java.util.ArrayList;
+import java.util.List;
 
-@Getter
-@Builder
-public class MemberProfileResponse {
-    private String bojHandle;
-    private String name;
-    private Division division;
-    private Tier tier;
-    private String introduction;
+public record MemberProfileResponse(
+        String bojHandle,
+        String name,
+        Division division,
+        Tier tier,
+        String introduction,
+        MemberRatingDto rating,
+        MemberStreakDto streak,
+        List<MemberAwardDto> award) {
+
+    public static MemberProfileResponse of(
+            Member member, MemberRatingDto rating, MemberStreakDto streak, List<MemberAwardDto> awards) {
+        return new MemberProfileResponse(
+                member.getBojHandle(),
+                member.getName(),
+                member.getRating() != null ? member.getRating().getDivision() : null,
+                member.getRating() != null ? member.getRating().getTier() : null,
+                member.getIntroduction(),
+                rating,
+                streak,
+                awards != null ? awards : new ArrayList<>());
+    }
 }

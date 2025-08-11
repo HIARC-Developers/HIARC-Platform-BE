@@ -90,7 +90,7 @@ public class TestDataInitializer implements CommandLineRunner {
                 .startDate(LocalDate.of(2025, 3, 1))
                 .endDate(LocalDate.of(2025, 6, 30))
                 .semesterStatus(ActiveStatus.IN_PROGRESS)
-                .recruitment(new SemesterRecruitment(
+                .recruitment(SemesterRecruitment.createSemesterRecruitment(
                         "일반 모집 설명",
                         "군휴학 모집 설명",
                         "환영 인사",

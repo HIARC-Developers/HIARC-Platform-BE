@@ -7,12 +7,14 @@ import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementDetailR
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "운영진 공지사항 관리", description = "운영진 공지사항 관리 관련 API")
 @RestController
 @RequestMapping("/admin/announcements")
 @RequiredArgsConstructor

@@ -13,7 +13,7 @@ import com.hiarc.hiarc.domain.study.dto.response.MyStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.PublicStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudyDetailResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
-import com.hiarc.hiarc.global.common.exception.NotFoundException;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.*;
@@ -35,7 +35,7 @@ public class CommonStudyService {
     @Transactional(readOnly = true)
     public List<PublicStudyResponse> getPublicStudy() {
         Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         List<Student> userEnrollments = studentRepository.findByMemberId(memberId).stream()
                 .filter(sm -> sm.getApplicationStatus() == ApplicationStatus.APPROVED)
                 .toList();
@@ -54,7 +54,7 @@ public class CommonStudyService {
     @Transactional(readOnly = true)
     public MyStudyResponse getMyStudyInfo(Boolean isCurrent) {
         Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         Map<Long, Study> myStudiesMap = new LinkedHashMap<>();
         Map<Long, String> rolesMap = new HashMap<>();
@@ -81,7 +81,7 @@ public class CommonStudyService {
         if (isCurrent != null) {
             Semester currentSemester = semesterUtil
                     .getCurrentSemester()
-                    .orElseThrow(() -> new NotFoundException(ErrorStatus.SEMESTER_NOT_FOUND));
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
             if (isCurrent) {
                 filteredStudies = studiesToFilter.stream()
@@ -107,31 +107,31 @@ public class CommonStudyService {
     @Transactional(readOnly = true)
     public StudyDetailResponse getStudyDetail(Long studyId) {
         Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
         return StudyDetailResponse.from(study);
     }
 
     @Transactional
     public void applyToStudy(Long studyId) {
         Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
         if (!study.getRecruitment().isRecruitingNow()) {
-            throw new RuntimeException("스터디 모집 진행 중이 아닙니다.");
+            throw new GeneralException(ErrorStatus.STUDY_NOT_RECRUITING);
         }
 
         Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Member member = memberRepository
                 .findById(memberId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         if (member.getMemberRole() == MemberRole.GUEST || member.getMemberRole() == MemberRole.ASSOCIATE) {
-            throw new RuntimeException("학회원이 아닙니다.");
+            throw new GeneralException(ErrorStatus.STUDY_NOT_MEMBER);
         }
 
         if (studentRepository.findByMemberAndStudy(member, study).isPresent()) {
-            throw new RuntimeException("스터디장이거나, 스터디에 신청한 이력이 있어 신청 불가합니다.");
+            throw new GeneralException(ErrorStatus.STUDY_APPLICATION_NOT_ALLOWED);
         }
 
         Student.createStudyMember(member, study);

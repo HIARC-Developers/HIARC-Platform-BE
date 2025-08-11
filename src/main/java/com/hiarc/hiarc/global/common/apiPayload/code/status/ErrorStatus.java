@@ -18,6 +18,14 @@ public enum ErrorStatus implements BaseErrorCode {
 
     // 인증 관련
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4001", "유효하지 않은 redis 토큰입니다."),
+    INVALID_ACCESS_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4002", "유효하지 않은 액세스 토큰입니다."),
+    EXPIRED_ACCESS_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4003", "만료된 액세스 토큰입니다."),
+    EXPIRED_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4004", "만료된 리프레시 토큰입니다."),
+    MALFORMED_JWT_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4005", "잘못된 형식의 JWT 토큰입니다."),
+    UNSUPPORTED_JWT_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4006", "지원하지 않는 JWT 토큰입니다."),
+    JWT_SIGNATURE_EXCEPTION(HttpStatus.UNAUTHORIZED, "AUTH4007", "JWT 서명이 유효하지 않습니다."),
+    JWT_TOKEN_MISSING(HttpStatus.UNAUTHORIZED, "AUTH4008", "JWT 토큰이 누락되었습니다."),
+    JWT_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "AUTH4009", "JWT 토큰이 유효하지 않습니다."),
 
     // 학회원 관련
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER4001", "학회원이 존재하지 않습니다."),
@@ -55,7 +63,52 @@ public enum ErrorStatus implements BaseErrorCode {
     INVALID_STATUS_CHANGE(HttpStatus.BAD_REQUEST, "STUDY4007", "허용되지 않는 스터디 상태 변경입니다."),
 
     // 대회 관련
-    AWARD_NOT_FOUND(HttpStatus.NOT_FOUND, "AWARD4001", "존재하지 않는 대회 내역입니다");
+    AWARD_NOT_FOUND(HttpStatus.NOT_FOUND, "AWARD4001", "존재하지 않는 대회 내역입니다"),
+
+    // 모집 관련
+    RECRUITMENT_ALREADY_APPLIED(HttpStatus.CONFLICT, "RECRUITMENT4001", "이미 신청을 완료했습니다."),
+    RECRUITMENT_SEMESTER_EXISTS(HttpStatus.CONFLICT, "RECRUITMENT4002", "이미 모집 중인 학기가 존재합니다."),
+    RECRUITMENT_ALREADY_IN_PROGRESS(HttpStatus.CONFLICT, "RECRUITMENT4003", "이미 모집 중입니다."),
+    RECRUITMENT_SEMESTER_NOT_IN_PROGRESS(HttpStatus.BAD_REQUEST, "RECRUITMENT4004", "모집 중인 학기가 아닙니다."),
+    RECRUITMENT_NOT_APPLIED(HttpStatus.NOT_FOUND, "RECRUITMENT4005", "학회 신청을 하지 않았습니다."),
+    RECRUITMENT_ALREADY_PROCESSED(HttpStatus.BAD_REQUEST, "RECRUITMENT4006", "이미 처리된 신청입니다."),
+
+    // 스터디 관련 추가
+    STUDY_NOT_RECRUITING(HttpStatus.BAD_REQUEST, "STUDY4008", "스터디 모집 진행 중이 아닙니다."),
+    STUDY_NOT_MEMBER(HttpStatus.BAD_REQUEST, "STUDY4009", "학회원이 아닙니다."),
+    STUDY_APPLICATION_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "STUDY4010", "스터디장이거나, 스터디에 신청한 이력이 있어 신청 불가합니다."),
+    STUDY_LECTURE_NOT_ASSIGNED(HttpStatus.BAD_REQUEST, "STUDY4011", "강의가 할당되지 않았습니다."),
+    STUDY_LECTURE_ALREADY_EXISTS(HttpStatus.CONFLICT, "STUDY4012", "이미 강의가 존재합니다."),
+
+    // 수상 관련
+    AWARD_NOT_OWNER(HttpStatus.FORBIDDEN, "AWARD4002", "본인의 수상 내역이 아닙니다."),
+    AWARD_OFFICIAL_CANNOT_MODIFY(HttpStatus.FORBIDDEN, "AWARD4003", "공식 수상 기록은 수정할 수 없습니다."),
+    AWARD_OFFICIAL_CANNOT_DELETE(HttpStatus.FORBIDDEN, "AWARD4004", "공식 수상 기록은 삭제할 수 없습니다."),
+
+    // 학기 관련
+    SEMESTER_ALREADY_EXISTS(HttpStatus.CONFLICT, "SEMESTER4001", "이미 존재하는 학기입니다."),
+
+    // 인증 관련 추가
+    ALREADY_SERVICE_MEMBER(HttpStatus.CONFLICT, "AUTH4010", "이미 서비스 회원입니다."),
+
+    // 권한 관련
+    INSUFFICIENT_PERMISSION(HttpStatus.FORBIDDEN, "PERMISSION4001", "권한이 없습니다."),
+
+    // 시간 관련
+    INVALID_TIME_RANGE(HttpStatus.BAD_REQUEST, "TIME4001", "종료 시각은 시작 시각보다 이후여야 합니다."),
+    INVALID_END_TIME(HttpStatus.BAD_REQUEST, "TIME4002", "종료 시각은 현재 이후여야 합니다."),
+
+    // 파일 관련
+    UNSUPPORTED_CONTENT_TYPE(HttpStatus.BAD_REQUEST, "FILE4001", "지원하지 않는 콘텐츠 타입입니다."),
+
+    // 공통 에러 (RuntimeException 대체용)
+    RECRUITMENT_APPLICANT_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMON4007", "신청한 회원이 아닙니다."),
+    CURRENT_SEMESTER_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMON4008", "현재 진행중인 학기가 없습니다."),
+    ACCESS_DENIED(HttpStatus.FORBIDDEN, "COMMON4009", "접근 권한이 없습니다."),
+    INVALID_MEMBER_INFO(HttpStatus.BAD_REQUEST, "COMMON4010", "자기소개는 42자를 초과할 수 없습니다."),
+    CSV_WRITE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON4011", "CSV 파일 작성 중 오류가 발생했습니다."),
+    INVALID_JWT_TOKEN(HttpStatus.UNAUTHORIZED, "COMMON4012", "유효하지 않은 JWT 토큰입니다."),
+    JWT_TOKEN_MISSING_FROM_COOKIE(HttpStatus.UNAUTHORIZED, "COMMON4013", "쿠키에서 JWT 토큰을 찾을 수 없습니다.");
 
     private final HttpStatus httpStatus;
     private final String code;

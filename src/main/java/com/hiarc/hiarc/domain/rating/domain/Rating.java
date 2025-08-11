@@ -5,10 +5,7 @@ import com.hiarc.hiarc.domain.rating.domain.vo.Streak;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Getter
 @Entity
@@ -53,4 +50,18 @@ public class Rating {
     @Builder.Default
     @OneToMany(mappedBy = "rating", cascade = CascadeType.ALL)
     private List<SeasonScore> seasonScores = new ArrayList<>();
+
+    @Builder(access = AccessLevel.PRIVATE)
+    private Rating(Tier tier, Division division, Streak streak, Solved solved, Integer totalScore, Integer todayScore) {
+        this.tier = tier;
+        this.division = division;
+        this.streak = streak;
+        this.solved = solved;
+        this.totalScore = totalScore;
+        this.todayScore = todayScore;
+    }
+
+    public static Rating createEmptyRating() {
+        return Rating.builder().build();
+    }
 }

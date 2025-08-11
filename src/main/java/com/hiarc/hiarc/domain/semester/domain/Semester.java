@@ -34,18 +34,10 @@ public class Semester {
     @Embedded
     private SemesterRecruitment recruitment;
 
-    // 정적 팩토리 메서드는 그대로 유지
-    public static Semester createEmptySemester() {
-        return Semester.builder()
-                .recruitment(SemesterRecruitment.createEmptyRecruitment())
-                .build();
-    }
-
     public static Semester createSemester(Integer semesterYear, SemesterType semesterType) {
         return Semester.builder()
                 .semesterYear(semesterYear)
                 .semesterType(semesterType)
-                .recruitment(SemesterRecruitment.createEmptyRecruitment())
                 .build();
     }
 

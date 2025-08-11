@@ -1,7 +1,7 @@
 package com.hiarc.hiarc.global.enums;
 
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
-import com.hiarc.hiarc.global.common.exception.NotFoundException;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -50,6 +50,6 @@ public enum TierCategory {
                 return tier.tierRating;
             }
         }
-        throw new NotFoundException(ErrorStatus.TIER_LEVEL_INVALID);
+        throw new GeneralException(ErrorStatus.TIER_LEVEL_INVALID);
     }
 }

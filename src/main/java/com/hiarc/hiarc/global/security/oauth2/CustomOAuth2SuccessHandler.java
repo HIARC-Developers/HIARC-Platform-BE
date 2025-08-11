@@ -61,11 +61,6 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString("https://localhost:3000/oauth/callback")
                 .queryParam("needSignup", needSignup);
 
-        if (needSignup) {
-            String email = oAuth2User.getMember().getEmail();
-            builder.queryParam("email", email);
-        }
-
         return builder.build().toUriString();
     }
 }

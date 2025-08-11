@@ -5,9 +5,9 @@ import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
@@ -33,12 +33,13 @@ public class AuthService {
     @Transactional
     public void signup(SignupRequest request) {
         Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
-        Member member =
-                memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("Member not found"));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member member = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         if (member.getMemberRole() != MemberRole.GUEST) {
-            throw new RuntimeException("이미 서비스 회원입니다.");
+            throw new GeneralException(ErrorStatus.ALREADY_SERVICE_MEMBER);
         }
 
         member.updateMemberRole(MemberRole.ASSOCIATE);
@@ -53,7 +54,8 @@ public class AuthService {
                 request.isDoubleMajor(),
                 request.grade(),
                 request.absenceStatus(),
-                request.bojHandle());
+                request.bojHandle(),
+                Rating.createEmptyRating());
 
         member.completeSignup();
     }
@@ -61,9 +63,10 @@ public class AuthService {
     @Transactional(readOnly = true)
     public MyInfoResponse getMyInfo() {
         Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new RuntimeException("존재하지 않는 회원입니다."));
-        Member member =
-                memberRepository.findById(currentMemberId).orElseThrow(() -> new RuntimeException("Member not found"));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member member = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         return MyInfoResponse.of(member);
     }
 
@@ -75,7 +78,7 @@ public class AuthService {
         // 존재하지 않는 Member이면 Exception
         Member member = memberRepository
                 .findById(memberId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         // request cookie의 RT와 Redis의 RT 대조
         if (!jwtService.isRefreshTokenValid(member, refreshToken)) {
@@ -101,29 +104,28 @@ public class AuthService {
     // 로그아웃은 어차피 토큰 탈취자가 주인의 AT 만료시키는 것도 불가능하고, 다시 재발급 하는것도 아니므로 RT만 있어도 가능해야 함.
     // 지금도 AT 만료 시킬수 있긴 하지만, 통일성 위해서 그냥 로직을 이렇게 짬.
     public void logout(Cookie accessTokenCookie, Cookie refreshTokenCookie, HttpServletResponse response) {
-        // RT 만료되었는지 판단하기, 만료 또는 변조시 Exception
-        String refreshToken = refreshTokenCookie.getValue();
-        Long memberId = Long.valueOf(jwtService.getClaimsFromToken(refreshToken).getSubject());
+        try {
+            // RT 토큰 검증 시도 (실패해도 로그아웃은 진행)
+            String refreshToken = refreshTokenCookie.getValue();
+            Long memberId =
+                    Long.valueOf(jwtService.getClaimsFromToken(refreshToken).getSubject());
+            Member member = memberRepository.findById(memberId).orElse(null);
 
-        // 존재하지 않는 Member이면 Exception
-        Member member = memberRepository
-                .findById(memberId)
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
-
-        // request cookie의 RT와 Redis의 RT 대조
-        if (!jwtService.isRefreshTokenValid(member, refreshToken)) {
-            throw new GeneralException(ErrorStatus.INVALID_REFRESH_TOKEN);
+            // Redis 토큰이 유효하면 삭제
+            if (member != null && jwtService.isRefreshTokenValid(member, refreshToken)) {
+                jwtService.deleteRefreshTokenFromRedis(member);
+            }
+        } catch (Exception e) {
+            // 토큰 검증 실패해도 로그아웃은 진행
+            // 로깅만 추가 (선택사항)
         }
 
-        // AT Cookie 만료시키기
+        // Access 쿠키 만료시키기
         ResponseCookie expiredAccessTokenCookie = cookieProvider.generateExpiredCookie(accessTokenCookie);
         response.addHeader(HttpHeaders.SET_COOKIE, expiredAccessTokenCookie.toString());
 
-        // RT Cookie 만료시키기
+        // Refresh 쿠키 만료시키기
         ResponseCookie expiredRefreshTokenCookie = cookieProvider.generateExpiredCookie(refreshTokenCookie);
-        response.addHeader(HttpHeaders.SET_COOKIE, expiredAccessTokenCookie.toString());
-
-        // redis에서 RT 삭제하기
-        jwtService.deleteRefreshTokenFromRedis(member);
+        response.addHeader(HttpHeaders.SET_COOKIE, expiredRefreshTokenCookie.toString());
     }
 }

@@ -7,10 +7,12 @@ import com.hiarc.hiarc.domain.study.dto.response.MyAssignmentStatusResponse;
 import com.hiarc.hiarc.domain.study.dto.response.MyAttendanceStatusResponse;
 import com.hiarc.hiarc.domain.study.dto.response.MyStudyDetailResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "스터디 수강생", description = "스터디 수강생 관련 API")
 @RestController
 @RequestMapping("/studies")
 @RequiredArgsConstructor
@@ -18,21 +20,25 @@ public class StudentStudyController {
 
     private final StudentStudyService studentStudyService;
 
+    @Operation(summary = "내 스터디 상세 정보 조회", description = "특정 스터디에서 내가 참여한 정보를 상세하게 조회합니다.")
     @GetMapping("/{studyId}/me") // ✨ 상세 정보는 여기서 한 번에 조회
     public ResponseEntity<MyStudyDetailResponse> getMyStudyDetail(@PathVariable Long studyId) {
         return ResponseEntity.ok(studentStudyService.getMyStudyDetail(studyId));
     }
 
+    @Operation(summary = "내 출석 현황 조회", description = "특정 스터디에서 내 출석 현황을 조회합니다.")
     @GetMapping("/{studyId}/attendance")
     public ResponseEntity<MyAttendanceStatusResponse> getMyAttendanceStatus(@PathVariable Long studyId) {
         return ResponseEntity.ok(studentStudyService.getMyAttendanceStatus(studyId));
     }
 
+    @Operation(summary = "내 과제 현황 조회", description = "특정 스터디에서 내 과제 현황을 조회합니다.")
     @GetMapping("/{studyId}/assignment")
     public ResponseEntity<MyAssignmentStatusResponse> getMyAssignmentStatus(@PathVariable Long studyId) {
         return ResponseEntity.ok(studentStudyService.getMyAssignmentStatus(studyId));
     }
 
+    @Operation(summary = "라운드별 출석 체크", description = "특정 스터디의 특정 라운드에 출석합니다.")
     @PostMapping("/{studyId}/{round}/attendance")
     public ResponseEntity<Void> attendRound(@PathVariable Long studyId, @PathVariable Integer round) {
         studentStudyService.attendRound(studyId, round);

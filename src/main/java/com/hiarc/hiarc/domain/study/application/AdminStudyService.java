@@ -18,7 +18,6 @@ import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudentDetailResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.common.exception.NotFoundException;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -52,7 +51,7 @@ public class AdminStudyService {
     public void createStudy(CreateStudyRequest request) {
         Semester semester = semesterRepository
                 .findById(request.getSemesterId())
-                .orElseThrow(() -> new NotFoundException(ErrorStatus.SEMESTER_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         Study study = Study.builder()
                 .name(request.getName())
@@ -70,11 +69,10 @@ public class AdminStudyService {
     @PreAuthorize("hasRole('ADMIN')")
     public void assignMentor(Long studyId, AssignMentorRequest request) {
         Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
         Member member = memberRepository
                 .findById(request.getMemberId())
-                .orElseThrow(() ->
-                        new com.hiarc.hiarc.global.common.exception.NotFoundException(ErrorStatus.MEMBER_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         Student student = Student.builder().study(study).member(member).build();
 
@@ -84,7 +82,7 @@ public class AdminStudyService {
     @PreAuthorize("hasRole('ADMIN')")
     public void setStudyVisible(Long studyId) {
         Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
         if (study.getStudyStatus() == ActiveStatus.RECRUITING) {
             study.setStudyStatus(ActiveStatus.PRE_OPEN);
@@ -97,7 +95,7 @@ public class AdminStudyService {
     @Transactional
     public void updateStudyByAdmin(Long studyId, UpdateStudyRequest request) {
         Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new NotFoundException(ErrorStatus.STUDY_NOT_FOUND));
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
         study.updateInfo(
                 request.name(), request.lang(), request.introduction(), request.totalRound(), request.difficulty());

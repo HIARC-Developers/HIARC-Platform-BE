@@ -58,6 +58,17 @@ public class SemesterMember {
                 .applicationStatus(PENDING_APPROVAL)
                 .memberRole(member.getMemberRole())
                 .adminRole(member.getAdminRole())
+                .member(member)
+                .semester(semester)
+                .build();
+    }
+
+    public static SemesterMember createApprovedSemesterMember(Semester semester, Member member) {
+        return SemesterMember.builder()
+                .applicationStatus(APPROVED)
+                .memberRole(member.getMemberRole())
+                .adminRole(member.getAdminRole())
+                .member(member)
                 .semester(semester)
                 .build();
     }

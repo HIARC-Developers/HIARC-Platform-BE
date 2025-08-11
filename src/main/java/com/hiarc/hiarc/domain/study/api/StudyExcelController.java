@@ -8,7 +8,7 @@ import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "Study Excel", description = "스터디원 명단 Excel 다운로드 API")
+@Tag(name = "스터디 Excel", description = "스터디원 명단 Excel 다운로드 API")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/studies/excel")
