@@ -8,6 +8,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -42,6 +43,9 @@ public class WebSecurityConfig {
                         oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.userService(customOAuth2UserService))
                                 .successHandler(customOAuthSuccessHandler))
                 .authorizeHttpRequests(authorize -> authorize
+                        // OPTIONS 요청 명시적 허용 (CORS preflight)
+                        .requestMatchers(HttpMethod.OPTIONS, "/**")
+                        .permitAll()
                         // 관리자 전용 API - ADMIN 권한 필요
                         .requestMatchers("/admin/**")
                         .hasRole("ADMIN")
@@ -71,7 +75,7 @@ public class WebSecurityConfig {
                 "https://*.hiarc-official.com")); // 클라이언트 오리진 허용
         configuration.addAllowedHeader("*"); // 클라이언트의 모든 헤더 허용
         configuration.addAllowedMethod("*"); // 클라이언트의 모든 http 메서드 허용
-        configuration.addExposedHeader("Authorization"); // 서버가 노출할 헤더 설정 (AT Cookie -> Header로 변경시 필요)
+        configuration.addExposedHeader("Set-Cookie"); // 서버가 노출할 헤더 설정
         configuration.setMaxAge(3600L); // 클라이언트의 Preflight 요청 캐싱 시간 설정 (1시간)
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
