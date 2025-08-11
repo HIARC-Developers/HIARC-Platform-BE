@@ -7,6 +7,7 @@ import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import jakarta.persistence.*;
+import java.time.LocalDate;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -31,6 +32,8 @@ public class SemesterMember {
     @Enumerated(EnumType.STRING)
     private AdminRole adminRole;
 
+    private LocalDate adminStartedAt;
+
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST)
     @JoinColumn(name = "member_id")
     private Member member;
@@ -44,11 +47,13 @@ public class SemesterMember {
             ApplicationStatus applicationStatus,
             MemberRole memberRole,
             AdminRole adminRole,
+            LocalDate adminStartedAt,
             Member member,
             Semester semester) {
         this.applicationStatus = applicationStatus;
         this.memberRole = memberRole;
         this.adminRole = adminRole;
+        this.adminStartedAt = adminStartedAt;
         this.member = member;
         this.semester = semester;
     }
@@ -58,6 +63,7 @@ public class SemesterMember {
                 .applicationStatus(PENDING_APPROVAL)
                 .memberRole(member.getMemberRole())
                 .adminRole(member.getAdminRole())
+                .adminStartedAt(member.getAdminRole() != AdminRole.NONE ? LocalDate.now() : null)
                 .member(member)
                 .semester(semester)
                 .build();
@@ -68,6 +74,7 @@ public class SemesterMember {
                 .applicationStatus(APPROVED)
                 .memberRole(member.getMemberRole())
                 .adminRole(member.getAdminRole())
+                .adminStartedAt(member.getAdminRole() != AdminRole.NONE ? LocalDate.now() : null)
                 .member(member)
                 .semester(semester)
                 .build();
@@ -80,5 +87,14 @@ public class SemesterMember {
         } else if (this.applicationStatus == APPROVED) {
             this.member.updateMemberRole(MemberRole.REGULAR);
         }
+    }
+
+    public void updateAdminRole(AdminRole adminRole) {
+        this.adminRole = adminRole;
+        this.adminStartedAt = adminRole != AdminRole.NONE ? LocalDate.now() : null;
+    }
+
+    public void updateMemberRole(MemberRole memberRole) {
+        this.memberRole = memberRole;
     }
 }

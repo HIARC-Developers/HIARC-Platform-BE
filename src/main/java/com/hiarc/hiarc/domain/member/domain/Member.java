@@ -180,6 +180,10 @@ public class Member {
         this.memberRole = memberRole;
     }
 
+    public void updateAdminRole(AdminRole adminRole) {
+        this.adminRole = adminRole;
+    }
+
     public Integer getScoreForSeason(Season season) {
         if (this.rating == null || season == null) {
             return 0;
