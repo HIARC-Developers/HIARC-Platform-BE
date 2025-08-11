@@ -213,7 +213,7 @@ public class MemberService {
             Member member = findMemberById(memberId);
             return member.getRating() != null
                     ? member.getRating().getSeasonScores().stream()
-                            .filter(seasonScore -> seasonScore.getRank() != null && seasonScore.getRank() <= 10)
+                            .filter(seasonScore -> seasonScore.getRanking() != null && seasonScore.getRanking() <= 10)
                             .map(ExcellentSeasonResponse::of)
                             .sorted((s1, s2) -> s2.getSeasonName().compareTo(s1.getSeasonName())) // 최신 시즌부터 정렬 (예시: 시즌명으로)
                             .limit(10) // 최대 10개

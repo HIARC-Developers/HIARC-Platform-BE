@@ -17,7 +17,7 @@ public class EventScore {
 
     private Integer score;
 
-    private Integer rank;
+    private Integer ranking;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "event_id")

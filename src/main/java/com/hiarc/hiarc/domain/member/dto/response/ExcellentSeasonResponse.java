@@ -8,12 +8,12 @@ import lombok.Getter;
 @Builder
 public class ExcellentSeasonResponse {
     private String seasonName;
-    private Integer rank;
+    private Integer ranking;
 
     public static ExcellentSeasonResponse of(SeasonScore seasonScore) {
         return ExcellentSeasonResponse.builder()
                 .seasonName(seasonScore.getSeason().getDescription())
-                .rank(seasonScore.getRank())
+                .ranking(seasonScore.getRanking())
                 .build();
     }
 }

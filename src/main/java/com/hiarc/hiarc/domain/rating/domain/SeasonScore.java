@@ -23,7 +23,7 @@ public class SeasonScore {
     // 아카이빙용. 시즌 시작할때 초기화하고 변하면 안됨.
     private Division division;
 
-    private Integer rank;
+    private Integer ranking;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "season_id")
