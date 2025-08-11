@@ -51,7 +51,7 @@ public class Student {
             Member member,
             Study study) {}
 
-    public static Student createStudyMember(Member member, Study study) {
+    public static Student createStudent(Member member, Study study) {
         return Student.builder()
                 .applicationStatus(ApplicationStatus.PENDING_APPROVAL)
                 .attendance(WeeklyStatus.create())

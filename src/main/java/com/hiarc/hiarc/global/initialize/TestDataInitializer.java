@@ -140,10 +140,10 @@ public class TestDataInitializer implements CommandLineRunner {
         // ---------- 5. StudyMember ----------
         studentRepository.saveAll(List.of(
                 // 알고리즘 스터디: 강사 + 학생 1
-                Student.createStudyMember(associate, algoStudy),
-                Student.createStudyMember(associate, webStudy),
-                Student.createStudyMember(regular, algoStudy),
-                Student.createStudyMember(regular, webStudy)));
+                Student.createStudent(associate, algoStudy),
+                Student.createStudent(associate, webStudy),
+                Student.createStudent(regular, algoStudy),
+                Student.createStudent(regular, webStudy)));
         /*
 
                 // --- Award 데이터 생성 ---

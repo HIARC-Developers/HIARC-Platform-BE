@@ -51,7 +51,7 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
 
         // 2. 각 멤버에 대해 studies와 participatedSemesters 정보를 조회
         List<MemberSearchResponse> result = content.stream()
-                .map(resultItem -> buildMemberSearchResponse(resultItem, request.semester()))
+                .map(resultItem -> buildMemberSearchResponse(resultItem, request.semesterId()))
                 .collect(Collectors.toList());
 
         // 3. 카운트 쿼리
@@ -76,8 +76,8 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
             builder.and(member.bojHandle.containsIgnoreCase(request.bojHandle()));
         }
 
-        if (request.semester() != null) {
-            builder.and(semester.id.eq(request.semester()));
+        if (request.semesterId() != null) {
+            builder.and(semester.id.eq(request.semesterId()));
         }
 
         if (request.memberRole() != null) {

@@ -74,7 +74,7 @@ public class AdminStudyService {
                 .findById(request.memberId())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        Student student = Student.createStudyMember(member, study);
+        Student student = Student.createStudent(member, study);
 
         study.addMember(student);
     }

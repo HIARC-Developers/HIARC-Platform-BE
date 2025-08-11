@@ -134,6 +134,6 @@ public class CommonStudyService {
             throw new GeneralException(ErrorStatus.STUDY_APPLICATION_NOT_ALLOWED);
         }
 
-        Student.createStudyMember(member, study);
+        Student.createStudent(member, study);
     }
 }
