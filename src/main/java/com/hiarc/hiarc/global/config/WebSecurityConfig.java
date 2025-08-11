@@ -51,7 +51,13 @@ public class WebSecurityConfig {
                         .hasRole("ADMIN")
                         // 공개 API - 인증 불필요
                         .requestMatchers(
-                                "/v3/api-docs/**", "/swagger-ui/**", "/swagger-resources/**", "/oauth2/**", "/login/**")
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-resources/**",
+                                "/oauth2/**",
+                                "/login/**",
+                                "/auth/refresh",
+                                "/auth/refresh/logout")
                         .permitAll()
                         // 기타 모든 요청 - 인증 필요
                         .anyRequest()

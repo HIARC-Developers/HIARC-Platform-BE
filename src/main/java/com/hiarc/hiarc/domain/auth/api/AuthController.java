@@ -50,10 +50,8 @@ public class AuthController {
     @Operation(summary = "로그아웃", description = "토큰을 만료시킵니다. 사용자는 로그아웃합니다.")
     @PostMapping("/refresh/logout")
     public ResponseEntity<Void> logout(
-            @CookieValue("access") Cookie accessTokenCookie,
-            @CookieValue("refresh") Cookie refreshTokenCookie,
-            HttpServletResponse response) {
-        authService.logout(accessTokenCookie, refreshTokenCookie, response);
+            @CookieValue("refresh") Cookie refreshTokenCookie, HttpServletResponse response) {
+        authService.logout(refreshTokenCookie, response);
         return ResponseEntity.ok().build();
     }
 }

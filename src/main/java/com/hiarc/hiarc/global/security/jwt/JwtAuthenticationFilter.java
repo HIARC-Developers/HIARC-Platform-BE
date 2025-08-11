@@ -35,7 +35,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             "/swagger-resources", // Swagger 리소스 목록
             "/swagger-resources/", // Swagger 리소스 서브 경로
             "/oauth2/", // OAuth2 관련
-            "/login/" // 로그인 관련
+            "/login/", // 로그인 관련
+            "/auth/refresh", // 토큰 갱신 (AccessToken 불필요)
+            "/auth/refresh/logout" // 로그아웃 (AccessToken 불필요)
             );
 
     @Override

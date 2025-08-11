@@ -99,11 +99,7 @@ public class AuthService {
         response.addHeader(HttpHeaders.SET_COOKIE, newRefreshTokenCookie.toString());
     }
 
-    // 로직 개선 필요.
-    // 만일 logout 요청에서 AT 없을 시, 토큰 갱신, 다시 로그아웃 요청 (비효율)
-    // 로그아웃은 어차피 토큰 탈취자가 주인의 AT 만료시키는 것도 불가능하고, 다시 재발급 하는것도 아니므로 RT만 있어도 가능해야 함.
-    // 지금도 AT 만료 시킬수 있긴 하지만, 통일성 위해서 그냥 로직을 이렇게 짬.
-    public void logout(Cookie accessTokenCookie, Cookie refreshTokenCookie, HttpServletResponse response) {
+    public void logout(Cookie refreshTokenCookie, HttpServletResponse response) {
         try {
             // RT 토큰 검증 시도 (실패해도 로그아웃은 진행)
             String refreshToken = refreshTokenCookie.getValue();
@@ -120,12 +116,10 @@ public class AuthService {
             // 로깅만 추가 (선택사항)
         }
 
-        // Access 쿠키 만료시키기
-        ResponseCookie expiredAccessTokenCookie = cookieProvider.generateExpiredCookie(accessTokenCookie);
-        response.addHeader(HttpHeaders.SET_COOKIE, expiredAccessTokenCookie.toString());
+        ResponseCookie expiredAccessCookie = cookieProvider.generateExpiredAccessTokenCookie();
+        ResponseCookie expiredRefreshCookie = cookieProvider.generateExpiredRefreshTokenCookie();
 
-        // Refresh 쿠키 만료시키기
-        ResponseCookie expiredRefreshTokenCookie = cookieProvider.generateExpiredCookie(refreshTokenCookie);
-        response.addHeader(HttpHeaders.SET_COOKIE, expiredRefreshTokenCookie.toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, expiredAccessCookie.toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, expiredRefreshCookie.toString());
     }
 }

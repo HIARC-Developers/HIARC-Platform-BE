@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestCookieException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -90,6 +91,19 @@ public class GlobalExceptionHandler {
         String errorMessage = String.format("지원되지 않는 HTTP 메서드입니다. 지원되는 메서드: %s", supportedMethods);
 
         log.warn("지원되지 않는 HTTP 메서드 요청: {} - 요청 메서드: {}, 지원되는 메서드: {}", requestInfo, e.getMethod(), supportedMethods);
+
+        BaseErrorCode errorCode = ErrorStatus.BAD_REQUEST;
+        ApiResponse<String> errorResponse = ApiResponse.of(errorCode, errorMessage);
+        return new ResponseEntity<>(
+                errorResponse, errorCode.getReasonHttpStatus().httpStatus());
+    }
+
+    @ExceptionHandler(MissingRequestCookieException.class)
+    public ResponseEntity<ApiResponse<String>> handleMissingRequestCookieException(MissingRequestCookieException e) {
+        String requestInfo = getRequestInfo();
+        String errorMessage = String.format("요청에 필요한 쿠키가 누락되었습니다: %s", e.getCookieName());
+
+        log.warn("Missing Request Cookie 오류 발생: {} - 누락된 쿠키: {}", requestInfo, e.getCookieName());
 
         BaseErrorCode errorCode = ErrorStatus.BAD_REQUEST;
         ApiResponse<String> errorResponse = ApiResponse.of(errorCode, errorMessage);

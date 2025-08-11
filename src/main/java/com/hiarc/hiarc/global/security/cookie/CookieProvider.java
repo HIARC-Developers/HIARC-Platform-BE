@@ -43,14 +43,25 @@ public class CookieProvider {
                 .build();
     }
 
-    public ResponseCookie generateExpiredCookie(Cookie cookie) {
-        return ResponseCookie.from(cookie.getName(), "")
+    public ResponseCookie generateExpiredAccessTokenCookie() {
+        return ResponseCookie.from("access", "")
                 .maxAge(0)
                 .domain("test.hiarc-official.com")
-                .path(cookie.getPath())
-                .secure(true) // prod: true, local: false
+                .path("/")
+                .secure(true) // prod, test: true, local: false
                 .httpOnly(true)
-                .sameSite("None") // prod: None, local: Lax
+                .sameSite("None") // prod, test: None, local: Lax
+                .build();
+    }
+
+    public ResponseCookie generateExpiredRefreshTokenCookie() {
+        return ResponseCookie.from("refresh", "")
+                .maxAge(0)
+                .domain("test.hiarc-official.com")
+                .path("/auth/refresh")
+                .secure(true) // prod, test: true, local: false
+                .httpOnly(true)
+                .sameSite("None") // prod, test: None, local: Lax
                 .build();
     }
 
