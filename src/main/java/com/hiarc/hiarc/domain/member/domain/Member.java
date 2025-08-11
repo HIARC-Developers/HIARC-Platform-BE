@@ -64,12 +64,7 @@ public class Member {
         String bitStream = this.getRating().getStreak().getBitStream();
 
         if (bitStream == null || bitStream.isEmpty()) {
-            return com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse.builder()
-                    .totalActiveDays(0)
-                    .currentStreak(0)
-                    .longestStreak(0)
-                    .solvedDates(java.util.List.of())
-                    .build();
+            return new com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse(0, 0, 0, java.util.List.of());
         }
 
         java.time.LocalDate today = java.time.LocalDate.now();
@@ -95,12 +90,8 @@ public class Member {
             longestStreak = currentStreak;
         }
 
-        return com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse.builder()
-                .totalActiveDays(totalActiveDays)
-                .currentStreak(this.getRating().getStreak().getCurrentStreak())
-                .longestStreak(longestStreak)
-                .solvedDates(solvedDates)
-                .build();
+        return new com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse(
+                totalActiveDays, this.getRating().getStreak().getCurrentStreak(), longestStreak, solvedDates);
     }
 
     @Builder(access = AccessLevel.PRIVATE)

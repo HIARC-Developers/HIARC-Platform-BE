@@ -50,15 +50,15 @@ public class AdminStudyService {
     @PreAuthorize("hasRole('ADMIN')")
     public void createStudy(CreateStudyRequest request) {
         Semester semester = semesterRepository
-                .findById(request.getSemesterId())
+                .findById(request.semesterId())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         Study study = Study.builder()
-                .name(request.getName())
-                .introduction(request.getIntroduction())
-                .totalRound(request.getTotalRound())
-                .dateRange(request.getDateRange())
-                .recruitment(request.getRecruitment())
+                .name(request.name())
+                .introduction(request.introduction())
+                .totalRound(request.totalRound())
+                .dateRange(request.dateRange())
+                .recruitment(request.recruitment())
                 .semester(semester)
                 .studyStatus(ActiveStatus.RECRUITING)
                 .build();
@@ -71,10 +71,10 @@ public class AdminStudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
         Member member = memberRepository
-                .findById(request.getMemberId())
+                .findById(request.memberId())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        Student student = Student.builder().study(study).member(member).build();
+        Student student = Student.createStudyMember(member, study);
 
         study.addMember(student);
     }

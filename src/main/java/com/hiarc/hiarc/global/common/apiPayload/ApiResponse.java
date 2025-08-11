@@ -27,22 +27,26 @@ public class ApiResponse<T> {
     public static <T> ApiResponse<T> of(BaseCode code, T result) {
         return new ApiResponse<>(
                 true,
-                code.getReasonHttpStatus().getCode(),
-                code.getReasonHttpStatus().getMessage(),
+                code.getReasonHttpStatus().code(),
+                code.getReasonHttpStatus().message(),
                 result);
     }
 
     // 성공한 경우 - 반환값 없을때
     public static <T> ApiResponse<T> onSuccess() {
-        return new ApiResponse<>(true, SuccessStatus.OK.getCode(), SuccessStatus.OK.getMessage(), null);
+        return new ApiResponse<>(
+                true,
+                SuccessStatus.OK.getReasonHttpStatus().code(),
+                SuccessStatus.OK.getReasonHttpStatus().message(),
+                null);
     }
 
     // 실패한 경우
     public static <T> ApiResponse<T> of(BaseErrorCode code, T result) {
         return new ApiResponse<>(
                 false,
-                code.getReasonHttpStatus().getCode(),
-                code.getReasonHttpStatus().getMessage(),
+                code.getReasonHttpStatus().code(),
+                code.getReasonHttpStatus().message(),
                 result);
     }
 }

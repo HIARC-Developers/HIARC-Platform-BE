@@ -12,12 +12,12 @@ public class GeneralException extends RuntimeException {
     private final BaseErrorCode code;
 
     public GeneralException(BaseErrorCode code) {
-        super(code.getReason().getMessage());
+        super(code.getReason().message());
         this.code = code;
         log.warn(
                 "GeneralException 생성: code={}, message={}",
-                code.getReason().getCode(),
-                code.getReason().getMessage());
+                code.getReason().code(),
+                code.getReason().message());
     }
 
     public ErrorReasonDTO getErrorReason() {

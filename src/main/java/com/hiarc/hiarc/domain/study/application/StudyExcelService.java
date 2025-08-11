@@ -35,16 +35,16 @@ public class StudyExcelService {
                 StudyMemberDto member = studyMemberList.get(i);
                 String[] rowData = {
                     String.valueOf(i + 1),
-                    member.getMemberName(),
-                    member.getBojHandle(),
-                    member.getStudentId(),
-                    member.getPhoneAddress(),
-                    member.getEmail(),
-                    member.getDepartment(),
-                    member.getAttendances().stream().map(b -> b ? "O" : "X").collect(Collectors.joining("|")),
-                    String.valueOf(member.getAttendanceCount()),
-                    member.getAssignments().stream().map(b -> b ? "O" : "X").collect(Collectors.joining("|")),
-                    String.valueOf(member.getAssignmentCount())
+                    member.memberName(),
+                    member.bojHandle(),
+                    member.studentId(),
+                    member.phoneAddress(),
+                    member.email(),
+                    member.department(),
+                    member.attendances().stream().map(b -> b ? "O" : "X").collect(Collectors.joining("|")),
+                    String.valueOf(member.assignmentCount()),
+                    member.attendances().stream().map(b -> b ? "O" : "X").collect(Collectors.joining("|")),
+                    String.valueOf(member.assignments())
                 };
                 writer.writeNext(rowData);
             }

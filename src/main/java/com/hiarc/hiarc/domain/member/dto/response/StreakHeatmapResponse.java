@@ -1,14 +1,6 @@
 package com.hiarc.hiarc.domain.member.dto.response;
 
 import java.util.List;
-import lombok.Builder;
-import lombok.Getter;
 
-@Getter
-@Builder
-public class StreakHeatmapResponse {
-    private Integer totalActiveDays;
-    private Integer currentStreak;
-    private Integer longestStreak;
-    private List<String> solvedDates;
-}
+public record StreakHeatmapResponse(
+        Integer totalActiveDays, Integer currentStreak, Integer longestStreak, List<String> solvedDates) {}

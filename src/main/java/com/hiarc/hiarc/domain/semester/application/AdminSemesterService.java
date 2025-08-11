@@ -73,11 +73,11 @@ public class AdminSemesterService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         semester.update(
-                request.getYear(),
-                request.getSemesterType(),
-                request.getStartDate(),
-                request.getEndDate(),
-                request.getSemesterStatus());
+                request.year(),
+                request.semesterType(),
+                request.startDate(),
+                request.endDate(),
+                request.semesterStatus());
     }
 
     public List<SemesterSimpleResponse> getAllSemesters() {

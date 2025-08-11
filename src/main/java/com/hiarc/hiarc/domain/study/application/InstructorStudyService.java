@@ -54,8 +54,8 @@ public class InstructorStudyService {
 
         StudyAnnouncement announcement = StudyAnnouncement.builder()
                 .study(study)
-                .title(request.getTitle())
-                .content(request.getContent())
+                .title(request.title())
+                .content(request.content())
                 .build();
 
         studyAnnouncementRepository.save(announcement);
@@ -88,10 +88,10 @@ public class InstructorStudyService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")
     public void checkAttendance(Long studyId, CheckAttendanceRequest request) {
         Student student = studentRepository
-                .findByStudyIdAndMemberId(studyId, request.getMemberId())
+                .findByStudyIdAndMemberId(studyId, request.memberId())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
 
-        student.checkAttendance(request.getWeek(), request.getStatus());
+        student.checkAttendance(request.week(), request.status());
     }
 
     public List<StudyMemberDto> findStudyMembersByStudyId(Long studyId) {
@@ -109,14 +109,17 @@ public class InstructorStudyService {
                             .getAssignment()
                             .getStatusAsList(study.getTotalRound()); // Assignment에도 동일한 메소드 추가 필요
 
-                    return StudyMemberDto.builder()
-                            .memberName(studyMember.getMember().getName())
-                            // ... (생략)
-                            .attendances(attendances)
-                            .attendanceCount(studyMember.getAttendance().getActiveCount())
-                            .assignments(assignments)
-                            .assignmentCount(studyMember.getAssignment().getActiveCount())
-                            .build();
+                    return new StudyMemberDto(
+                            studyMember.getMember().getName(),
+                            studyMember.getMember().getBojHandle(),
+                            studyMember.getMember().getStudentId(),
+                            studyMember.getMember().getPhoneAddress(),
+                            studyMember.getMember().getEmail(),
+                            studyMember.getMember().getDepartment(),
+                            attendances,
+                            studyMember.getAttendance().getActiveCount(),
+                            assignments,
+                            studyMember.getAssignment().getActiveCount());
                 })
                 .collect(Collectors.toList());
     }
@@ -134,7 +137,7 @@ public class InstructorStudyService {
         study.updateInfo(
                 study.getName(),
                 study.getLang(),
-                request.getIntroduction(),
+                request.introduction(),
                 study.getTotalRound(),
                 study.getDifficulty()); // setter나 별도 메서드로 수정
     }

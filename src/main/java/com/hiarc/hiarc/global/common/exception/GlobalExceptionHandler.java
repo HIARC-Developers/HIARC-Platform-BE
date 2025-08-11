@@ -43,12 +43,12 @@ public class GlobalExceptionHandler {
         log.warn(
                 "GeneralException 발생: {} - code={}, message={}",
                 requestInfo,
-                e.getCode().getReason().getCode(),
+                e.getCode().getReason().code(),
                 e.getMessage());
         BaseErrorCode errorCode = e.getCode();
         ApiResponse<Void> errorResponse = ApiResponse.of(errorCode, null);
         return new ResponseEntity<>(
-                errorResponse, errorCode.getReasonHttpStatus().getHttpStatus());
+                errorResponse, errorCode.getReasonHttpStatus().httpStatus());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -63,7 +63,7 @@ public class GlobalExceptionHandler {
         BaseErrorCode errorCode = ErrorStatus.BAD_REQUEST;
         ApiResponse<List<String>> errorResponse = ApiResponse.of(errorCode, errors);
         return new ResponseEntity<>(
-                errorResponse, errorCode.getReasonHttpStatus().getHttpStatus());
+                errorResponse, errorCode.getReasonHttpStatus().httpStatus());
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -79,7 +79,7 @@ public class GlobalExceptionHandler {
         BaseErrorCode errorCode = ErrorStatus.BAD_REQUEST;
         ApiResponse<List<String>> errorResponse = ApiResponse.of(errorCode, errors);
         return new ResponseEntity<>(
-                errorResponse, errorCode.getReasonHttpStatus().getHttpStatus());
+                errorResponse, errorCode.getReasonHttpStatus().httpStatus());
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
@@ -94,7 +94,7 @@ public class GlobalExceptionHandler {
         BaseErrorCode errorCode = ErrorStatus.BAD_REQUEST;
         ApiResponse<String> errorResponse = ApiResponse.of(errorCode, errorMessage);
         return new ResponseEntity<>(
-                errorResponse, errorCode.getReasonHttpStatus().getHttpStatus());
+                errorResponse, errorCode.getReasonHttpStatus().httpStatus());
     }
 
     @ExceptionHandler(RuntimeException.class)
@@ -110,6 +110,6 @@ public class GlobalExceptionHandler {
         BaseErrorCode errorCode = ErrorStatus.INTERNAL_SERVER_ERROR;
         ApiResponse<Void> errorResponse = ApiResponse.of(errorCode, null);
         return new ResponseEntity<>(
-                errorResponse, errorCode.getReasonHttpStatus().getHttpStatus());
+                errorResponse, errorCode.getReasonHttpStatus().httpStatus());
     }
 }

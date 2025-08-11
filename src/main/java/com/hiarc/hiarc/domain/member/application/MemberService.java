@@ -90,10 +90,10 @@ public class MemberService {
                 memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
         validateSelfAccess(memberId, memberId);
-        validateIntroduction(requestDto.getIntroduction());
+        validateIntroduction(requestDto.introduction());
 
         Member member = findMemberById(memberId);
-        member.updateIntroduction(requestDto.getIntroduction());
+        member.updateIntroduction(requestDto.introduction());
     }
 
     private void validateSelfAccess(Long memberId, Long requesterId) {
@@ -118,11 +118,10 @@ public class MemberService {
 
             Integer seasonScore = member.getScoreForSeason(currentSeason);
 
-            return HitingScoreResponse.builder()
-                    .seasonScore(seasonScore)
-                    .todayScore(member.getRating() != null ? member.getRating().getTodayScore() : 0)
-                    .totalScore(member.getRating() != null ? member.getRating().getTotalScore() : 0)
-                    .build();
+            return new HitingScoreResponse(
+                    seasonScore,
+                    member.getRating() != null ? member.getRating().getTotalScore() : 0,
+                    member.getRating() != null ? member.getRating().getTodayScore() : 0);
         }
 
         @Transactional(readOnly = true)
@@ -153,18 +152,15 @@ public class MemberService {
                 }
             }
 
-            return StreakInfoResponse.builder()
-                    .totalStreakDays(
-                            member.getRating() != null
-                                    ? member.getRating().getStreak().getCurrentStreak()
-                                    : 0)
-                    .streakStartDate(
-                            member.getRating() != null
-                                    ? member.getRating().getStreak().getStartedAt()
-                                    : null)
-                    .seasonStreakDays(seasonStreakDays)
-                    .seasonTotalDays((int) java.time.temporal.ChronoUnit.DAYS.between(seasonStartDate, seasonEndDate) + 1)
-                    .build();
+            return new StreakInfoResponse(
+                    member.getRating() != null
+                            ? member.getRating().getStreak().getCurrentStreak()
+                            : 0,
+                    member.getRating() != null
+                            ? member.getRating().getStreak().getStartedAt()
+                            : null,
+                    seasonStreakDays,
+                    (int) java.time.temporal.ChronoUnit.DAYS.between(seasonStartDate, seasonEndDate) + 1);
         }
 
         @Transactional(readOnly = true)
@@ -175,11 +171,10 @@ public class MemberService {
             List<Student> students = studentRepository.findByMemberId(memberId);
             return students.stream()
                     .filter(sm -> sm.getStudy().getStudyStatus() == ActiveStatus.IN_PROGRESS)
-                    .map(sm -> CurrentStudyParticipantResponse.builder()
-                            .studyName(sm.getStudy().getName())
-                            .attendance(sm.getAttendance())
-                            .assignment(sm.getAssignment())
-                            .build())
+                    .map(sm -> new CurrentStudyParticipantResponse(
+                            sm.getStudy().getName(),
+                            sm.getAttendance(),
+                            sm.getAssignment()))
                     .collect(Collectors.toList());
         }
 
@@ -191,14 +186,13 @@ public class MemberService {
             List<Student> students = studentRepository.findByMemberId(memberId);
             return students.stream()
                     .filter(sm -> sm.getStudy().getStudyStatus() != ActiveStatus.IN_PROGRESS)
-                    .map(sm -> PastStudyListResponse.builder()
-                            .semester(sm.getStudy().getSemester())
-                            .studyName(sm.getStudy().getName())
-                            .attendance(sm.getAttendance())
-                            .assignment(sm.getAssignment())
-                            .build())
+                    .map(sm -> new PastStudyListResponse(
+                            sm.getStudy().getSemester(),
+                            sm.getStudy().getName(),
+                            sm.getAttendance(),
+                            sm.getAssignment()))
                     .collect(Collectors.groupingBy(
-                            PastStudyListResponse::getSemester,
+                            PastStudyListResponse::semester,
                             Collectors.toList()));
         }
 
@@ -229,14 +223,13 @@ public class MemberService {
                 .filter(semesterMember -> semesterMember.getApplicationStatus() == ApplicationStatus.APPROVED)
                 .map(semesterMember -> {
                     Member member = semesterMember.getMember();
-                    return MemberDto.builder()
-                            .name(member.getName())
-                            .bojHandle(member.getBojHandle())
-                            .studentId(member.getStudentId())
-                            .phoneAddress(member.getPhoneAddress())
-                            .email(member.getEmail())
-                            .department(member.getDepartment())
-                            .build();
+                    return new MemberDto(
+                            member.getName(),
+                            member.getBojHandle(),
+                            member.getStudentId(),
+                            member.getPhoneAddress(),
+                            member.getEmail(),
+                            member.getDepartment());
                 })
                 .collect(Collectors.toList());
     }

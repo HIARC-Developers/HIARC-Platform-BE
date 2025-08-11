@@ -50,8 +50,8 @@ public class JwtExceptionFilter extends OncePerRequestFilter {
         } catch (GeneralException e) {
             log.error(
                     "GeneralException 발생: code={}, message={}",
-                    e.getErrorReason().getCode(),
-                    e.getErrorReason().getMessage());
+                    e.getErrorReason().code(),
+                    e.getErrorReason().message());
             handleGeneralException(response, e);
         }
     }
@@ -60,7 +60,7 @@ public class JwtExceptionFilter extends OncePerRequestFilter {
             throws IOException {
         response.setCharacterEncoding("UTF-8");
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setStatus(errorStatus.getReasonHttpStatus().getHttpStatus().value());
+        response.setStatus(errorStatus.getReasonHttpStatus().httpStatus().value());
 
         ApiResponse<Void> errorResponse = ApiResponse.of(errorStatus, null);
         String jsonResponse = objectMapper.writeValueAsString(errorResponse);
@@ -72,7 +72,7 @@ public class JwtExceptionFilter extends OncePerRequestFilter {
     private void handleGeneralException(HttpServletResponse response, GeneralException e) throws IOException {
         response.setCharacterEncoding("UTF-8");
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setStatus(e.getErrorReasonHttpStatus().getHttpStatus().value());
+        response.setStatus(e.getErrorReasonHttpStatus().httpStatus().value());
 
         ApiResponse<Void> errorResponse = ApiResponse.of(e.getCode(), null);
         String jsonResponse = objectMapper.writeValueAsString(errorResponse);

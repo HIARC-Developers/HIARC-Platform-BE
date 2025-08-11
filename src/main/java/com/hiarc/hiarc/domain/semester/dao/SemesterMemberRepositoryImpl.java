@@ -51,7 +51,7 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
 
         // 2. 각 멤버에 대해 studies와 participatedSemesters 정보를 조회
         List<MemberSearchResponse> result = content.stream()
-                .map(resultItem -> buildMemberSearchResponse(resultItem, request.getSemester()))
+                .map(resultItem -> buildMemberSearchResponse(resultItem, request.semester()))
                 .collect(Collectors.toList());
 
         // 3. 카운트 쿼리
@@ -68,21 +68,21 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
     private BooleanBuilder buildWhereClause(MemberSearchRequest request) {
         BooleanBuilder builder = new BooleanBuilder();
 
-        if (StringUtils.hasText(request.getName())) {
-            builder.and(member.name.containsIgnoreCase(request.getName()));
+        if (StringUtils.hasText(request.name())) {
+            builder.and(member.name.containsIgnoreCase(request.name()));
         }
 
-        if (StringUtils.hasText(request.getBojHandle())) {
-            builder.and(member.bojHandle.containsIgnoreCase(request.getBojHandle()));
+        if (StringUtils.hasText(request.bojHandle())) {
+            builder.and(member.bojHandle.containsIgnoreCase(request.bojHandle()));
         }
 
-        if (request.getSemester() != null) {
-            builder.and(semester.id.eq(request.getSemester()));
+        if (request.semester() != null) {
+            builder.and(semester.id.eq(request.semester()));
         }
 
-        if (request.getMemberRole() != null) {
-            if (request.getMemberRole() == MemberRole.ASSOCIATE || request.getMemberRole() == MemberRole.REGULAR) {
-                builder.and(semesterMember.memberRole.eq(request.getMemberRole()));
+        if (request.memberRole() != null) {
+            if (request.memberRole() == MemberRole.ASSOCIATE || request.memberRole() == MemberRole.REGULAR) {
+                builder.and(semesterMember.memberRole.eq(request.memberRole()));
             }
             // 이외의 경우는 필터링하지 않음 (전부 조회)
         }
@@ -99,7 +99,7 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
                     .from(student)
                     .join(student.study, study)
                     .join(study.semester, semester)
-                    .where(student.member.id.eq(result.getMemberId()), semester.id.eq(semesterId))
+                    .where(student.member.id.eq(result.memberId()), semester.id.eq(semesterId))
                     .fetch();
         }
 
@@ -111,68 +111,27 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
                             SemesterInfoDto.class, semester.id, semester.semesterYear, semester.semesterType))
                     .from(semesterMember)
                     .join(semesterMember.semester, semester)
-                    .where(semesterMember.member.id.eq(result.getMemberId()), semester.id.ne(semesterId))
+                    .where(semesterMember.member.id.eq(result.memberId()), semester.id.ne(semesterId))
                     .fetch();
         }
 
         return new MemberSearchResponse(
-                result.getMemberId(),
-                result.getName(),
-                result.getBojHandle(),
-                result.getStudentId(),
-                result.getPhoneAddress(),
+                result.memberId(),
+                result.name(),
+                result.bojHandle(),
+                result.studentId(),
+                result.phoneAddress(),
                 studies,
                 participatedSemesters,
-                result.getMemberRole());
+                result.memberRole());
     }
 
     // 중간 결과를 위한 DTO
-    public static class SemesterMemberSearchResult {
-        private final Long memberId;
-        private final String name;
-        private final String bojHandle;
-        private final String studentId;
-        private final String phoneAddress;
-        private final MemberRole memberRole;
-
-        public SemesterMemberSearchResult(
-                Long memberId,
-                String name,
-                String bojHandle,
-                String studentId,
-                String phoneAddress,
-                MemberRole memberRole) {
-            this.memberId = memberId;
-            this.name = name;
-            this.bojHandle = bojHandle;
-            this.studentId = studentId;
-            this.phoneAddress = phoneAddress;
-            this.memberRole = memberRole;
-        }
-
-        // Getters
-        public Long getMemberId() {
-            return memberId;
-        }
-
-        public String getName() {
-            return name;
-        }
-
-        public String getBojHandle() {
-            return bojHandle;
-        }
-
-        public String getStudentId() {
-            return studentId;
-        }
-
-        public String getPhoneAddress() {
-            return phoneAddress;
-        }
-
-        public MemberRole getMemberRole() {
-            return memberRole;
-        }
-    }
+    public record SemesterMemberSearchResult(
+            Long memberId,
+            String name,
+            String bojHandle,
+            String studentId,
+            String phoneAddress,
+            MemberRole memberRole) {}
 }

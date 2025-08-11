@@ -122,20 +122,11 @@ public enum ErrorStatus implements BaseErrorCode {
 
     @Override
     public ErrorReasonDTO getReason() {
-        return ErrorReasonDTO.builder()
-                .isSuccess(false)
-                .code(code)
-                .message(message)
-                .build();
+        return new ErrorReasonDTO(false, code, message, httpStatus);
     }
 
     @Override
     public ErrorReasonDTO getReasonHttpStatus() {
-        return ErrorReasonDTO.builder()
-                .isSuccess(false)
-                .message(message)
-                .code(code)
-                .httpStatus(httpStatus)
-                .build();
+        return new ErrorReasonDTO(false, code, message, httpStatus);
     }
 }
