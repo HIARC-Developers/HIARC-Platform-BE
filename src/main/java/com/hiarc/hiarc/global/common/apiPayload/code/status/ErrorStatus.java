@@ -94,6 +94,12 @@ public enum ErrorStatus implements BaseErrorCode {
     // 권한 관련
     INSUFFICIENT_PERMISSION(HttpStatus.FORBIDDEN, "PERMISSION4001", "권한이 없습니다."),
 
+    // 관리자 관련
+    ADMIN_ALREADY_EXISTS(HttpStatus.CONFLICT, "ADMIN4001", "이미 관리자인 회원입니다."),
+    ADMIN_NOT_FOUND(HttpStatus.NOT_FOUND, "ADMIN4002", "관리자가 아닌 회원입니다."),
+    ADMIN_START_DATE_INVALID(HttpStatus.BAD_REQUEST, "ADMIN4003", "관리자 시작일은 현재 이후일 수 없습니다."),
+    MEMBER_NOT_ENROLLED_IN_SEMESTER(HttpStatus.NOT_FOUND, "ADMIN4004", "해당 학기에 등록되지 않은 회원입니다."),
+
     // 시간 관련
     INVALID_TIME_RANGE(HttpStatus.BAD_REQUEST, "TIME4001", "종료 시각은 시작 시각보다 이후여야 합니다."),
     INVALID_END_TIME(HttpStatus.BAD_REQUEST, "TIME4002", "종료 시각은 현재 이후여야 합니다."),
