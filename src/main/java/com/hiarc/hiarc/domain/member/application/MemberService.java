@@ -66,7 +66,11 @@ public class MemberService {
         List<Award> memberAwards = awardRepository.findByMemberId(memberId);
         List<MemberAwardDto> awards = memberAwards.stream()
                 .map(award -> new MemberAwardDto(
-                        award.getAwardDate(), award.getOrganization(), award.getName(), award.getAwardDetail()))
+                        award.getId(),
+                        award.getAwardDate(),
+                        award.getOrganization(),
+                        award.getName(),
+                        award.getAwardDetail()))
                 .collect(Collectors.toList());
 
         return MemberProfileResponse.of(member, rating, streak, awards);
