@@ -42,10 +42,16 @@ public class WebSecurityConfig {
                         oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.userService(customOAuth2UserService))
                                 .successHandler(customOAuthSuccessHandler))
                 .authorizeHttpRequests(authorize -> authorize
+                        // 관리자 전용 API - ADMIN 권한 필요
                         .requestMatchers("/admin/**")
                         .hasRole("ADMIN")
+                        // 공개 API - 인증 불필요
+                        .requestMatchers(
+                                "/v3/api-docs/**", "/swagger-ui/**", "/swagger-resources/**", "/oauth2/**", "/login/**")
+                        .permitAll()
+                        // 기타 모든 요청 - 인증 필요
                         .anyRequest()
-                        .permitAll())
+                        .authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtExceptionFilter, JwtAuthenticationFilter.class)
                 .build();

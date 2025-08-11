@@ -1,6 +1,5 @@
 package com.hiarc.hiarc.domain.member.api;
 
-import com.hiarc.hiarc.domain.award.application.AwardService;
 import com.hiarc.hiarc.domain.member.application.MemberService;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.member.dto.response.*;
@@ -17,7 +16,6 @@ import org.springframework.web.bind.annotation.*;
 public class MemberController {
 
     private final MemberService memberService;
-    private final AwardService awardService;
 
     @Operation(summary = "내 프로필 조회", description = "내 정보를 조회합니다.")
     @GetMapping("/me")
