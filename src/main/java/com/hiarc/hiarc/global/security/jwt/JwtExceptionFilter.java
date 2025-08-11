@@ -74,7 +74,7 @@ public class JwtExceptionFilter extends OncePerRequestFilter {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setStatus(e.getErrorReasonHttpStatus().getHttpStatus().value());
 
-        ApiResponse<Void> errorResponse = ApiResponse.of(e.getErrorReason(), null);
+        ApiResponse<Void> errorResponse = ApiResponse.of(e.getCode(), null);
         String jsonResponse = objectMapper.writeValueAsString(errorResponse);
 
         log.debug("GeneralException 응답: {}", jsonResponse);

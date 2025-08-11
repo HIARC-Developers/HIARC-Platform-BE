@@ -19,21 +19,21 @@ public class AdminAwardController {
 
     private final AdminAwardService adminAwardService;
 
-    @Operation(summary = "Create Awards", description = "수상을 생성합니다.")
+    @Operation(summary = "수상 생성", description = "수상을 생성합니다.")
     @PostMapping
     public ResponseEntity<Void> createOfficialAward(@RequestBody AdminAwardCreateRequest request) {
         adminAwardService.createOfficialAward(request);
         return ResponseEntity.ok().build();
     }
 
-    @Operation(summary = "Update Award", description = "수상을 수정합니다.")
+    @Operation(summary = "수상 수정", description = "수상을 수정합니다.")
     @PatchMapping("/{awardId}")
     public ResponseEntity<Void> updateAward(@PathVariable Long awardId, @RequestBody AwardCreateUpdateRequest request) {
         adminAwardService.updateAward(awardId, request);
         return ResponseEntity.ok().build();
     }
 
-    @Operation(summary = "Delete Award", description = "수상을 삭제합니다.")
+    @Operation(summary = "수상 삭제", description = "수상을 삭제합니다.")
     @DeleteMapping("/{awardId}")
     public ResponseEntity<Void> deleteAward(@PathVariable Long awardId) {
         adminAwardService.deleteAward(awardId);

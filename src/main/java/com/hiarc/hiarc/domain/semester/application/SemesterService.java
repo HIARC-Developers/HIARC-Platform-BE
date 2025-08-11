@@ -1,6 +1,5 @@
 package com.hiarc.hiarc.domain.semester.application;
 
-import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.dto.response.SemesterInfoResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -14,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class SemesterService {
 
-    private final SemesterRepository semesterRepository;
     private final SemesterUtil semesterUtil;
 
     @Transactional

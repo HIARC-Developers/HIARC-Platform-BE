@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.member.api;
 
-import com.hiarc.hiarc.domain.member.application.MemberService;
+import com.hiarc.hiarc.domain.member.application.AdminMemberService;
 import com.hiarc.hiarc.domain.member.dto.request.MemberSearchRequest;
 import com.hiarc.hiarc.domain.member.dto.response.MemberSearchResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,11 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/admin/members")
 public class AdminMemberController {
 
-    private final MemberService memberService;
+    private final AdminMemberService adminMemberService;
 
-    @Operation(summary = "Search Members", description = "학회원을 검색합니다.")
+    @Operation(summary = "학회원 검색", description = "학회원을 검색합니다.")
     @GetMapping
     public ResponseEntity<Page<MemberSearchResponse>> searchMembers(MemberSearchRequest request, Pageable pageable) {
-        return ResponseEntity.ok(memberService.searchMembers(request, pageable));
+        return ResponseEntity.ok(adminMemberService.searchMembers(request, pageable));
     }
 }

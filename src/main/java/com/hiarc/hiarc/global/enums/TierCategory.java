@@ -1,6 +1,7 @@
 package com.hiarc.hiarc.global.enums;
 
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 

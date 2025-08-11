@@ -21,26 +21,26 @@ public class AwardController {
 
     private final AwardService awardService;
 
-    @Operation(summary = "Search Awards", description = "수상을 검색합니다.")
+    @Operation(summary = "수상 검색", description = "수상을 검색합니다.")
     @GetMapping
     public ResponseEntity<Page<AwardResponse>> searchAwards(AwardSearchRequest request, Pageable pageable) {
         return ResponseEntity.ok(awardService.searchAwards(request, pageable));
     }
 
-    @Operation(summary = "Create my Award", description = "내 수상을 생성합니다.")
+    @Operation(summary = "내 수상 생성", description = "내 수상을 생성합니다.")
     @PostMapping("/me")
     public ResponseEntity<Void> createMyAward(@RequestBody AwardCreateUpdateRequest request) {
         awardService.createPersonalAward(request);
         return ResponseEntity.ok().build();
     }
 
-    @Operation(summary = "Get my Award", description = "내 수상을 조회합니다.")
+    @Operation(summary = "내 수상 조회", description = "내 수상을 조회합니다.")
     @GetMapping("/me")
     public ResponseEntity<List<AwardResponse>> getMyAwards() {
         return ResponseEntity.ok(awardService.getMyAwards());
     }
 
-    @Operation(summary = "Update my Award", description = "내 수상을 수정합니다.")
+    @Operation(summary = "내 수상 수정", description = "내 수상을 수정합니다.")
     @PatchMapping("/{awardId}")
     public ResponseEntity<Void> updateMyAward(
             @PathVariable Long awardId, @RequestBody AwardCreateUpdateRequest request) {
@@ -48,7 +48,7 @@ public class AwardController {
         return ResponseEntity.ok().build();
     }
 
-    @Operation(summary = "Delete my Award", description = "내 수상을 삭제합니다.")
+    @Operation(summary = "내 수상 삭제", description = "내 수상을 삭제합니다.")
     @DeleteMapping("/{awardId}")
     public ResponseEntity<Void> deleteMyAward(@PathVariable Long awardId) {
         awardService.deleteMyAward(awardId);

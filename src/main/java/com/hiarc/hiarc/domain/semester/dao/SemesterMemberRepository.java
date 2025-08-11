@@ -9,7 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface SemesterMemberRepository extends JpaRepository<SemesterMember, Long> {
+public interface SemesterMemberRepository extends JpaRepository<SemesterMember, Long>, SemesterMemberRepositoryCustom {
     List<SemesterMember> findBySemesterId(Long semesterId);
 
     Page<SemesterMember> findBySemester(Semester semester, Pageable pageable);
