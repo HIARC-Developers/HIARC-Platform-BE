@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.member.api;
 
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.member.application.AdminMemberService;
+import com.hiarc.hiarc.domain.member.application.MemberSchedulerService;
 import com.hiarc.hiarc.domain.member.dto.request.AdminCreateRequest;
 import com.hiarc.hiarc.domain.member.dto.request.AdminDeleteRequest;
 import com.hiarc.hiarc.domain.member.dto.request.AdminUpdateRequest;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 public class AdminMemberController {
 
     private final AdminMemberService adminMemberService;
+    private final MemberSchedulerService memberSchedulerService;
 
     @Operation(summary = "학회원 검색", description = "학회원을 검색합니다. 조회 결과로 memberRole이 Assoociate이라면 학회 탈퇴한 회원입니다.")
     @GetMapping
@@ -77,5 +79,12 @@ public class AdminMemberController {
     public ResponseEntity<List<InstructorListResponse>> getInstructorList(
             @RequestParam(required = false) Long semesterId) {
         return ResponseEntity.ok(adminMemberService.getInstructorList(semesterId));
+    }
+
+    @Operation(summary = "Regular 회원을 Associate로 변경", description = "수동으로 Regular 회원들을 Associate로 변경합니다. (테스트용)")
+    @PostMapping("/update-regular-to-associate")
+    public ResponseEntity<Void> updateRegularMembersToAssociate() {
+        memberSchedulerService.updateRegularMembersToAssociate();
+        return ResponseEntity.ok().build();
     }
 }

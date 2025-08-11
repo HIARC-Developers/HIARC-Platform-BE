@@ -97,4 +97,16 @@ public class SemesterMember {
     public void updateMemberRole(MemberRole memberRole) {
         this.memberRole = memberRole;
     }
+
+    public static SemesterMember createAdminSemesterMember(
+            Semester semester, Member member, MemberRole memberRole, AdminRole adminRole, LocalDate adminStartedAt) {
+        return SemesterMember.builder()
+                .applicationStatus(APPROVED)
+                .memberRole(memberRole)
+                .adminRole(adminRole)
+                .adminStartedAt(adminStartedAt)
+                .member(member)
+                .semester(semester)
+                .build();
+    }
 }
