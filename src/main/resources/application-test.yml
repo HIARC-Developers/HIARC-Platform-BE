@@ -6,4 +6,4 @@ spring:
 # Todo: create -> update, none
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: update
