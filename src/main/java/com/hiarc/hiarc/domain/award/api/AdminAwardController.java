@@ -1,13 +1,16 @@
 package com.hiarc.hiarc.domain.award.api;
 
 import com.hiarc.hiarc.domain.award.application.AdminAwardService;
+import com.hiarc.hiarc.domain.award.application.AwardService;
 import com.hiarc.hiarc.domain.award.dto.request.AdminAwardCreateRequest;
 import com.hiarc.hiarc.domain.award.dto.request.AwardCreateUpdateRequest;
+import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/admin/awards")
 public class AdminAwardController {
 
+    private final AwardService awardService;
     private final AdminAwardService adminAwardService;
 
     @Operation(summary = "수상 생성", description = "수상을 생성합니다.")
@@ -42,9 +46,9 @@ public class AdminAwardController {
         return ResponseEntity.ok().build();
     }
 
-    @Operation(summary = "수상 전체 조회", description = "전체 수상 내역을 조회합니다.")
+    @Operation(summary = "수상 검색", description = "수상을 검색합니다.")
     @GetMapping
-    public ResponseEntity<List<AwardResponse>> getAwards() {
-        return ResponseEntity.ok(adminAwardService.getAwards());
+    public ResponseEntity<Page<AwardResponse>> searchAwards(AwardSearchRequest request, Pageable pageable) {
+        return ResponseEntity.ok(awardService.searchAwards(request, pageable));
     }
 }

@@ -17,7 +17,7 @@ public class MemberController {
 
     private final MemberService memberService;
 
-    @Operation(summary = "내 프로필 조회", description = "내 정보를 조회합니다.")
+    @Operation(summary = "내 프로필 조회", description = "내 프로필을 조회합니다.")
     @GetMapping("/me")
     public ResponseEntity<MemberProfileResponse> getMemberProfile() {
         return ResponseEntity.ok(memberService.getMyProfile());
@@ -29,7 +29,7 @@ public class MemberController {
         return ResponseEntity.ok(memberService.getMySignupInfo());
     }
 
-    @Operation(summary = "회원 프로필 조회", description = "학회원 기본 정보를 조회합니다.")
+    @Operation(summary = "회원 프로필 조회", description = "학회원 프로필을 조회합니다.")
     @GetMapping("/{memberId}")
     public ResponseEntity<MemberProfileResponse> getMemberProfile(@PathVariable Long memberId) {
         return ResponseEntity.ok(memberService.getMemberProfile(memberId));
