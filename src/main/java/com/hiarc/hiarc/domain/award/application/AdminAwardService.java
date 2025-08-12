@@ -5,9 +5,11 @@ import com.hiarc.hiarc.domain.award.domain.Award;
 import com.hiarc.hiarc.domain.award.dto.WinnerDto;
 import com.hiarc.hiarc.domain.award.dto.request.AdminAwardCreateRequest;
 import com.hiarc.hiarc.domain.award.dto.request.AwardCreateUpdateRequest;
+import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,5 +46,10 @@ public class AdminAwardService {
     @Transactional
     public void deleteAward(Long awardId) {
         awardRepository.deleteById(awardId);
+    }
+
+    public List<AwardResponse> getAwards() {
+        List<Award> awards = awardRepository.findAll();
+        return awards.stream().map(AwardResponse::from).toList();
     }
 }
