@@ -27,9 +27,6 @@ public class SemesterMember {
     private ApplicationStatus applicationStatus;
 
     @Enumerated(EnumType.STRING)
-    private MemberRole memberRole;
-
-    @Enumerated(EnumType.STRING)
     private AdminRole adminRole;
 
     private LocalDate adminStartedAt;
@@ -45,13 +42,11 @@ public class SemesterMember {
     @Builder(access = AccessLevel.PRIVATE)
     private SemesterMember(
             ApplicationStatus applicationStatus,
-            MemberRole memberRole,
             AdminRole adminRole,
             LocalDate adminStartedAt,
             Member member,
             Semester semester) {
         this.applicationStatus = applicationStatus;
-        this.memberRole = memberRole;
         this.adminRole = adminRole;
         this.adminStartedAt = adminStartedAt;
         this.member = member;
@@ -61,9 +56,7 @@ public class SemesterMember {
     public static SemesterMember createPendingSemesterMember(Semester semester, Member member) {
         return SemesterMember.builder()
                 .applicationStatus(PENDING_APPROVAL)
-                .memberRole(member.getMemberRole())
-                .adminRole(member.getAdminRole())
-                .adminStartedAt(member.getAdminRole() != AdminRole.NONE ? LocalDate.now() : null)
+                .adminRole(AdminRole.NONE)
                 .member(member)
                 .semester(semester)
                 .build();
@@ -72,9 +65,7 @@ public class SemesterMember {
     public static SemesterMember createApprovedSemesterMember(Semester semester, Member member) {
         return SemesterMember.builder()
                 .applicationStatus(APPROVED)
-                .memberRole(member.getMemberRole())
-                .adminRole(member.getAdminRole())
-                .adminStartedAt(member.getAdminRole() != AdminRole.NONE ? LocalDate.now() : null)
+                .adminRole(AdminRole.NONE)
                 .member(member)
                 .semester(semester)
                 .build();
@@ -94,17 +85,11 @@ public class SemesterMember {
         this.adminStartedAt = adminRole != AdminRole.NONE ? LocalDate.now() : null;
     }
 
-    public void updateMemberRole(MemberRole memberRole) {
-        this.memberRole = memberRole;
-    }
-
-    public static SemesterMember createAdminSemesterMember(
-            Semester semester, Member member, MemberRole memberRole, AdminRole adminRole, LocalDate adminStartedAt) {
+    public static SemesterMember createAdminSemesterMember(Semester semester, Member member, AdminRole adminRole) {
         return SemesterMember.builder()
                 .applicationStatus(APPROVED)
-                .memberRole(memberRole)
                 .adminRole(adminRole)
-                .adminStartedAt(adminStartedAt)
+                .adminStartedAt(LocalDate.now())
                 .member(member)
                 .semester(semester)
                 .build();

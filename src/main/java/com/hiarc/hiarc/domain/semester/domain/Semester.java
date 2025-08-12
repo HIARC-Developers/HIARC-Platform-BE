@@ -1,8 +1,12 @@
 package com.hiarc.hiarc.domain.semester.domain;
 
+import static com.hiarc.hiarc.domain.semester.domain.SemesterType.FIRST;
+import static com.hiarc.hiarc.domain.semester.domain.SemesterType.SECOND;
+
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.time.Year;
 import lombok.*;
 
 @Getter
@@ -19,14 +23,8 @@ public class Semester {
 
     private Integer semesterYear;
 
+    // Todo: Enumerated(EnumType.STRING)
     private SemesterType semesterType;
-
-    // Todo: startDate, endDate 중복 제거
-    @Column(name = "semester_start_date")
-    private LocalDate startDate;
-
-    @Column(name = "semester_end_date")
-    private LocalDate endDate;
 
     @Enumerated(EnumType.STRING)
     private ActiveStatus semesterStatus;
@@ -41,20 +39,55 @@ public class Semester {
                 .build();
     }
 
+    public static Semester createNextSemester(Semester semester) {
+        Integer semesterYear = semester.getSemesterYear();
+        SemesterType semesterType = semester.getSemesterType();
+        Integer nextYear = semesterType == SECOND ? semesterYear + 1 : semesterYear;
+        SemesterType nextSemesterType = semesterType == SECOND ? FIRST : SECOND;
+        return Semester.builder()
+                .semesterYear(nextYear)
+                .semesterType(nextSemesterType)
+                .build();
+    }
+
+    public LocalDate getStartDate() {
+        if (semesterType == SemesterType.FIRST) {
+            return LocalDate.of(semesterYear, 3, 1);
+        } else {
+            return LocalDate.of(semesterYear, 9, 1);
+        }
+    }
+
+    public LocalDate getEndDate() {
+        if (semesterType == SemesterType.FIRST) {
+            return LocalDate.of(semesterYear, 8, 31);
+        } else {
+            return Year.of(semesterYear + 1).atMonth(2).atEndOfMonth(); // 윤년 고려
+        }
+    }
+
     public void updateRecruitment(SemesterRecruitment recruitment) {
         this.recruitment = recruitment;
     }
 
-    public void update(
-            Integer semesterYear,
-            SemesterType semesterType,
-            LocalDate startDate,
-            LocalDate endDate,
-            ActiveStatus semesterStatus) {
+    public void update(Integer semesterYear, SemesterType semesterType, ActiveStatus semesterStatus) {
         this.semesterYear = semesterYear;
         this.semesterType = semesterType;
-        this.startDate = startDate;
-        this.endDate = endDate;
         this.semesterStatus = semesterStatus;
+    }
+
+    // 학기 상태를 CLOSED로 변경
+    public void close() {
+        this.semesterStatus = ActiveStatus.CLOSED;
+    }
+
+    // 학기 상태를 IN_PROGRESS로 변경
+    public void start() {
+        this.semesterStatus = ActiveStatus.IN_PROGRESS;
+    }
+
+    // 학기 상태를 PREPARING으로 변경
+    public void prepare() {
+        this.semesterStatus = ActiveStatus.PREPARING;
     }
 }
