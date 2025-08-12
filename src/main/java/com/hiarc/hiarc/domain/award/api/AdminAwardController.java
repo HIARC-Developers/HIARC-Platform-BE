@@ -3,8 +3,10 @@ package com.hiarc.hiarc.domain.award.api;
 import com.hiarc.hiarc.domain.award.application.AdminAwardService;
 import com.hiarc.hiarc.domain.award.dto.request.AdminAwardCreateRequest;
 import com.hiarc.hiarc.domain.award.dto.request.AwardCreateUpdateRequest;
+import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -38,5 +40,11 @@ public class AdminAwardController {
     public ResponseEntity<Void> deleteAward(@PathVariable Long awardId) {
         adminAwardService.deleteAward(awardId);
         return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "수상 전체 조회", description = "전체 수상 내역을 조회합니다.")
+    @GetMapping
+    public ResponseEntity<List<AwardResponse>> getAwards() {
+        return ResponseEntity.ok(adminAwardService.getAwards());
     }
 }
