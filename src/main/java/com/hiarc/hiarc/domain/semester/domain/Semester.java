@@ -76,6 +76,10 @@ public class Semester {
         this.semesterStatus = semesterStatus;
     }
 
+    public boolean isRecruitingNow() {
+        return recruitment != null && recruitment.isRecruitingNow();
+    }
+
     // 학기 상태를 CLOSED로 변경
     public void close() {
         this.semesterStatus = ActiveStatus.CLOSED;

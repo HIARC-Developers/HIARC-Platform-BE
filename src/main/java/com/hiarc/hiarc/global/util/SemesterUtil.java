@@ -44,7 +44,7 @@ public class SemesterUtil {
     @Transactional(readOnly = true)
     public Optional<Semester> getCurrentRecruitingSemester() {
         return semesterRepository.findAll().stream()
-                .filter(semester -> semester.getRecruitment().isRecruitingNow())
+                .filter(Semester::isRecruitingNow)
                 .findFirst();
     }
 }
