@@ -16,11 +16,13 @@ public class RecruitmentController {
 
     private final RecruitmentService recruitmentService;
 
-    @Operation(summary = "학회원 신청", description = "학회원 신청을 진행합니다.")
-    @PostMapping("/application")
-    public ResponseEntity<RecruitmentApplyResponse> applyToClub() {
-        return ResponseEntity.ok(recruitmentService.applyToClub());
-    }
+    /*
+        @Operation(summary = "학회원 신청", description = "학회원 신청을 진행합니다.")
+        @PostMapping("/application")
+        public ResponseEntity<RecruitmentApplyResponse> applyToClub() {
+            return ResponseEntity.ok(recruitmentService.applyToClub());
+        }
+    */
 
     @Operation(summary = "학회 신청 정보 조회", description = "학회원 신청 후의 안내사항을 다시 조회합니다.")
     @GetMapping("/application")

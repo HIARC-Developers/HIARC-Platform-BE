@@ -3,6 +3,7 @@ package com.hiarc.hiarc.domain.auth.api;
 import com.hiarc.hiarc.domain.auth.application.AuthService;
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
 import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
+import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentApplyResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
@@ -28,9 +29,8 @@ public class AuthController {
 
     @Operation(summary = "회원 가입", description = "비회원 -> 준회원 가입 API 입니다. OAuth 토큰이 필요합니다.")
     @PostMapping("/signup")
-    public ResponseEntity<Void> signup(@RequestBody SignupRequest request) {
-        authService.signup(request);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<RecruitmentApplyResponse> signup(@RequestBody SignupRequest request) {
+        return ResponseEntity.ok(authService.signup(request));
     }
 
     @Operation(summary = "내 인증 정보", description = "로그인한 사용자 ID, 권한 정보를 받아옵니다. 렌더링에 사용됩니다.")

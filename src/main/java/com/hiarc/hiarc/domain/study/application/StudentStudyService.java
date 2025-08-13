@@ -87,7 +87,7 @@ public class StudentStudyService {
                 .findByMemberAndStudy(member, study)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
 
-        // instructor가 어떤 주차 출결번호를 시간 지정해서 생성했다고 가정.
+        // instructor가 어떤 라운드 출결번호를 시간 지정해서 생성했다고 가정.
         // 출결 입력 시간이 아니라면 예외
         // 출결 입력 시간이라면 통과
     }
@@ -109,15 +109,15 @@ public class StudentStudyService {
                     && now.isBefore(study.getStartTime().plusHours(2));
 
             if (isStudyDay && isStudyTime) {
-                // ✨ 주차 계산 로직 호출
-                int currentWeek = calculateCurrentWeek(study.getDateRange().getStartDate(), today);
+                // ✨ 라운드 계산 로직 호출
+                int currentRound = calculateCurrentRound(study.getDateRange().getStartDate(), today);
 
                 // 0보다 클 때만 (즉, 스터디가 시작되었을 때만) 유효한 것으로 처리
-                if (currentWeek > 0) {
+                if (currentRound > 0) {
                     return new CurrentStudyForAttendanceResponse(
                             study.getId(),
                             study.getName(),
-                            currentWeek,
+                            currentRound,
                             study.getInstructor().getName());
                 }
             }
@@ -128,7 +128,7 @@ public class StudentStudyService {
 
     @Transactional
     public void checkAttendanceWithCode(CheckAttendanceCodeRequest request) {
-        String cacheKey = request.studyId() + ":" + request.week();
+        String cacheKey = "attendance:code:" + request.studyId() + ":" + request.round();
         Cache attendanceCache = cacheManager.getCache("attendanceCodes");
 
         // 캐시에서 key로 value(코드)를 가져옴
@@ -144,7 +144,7 @@ public class StudentStudyService {
                 .findByMemberIdAndStudyId(memberId, request.studyId())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
 
-        student.checkAttendance(request.week(), true); // WeeklyStatus 업데이트
+        student.checkAttendance(request.round(), true); // WeeklyStatus 업데이트
 
         // 4. 한번 사용한 코드는 바로 삭제
         attendanceCache.evict(cacheKey);
@@ -166,26 +166,14 @@ public class StudentStudyService {
                 .findByMemberAndStudy(member, study)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND)); // 스터디에 참여하지 않은 경우 예외 처리
 
-        // 3. 나의 스터디 역할(Role) 확인
-        String myRole;
-        if (study.getInstructor().getId().equals(memberId)) {
-            myRole = "INSTRUCTOR";
-        } else {
-            // student 엔티티에 역할 정보가 있다면 그 값을 사용합니다. (예: student.getStudyRole().name())
-            myRole = "STUDENT"; // 또는 student.getStudyRole().name()
-        }
-
-        // 4. 최종 DTO로 변환하여 반환
-        // ✨ WeeklyStatus 객체를 DTO 생성자에 그대로 전달합니다.
-        // Todo: 구조 다시 고려해보기
+        // 3. 최종 DTO로 변환하여 반환
         return MyStudyDetailResponse.of(
                 study,
-                myRole,
-                student.getAttendance().getStatusAsList(15),
-                student.getAssignment().getStatusAsList(15));
+                student.getAttendance().getStatusAsList(study.getTotalRound()),
+                student.getAssignment().getStatusAsList(study.getTotalRound()));
     }
 
-    private int calculateCurrentWeek(LocalDate startDate, LocalDate currentDate) {
+    private int calculateCurrentRound(LocalDate startDate, LocalDate currentDate) {
         // 현재 날짜가 시작일보다 이전이면 0을 반환 (아직 시작 안 함)
         if (currentDate.isBefore(startDate)) {
             return 0;
@@ -194,7 +182,7 @@ public class StudentStudyService {
         // 시작일로부터 며칠이 지났는지 계산
         long daysPassed = ChronoUnit.DAYS.between(startDate, currentDate);
 
-        // 일수를 7로 나누어 주차를 계산하고, 1을 더함 (1주차부터 시작)
+        // 일수를 7로 나누어 라운드를 계산하고, 1을 더함 (1라운드부터 시작)
         return (int) (daysPassed / 7) + 1;
     }
 }

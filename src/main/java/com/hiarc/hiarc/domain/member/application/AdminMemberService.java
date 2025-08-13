@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.member.application;
 
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.request.AdminCreateRequest;
@@ -65,7 +66,7 @@ public class AdminMemberService {
         Semester semester = getSemester(semesterId);
 
         return semesterMemberRepository.findBySemesterId(semester.getId()).stream()
-                .filter(sm -> sm.getMemberRole() == MemberRole.ADMIN)
+                .filter(sm -> sm.getAdminRole() != AdminRole.NONE)
                 .map(sm -> new AdminListResponse(
                         sm.getMember().getId(),
                         sm.getMember().getName(),
@@ -77,32 +78,70 @@ public class AdminMemberService {
 
     @Transactional(readOnly = true)
     public List<AdminRole> getAdminRoles() {
-        return List.of(AdminRole.values());
+        // AdminRole.NONE은 내부 로직 전용이므로 API에서 반환하지 않음
+        return List.of(AdminRole.PRESIDENT, AdminRole.VICE_PRESIDENT, AdminRole.SECRETARY, AdminRole.STAFF);
     }
 
     @Transactional
     public void createAdmin(AdminCreateRequest request) {
+        // 1. 존재하지 않는 Semester일 경우 -> 예외
         Semester semester = getSemester(request.semesterId());
+
+        // 2. 존재하지 않는 Member일 경우 -> 예외
         Member member = memberRepository
                 .findByBojHandle(request.handle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        SemesterMember semesterMember = semesterMemberRepository
-                .findBySemesterAndMember(semester, member)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_ENROLLED_IN_SEMESTER));
-
-        if (semesterMember.getMemberRole() == MemberRole.ADMIN) {
-            throw new GeneralException(ErrorStatus.ADMIN_ALREADY_EXISTS);
+        // 3. AdminRole.NONE은 내부 로직 전용이므로 API에서 사용할 수 없음
+        if (request.adminRole() == AdminRole.NONE) {
+            throw new GeneralException(ErrorStatus.MEMBER_INFO_INVALID);
         }
 
-        // SemesterMember 업데이트
-        semesterMember.updateMemberRole(MemberRole.ADMIN);
-        semesterMember.updateAdminRole(request.adminRole());
+        // SemesterMember 조회 (존재하지 않을 수 있음)
+        Optional<SemesterMember> semesterMemberOpt = semesterMemberRepository.findBySemesterAndMember(semester, member);
 
-        // 현재 학기인 경우 Member도 업데이트
-        if (isCurrentSemester(semester)) {
-            member.updateMemberRole(MemberRole.ADMIN);
-            member.updateAdminRole(request.adminRole());
+        if (isCurrentSemester(semester)) { // 요청 학기가 현재 학기라면
+            if (semesterMemberOpt.isPresent()) { // SemesterMember가 존재할 경우
+                SemesterMember semesterMember = semesterMemberOpt.get();
+
+                // 이미 ADMIN 권한이 있는지 확인
+                if (semesterMember.getAdminRole() != AdminRole.NONE) {
+                    throw new GeneralException(ErrorStatus.ADMIN_ALREADY_EXISTS);
+                }
+
+                // 해당 SemesterMember 갱신
+                semesterMember.updateAdminRole(request.adminRole());
+                semesterMember.updateApplicationStatus(ApplicationStatus.APPROVED);
+
+                // 해당 Member 갱신
+                member.updateMemberRole(MemberRole.ADMIN);
+                member.updateAdminRole(request.adminRole());
+
+            } else { // SemesterMember가 존재하지 않을 경우
+                semesterMemberRepository.save(
+                        SemesterMember.createAdminSemesterMember(semester, member, request.adminRole()));
+
+                member.updateMemberRole(MemberRole.ADMIN);
+                member.updateAdminRole(request.adminRole());
+            }
+        } else { // 요청 학기가 미래 학기, 또는 과거 학기일 경우
+            if (semesterMemberOpt.isPresent()) {
+                // SemesterMember가 존재할 경우
+                SemesterMember semesterMember = semesterMemberOpt.get();
+
+                // 이미 ADMIN 권한이 있는지 확인
+                if (semesterMember.getAdminRole() != AdminRole.NONE) {
+                    throw new GeneralException(ErrorStatus.ADMIN_ALREADY_EXISTS);
+                }
+
+                // 해당 SemesterMember 갱신
+                semesterMember.updateAdminRole(request.adminRole());
+                semesterMember.updateApplicationStatus(ApplicationStatus.APPROVED);
+
+            } else { // SemesterMember가 존재하지 않을 경우
+                semesterMemberRepository.save(
+                        SemesterMember.createAdminSemesterMember(semester, member, request.adminRole()));
+            }
         }
     }
 
@@ -113,11 +152,16 @@ public class AdminMemberService {
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
+        // AdminRole.NONE은 내부 로직 전용이므로 API에서 사용할 수 없음
+        if (request.adminRole() == AdminRole.NONE) {
+            throw new GeneralException(ErrorStatus.MEMBER_INFO_INVALID);
+        }
+
         SemesterMember semesterMember = semesterMemberRepository
                 .findBySemesterAndMember(semester, member)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_ENROLLED_IN_SEMESTER));
 
-        if (semesterMember.getMemberRole() != MemberRole.ADMIN) {
+        if (semesterMember.getAdminRole() == AdminRole.NONE) {
             throw new GeneralException(ErrorStatus.ADMIN_NOT_FOUND);
         }
 
@@ -148,12 +192,11 @@ public class AdminMemberService {
                 .findBySemesterAndMember(semester, member)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_ENROLLED_IN_SEMESTER));
 
-        if (semesterMember.getMemberRole() != MemberRole.ADMIN) {
+        if (semesterMember.getAdminRole() == AdminRole.NONE) {
             throw new GeneralException(ErrorStatus.ADMIN_NOT_FOUND);
         }
 
         // SemesterMember 업데이트
-        semesterMember.updateMemberRole(MemberRole.REGULAR);
         semesterMember.updateAdminRole(AdminRole.NONE);
 
         // 현재 학기인 경우 Member도 업데이트

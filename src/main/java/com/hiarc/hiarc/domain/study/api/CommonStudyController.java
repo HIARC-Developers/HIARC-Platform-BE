@@ -6,6 +6,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,8 +19,17 @@ public class CommonStudyController {
 
     private final CommonStudyService commonStudyService;
 
-    @Operation(summary = "공개 스터디 조회", description = "공개된 스터디 목록을 조회합니다.")
+    @Operation(summary = "모든 스터디 조회", description = "모든 스터디 리스트를 조회합니다. 학기 ID와 스터디 이름으로 필터링할 수 있습니다.")
     @GetMapping
+    public ResponseEntity<Page<AllStudyResponse>> getAllStudies(
+            @RequestParam(required = false) Long semesterId,
+            @RequestParam(required = false) String studyName,
+            Pageable pageable) {
+        return ResponseEntity.ok(commonStudyService.getAllStudies(semesterId, studyName, pageable));
+    }
+
+    @Operation(summary = "공개 스터디 조회", description = "이번 학기에 공개된 스터디 목록을 조회합니다.")
+    @GetMapping("/now")
     public ResponseEntity<List<PublicStudyResponse>> getPublicStudy() {
         return ResponseEntity.ok(commonStudyService.getPublicStudy());
     }

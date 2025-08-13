@@ -3,6 +3,7 @@ package com.hiarc.hiarc.global.util;
 import static com.hiarc.hiarc.domain.common.role.MemberRole.ADMIN;
 import static com.hiarc.hiarc.domain.common.role.MemberRole.REGULAR;
 
+import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -19,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class MemberUtil {
 
+    private final MemberRepository memberRepository;
+
     public Optional<Long> getCurrentMemberId() {
         SecurityContext context = SecurityContextHolder.getContext();
         if (context == null) return Optional.empty();
@@ -31,6 +34,11 @@ public class MemberUtil {
         } catch (NumberFormatException e) {
             return Optional.empty();
         }
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Member> getCurrentMember() {
+        return getCurrentMemberId().flatMap(memberRepository::findById);
     }
 
     @Transactional(readOnly = true)

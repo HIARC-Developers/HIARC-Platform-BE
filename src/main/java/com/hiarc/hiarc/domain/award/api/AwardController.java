@@ -34,7 +34,9 @@ public class AwardController {
         return ResponseEntity.ok().build();
     }
 
-    @Operation(summary = "내 수상 조회", description = "내 수상을 조회합니다.")
+    @Operation(
+            summary = "내 수상 조회",
+            description = "내 수상을 조회합니다. (마이페이지 용으로 개발했으나, /members/me, /members/{memberId}를 사용해주세요.)")
     @GetMapping("/me")
     public ResponseEntity<List<AwardResponse>> getMyAwards() {
         return ResponseEntity.ok(awardService.getMyAwards());

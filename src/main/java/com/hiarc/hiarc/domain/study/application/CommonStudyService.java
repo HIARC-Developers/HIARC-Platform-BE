@@ -9,6 +9,7 @@ import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
+import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.MyStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.PublicStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudyDetailResponse;
@@ -19,6 +20,8 @@ import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.*;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -135,5 +138,10 @@ public class CommonStudyService {
         }
 
         Student.createStudent(member, study);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AllStudyResponse> getAllStudies(Long semesterId, String studyName, Pageable pageable) {
+        return studyRepository.findAllWithInstructor(semesterId, studyName, pageable);
     }
 }

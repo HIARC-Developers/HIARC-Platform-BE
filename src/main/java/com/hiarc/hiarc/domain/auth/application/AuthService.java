@@ -4,14 +4,19 @@ import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
 import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.rating.domain.Rating;
+import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentApplyResponse;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
 import com.hiarc.hiarc.global.util.MemberUtil;
+import com.hiarc.hiarc.global.util.SemesterUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -29,24 +34,32 @@ public class AuthService {
     private final CookieProvider cookieProvider;
     private final MemberRepository memberRepository;
     private final MemberUtil memberUtil;
+    private final SemesterUtil semesterUtil;
+    private final SemesterMemberRepository semesterMemberRepository;
 
     @Transactional
-    public void signup(SignupRequest request) {
+    public RecruitmentApplyResponse signup(SignupRequest request) {
+        Semester currentRecruitingSemester = semesterUtil
+                .getCurrentRecruitingSemester()
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS));
+
         Long currentMemberId =
                 memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        Member member = memberRepository
+
+        Member currentMember = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        if (member.getMemberRole() != MemberRole.GUEST) {
-            throw new GeneralException(ErrorStatus.ALREADY_SERVICE_MEMBER);
+        // 모집중인 학기에 이미 신청 현황이 존재한다면 제외
+        if (semesterMemberRepository
+                .findBySemesterAndMember(currentRecruitingSemester, currentMember)
+                .isPresent()) {
+            throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_APPLIED);
         }
 
-        member.updateMemberRole(MemberRole.ASSOCIATE);
-
         // TODO: 학번 중복 검사
-        // 백준 핸들 검사
-        member.updateMemberInfo(
+        // TODO: 백준 핸들 외부 API, 중복검사
+        currentMember.updateMemberInfo(
                 request.name(),
                 request.phoneAddress(),
                 request.studentId(),
@@ -54,10 +67,26 @@ public class AuthService {
                 request.isDoubleMajor(),
                 request.grade(),
                 request.absenceStatus(),
-                request.bojHandle(),
-                Rating.createEmptyRating());
+                request.bojHandle());
 
-        member.completeSignup();
+        SemesterMember semesterMember;
+        if (currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE) {
+            semesterMember = SemesterMember.createApprovedSemesterMember(currentRecruitingSemester, currentMember);
+            currentMember.updateMemberRole(MemberRole.REGULAR);
+        } else {
+            semesterMember = SemesterMember.createPendingSemesterMember(currentRecruitingSemester, currentMember);
+            currentMember.updateMemberRole(MemberRole.ASSOCIATE);
+        }
+
+        semesterMemberRepository.save(semesterMember);
+
+        currentMember.completeSignup();
+
+        return new RecruitmentApplyResponse(
+                currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE
+                        ? currentRecruitingSemester.getRecruitment().getMilitaryDescription()
+                        : currentRecruitingSemester.getRecruitment().getGeneralDescription(),
+                currentRecruitingSemester.getRecruitment().getGreetingDescription());
     }
 
     @Transactional(readOnly = true)

@@ -28,30 +28,30 @@ public class WeeklyStatus {
         return Long.bitCount(this.data);
     }
 
-    // 특정 주차의 상태를 업데이트
-    public WeeklyStatus updateStatus(int week, boolean isActive) {
-        if (week < 1 || week > 15) { // 스터디 최대 주차 수에 맞게 조정 가능
-            throw new GeneralException(ErrorStatus.OUT_OF_RANGE_WEEK);
+    // 특정 라운드의 상태를 업데이트
+    public WeeklyStatus updateStatus(int round, boolean isActive) {
+        if (round < 1 || round > 30) { // 스터디 최대 라운드 수를 30으로 확장
+            throw new GeneralException(ErrorStatus.OUT_OF_RANGE_WEEK); // 에러 코드는 기존 유지, 메시지는 "정상적인 회차가 아닙니다"
         }
 
-        long mask = 1L << (week - 1);
+        long mask = 1L << (round - 1);
         long newData = isActive ? (this.data | mask) : (this.data & ~mask);
         return new WeeklyStatus(newData);
     }
 
-    // 특정 주차의 상태를 확인
-    public boolean isActive(int week) {
-        if (week < 1 || week > 15) {
+    // 특정 라운드의 상태를 확인
+    public boolean isActive(int round) {
+        if (round < 1 || round > 30) {
             return false;
         }
-        long mask = 1L << (week - 1);
+        long mask = 1L << (round - 1);
         return (this.data & mask) != 0;
     }
 
-    // 전체 주차 상태를 List<Boolean>으로 한 번에 반환
-    public List<Boolean> getStatusAsList(int totalWeeks) {
+    // 전체 라운드 상태를 List<Boolean>으로 한 번에 반환
+    public List<Boolean> getStatusAsList(int totalRounds) {
         List<Boolean> statusList = new ArrayList<>();
-        for (int i = 1; i <= totalWeeks; i++) {
+        for (int i = 1; i <= totalRounds; i++) {
             statusList.add(isActive(i));
         }
         return statusList;

@@ -135,6 +135,7 @@ public class Member {
                 .memberRole(MemberRole.GUEST)
                 .adminRole(AdminRole.NONE)
                 .isSignupCompleted(false)
+                .rating(Rating.createEmptyRating())
                 .build();
     }
 
@@ -150,8 +151,7 @@ public class Member {
             Boolean isDoubleMajor,
             Grade grade,
             AbsenceStatus absenceStatus,
-            String bojHandle,
-            Rating rating) {
+            String bojHandle) {
         this.name = name;
         this.phoneAddress = phoneAddress;
         this.studentId = studentId;
@@ -160,7 +160,6 @@ public class Member {
         this.grade = grade;
         this.absenceStatus = absenceStatus;
         this.bojHandle = bojHandle;
-        this.rating = rating;
     }
 
     public void completeSignup() {

@@ -27,6 +27,8 @@ public class RecruitmentService {
     private final SemesterMemberRepository semesterMemberRepository;
     private final SemesterRepository semesterRepository;
 
+    // Todo: 사용하지 않는 메서드. 삭제 필요.
+    @Deprecated
     @Transactional
     public RecruitmentApplyResponse applyToClub() {
         Semester currentRecruitingSemester = semesterUtil

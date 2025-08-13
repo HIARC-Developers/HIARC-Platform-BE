@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -29,13 +30,75 @@ public class Lecture {
     @Embedded
     private TimeRange timeRange;
 
-    private Boolean isAssignmentExist;
-
     private LocalDateTime assignmentDeadline;
 
-    private String assignmentCode;
+    private String attendanceCode;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "study_id")
     private Study study;
+
+    @Embedded
+    private Assignment assignment;
+
+    @Builder
+    private Lecture(
+            Integer round,
+            String title,
+            String description,
+            LocalDate date,
+            TimeRange timeRange,
+            LocalDateTime assignmentDeadline,
+            String attendanceCode,
+            Study study,
+            Assignment assignment) {
+        this.round = round;
+        this.title = title;
+        this.description = description;
+        this.date = date;
+        this.timeRange = timeRange;
+        this.assignmentDeadline = assignmentDeadline;
+        this.attendanceCode = attendanceCode;
+        this.study = study;
+        this.assignment = assignment;
+    }
+
+    public static Lecture create(
+            Integer round,
+            String title,
+            String description,
+            LocalDate date,
+            TimeRange timeRange,
+            LocalDateTime assignmentDeadline,
+            String attendanceCode,
+            Study study,
+            Assignment assignment) {
+        return Lecture.builder()
+                .round(round)
+                .title(title)
+                .description(description)
+                .date(date)
+                .timeRange(timeRange)
+                .assignmentDeadline(assignmentDeadline)
+                .attendanceCode(attendanceCode)
+                .study(study)
+                .assignment(assignment)
+                .build();
+    }
+
+    public boolean isAssignmentExist() {
+        return assignment != null;
+    }
+
+    public void updateAssignment(Assignment assignment) {
+        this.assignment = assignment;
+    }
+
+    public void removeAssignment() {
+        this.assignment = null;
+    }
+
+    public void setStudy(Study study) {
+        this.study = study;
+    }
 }

@@ -42,7 +42,7 @@ public class AdminRecruitmentService {
             throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_EXISTS);
         }
 
-        if (semester.getRecruitment().isRecruitingNow()) {
+        if (semester.isRecruitingNow()) {
             throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_IN_PROGRESS);
         }
 
@@ -78,7 +78,7 @@ public class AdminRecruitmentService {
                 .findById(semesterId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        if (!semester.getRecruitment().isRecruitingNow()) {
+        if (!semester.isRecruitingNow()) {
             throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS);
         }
 

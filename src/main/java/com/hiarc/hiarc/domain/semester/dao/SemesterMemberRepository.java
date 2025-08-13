@@ -8,6 +8,8 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface SemesterMemberRepository extends JpaRepository<SemesterMember, Long>, SemesterMemberRepositoryCustom {
     List<SemesterMember> findBySemesterId(Long semesterId);
@@ -15,4 +17,12 @@ public interface SemesterMemberRepository extends JpaRepository<SemesterMember, 
     Page<SemesterMember> findBySemester(Semester semester, Pageable pageable);
 
     Optional<SemesterMember> findBySemesterAndMember(Semester semester, Member member);
+
+    // 특정 학기에서 AdminRole != NONE인 SemesterMember 조회
+    @Query("SELECT sm FROM SemesterMember sm WHERE sm.semester = :semester AND sm.adminRole != 'NONE'")
+    List<SemesterMember> findBySemesterAndAdminRoleNotNone(@Param("semester") Semester semester);
+
+    // 특정 학기에서 AdminRole == NONE인 SemesterMember 조회
+    @Query("SELECT sm FROM SemesterMember sm WHERE sm.semester = :semester AND sm.adminRole = 'NONE'")
+    List<SemesterMember> findBySemesterAndAdminRoleNone(@Param("semester") Semester semester);
 }

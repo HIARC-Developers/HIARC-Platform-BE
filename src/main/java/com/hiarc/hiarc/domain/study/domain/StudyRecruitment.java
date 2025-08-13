@@ -1,8 +1,8 @@
 package com.hiarc.hiarc.domain.study.domain;
 
-import com.hiarc.hiarc.domain.common.vo.time.DateTimeRange;
+import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import jakarta.persistence.Embeddable;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -15,7 +15,7 @@ public class StudyRecruitment {
 
     private String precaution;
 
-    private DateTimeRange dateTimeRange;
+    private DateRange recruitmentDateRange;
 
     // Todo: 운영진 측에서 기간으로 컨트롤하는가? 아니면 토글로 컨트롤하는가?
     private boolean isRecruiting;
@@ -26,10 +26,10 @@ public class StudyRecruitment {
 
     public StudyRecruitment withRecruiting(boolean newStatus) {
         return new StudyRecruitment(
-                this.precaution, this.dateTimeRange, newStatus, maxParticipants, currentParticipants);
+                this.precaution, this.recruitmentDateRange, newStatus, maxParticipants, currentParticipants);
     }
 
     public boolean isRecruitingNow() {
-        return dateTimeRange.contains(LocalDateTime.now());
+        return recruitmentDateRange.contains(LocalDate.now());
     }
 }

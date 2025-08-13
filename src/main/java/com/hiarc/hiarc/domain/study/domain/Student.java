@@ -38,8 +38,16 @@ public class Student {
     @JoinColumn(name = "study_id")
     private Study study;
 
-    public void checkAttendance(Integer week, Boolean isPresent) {
-        this.attendance = this.attendance.updateStatus(week, isPresent);
+    public void checkAttendance(Integer round, Boolean isPresent) {
+        updateAttendanceStatus(round, isPresent);
+    }
+
+    public void updateAttendanceStatus(Integer round, Boolean isPresent) {
+        this.attendance = this.attendance.updateStatus(round, isPresent);
+    }
+
+    public void updateAssignmentStatus(Integer round, Boolean isCompleted) {
+        this.assignment = this.assignment.updateStatus(round, isCompleted);
     }
 
     @Builder(access = AccessLevel.PRIVATE)

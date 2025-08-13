@@ -6,6 +6,9 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.domain.vo.ScheduledDay;
 import jakarta.persistence.*;
+import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.AttributeOverrides;
+import jakarta.persistence.Column;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +37,10 @@ public class Study {
     private Semester semester;
 
     @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name = "startDate", column = @Column(name = "study_start_date")),
+        @AttributeOverride(name = "endDate", column = @Column(name = "study_end_date"))
+    })
     private DateRange dateRange;
 
     @Embedded
@@ -41,7 +48,7 @@ public class Study {
 
     private LocalTime startTime;
 
-    private boolean isOnline;
+    private Boolean isOnline;
 
     private String lang;
 
@@ -56,10 +63,6 @@ public class Study {
     @Enumerated(EnumType.STRING)
     private Difficulty difficulty;
 
-    @Builder.Default
-    @OneToMany(mappedBy = "study", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Assignment> assignments = new ArrayList<>();
-
     @Embedded
     private StudyRecruitment recruitment;
 
@@ -67,10 +70,18 @@ public class Study {
     @OneToMany(mappedBy = "study", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Student> students = new ArrayList<>();
 
+    @Builder.Default
+    @OneToMany(mappedBy = "study", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Lecture> lectures = new ArrayList<>();
+
     public void startRecruitment() {
         if (this.recruitment != null) {
             this.recruitment = this.recruitment.withRecruiting(true);
         }
+    }
+
+    public boolean isRecruitingNow() {
+        return recruitment != null && recruitment.isRecruitingNow();
     }
 
     public void updateInfo(String name, String lang, String introduction, Integer totalRound, Difficulty difficulty) {
@@ -89,5 +100,15 @@ public class Study {
     public void removeMember(Student student) {
         this.students.remove(student);
         student.setStudy(null);
+    }
+
+    public void addLecture(Lecture lecture) {
+        this.lectures.add(lecture);
+        lecture.setStudy(this);
+    }
+
+    public void removeLecture(Lecture lecture) {
+        this.lectures.remove(lecture);
+        lecture.setStudy(null);
     }
 }
