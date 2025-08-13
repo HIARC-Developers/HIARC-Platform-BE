@@ -36,6 +36,7 @@ public enum ErrorStatus implements BaseErrorCode {
     EVENT_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER4005", "EVENT entity가 존재하지 않습니다."),
     MEMBER_CONFLICT(HttpStatus.CONFLICT, "MEMBER4006", "입력 중 일부 handle이 중복되었습니다."),
     SEASON_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER4007", "SEASON entity가 존재하지 않습니다."),
+    STUDENTID_CONFLICT(HttpStatus.CONFLICT, "MEMBER4008", "학번이 중복되었습니다."),
 
     // solvedAC정보 불러오기 관련
     OPEN_API_FAIL(HttpStatus.INTERNAL_SERVER_ERROR, "OPENAPI5001", "오픈 API 정보 불러오기 실패"),
@@ -114,7 +115,12 @@ public enum ErrorStatus implements BaseErrorCode {
     INVALID_MEMBER_INFO(HttpStatus.BAD_REQUEST, "COMMON4010", "자기소개는 42자를 초과할 수 없습니다."),
     CSV_WRITE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON4011", "CSV 파일 작성 중 오류가 발생했습니다."),
     INVALID_JWT_TOKEN(HttpStatus.UNAUTHORIZED, "COMMON4012", "유효하지 않은 JWT 토큰입니다."),
-    JWT_TOKEN_MISSING_FROM_COOKIE(HttpStatus.UNAUTHORIZED, "COMMON4013", "쿠키에서 JWT 토큰을 찾을 수 없습니다.");
+    JWT_TOKEN_MISSING_FROM_COOKIE(HttpStatus.UNAUTHORIZED, "COMMON4013", "쿠키에서 JWT 토큰을 찾을 수 없습니다."),
+
+    // BOJ 관련 에러
+    BOJ_USER_NOT_FOUND(HttpStatus.NOT_FOUND, "BOJ4001", "찾을 수 없는 solved.ac 유저입니다."),
+    BOJ_USER_HAS_NO_ORGANIZATION(HttpStatus.BAD_REQUEST, "BOJ4002", "홍익대학교 소속이 없습니다."),
+    BOJ_HANDLE_DUPLICATED(HttpStatus.BAD_REQUEST, "BOJ4003", "중복된 핸들입니다.");
 
     private final HttpStatus httpStatus;
     private final String code;

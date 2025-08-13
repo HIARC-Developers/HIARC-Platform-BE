@@ -1,6 +1,8 @@
 package com.hiarc.hiarc.domain.auth.application;
 
+import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
+import com.hiarc.hiarc.domain.auth.dto.response.BojHandleValidationResponse;
 import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
@@ -15,6 +17,7 @@ import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
+import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.global.util.SemesterUtil;
 import jakarta.servlet.http.Cookie;
@@ -24,6 +27,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
 
 @Service
 @RequiredArgsConstructor
@@ -36,6 +40,26 @@ public class AuthService {
     private final MemberUtil memberUtil;
     private final SemesterUtil semesterUtil;
     private final SemesterMemberRepository semesterMemberRepository;
+    private final SolvedAcService solvedAcService;
+
+    @Transactional(readOnly = true)
+    public BojHandleValidationResponse validateHandle(BojHandleValidationRequest request) {
+        String bojHandle = request.bojHandle();
+
+        try {
+            solvedAcService.validateHandle(bojHandle);
+        } catch (HttpClientErrorException.NotFound e) {
+            return BojHandleValidationResponse.notFound();
+        } catch (GeneralException e) {
+            return BojHandleValidationResponse.notHongik();
+        }
+
+        if (memberRepository.findByBojHandle(bojHandle).isPresent()) {
+            return BojHandleValidationResponse.duplicated();
+        }
+
+        return BojHandleValidationResponse.success();
+    }
 
     @Transactional
     public RecruitmentApplyResponse signup(SignupRequest request) {
@@ -58,7 +82,21 @@ public class AuthService {
         }
 
         // TODO: 학번 중복 검사
-        // TODO: 백준 핸들 외부 API, 중복검사
+        if (memberRepository.findByStudentId(request.studentId()).isPresent()) {
+            throw new GeneralException(ErrorStatus.STUDENTID_CONFLICT);
+        }
+
+        try {
+            solvedAcService.validateHandle(request.bojHandle());
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new GeneralException(ErrorStatus.BOJ_USER_NOT_FOUND);
+        } catch (GeneralException e) {
+            throw new GeneralException(ErrorStatus.BOJ_USER_HAS_NO_ORGANIZATION);
+        }
+        if (memberRepository.findByBojHandle(request.bojHandle()).isPresent()) {
+            throw new GeneralException(ErrorStatus.BOJ_HANDLE_DUPLICATED);
+        }
+
         currentMember.updateMemberInfo(
                 request.name(),
                 request.phoneAddress(),

@@ -1,7 +1,9 @@
 package com.hiarc.hiarc.domain.auth.api;
 
 import com.hiarc.hiarc.domain.auth.application.AuthService;
+import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
+import com.hiarc.hiarc.domain.auth.dto.response.BojHandleValidationResponse;
 import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentApplyResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,10 +23,10 @@ public class AuthController {
     private final AuthService authService;
 
     // TODO: 솔브드 연결 및 개발 필요
-    @Operation(summary = "Boj Handle 유효성 검사", description = "핸들이 중복되거나 존재하는지 검증합니다.")
-    @GetMapping("/valid-handle")
-    public ResponseEntity<Void> checkHandleValid() {
-        return ResponseEntity.ok().build();
+    @Operation(summary = "Boj Handle 유효성 검사", description = "가입 시에 핸들이 중복되거나 존재하는지 검증합니다.")
+    @PostMapping("/valid-handle")
+    public ResponseEntity<BojHandleValidationResponse> validateHandle(BojHandleValidationRequest request) {
+        return ResponseEntity.ok(authService.validateHandle(request));
     }
 
     @Operation(summary = "회원 가입", description = "비회원 -> 준회원 가입 API 입니다. OAuth 토큰이 필요합니다.")

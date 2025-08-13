@@ -23,12 +23,12 @@ public class SemesterRecruitment {
     }
 
     public boolean isRecruitingNow() {
-        return dateRange.contains(LocalDate.now());
+        return dateRange != null && dateRange.contains(LocalDate.now());
     }
 
     public void update(
             DateRange dateRange, String generalDescription, String militaryDescription, String greetingDescription) {
-        this.dateRange = dateRange;
+        this.dateRange = dateRange != null ? dateRange : new DateRange();
         this.generalDescription = generalDescription;
         this.militaryDescription = militaryDescription;
         this.greetingDescription = greetingDescription;
