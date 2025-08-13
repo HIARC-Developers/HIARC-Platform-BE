@@ -109,15 +109,18 @@ public class AdminAnnounceService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         Announcement announcement;
-        if (request.announcementType() == LECTURE) {
+        if (request.announcementType() == LECTURE) { // 강의 공지사항인 경우
+            // request의 study 필드 검증
             Study study = Optional.ofNullable(request.studyId())
                     .map(studyId -> studyRepository
                             .findById(studyId)
                             .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND)))
                     .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
+            // Study 수정 권한 검증
             memberUtil.validateStudyAdmin(author, study);
 
+            // request의 lecture 필드 검증
             if (request.lectureRound() == null) {
                 throw new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ASSIGNED);
             }
@@ -125,7 +128,12 @@ public class AdminAnnounceService {
                 throw new GeneralException(ErrorStatus.STUDY_LECTURE_ALREADY_EXISTS);
             }
 
-            // Todo: createLecture, save(lecture)
+            // 강의를 생성한다.
+            /*
+                        Lecture lecture = Lecture.create(request);
+
+                        lectureRepository.save(lecture);
+            */
 
             announcement = Announcement.createLectureAnnouncement(
                     request.title(), request.content(), request.isPublic(), semester, study, null);
@@ -154,6 +162,7 @@ public class AdminAnnounceService {
                     request.isPublic(),
                     semester);
         }
+
         announcementRepository.save(announcement);
         saveImagesAtAnnouncement(announcement, request.imageKeys());
         saveAttachmentsAtAnnouncement(announcement, request.attachmentUrls());

@@ -63,6 +63,15 @@ public class Lecture {
         this.assignment = assignment;
     }
 
+    /*
+        public static Lecture create(AnnouncementCreateUpdateRequest request) {
+            return Lecture.builder()
+                    .round(request.lectureRound())
+                    .title(request.title())
+                    .
+        }
+    */
+
     public static Lecture create(
             Integer round,
             String title,

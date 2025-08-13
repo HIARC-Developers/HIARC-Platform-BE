@@ -25,8 +25,8 @@ public record AdminAnnouncementSimpleResponse(
                 announcement.getCreatedBy().getName(),
                 announcement.getCreatedAt(),
                 announcement.getIsPublic(),
-                announcement.getStudy().getId(),
-                announcement.getStudy().getName(),
-                announcement.getLecture().getRound());
+                announcement.getStudy() != null ? announcement.getStudy().getId() : null,
+                announcement.getStudy() != null ? announcement.getStudy().getName() : null,
+                announcement.getLecture() != null ? announcement.getLecture().getRound() : null);
     }
 }
