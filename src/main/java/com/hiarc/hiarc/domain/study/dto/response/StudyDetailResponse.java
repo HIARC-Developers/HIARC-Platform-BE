@@ -25,6 +25,18 @@ public record StudyDetailResponse(
         String instructorBojHandle) {
 
     public static StudyDetailResponse from(Study study) {
+        // recruitment가 null인 경우 기본값 처리
+        Integer maxParticipants =
+                study.getRecruitment() != null ? study.getRecruitment().getMaxParticipants() : 0;
+
+        LocalDate recruitmentStartDate = study.getRecruitment() != null
+                ? study.getRecruitment().getDateTimeRange().getStartDateTime().toLocalDate()
+                : null;
+
+        LocalDate recruitmentEndDate = study.getRecruitment() != null
+                ? study.getRecruitment().getDateTimeRange().getEndDateTime().toLocalDate()
+                : null;
+
         return new StudyDetailResponse(
                 study.getId(),
                 study.getName(),
@@ -32,9 +44,9 @@ public record StudyDetailResponse(
                 study.getIntroduction(),
                 study.getLang(),
                 study.getStudents().size(),
-                study.getRecruitment().getMaxParticipants(),
-                study.getRecruitment().getDateTimeRange().getStartDateTime().toLocalDate(),
-                study.getRecruitment().getDateTimeRange().getEndDateTime().toLocalDate(),
+                maxParticipants,
+                recruitmentStartDate,
+                recruitmentEndDate,
                 study.getSemester().getSemesterYear(),
                 study.getSemester().getSemesterType().getValue(),
                 study.getScheduledDay().getDaysOfWeek(),
