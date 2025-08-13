@@ -15,6 +15,8 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     Optional<Member> findByBojHandle(String bojHandle);
 
+    Optional<Member> findByStudentId(String studentId);
+
     List<Member> findByMemberRole(MemberRole memberRole);
 
     @Modifying
