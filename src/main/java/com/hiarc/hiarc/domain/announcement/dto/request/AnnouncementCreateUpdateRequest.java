@@ -10,7 +10,8 @@ import java.util.List;
 public record AnnouncementCreateUpdateRequest(
         @NotNull String title,
         String place,
-        LocalDateTime scheduledAt,
+        LocalDateTime scheduleStartAt,
+        LocalDateTime scheduleEndAt,
         @NotNull String content,
         @NotNull AnnouncementType announcementType,
         String applicationUrl,

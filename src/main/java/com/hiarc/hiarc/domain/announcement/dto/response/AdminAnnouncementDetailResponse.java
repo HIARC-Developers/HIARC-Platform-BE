@@ -12,7 +12,8 @@ public record AdminAnnouncementDetailResponse(
         Long announcementId,
         String title,
         String place,
-        LocalDateTime scheduledAt,
+        LocalDateTime scheduleStartAt,
+        LocalDateTime scheduleEndAt,
         String content,
         AnnouncementType announcementType,
         Long authorId,
@@ -21,8 +22,9 @@ public record AdminAnnouncementDetailResponse(
         String applicationUrl,
         LocalDate applicationStartAt,
         LocalDate applicationEndAt,
+        Boolean isPublic,
         List<String> attachmentUrls,
-        List<String> imageUrls,
+        List<PresignedUrlResponse> imageUrls,
         Long studyId,
         String studyName,
         Integer lectureRound,
@@ -32,7 +34,7 @@ public record AdminAnnouncementDetailResponse(
     public static AdminAnnouncementDetailResponse from(
             Announcement announcement,
             List<String> attachmentUrls,
-            List<String> imageUrls,
+            List<PresignedUrlResponse> imageUrls,
             NeighborAnnouncementDto prev,
             NeighborAnnouncementDto next) {
         ApplicationForm form = announcement.getApplicationForm();
@@ -40,7 +42,8 @@ public record AdminAnnouncementDetailResponse(
                 announcement.getId(),
                 announcement.getTitle(),
                 announcement.getPlace(),
-                announcement.getScheduledAt(),
+                announcement.getScheduleStartAt(),
+                announcement.getScheduleEndAt(),
                 announcement.getContent(),
                 announcement.getAnnouncementType(),
                 announcement.getCreatedBy().getId(),
@@ -53,6 +56,7 @@ public record AdminAnnouncementDetailResponse(
                 (form != null && form.getDateRange() != null)
                         ? form.getDateRange().getEndDate()
                         : null,
+                announcement.getIsPublic(),
                 attachmentUrls,
                 imageUrls,
                 announcement.getStudy() != null ? announcement.getStudy().getId() : null,
