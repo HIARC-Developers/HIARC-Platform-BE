@@ -20,6 +20,6 @@ public class DateRange {
         if (startDate == null || endDate == null) {
             return false;
         }
-        return startDate.isBefore(localDate) && endDate.isAfter(localDate);
+        return !localDate.isBefore(startDate) && !localDate.isAfter(endDate);
     }
 }
