@@ -78,7 +78,7 @@ public class AdminRecruitmentService {
                 .findById(semesterId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        if (!semester.isRecruitingNow()) {
+        if (semester.getRecruitment() == null) {
             throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS);
         }
 
