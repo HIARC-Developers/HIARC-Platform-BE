@@ -6,6 +6,7 @@ import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentApplyResponse;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
@@ -37,7 +38,7 @@ public class AuthService {
     private final SemesterMemberRepository semesterMemberRepository;
 
     @Transactional
-    public void signup(SignupRequest request) {
+    public RecruitmentApplyResponse signup(SignupRequest request) {
         Semester currentRecruitingSemester = semesterUtil
                 .getCurrentRecruitingSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS));
@@ -80,6 +81,12 @@ public class AuthService {
         semesterMemberRepository.save(semesterMember);
 
         currentMember.completeSignup();
+
+        return new RecruitmentApplyResponse(
+                currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE
+                        ? currentRecruitingSemester.getRecruitment().getMilitaryDescription()
+                        : currentRecruitingSemester.getRecruitment().getGeneralDescription(),
+                currentRecruitingSemester.getRecruitment().getGreetingDescription());
     }
 
     @Transactional(readOnly = true)
