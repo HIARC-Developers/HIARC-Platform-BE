@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -107,6 +108,17 @@ public class GlobalExceptionHandler {
 
         BaseErrorCode errorCode = ErrorStatus.BAD_REQUEST;
         ApiResponse<String> errorResponse = ApiResponse.of(errorCode, errorMessage);
+        return new ResponseEntity<>(
+                errorResponse, errorCode.getReasonHttpStatus().httpStatus());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAccessDeniedException(AccessDeniedException e) {
+        String requestInfo = getRequestInfo();
+        log.warn("AccessDeniedException 발생: {} - message={}", requestInfo, e.getMessage());
+
+        BaseErrorCode errorCode = ErrorStatus.FORBIDDEN;
+        ApiResponse<Void> errorResponse = ApiResponse.of(errorCode, null);
         return new ResponseEntity<>(
                 errorResponse, errorCode.getReasonHttpStatus().httpStatus());
     }

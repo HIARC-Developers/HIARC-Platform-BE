@@ -5,7 +5,7 @@ import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.study.dao.AssignmentRepository;
+// AssignmentRepository import 제거
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyAnnouncementRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
@@ -14,7 +14,6 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.dto.request.AssignMentorRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
-import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudentDetailResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
@@ -23,8 +22,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.CacheManager;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,13 +36,8 @@ public class AdminStudyService {
     private final SemesterRepository semesterRepository;
     private final StudyAnnouncementRepository studyAnnouncementRepository;
     private final MemberUtil memberUtil;
-    private final AssignmentRepository assignmentRepository;
+    // AssignmentRepository 필드 제거
     private final CacheManager cacheManager;
-
-    @PreAuthorize("hasRole('ADMIN')")
-    public Page<AllStudyResponse> getAllStudies(Pageable pageable) {
-        return studyRepository.findAllWithInstructor(pageable);
-    }
 
     @PreAuthorize("hasRole('ADMIN')")
     public void createStudy(CreateStudyRequest request) {
@@ -101,7 +93,7 @@ public class AdminStudyService {
                 request.name(), request.lang(), request.introduction(), request.totalRound(), request.difficulty());
     }
 
-    @PreAuthorize("hasRole('ADMIN') or @studyPermissionEvaluator.isInstructor(authentication, #studyId)")
+    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
     public List<StudentDetailResponse> getStudyMembers(Long studyId) {
         // 1. 리포지토리에서 엔티티 리스트를 조회

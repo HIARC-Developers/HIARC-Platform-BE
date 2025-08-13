@@ -40,7 +40,7 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
                         member.bojHandle,
                         member.studentId,
                         member.phoneAddress,
-                        semesterMember.memberRole))
+                        member.memberRole))
                 .from(semesterMember)
                 .join(semesterMember.member, member)
                 .join(semesterMember.semester, semester)
@@ -82,7 +82,7 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
 
         if (request.memberRole() != null) {
             if (request.memberRole() == MemberRole.ASSOCIATE || request.memberRole() == MemberRole.REGULAR) {
-                builder.and(semesterMember.memberRole.eq(request.memberRole()));
+                builder.and(member.memberRole.eq(request.memberRole()));
             }
             // 이외의 경우는 필터링하지 않음 (전부 조회)
         }

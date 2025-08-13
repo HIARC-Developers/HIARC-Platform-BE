@@ -30,11 +30,11 @@ public record StudyDetailResponse(
                 study.getRecruitment() != null ? study.getRecruitment().getMaxParticipants() : 0;
 
         LocalDate recruitmentStartDate = study.getRecruitment() != null
-                ? study.getRecruitment().getDateTimeRange().getStartDateTime().toLocalDate()
+                ? study.getRecruitment().getRecruitmentDateRange().getStartDate()
                 : null;
 
         LocalDate recruitmentEndDate = study.getRecruitment() != null
-                ? study.getRecruitment().getDateTimeRange().getEndDateTime().toLocalDate()
+                ? study.getRecruitment().getRecruitmentDateRange().getEndDate()
                 : null;
 
         return new StudyDetailResponse(
@@ -51,7 +51,7 @@ public record StudyDetailResponse(
                 study.getSemester().getSemesterType().getValue(),
                 study.getScheduledDay().getDaysOfWeek(),
                 study.getStartTime(),
-                study.isOnline() ? "온라인" : "오프라인",
+                study.getIsOnline() ? "온라인" : "오프라인",
                 study.getInstructor().getId(),
                 study.getInstructor().getName(),
                 study.getInstructor().getBojHandle());
