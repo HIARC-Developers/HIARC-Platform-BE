@@ -4,6 +4,7 @@ import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
 import com.hiarc.hiarc.domain.study.application.AdminStudyService;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
+import com.hiarc.hiarc.domain.study.dto.response.AdminStudyInfoResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudentDetailResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,7 +23,7 @@ public class AdminStudyController {
 
     @Operation(summary = "강사 핸들명 검증", description = "조회한 멤버가 학회원이 아니라면 예외가 발생합니다.")
     @PostMapping("/validate-instructor")
-    public ResponseEntity<Void> createStudy(@RequestBody BojHandleValidationRequest request) {
+    public ResponseEntity<Void> validateInstructor(@RequestBody BojHandleValidationRequest request) {
         adminStudyService.validateInstructorHandle(request);
         return ResponseEntity.ok().build();
     }
@@ -36,9 +37,8 @@ public class AdminStudyController {
 
     @Operation(summary = "스터디 개설 정보 반환", description = "스터디를 개설할때 사용한 정보를 반환합니다.")
     @GetMapping("/{studyId}")
-    public ResponseEntity<Void> getStudyInfo(@PathVariable Long studyId) {
-        adminStudyService.getStudyInfo(studyId);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<AdminStudyInfoResponse> getStudyInfo(@PathVariable Long studyId) {
+        return ResponseEntity.ok(adminStudyService.getStudyInfo(studyId));
     }
 
     @Operation(summary = "스터디 선공개", description = "스터디를 선공개합니다.")
