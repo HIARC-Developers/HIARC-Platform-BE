@@ -52,13 +52,7 @@ public class InstructorStudyService {
         study.getRecruitment().withRecruiting(true);
     }
 
-<<<<<<< Updated upstream
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
-    @Transactional
-=======
-
-    @PreAuthorize("@studyPermissionEvaluator.isInstructor(authentication, #studyId)")
->>>>>>> Stashed changes
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     public void createStudyNotice(Long studyId, CreateStudyNoticeRequest request) {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
