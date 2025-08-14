@@ -20,6 +20,8 @@ public class Lecture {
 
     private Integer round;
 
+    private Boolean isPublic;
+
     private String title;
 
     @Embedded
@@ -39,6 +41,7 @@ public class Lecture {
     @Builder
     private Lecture(
             Integer round,
+            Boolean isPublic,
             String title,
             DateTimeRange dateTimeRange,
             LocalDateTime assignmentDeadline,
@@ -46,6 +49,7 @@ public class Lecture {
             Study study,
             Assignment assignment) {
         this.round = round;
+        this.isPublic = isPublic;
         this.title = title;
         this.dateTimeRange = dateTimeRange;
         this.assignmentDeadline = assignmentDeadline;
@@ -54,13 +58,19 @@ public class Lecture {
         this.assignment = assignment;
     }
 
-    public static Lecture create(Integer round, String title, LocalDateTime startAt, LocalDateTime endAt, Study study) {
+    public static Lecture create(
+            Integer round, Boolean isPublic, String title, LocalDateTime startAt, LocalDateTime endAt, Study study) {
         return Lecture.builder()
                 .round(round)
+                .isPublic(isPublic)
                 .title(title)
                 .dateTimeRange(new DateTimeRange(startAt, endAt))
                 .study(study)
                 .build();
+    }
+
+    public void updateIsPublic(boolean isPublic) {
+        this.isPublic = isPublic;
     }
 
     public boolean isAssignmentExist() {

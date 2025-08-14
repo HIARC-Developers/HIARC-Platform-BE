@@ -9,6 +9,8 @@ import jakarta.persistence.*;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -84,12 +86,30 @@ public class Study {
         return recruitment != null && recruitment.isRecruitingNow();
     }
 
-    public void updateInfo(String name, String lang, String introduction, Integer totalRound, Difficulty difficulty) {
-        this.name = name;
+    public void updateInfo(
+            LocalDate startDate,
+            LocalDate endDate,
+            List<DayOfWeek> daysOfWeek,
+            LocalTime startTime,
+            Boolean isOnline,
+            String lang,
+            String introduction,
+            LocalDate recruitmentStartAt,
+            LocalDate recruitmentEndAt,
+            String precaution,
+            Difficulty difficulty) {
+        this.dateRange = new DateRange(startDate, endDate);
+        this.scheduledDay = null; // Todo: 구현 필요
+        this.startTime = startTime;
+        this.isOnline = isOnline;
         this.lang = lang;
         this.introduction = introduction;
-        this.totalRound = totalRound;
+        this.recruitment = null; // Todo: 구현 필요
         this.difficulty = difficulty;
+    }
+
+    public void updateIntroduction(String introduction) {
+        this.introduction = introduction;
     }
 
     public void addMember(Student student) {

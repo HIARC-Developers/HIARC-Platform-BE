@@ -15,6 +15,8 @@ public interface LectureRepository extends JpaRepository<Lecture, Long> {
 
     Optional<Lecture> findByStudyAndRound(Study study, Integer round);
 
+    List<Lecture> findAllByStudy(Study study);
+
     // Assignment 관련 메서드들
     @Query("SELECT l.assignment FROM Lecture l WHERE l.study = :study AND l.round = :round")
     Optional<Assignment> findAssignmentByStudyAndRound(@Param("study") Study study, @Param("round") int round);

@@ -133,7 +133,12 @@ public class AdminAnnounceService {
 
             // 강의를 생성한다.
             Lecture lecture = Lecture.create(
-                    request.lectureRound(), request.title(), request.scheduleStartAt(), request.scheduleEndAt(), study);
+                    request.lectureRound(),
+                    request.isPublic(),
+                    request.title(),
+                    request.scheduleStartAt(),
+                    request.scheduleEndAt(),
+                    study);
             lectureRepository.save(lecture);
 
             announcement = Announcement.createLectureAnnouncement(
@@ -282,6 +287,7 @@ public class AdminAnnounceService {
                 }
                 Lecture lecture = Lecture.create(
                         request.lectureRound(),
+                        request.isPublic(),
                         request.title(),
                         request.scheduleStartAt(),
                         request.scheduleEndAt(),
@@ -301,6 +307,7 @@ public class AdminAnnounceService {
                     }
                     Lecture newLecture = Lecture.create(
                             request.lectureRound(),
+                            request.isPublic(),
                             request.title(),
                             request.scheduleStartAt(),
                             request.scheduleEndAt(),
@@ -313,6 +320,7 @@ public class AdminAnnounceService {
                             .getLecture()
                             .updateTitleAndDateTime(
                                     request.title(), request.scheduleStartAt(), request.scheduleEndAt());
+                    announcement.getLecture().updateIsPublic(request.isPublic());
                 }
             }
         } else if (announcement.getAnnouncementType() == LECTURE) {
@@ -405,6 +413,10 @@ public class AdminAnnounceService {
         Announcement announcement = announcementRepository
                 .findById(announcementId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+
+        if (announcement.getAnnouncementType() == LECTURE && announcement.getLecture() != null) {
+            lectureRepository.delete(announcement.getLecture());
+        }
 
         attachmentRepository.deleteAllByAnnouncementId(announcementId);
 

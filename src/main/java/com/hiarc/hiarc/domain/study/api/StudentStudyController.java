@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.study.api;
 
+import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
 import com.hiarc.hiarc.domain.study.application.StudentStudyService;
 import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceCodeRequest;
 import com.hiarc.hiarc.domain.study.dto.response.CurrentStudyForAttendanceResponse;
@@ -56,5 +57,14 @@ public class StudentStudyController {
     public ResponseEntity<Void> checkAttendanceWithCode(@RequestBody CheckAttendanceCodeRequest request) {
         studentStudyService.checkAttendanceWithCode(request);
         return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+            summary = "스터디 강의 공지 조회",
+            description = "스터디의 강의 공지를 조회합니다. 강사 또는 관리자라면, 비공개 강의도 조회 가능하며, 비공개 강의도 이웃 page 정보에 포함됩니다.")
+    @PostMapping("/{studyId}/{round}")
+    public ResponseEntity<AnnouncementDetailResponse> getLectureDetail(
+            @PathVariable Long studyId, @PathVariable Integer round) {
+        return ResponseEntity.ok(studentStudyService.getLectureDetail(studyId, round));
     }
 }

@@ -21,4 +21,7 @@ public interface AnnouncementRepositoryCustom {
     NeighborAnnouncementDto findPrevAnnouncement(AdminAnnouncementSearchRequest request, Announcement base);
 
     NeighborAnnouncementDto findNextAnnouncement(AdminAnnouncementSearchRequest request, Announcement base);
+
+    // 스터디 공지 조회를 위한 메서드 추가
+    Page<AnnouncementSimpleResponse> findStudyAnnouncements(Long studyId, Boolean isPublic, Pageable pageable);
 }

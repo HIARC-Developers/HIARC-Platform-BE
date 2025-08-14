@@ -1,5 +1,14 @@
 package com.hiarc.hiarc.domain.study.application;
 
+import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
+import com.hiarc.hiarc.domain.announcement.domain.Announcement;
+import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
+import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
+import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
+import com.hiarc.hiarc.domain.common.Attachment;
+import com.hiarc.hiarc.domain.common.Image;
+import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
+import com.hiarc.hiarc.domain.common.dao.ImageRepository;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
@@ -14,10 +23,12 @@ import com.hiarc.hiarc.domain.study.dto.response.MyAttendanceStatusResponse;
 import com.hiarc.hiarc.domain.study.dto.response.MyStudyDetailResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.s3.S3Service;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.Cache;
@@ -32,6 +43,10 @@ public class StudentStudyService {
     private final MemberRepository memberRepository;
     private final StudyRepository studyRepository;
     private final StudentRepository studentRepository;
+    private final AnnouncementRepository announcementRepository;
+    private final AttachmentRepository attachmentRepository;
+    private final ImageRepository imageRepository;
+    private final S3Service s3Service;
     private final MemberUtil memberUtil;
     private final CacheManager cacheManager;
 
@@ -171,6 +186,66 @@ public class StudentStudyService {
                 study,
                 student.getAttendance().getStatusAsList(study.getTotalRound()),
                 student.getAssignment().getStatusAsList(study.getTotalRound()));
+    }
+
+    @Transactional(readOnly = true)
+    public AnnouncementDetailResponse getLectureDetail(Long studyId, Integer round) {
+        // 1. 현재 사용자 정보와 스터디 정보 조회
+        Long memberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member member = memberRepository
+                .findById(memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        // 2. 강의 공지 조회
+        Announcement announcement = announcementRepository.findByStudyIdAndLectureRoundAndAnnouncementType(
+                studyId, round, AnnouncementType.LECTURE);
+
+        if (announcement == null) {
+            throw new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND);
+        }
+
+        // 3. 접근 권한 검증
+        // 강사 또는 관리자라면 비공개 강의도 조회 가능
+        boolean isInstructor = study.getInstructor().equals(member);
+        boolean isAdmin = member.getMemberRole() == com.hiarc.hiarc.domain.common.role.MemberRole.ADMIN;
+
+        if (!announcement.getIsPublic() && !isInstructor && !isAdmin) {
+            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
+        }
+
+        // 4. 스터디 참여자라면 접근 가능
+        if (!isInstructor && !isAdmin) {
+            studentRepository
+                    .findByMemberAndStudy(member, study)
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
+        }
+
+        // 5. 첨부파일과 이미지 조회
+        List<String> attachments = attachmentRepository.findAllByAnnouncement(announcement).stream()
+                .sorted(Comparator.comparing(Attachment::getSortOrder))
+                .map(Attachment::getUrl)
+                .toList();
+
+        List<PresignedUrlResponse> images = imageRepository.findAllByAnnouncement(announcement).stream()
+                .sorted(Comparator.comparing(Image::getSortOrder))
+                .map(image -> new PresignedUrlResponse(
+                        image.getResourceKey(), s3Service.generateDownloadPresignedUrl(image.getResourceKey())))
+                .toList();
+
+        // 6. 이웃 페이지 정보를 위한 검색 조건 생성
+        // 여기서는 간단하게 null로 처리하거나, 필요에 따라 구현할 수 있습니다.
+        // AnnouncementDetailResponse.from() 메서드에서 prev, next가 null인 경우를 처리합니다.
+
+        return AnnouncementDetailResponse.from(
+                announcement,
+                attachments,
+                images,
+                null, // 이전 공지
+                null // 다음 공지
+                );
     }
 
     private int calculateCurrentRound(LocalDate startDate, LocalDate currentDate) {

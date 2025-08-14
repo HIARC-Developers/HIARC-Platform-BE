@@ -1,5 +1,8 @@
 package com.hiarc.hiarc.domain.study.api;
 
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateUpdateRequest;
+import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
+import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.study.application.InstructorStudyService;
 import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceRequest;
@@ -34,6 +37,29 @@ public class InstructorStudyController {
     public ResponseEntity<Void> createStudyNotice(
             @PathVariable Long studyId, @RequestBody CreateStudyNoticeRequest request) {
         instructorStudyService.createStudyNotice(studyId, request);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "공지 생성", description = "Lecture 또는 Study 타입의 공지를 생성합니다")
+    @PostMapping("/announcements")
+    public ResponseEntity<AdminAnnouncementSimpleResponse> createAnnouncement(
+            @PathVariable Long studyId, @RequestBody AnnouncementCreateUpdateRequest request) {
+        return ResponseEntity.ok(instructorStudyService.createAnnouncement(studyId, request));
+    }
+
+    @Operation(summary = "공지 수정", description = "Lecture 또는 Study 타입의 공지를 수정합니다")
+    @PatchMapping("/announcements/{announcementId}")
+    public ResponseEntity<AdminAnnouncementSimpleResponse> updateAnnouncement(
+            @PathVariable Long studyId,
+            @PathVariable Long announcementId,
+            @RequestBody AnnouncementCreateUpdateRequest request) {
+        return ResponseEntity.ok(instructorStudyService.updateAnnouncement(studyId, announcementId, request));
+    }
+
+    @Operation(summary = "공지 삭제", description = "특정 id의 공지를 삭제합니다")
+    @DeleteMapping("/announcements/{announcementId}")
+    public ResponseEntity<Void> deleteAnnouncement(@PathVariable Long studyId, @PathVariable Long announcementId) {
+        instructorStudyService.deleteAnnouncement(studyId, announcementId);
         return ResponseEntity.ok().build();
     }
 
@@ -88,5 +114,21 @@ public class InstructorStudyController {
             @PathVariable Long studyId, @PathVariable Integer round) {
         String code = instructorStudyService.generateAttendanceCode(studyId, round);
         return ResponseEntity.ok(new AttendanceCodeResponse(code));
+    }
+
+    @Operation(
+            summary = "presigned URL 생성",
+            description = "이미지 업로드용 S3 presigned URL을 생성합니다." + "contentType은 image/jpeg 또는 content image/png 여야 합니다.")
+    @GetMapping("/image/upload-url")
+    public ResponseEntity<PresignedUrlResponse> getPresignedUrl(
+            @PathVariable Long studyId, @RequestParam String contentType) {
+        return ResponseEntity.ok(instructorStudyService.generatePresignedUrl(studyId, contentType));
+    }
+
+    @Operation(summary = "학생 탈퇴", description = "스터디에서 특정 학생을 탈퇴시킵니다.")
+    @DeleteMapping("/students/{memberId}")
+    public ResponseEntity<Void> withdrawStudent(@PathVariable Long studyId, @PathVariable Long memberId) {
+        instructorStudyService.withdrawStudent(studyId, memberId);
+        return ResponseEntity.ok().build();
     }
 }

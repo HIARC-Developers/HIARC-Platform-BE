@@ -8,7 +8,7 @@ public record GeneralScheduleDto(
 
     public static GeneralScheduleDto from(Announcement announcement) {
         boolean isApplicationSchedule = announcement.getApplicationForm() != null;
-        LocalDateTime scheduledAt = isApplicationSchedule ? null : announcement.getScheduledAt();
+        LocalDateTime scheduledAt = isApplicationSchedule ? null : announcement.getScheduleStartAt();
         return new GeneralScheduleDto(
                 announcement.getId(), announcement.getTitle(), isApplicationSchedule, scheduledAt);
     }

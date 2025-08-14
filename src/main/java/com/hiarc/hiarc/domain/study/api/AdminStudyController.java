@@ -1,7 +1,7 @@
 package com.hiarc.hiarc.domain.study.api;
 
+import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
 import com.hiarc.hiarc.domain.study.application.AdminStudyService;
-import com.hiarc.hiarc.domain.study.dto.request.AssignMentorRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.response.StudentDetailResponse;
@@ -20,6 +20,13 @@ public class AdminStudyController {
 
     private final AdminStudyService adminStudyService;
 
+    @Operation(summary = "강사 핸들명 검증", description = "조회한 멤버가 학회원이 아니라면 예외가 발생합니다.")
+    @PostMapping("/validate-instructor")
+    public ResponseEntity<Void> createStudy(@RequestBody BojHandleValidationRequest request) {
+        adminStudyService.validateInstructorHandle(request);
+        return ResponseEntity.ok().build();
+    }
+
     @Operation(summary = "스터디 개설", description = "스터디를 개설합니다.")
     @PostMapping
     public ResponseEntity<Void> createStudy(@RequestBody CreateStudyRequest request) {
@@ -27,11 +34,10 @@ public class AdminStudyController {
         return ResponseEntity.ok().build();
     }
 
-    // Todo : /validate-instructor로 바꿀시 스터디에 할당이 아니라 그냥 멘토로 만들어주는 것?
-    @Operation(summary = "멘토 할당", description = "스터디에 멘토를 할당합니다.")
-    @PostMapping("/{studyId}/mentor")
-    public ResponseEntity<Void> assignMentor(@PathVariable Long studyId, @RequestBody AssignMentorRequest request) {
-        adminStudyService.assignMentor(studyId, request);
+    @Operation(summary = "스터디 개설 정보 반환", description = "스터디를 개설할때 사용한 정보를 반환합니다.")
+    @GetMapping("/{studyId}")
+    public ResponseEntity<Void> getStudyInfo(@PathVariable Long studyId) {
+        adminStudyService.getStudyInfo(studyId);
         return ResponseEntity.ok().build();
     }
 
@@ -48,8 +54,8 @@ public class AdminStudyController {
         return ResponseEntity.ok(adminStudyService.getStudyMembers(studyId));
     }
 
-    @Operation(summary = "스터디 정보 전체 수정", description = "운영진이 스터디의 모든 정보를 수정합니다.")
-    @PutMapping("/{studyId}") // 전체를 교체하는 개념이므로 PUT이 더 적합할 수 있습니다.
+    @Operation(summary = "스터디 정보 수정", description = "운영진이 스터디의 정보를 수정합니다.")
+    @PatchMapping("/{studyId}")
     public ResponseEntity<Void> updateStudyByAdmin(
             @PathVariable Long studyId, @RequestBody UpdateStudyRequest request) {
         adminStudyService.updateStudyByAdmin(studyId, request);

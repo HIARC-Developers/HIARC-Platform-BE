@@ -1,16 +1,23 @@
 package com.hiarc.hiarc.domain.study.dto.request;
 
-import com.hiarc.hiarc.domain.common.vo.time.DateRange;
-import com.hiarc.hiarc.domain.common.vo.time.TimeRange;
-import com.hiarc.hiarc.domain.study.domain.StudyRecruitment;
+import com.hiarc.hiarc.domain.study.domain.Difficulty;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
 
 public record CreateStudyRequest(
         String name,
+        String handle,
+        Long semesterId,
+        LocalDate startDate,
+        LocalDate endDate,
+        List<DayOfWeek> daysOfWeek,
+        LocalTime startTime,
+        Boolean isOnline,
+        String lang,
         String introduction,
-        Integer totalRound,
-        DateRange dateRange,
-        TimeRange timeRange,
-        DayOfWeek dayOfWeek,
-        StudyRecruitment recruitment,
-        Long semesterId) {}
+        LocalDate recruitmentStartAt,
+        LocalDate recruitmentEndAt,
+        String precaution,
+        Difficulty difficulty) {}

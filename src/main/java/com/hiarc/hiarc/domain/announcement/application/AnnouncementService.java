@@ -51,6 +51,11 @@ public class AnnouncementService {
                 .findById(announcementId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
 
+        // 비공개 공지인 경우 접근 차단
+        if (!announcement.getIsPublic()) {
+            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
+        }
+
         if (announcement.getAnnouncementType() == AnnouncementType.LECTURE) {
             validateLectureAnnouncementAccess(announcement);
         }
