@@ -12,7 +12,8 @@ public record AnnouncementDetailResponse(
         Long announcementId,
         String title,
         String place,
-        LocalDateTime scheduledAt,
+        LocalDateTime scheduleStartAt,
+        LocalDateTime scheduleEndAt,
         String content,
         AnnouncementType announcementType,
         LocalDateTime createdAt,
@@ -20,7 +21,7 @@ public record AnnouncementDetailResponse(
         LocalDate applicationStartAt,
         LocalDate applicationEndAt,
         List<String> attachmentUrls,
-        List<String> imageUrls,
+        List<PresignedUrlResponse> imageUrls,
         Long studyId,
         String studyName,
         Integer lectureRound,
@@ -30,7 +31,7 @@ public record AnnouncementDetailResponse(
     public static AnnouncementDetailResponse from(
             Announcement announcement,
             List<String> attachmentUrls,
-            List<String> imageUrls,
+            List<PresignedUrlResponse> imageUrls,
             NeighborAnnouncementDto prev,
             NeighborAnnouncementDto next) {
         ApplicationForm form = announcement.getApplicationForm();
@@ -38,7 +39,8 @@ public record AnnouncementDetailResponse(
                 announcement.getId(),
                 announcement.getTitle(),
                 announcement.getPlace(),
-                announcement.getScheduledAt(),
+                announcement.getScheduleStartAt(),
+                announcement.getScheduleEndAt(),
                 announcement.getContent(),
                 announcement.getAnnouncementType(),
                 announcement.getCreatedAt(),

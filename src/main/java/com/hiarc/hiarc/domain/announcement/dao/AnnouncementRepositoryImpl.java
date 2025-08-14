@@ -216,6 +216,41 @@ public class AnnouncementRepositoryImpl implements AnnouncementRepositoryCustom 
                 .fetchOne();
     }
 
+    @Override
+    public Page<AnnouncementSimpleResponse> findStudyAnnouncements(Long studyId, Boolean isPublic, Pageable pageable) {
+        List<AnnouncementSimpleResponse> content = queryFactory
+                .select(Projections.constructor(
+                        AnnouncementSimpleResponse.class,
+                        announcement.id,
+                        announcement.announcementType,
+                        announcement.title,
+                        announcement.createdAt,
+                        announcement.study.id,
+                        announcement.study.name,
+                        announcement.lecture.round))
+                .from(announcement)
+                .leftJoin(announcement.study, study)
+                .leftJoin(announcement.lecture, lecture)
+                .where(
+                        announcement.study.id.eq(studyId),
+                        announcement.announcementType.eq(AnnouncementType.STUDY),
+                        isPublic != null ? announcement.isPublic.eq(isPublic) : null)
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
+                .orderBy(announcement.createdAt.desc())
+                .fetch();
+
+        JPAQuery<Long> countQuery = queryFactory
+                .select(announcement.count())
+                .from(announcement)
+                .where(
+                        announcement.study.id.eq(studyId),
+                        announcement.announcementType.eq(AnnouncementType.STUDY),
+                        isPublic != null ? announcement.isPublic.eq(isPublic) : null);
+
+        return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
+    }
+
     private BooleanExpression eqAnnouncementType(AnnouncementType type) {
         return type != null ? announcement.announcementType.eq(type) : null;
     }

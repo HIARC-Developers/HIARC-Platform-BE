@@ -1,9 +1,16 @@
 package com.hiarc.hiarc.domain.study.application;
 
+import com.hiarc.hiarc.domain.announcement.application.AdminAnnounceService;
+import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
+import com.hiarc.hiarc.domain.announcement.domain.Announcement;
+import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateUpdateRequest;
+import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
+import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
-// AssignmentRepository import 제거
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyAnnouncementRepository;
@@ -40,8 +47,9 @@ public class InstructorStudyService {
     private final StudyAnnouncementRepository studyAnnouncementRepository;
     private final LectureRepository lectureRepository;
     private final MemberUtil memberUtil;
-    // AssignmentRepository 필드 제거
     private final CacheManager cacheManager;
+    private final AdminAnnounceService adminAnnounceService;
+    private final AnnouncementRepository announcementRepository;
 
     @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
@@ -170,8 +178,7 @@ public class InstructorStudyService {
                 .findByIdAndInstructorId(studyId, memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
-        study.updateInfo(
-                study.getName(), study.getLang(), request.introduction(), study.getTotalRound(), study.getDifficulty());
+        study.updateIntroduction(request.introduction());
     }
 
     @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
@@ -207,5 +214,157 @@ public class InstructorStudyService {
         cacheManager.getCache("attendanceCodes").put(cacheKey, code);
 
         return code;
+    }
+
+    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public PresignedUrlResponse generatePresignedUrl(Long studyId, String contentType) {
+        // 스터디 강사 권한 검증
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member author = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        memberUtil.validateStudyAdmin(author, study);
+
+        return adminAnnounceService.getPresignedUrl(contentType);
+    }
+
+    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public AdminAnnouncementSimpleResponse createAnnouncement(Long studyId, AnnouncementCreateUpdateRequest request) {
+        // 스터디 강사 권한 검증
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member author = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        memberUtil.validateStudyAdmin(author, study);
+
+        // announcementType이 Lecture, Study인 경우만 허용
+        if (request.announcementType() != AnnouncementType.LECTURE
+                && request.announcementType() != AnnouncementType.STUDY) {
+            throw new GeneralException(ErrorStatus.FORBIDDEN);
+        }
+
+        // request에 studyId 설정
+        AnnouncementCreateUpdateRequest requestWithStudyId = new AnnouncementCreateUpdateRequest(
+                request.title(),
+                request.place(),
+                request.scheduleStartAt(),
+                request.scheduleEndAt(),
+                request.content(),
+                request.announcementType(),
+                request.applicationUrl(),
+                request.applicationStartAt(),
+                request.applicationEndAt(),
+                request.isPublic(),
+                studyId, // studyId 설정
+                request.lectureRound(),
+                request.imageKeys(),
+                request.attachmentUrls());
+
+        return adminAnnounceService.createAnnouncement(requestWithStudyId);
+    }
+
+    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public AdminAnnouncementSimpleResponse updateAnnouncement(
+            Long studyId, Long announcementId, AnnouncementCreateUpdateRequest request) {
+        // 스터디 강사 권한 검증
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member author = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        memberUtil.validateStudyAdmin(author, study);
+
+        // announcementType이 Lecture, Study인 경우만 허용
+        if (request.announcementType() != AnnouncementType.LECTURE
+                && request.announcementType() != AnnouncementType.STUDY) {
+            throw new GeneralException(ErrorStatus.FORBIDDEN);
+        }
+
+        // request에 studyId 설정
+        AnnouncementCreateUpdateRequest requestWithStudyId = new AnnouncementCreateUpdateRequest(
+                request.title(),
+                request.place(),
+                request.scheduleStartAt(),
+                request.scheduleEndAt(),
+                request.content(),
+                request.announcementType(),
+                request.applicationUrl(),
+                request.applicationStartAt(),
+                request.applicationEndAt(),
+                request.isPublic(),
+                studyId, // studyId 설정
+                request.lectureRound(),
+                request.imageKeys(),
+                request.attachmentUrls());
+
+        return adminAnnounceService.updateAnnouncement(announcementId, requestWithStudyId);
+    }
+
+    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public void deleteAnnouncement(Long studyId, Long announcementId) {
+        // 스터디 강사 권한 검증
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member author = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        memberUtil.validateStudyAdmin(author, study);
+
+        // 기존 공지가 해당 스터디에 속하는지 확인
+        Announcement announcement = announcementRepository
+                .findById(announcementId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+        if (!studyId.equals(announcement.getStudy().getId())) {
+            throw new GeneralException(ErrorStatus.FORBIDDEN);
+        }
+
+        // 기존 공지의 타입이 Lecture, Study인지 확인
+        if (announcement.getAnnouncementType() != AnnouncementType.LECTURE
+                && announcement.getAnnouncementType() != AnnouncementType.STUDY) {
+            throw new GeneralException(ErrorStatus.FORBIDDEN);
+        }
+
+        adminAnnounceService.deleteAnnouncement(announcementId);
+    }
+
+    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public void withdrawStudent(Long studyId, Long memberId) {
+        // 스터디 존재 여부 확인
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        // 해당 학생이 스터디에 존재하는지 확인
+        Student student = studentRepository
+                .findByStudyIdAndMemberId(studyId, memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
+
+        // 학생을 스터디에서 제거
+        study.removeMember(student);
+
+        // Student 엔티티 삭제
+        studentRepository.delete(student);
     }
 }

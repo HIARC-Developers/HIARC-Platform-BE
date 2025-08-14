@@ -26,7 +26,9 @@ public class Announcement extends BaseEntity {
 
     private String place;
 
-    private LocalDateTime scheduledAt;
+    private LocalDateTime scheduleStartAt;
+
+    private LocalDateTime scheduleEndAt;
 
     @Column(length = 3000)
     private String content;
@@ -54,6 +56,9 @@ public class Announcement extends BaseEntity {
     @Builder(access = AccessLevel.PRIVATE)
     private Announcement(
             String title,
+            String place,
+            LocalDateTime scheduleStartAt,
+            LocalDateTime scheduleEndAt,
             String content,
             AnnouncementType announcementType,
             ApplicationForm applicationForm,
@@ -62,6 +67,9 @@ public class Announcement extends BaseEntity {
             Study study,
             Lecture lecture) {
         this.title = title;
+        this.place = place;
+        this.scheduleStartAt = scheduleStartAt;
+        this.scheduleEndAt = scheduleEndAt;
         this.content = content;
         this.announcementType = announcementType;
         this.applicationForm = applicationForm;
@@ -77,6 +85,9 @@ public class Announcement extends BaseEntity {
      */
     public static Announcement createCommonAnnouncement(
             String title,
+            String place,
+            LocalDateTime scheduleStartAt,
+            LocalDateTime scheduleEndAt,
             String content,
             AnnouncementType announcementType,
             String applicationUrl,
@@ -89,6 +100,9 @@ public class Announcement extends BaseEntity {
                 : null;
         return Announcement.builder()
                 .title(title)
+                .place(place)
+                .scheduleStartAt(scheduleStartAt)
+                .scheduleEndAt(scheduleEndAt)
                 .content(content)
                 .announcementType(announcementType)
                 .applicationForm(applicationForm)
@@ -102,9 +116,19 @@ public class Announcement extends BaseEntity {
      * INSTRUCTOR, ADMIN 전용
      */
     public static Announcement createStudyAnnouncement(
-            String title, String content, Boolean isPublic, Semester semester, Study study) {
+            String title,
+            String place,
+            LocalDateTime scheduleStartAt,
+            LocalDateTime scheduleEndAt,
+            String content,
+            Boolean isPublic,
+            Semester semester,
+            Study study) {
         return Announcement.builder()
                 .title(title)
+                .place(place)
+                .scheduleStartAt(scheduleStartAt)
+                .scheduleEndAt(scheduleEndAt)
                 .content(content)
                 .announcementType(STUDY)
                 .isPublic(isPublic)
@@ -118,9 +142,20 @@ public class Announcement extends BaseEntity {
      * INSTRUCTOR, ADMIN 전용
      */
     public static Announcement createLectureAnnouncement(
-            String title, String content, Boolean isPublic, Semester semester, Study study, Lecture lecture) {
+            String title,
+            String place,
+            LocalDateTime scheduleStartAt,
+            LocalDateTime scheduleEndAt,
+            String content,
+            Boolean isPublic,
+            Semester semester,
+            Study study,
+            Lecture lecture) {
         return Announcement.builder()
                 .title(title)
+                .place(place)
+                .scheduleStartAt(scheduleStartAt)
+                .scheduleEndAt(scheduleEndAt)
                 .content(content)
                 .announcementType(LECTURE)
                 .isPublic(isPublic)
@@ -139,6 +174,37 @@ public class Announcement extends BaseEntity {
         if (description != null) this.content = description;
         if (type != null) this.announcementType = type;
         if (isPublic != null) this.isPublic = isPublic;
+    }
+
+    public void updateAll(
+            String title,
+            String place,
+            LocalDateTime scheduleStartAt,
+            LocalDateTime scheduleEndAt,
+            String content,
+            AnnouncementType announcementType,
+            Boolean isPublic) {
+        if (title != null) this.title = title;
+        if (place != null) this.place = place;
+        if (scheduleStartAt != null) this.scheduleStartAt = scheduleStartAt;
+        if (scheduleEndAt != null) this.scheduleEndAt = scheduleEndAt;
+        if (content != null) this.content = content;
+        if (announcementType != null) this.announcementType = announcementType;
+        if (isPublic != null) this.isPublic = isPublic;
+    }
+
+    public void updateApplicationForm(String applicationUrl, LocalDate applicationStartAt, LocalDate applicationEndAt) {
+        if (applicationUrl != null || applicationStartAt != null || applicationEndAt != null) {
+            this.applicationForm = ApplicationForm.from(applicationUrl, applicationStartAt, applicationEndAt);
+        }
+    }
+
+    public void setStudy(Study study) {
+        this.study = study;
+    }
+
+    public void setLecture(Lecture lecture) {
+        this.lecture = lecture;
     }
 
     public void publish() {

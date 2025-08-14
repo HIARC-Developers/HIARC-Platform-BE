@@ -12,7 +12,7 @@ public record StudyScheduleDto(
 
     public static StudyScheduleDto from(Announcement announcement) {
         boolean isApplicationSchedule = announcement.getApplicationForm() != null;
-        LocalDateTime scheduledAt = isApplicationSchedule ? null : announcement.getScheduledAt();
+        LocalDateTime scheduledAt = isApplicationSchedule ? null : announcement.getScheduleStartAt();
         return new StudyScheduleDto(
                 announcement.getId(),
                 announcement.getStudy().getName(),

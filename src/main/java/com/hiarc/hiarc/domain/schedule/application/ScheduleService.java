@@ -41,10 +41,10 @@ public class ScheduleService {
 
         // Not Application Form
         List<Announcement> announcements =
-                announcementRepository.findByScheduledAtBetweenAndIsPublicTrue(startDateTime, endDateTime);
+                announcementRepository.findByScheduleStartAtBetweenAndIsPublicTrue(startDateTime, endDateTime);
         for (Announcement announcement : announcements) {
             DayScheduleResponse response =
-                    scheduleMap.get(announcement.getScheduledAt().toLocalDate());
+                    scheduleMap.get(announcement.getScheduleStartAt().toLocalDate());
             if (announcement.getAnnouncementType() == STUDY) {
                 response.study().add(StudyScheduleDto.from(announcement));
             } else {

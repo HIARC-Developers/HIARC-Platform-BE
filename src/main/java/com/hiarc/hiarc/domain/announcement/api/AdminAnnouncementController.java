@@ -45,7 +45,6 @@ public class AdminAnnouncementController {
         return ResponseEntity.ok(adminAnnouncementService.getPresignedUrl(contentType));
     }
 
-    // Todo: 공지 생성 로직 개편.
     @Operation(summary = "공지 생성", description = "공지를 생성합니다")
     @PostMapping
     public ResponseEntity<AdminAnnouncementSimpleResponse> createAnnouncement(
@@ -53,7 +52,6 @@ public class AdminAnnouncementController {
         return ResponseEntity.ok(adminAnnouncementService.createAnnouncement(request));
     }
 
-    // Todo: 공지 수정 로직 개편.
     @Operation(summary = "공지 수정", description = "공지를 수정합니다")
     @PatchMapping("/{announcementId}")
     public ResponseEntity<AdminAnnouncementSimpleResponse> updateAnnouncement(

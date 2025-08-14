@@ -1,8 +1,7 @@
 package com.hiarc.hiarc.domain.study.domain;
 
-import com.hiarc.hiarc.domain.common.vo.time.TimeRange;
+import com.hiarc.hiarc.domain.common.vo.time.DateTimeRange;
 import jakarta.persistence.*;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -21,14 +20,12 @@ public class Lecture {
 
     private Integer round;
 
+    private Boolean isPublic;
+
     private String title;
 
-    private String description;
-
-    private LocalDate date;
-
     @Embedded
-    private TimeRange timeRange;
+    private DateTimeRange dateTimeRange;
 
     private LocalDateTime assignmentDeadline;
 
@@ -44,55 +41,36 @@ public class Lecture {
     @Builder
     private Lecture(
             Integer round,
+            Boolean isPublic,
             String title,
-            String description,
-            LocalDate date,
-            TimeRange timeRange,
+            DateTimeRange dateTimeRange,
             LocalDateTime assignmentDeadline,
             String attendanceCode,
             Study study,
             Assignment assignment) {
         this.round = round;
+        this.isPublic = isPublic;
         this.title = title;
-        this.description = description;
-        this.date = date;
-        this.timeRange = timeRange;
+        this.dateTimeRange = dateTimeRange;
         this.assignmentDeadline = assignmentDeadline;
         this.attendanceCode = attendanceCode;
         this.study = study;
         this.assignment = assignment;
     }
 
-    /*
-        public static Lecture create(AnnouncementCreateUpdateRequest request) {
-            return Lecture.builder()
-                    .round(request.lectureRound())
-                    .title(request.title())
-                    .
-        }
-    */
-
     public static Lecture create(
-            Integer round,
-            String title,
-            String description,
-            LocalDate date,
-            TimeRange timeRange,
-            LocalDateTime assignmentDeadline,
-            String attendanceCode,
-            Study study,
-            Assignment assignment) {
+            Integer round, Boolean isPublic, String title, LocalDateTime startAt, LocalDateTime endAt, Study study) {
         return Lecture.builder()
                 .round(round)
+                .isPublic(isPublic)
                 .title(title)
-                .description(description)
-                .date(date)
-                .timeRange(timeRange)
-                .assignmentDeadline(assignmentDeadline)
-                .attendanceCode(attendanceCode)
+                .dateTimeRange(new DateTimeRange(startAt, endAt))
                 .study(study)
-                .assignment(assignment)
                 .build();
+    }
+
+    public void updateIsPublic(boolean isPublic) {
+        this.isPublic = isPublic;
     }
 
     public boolean isAssignmentExist() {
@@ -109,5 +87,14 @@ public class Lecture {
 
     public void setStudy(Study study) {
         this.study = study;
+    }
+
+    public void updateTitleAndDateTime(String title, LocalDateTime startAt, LocalDateTime endAt) {
+        if (title != null) this.title = title;
+        if (startAt != null || endAt != null) {
+            this.dateTimeRange = new DateTimeRange(
+                    startAt != null ? startAt : this.dateTimeRange.getStartDateTime(),
+                    endAt != null ? endAt : this.dateTimeRange.getEndDateTime());
+        }
     }
 }

@@ -7,6 +7,7 @@ import com.hiarc.hiarc.domain.announcement.dto.NeighborAnnouncementDto;
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementSearchRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementSimpleResponse;
+import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import com.hiarc.hiarc.domain.common.Attachment;
 import com.hiarc.hiarc.domain.common.Image;
 import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
@@ -50,6 +51,11 @@ public class AnnouncementService {
                 .findById(announcementId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
 
+        // 비공개 공지인 경우 접근 차단
+        if (!announcement.getIsPublic()) {
+            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
+        }
+
         if (announcement.getAnnouncementType() == AnnouncementType.LECTURE) {
             validateLectureAnnouncementAccess(announcement);
         }
@@ -59,9 +65,10 @@ public class AnnouncementService {
                 .map(Attachment::getUrl)
                 .toList();
 
-        List<String> images = imageRepository.findAllByAnnouncement(announcement).stream()
+        List<PresignedUrlResponse> images = imageRepository.findAllByAnnouncement(announcement).stream()
                 .sorted(Comparator.comparing(Image::getSortOrder))
-                .map(image -> s3Service.generateDownloadPresignedUrl(image.getResourceKey()))
+                .map(image -> new PresignedUrlResponse(
+                        image.getResourceKey(), s3Service.generateDownloadPresignedUrl(image.getResourceKey())))
                 .toList();
 
         NeighborAnnouncementDto prev = announcementRepository.findPrevAnnouncement(request, announcement);

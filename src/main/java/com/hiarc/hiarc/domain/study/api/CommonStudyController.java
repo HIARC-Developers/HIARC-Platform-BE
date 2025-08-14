@@ -1,5 +1,7 @@
 package com.hiarc.hiarc.domain.study.api;
 
+import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
+import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.study.application.CommonStudyService;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,5 +53,29 @@ public class CommonStudyController {
     public ResponseEntity<Void> applyToStudy(@PathVariable Long studyId) {
         commonStudyService.applyToStudy(studyId);
         return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "스터디 강의 확인", description = "스터디에서 개설된 모든 강의를 확인합니다. 강사 또는 관리자라면, 비공개 강의도 조회 가능합니다.")
+    @GetMapping("/{studyId}/lecture")
+    public ResponseEntity<List<LectureSimpleResponse>> getAllLectures(@PathVariable Long studyId) {
+        return ResponseEntity.ok(commonStudyService.getAllLectures(studyId));
+    }
+
+    @Operation(
+            summary = "스터디 공지 전체 조회",
+            description = "스터디의 공지를 최신순으로 페이징합니다. 회차 공지는 포함하지 않습니다. 강사 또는 관리자라면, 비공개 공지도 조회 가능합니다.")
+    @GetMapping("/{studyId}/announcements")
+    public ResponseEntity<Page<AnnouncementSimpleResponse>> getAllStudyAnnouncements(
+            @PathVariable Long studyId, Pageable pageable) {
+        return ResponseEntity.ok(commonStudyService.getAllStudyAnnouncements(studyId, pageable));
+    }
+
+    @Operation(
+            summary = "스터디 특정 공지 조회",
+            description = "스터디의 공지를 조회합니다. 회차 공지는 포함하지 않습니다. 강사 또는 관리자라면, 비공개 공지도 조회 가능하며, 비공개 공지도 이웃 page 정보에 포함됩니다.")
+    @GetMapping("/{studyId}/announcements/{announcementId}")
+    public ResponseEntity<AnnouncementDetailResponse> getStudyAnnouncementDetail(
+            @PathVariable Long studyId, @PathVariable Long announcementId) {
+        return ResponseEntity.ok(commonStudyService.getStudyAnnouncementDetail(studyId, announcementId));
     }
 }
