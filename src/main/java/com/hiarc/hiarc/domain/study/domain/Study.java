@@ -103,10 +103,24 @@ public class Study {
         return recruitment != null && recruitment.isAfterRecruiting();
     }
 
+    public List<DayOfWeek> getScheduledDays() {
+        if (scheduledDay == null) {
+            return new ArrayList<>();
+        }
+        return scheduledDay.getDaysOfWeek();
+    }
+
+    public boolean isScheduledAt(DayOfWeek dayOfWeek) {
+        if (scheduledDay == null) {
+            return false;
+        }
+        return scheduledDay.isScheduledAt(dayOfWeek);
+    }
+
     public void updateInfo(
             LocalDate startDate,
             LocalDate endDate,
-            List<DayOfWeek> daysOfWeek,
+            ScheduledDay daysOfWeek,
             LocalTime startTime,
             Boolean isOnline,
             String lang,
@@ -116,7 +130,7 @@ public class Study {
             String precaution,
             Boolean isPublic) {
         this.dateRange = new DateRange(startDate, endDate);
-        this.scheduledDay = null; // Todo: 구현 필요
+        this.scheduledDay = daysOfWeek; // Todo: 구현 필요
         this.startTime = startTime;
         this.isOnline = isOnline;
         this.lang = lang;

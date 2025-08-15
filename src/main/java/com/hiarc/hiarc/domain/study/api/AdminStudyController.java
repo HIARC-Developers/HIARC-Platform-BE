@@ -9,6 +9,7 @@ import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudentDetailResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -40,7 +41,7 @@ public class AdminStudyController {
 
     @Operation(summary = "스터디 개설", description = "스터디를 개설합니다. 해당 학기 스터디장으로 지정될 경우, 해당 학기에 자동으로 학회원으로 승급됩니다.")
     @PostMapping
-    public ResponseEntity<Void> createStudy(@RequestBody CreateStudyRequest request) {
+    public ResponseEntity<Void> createStudy(@RequestBody @Valid CreateStudyRequest request) {
         adminStudyService.createStudy(request);
         return ResponseEntity.ok().build();
     }

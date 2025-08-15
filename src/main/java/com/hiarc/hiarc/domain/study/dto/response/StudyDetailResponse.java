@@ -1,6 +1,9 @@
 package com.hiarc.hiarc.domain.study.dto.response;
 
+import com.hiarc.hiarc.domain.common.status.ActiveStatus;
+import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.study.domain.Study;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -8,18 +11,17 @@ import java.util.List;
 public record StudyDetailResponse(
         Long studyId,
         String name,
-        String studyStatus,
+        ActiveStatus studyStatus,
         String introduction,
-        String language,
+        String lang,
         Integer currentParticipants,
-        Integer maxParticipants,
         LocalDate recruitmentStartDate,
         LocalDate recruitmentEndDate,
         Integer semesterYear,
-        String semesterType,
-        List<String> scheduledDays,
+        SemesterType semesterType,
+        List<DayOfWeek> scheduledDays,
         LocalTime startTime,
-        String studyType,
+        Boolean isOnline,
         Long instructorId,
         String instructorName,
         String instructorBojHandle,
@@ -27,9 +29,6 @@ public record StudyDetailResponse(
         Boolean isStudent) {
 
     public static StudyDetailResponse from(Study study, Boolean isInstructor, Boolean isStudent) {
-        // recruitment가 null인 경우 기본값 처리
-        Integer maxParticipants =
-                study.getRecruitment() != null ? study.getRecruitment().getMaxParticipants() : 0;
 
         LocalDate recruitmentStartDate =
                 study.getRecruitment() != null ? study.getRecruitment().getStartDate() : null;
@@ -40,18 +39,17 @@ public record StudyDetailResponse(
         return new StudyDetailResponse(
                 study.getId(),
                 study.getName(),
-                study.getStudyStatus().getValue(),
+                study.getStudyStatus(),
                 study.getIntroduction(),
                 study.getLang(),
                 study.getStudents().size(),
-                maxParticipants,
                 recruitmentStartDate,
                 recruitmentEndDate,
                 study.getSemester().getSemesterYear(),
-                study.getSemester().getSemesterType().getValue(),
-                study.getScheduledDay().getDaysOfWeek(),
+                study.getSemester().getSemesterType(),
+                study.getScheduledDays(), // 여기
                 study.getStartTime(),
-                study.getIsOnline() ? "온라인" : "오프라인",
+                study.getIsOnline(),
                 study.getInstructor().getId(),
                 study.getInstructor().getName(),
                 study.getInstructor().getBojHandle(),

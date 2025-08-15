@@ -119,7 +119,7 @@ public class StudentStudyService {
         for (Student student : myStudentships) {
             Study study = student.getStudy();
             // 오늘이 스터디 요일이고, 스터디 시작 시간 근처인지 확인
-            boolean isStudyDay = study.getScheduledDay().isScheduled(today.getDayOfWeek());
+            boolean isStudyDay = study.isScheduledAt(today.getDayOfWeek()); // 여기
             boolean isStudyTime = now.isAfter(study.getStartTime())
                     && now.isBefore(study.getStartTime().plusHours(2));
 

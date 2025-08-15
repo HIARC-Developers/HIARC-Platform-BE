@@ -4,14 +4,13 @@ import static com.hiarc.hiarc.domain.member.domain.QMember.member;
 import static com.hiarc.hiarc.domain.semester.domain.QSemester.semester;
 import static com.hiarc.hiarc.domain.study.domain.QStudy.study;
 
-import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
-import com.hiarc.hiarc.domain.study.dto.response.PublicStudyResponse;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -23,35 +22,6 @@ import org.springframework.util.StringUtils;
 public class StudyRepositoryImpl implements StudyRepositoryCustom {
 
     private final JPAQueryFactory queryFactory;
-
-    @Override
-    public List<PublicStudyResponse> findPublicStudies() {
-        List<Study> studies = queryFactory
-                .select(study)
-                .from(study)
-                .join(study.semester, semester)
-                .where(isCurrentSemester())
-                .fetch();
-
-        return studies.stream()
-                .filter(study -> study.getStudyStatus() != ActiveStatus.PREPARING)
-                .map(study -> PublicStudyResponse.from(study, study.getInstructor(), false))
-                .toList();
-    }
-
-    @Override
-    public List<Study> findPublicStudiesAsEntity() {
-        List<Study> studies = queryFactory
-                .select(study)
-                .from(study)
-                .join(study.semester, semester)
-                .where(isCurrentSemester())
-                .fetch();
-
-        return studies.stream()
-                .filter(study -> study.getStudyStatus() != ActiveStatus.PREPARING)
-                .toList();
-    }
 
     @Override
     public Page<AllStudyResponse> findAllWithInstructor(Long semesterId, String studyName, Pageable pageable) {
@@ -66,8 +36,7 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                 .fetch();
 
         // studyStatus의 ordinal 순으로 정렬
-        allStudies.sort((s1, s2) -> Integer.compare(
-                s1.getStudyStatus().ordinal(), s2.getStudyStatus().ordinal()));
+        allStudies.sort(Comparator.comparingInt(s -> s.getStudyStatus().ordinal()));
 
         // 정렬된 전체 데이터에서 페이지네이션 적용
         int start = (int) pageable.getOffset();
@@ -101,8 +70,7 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                 .fetch();
 
         // studyStatus의 ordinal 순으로 정렬
-        allStudies.sort((s1, s2) -> Integer.compare(
-                s1.getStudyStatus().ordinal(), s2.getStudyStatus().ordinal()));
+        allStudies.sort(Comparator.comparingInt(s -> s.getStudyStatus().ordinal()));
 
         // 정렬된 전체 데이터에서 페이지네이션 적용
         int start = (int) pageable.getOffset();

@@ -8,6 +8,7 @@ import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailRespon
 import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
+import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
@@ -44,22 +45,28 @@ public class CommonStudyService {
     private final LectureRepository lectureRepository;
     private final AnnouncementRepository announcementRepository;
 
+    // 로그인하지 않은 사용자라면 isEnrolled == null
+    // 로그인 한 사용자라면 수강 상태에 따라 isEnrolled 달라짐.
     @Transactional(readOnly = true)
     public List<PublicStudyResponse> getPublicStudy() {
-        // Todo: 공개된 API여야 함. Member 미조회시 에러나면 안됨.
-        Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        List<Student> userEnrollments = studentRepository.findByMemberId(memberId).stream()
-                .filter(sm -> sm.getApplicationStatus() == ApplicationStatus.APPROVED)
+        Semester currentSemester = semesterUtil
+                .getCurrentSemester()
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
+
+        List<Study> publicStudies = studyRepository.findBySemester(currentSemester).stream()
+                .filter(study -> study.getStudyStatus() != ActiveStatus.PREPARING)
                 .toList();
-        Set<Long> enrolledStudyIds = userEnrollments.stream()
-                .map(studyMember -> studyMember.getStudy().getId())
-                .collect(Collectors.toSet());
-        List<Study> publicStudies = studyRepository.findPublicStudiesAsEntity();
+
+        Member member = memberUtil.getCurrentMember().orElse(null);
+
         return publicStudies.stream()
                 .map(study -> {
-                    boolean isEnrolled = enrolledStudyIds.contains(study.getId());
-                    return PublicStudyResponse.from(study, study.getInstructor(), isEnrolled);
+                    Boolean isEnrolled = null;
+                    if (member != null) {
+                        Optional<Student> student = studentRepository.findByMemberAndStudy(member, study);
+                        isEnrolled = student.isPresent();
+                    }
+                    return PublicStudyResponse.from(study, isEnrolled);
                 })
                 .toList();
     }

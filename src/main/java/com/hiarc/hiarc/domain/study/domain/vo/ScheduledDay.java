@@ -1,8 +1,8 @@
 package com.hiarc.hiarc.domain.study.domain.vo;
 
 import jakarta.persistence.Embeddable;
+import jakarta.persistence.Transient;
 import java.time.DayOfWeek;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -15,37 +15,32 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class ScheduledDay {
 
-    private int rawScheduledDayData;
+    private int rawScheduledDayData = 0;
 
-    public List<String> getDaysOfWeek() {
-        final List<String> days = new ArrayList<>();
-        final String[] dayNames = {"일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"};
+    // 처음보는 오류 메시지.. get... 네이밍 때문에 반환형이 리스트인 이 메서드를 JPA 매핑하는 프로퍼티로 인식함
+    @Transient
+    public List<DayOfWeek> getDaysOfWeek() {
+        List<DayOfWeek> daysOfWeek = new ArrayList<>();
 
-        for (int i = 0; i < 7; i++) {
-            // 1을 i번 왼쪽으로 시프트하여 마스크를 생성 (예: 0000001, 0000010, ...)
-            int mask = 1 << i;
-            // rawScheduledDayData와 마스크의 비트 AND 연산 결과가 0이 아니면 해당 요일이 선택된 것
-            if ((rawScheduledDayData & mask) != 0) {
-                days.add(dayNames[i]);
+        for (int i = 1; i <= 7; i++) {
+            if ((rawScheduledDayData & (1 << i)) != 0) {
+                daysOfWeek.add(DayOfWeek.of(i));
             }
         }
 
-        return days;
+        return daysOfWeek;
     }
 
-    public boolean isScheduled(DayOfWeek dayOfWeek) {
-        // DayOfWeek enum 값(월요일=1, ..., 일요일=7)을 비트 위치(일요일=0, ..., 토요일=6)로 변환
-        int bitPosition = dayOfWeek.getValue() % 7;
-
-        // 해당 위치의 비트가 1인지 확인하기 위한 마스크 생성
-        int mask = 1 << bitPosition;
-
-        // 비트 AND 연산으로 해당 요일이 포함되었는지 확인
-        return (rawScheduledDayData & mask) != 0;
+    public boolean isScheduledAt(DayOfWeek dayOfWeek) {
+        return (rawScheduledDayData & (1 << dayOfWeek.getValue())) != 0;
     }
 
-    public boolean isScheduledToday() {
-        DayOfWeek today = LocalDate.now().getDayOfWeek();
-        return isScheduled(today);
+    // Todo: (구현하다 생각난거) daysOfWeek를 List로 받으면 동일 요일 악의적으로 여러번 넘어올 수 있음 (당장 안고쳐도될듯)
+    public static ScheduledDay from(List<DayOfWeek> daysOfWeek) {
+        int rawScheduledDayData = 0;
+        for (DayOfWeek dayOfWeek : daysOfWeek) {
+            rawScheduledDayData = rawScheduledDayData | 1 << dayOfWeek.getValue();
+        }
+        return new ScheduledDay(rawScheduledDayData);
     }
 }

@@ -20,7 +20,7 @@ public class StudentStudyController {
     private final StudentStudyService studentStudyService;
 
     @Operation(summary = "내 스터디 상세 정보 조회", description = "특정 스터디에서 내가 참여한 정보를 상세하게 조회합니다.")
-    @GetMapping("/{studyId}/me") // ✨ 상세 정보는 여기서 한 번에 조회
+    @GetMapping("/{studyId}/me")
     public ResponseEntity<MyStudyDetailResponse> getMyStudyDetail(@PathVariable Long studyId) {
         return ResponseEntity.ok(studentStudyService.getMyStudyDetail(studyId));
     }

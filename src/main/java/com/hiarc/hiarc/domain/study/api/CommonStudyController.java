@@ -30,7 +30,10 @@ public class CommonStudyController {
         return ResponseEntity.ok(commonStudyService.getAllStudies(semesterId, studyName, pageable));
     }
 
-    @Operation(summary = "공개 스터디 조회", description = "이번 학기에 공개된 스터디 목록을 조회합니다.")
+    @Operation(
+            summary = "공개 스터디 조회",
+            description =
+                    "이번 학기에 사용자에게 공개된 스터디 목록을 조회합니다. 로그인하지 않았다면 isEnrolled == null, 로그인했다면 수강 상태에 따라 isEnrolled가 달라집니다.")
     @GetMapping("/now")
     public ResponseEntity<List<PublicStudyResponse>> getPublicStudy() {
         return ResponseEntity.ok(commonStudyService.getPublicStudy());
