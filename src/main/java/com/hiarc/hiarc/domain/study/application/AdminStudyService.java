@@ -1,14 +1,15 @@
 package com.hiarc.hiarc.domain.study.application;
 
 import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
-import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 // AssignmentRepository import 제거
+import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyAnnouncementRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
@@ -41,35 +42,31 @@ public class AdminStudyService {
     private final StudyAnnouncementRepository studyAnnouncementRepository;
     private final MemberUtil memberUtil;
     private final CacheManager cacheManager;
+    private final SemesterMemberRepository semesterMemberRepository;
 
     @Transactional(readOnly = true)
     public void validateInstructorHandle(BojHandleValidationRequest request) {
-        validateInstructorHandle(request.bojHandle());
-    }
-
-    @Transactional(readOnly = true)
-    protected void validateInstructorHandle(String handle) {
         Member member = memberRepository
-                .findByBojHandle(handle)
+                .findByBojHandle(request.bojHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-
-        if (member.getMemberRole() == MemberRole.GUEST || member.getMemberRole() == MemberRole.ASSOCIATE) {
-            throw new GeneralException(ErrorStatus.MEMBER_NOT_ENROLLED_IN_SEMESTER);
-        }
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public void createStudy(CreateStudyRequest request) {
         Semester semester = semesterRepository
                 .findById(request.semesterId())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        validateInstructorHandle(request.handle());
-
         Member instructor = memberRepository
                 .findByBojHandle(request.handle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        // 해당 학기 스터디장은 학회원 자동 승급
+        if (semesterMemberRepository
+                .findBySemesterAndMember(semester, instructor)
+                .isEmpty()) {
+            semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, instructor));
+        }
 
         Study study = Study.builder()
                 .name(request.name())
