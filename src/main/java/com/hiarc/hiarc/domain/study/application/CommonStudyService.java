@@ -46,6 +46,7 @@ public class CommonStudyService {
 
     @Transactional(readOnly = true)
     public List<PublicStudyResponse> getPublicStudy() {
+        // Todo: 공개된 API여야 함. Member 미조회시 에러나면 안됨.
         Long memberId =
                 memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         List<Student> userEnrollments = studentRepository.findByMemberId(memberId).stream()
@@ -165,7 +166,7 @@ public class CommonStudyService {
             throw new GeneralException(ErrorStatus.STUDY_APPLICATION_NOT_ALLOWED);
         }
 
-        Student.createStudent(member, study);
+        studentRepository.save(Student.createStudent(member, study));
     }
 
     @Transactional(readOnly = true)

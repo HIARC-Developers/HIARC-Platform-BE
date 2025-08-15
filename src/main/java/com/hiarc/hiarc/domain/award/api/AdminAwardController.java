@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.award.api;
 
+import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
 import com.hiarc.hiarc.domain.award.application.AdminAwardService;
 import com.hiarc.hiarc.domain.award.application.AwardService;
 import com.hiarc.hiarc.domain.award.dto.request.AdminAwardCreateRequest;
@@ -24,6 +25,13 @@ public class AdminAwardController {
 
     private final AwardService awardService;
     private final AdminAwardService adminAwardService;
+
+    @Operation(summary = "핸들명 검증", description = "조회한 멤버가 서비스 회원이 아니라면 예외가 발생합니다.")
+    @PostMapping("/validate-handle")
+    public ResponseEntity<Void> validateHandle(@RequestBody BojHandleValidationRequest request) {
+        adminAwardService.validateHandle(request);
+        return ResponseEntity.ok().build();
+    }
 
     @Operation(summary = "수상 생성", description = "수상을 생성합니다.")
     @PostMapping

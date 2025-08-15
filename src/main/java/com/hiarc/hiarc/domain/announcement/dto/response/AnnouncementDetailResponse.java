@@ -20,6 +20,7 @@ public record AnnouncementDetailResponse(
         String applicationUrl,
         LocalDate applicationStartAt,
         LocalDate applicationEndAt,
+        Boolean isPublic,
         List<String> attachmentUrls,
         List<PresignedUrlResponse> imageUrls,
         Long studyId,
@@ -51,6 +52,7 @@ public record AnnouncementDetailResponse(
                 (form != null && form.getDateRange() != null)
                         ? form.getDateRange().getEndDate()
                         : null,
+                announcement.getIsPublic(),
                 attachmentUrls,
                 imageUrls,
                 announcement.getStudy() != null ? announcement.getStudy().getId() : null,

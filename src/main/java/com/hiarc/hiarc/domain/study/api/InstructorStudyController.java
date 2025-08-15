@@ -25,13 +25,6 @@ public class InstructorStudyController {
 
     private final InstructorStudyService instructorStudyService;
 
-    @Operation(summary = "스터디원 모집", description = "스터디원을 모집합니다.")
-    @PostMapping("/recruit")
-    public ResponseEntity<Void> recruitStudyMembers(@PathVariable Long studyId) {
-        instructorStudyService.recruitStudyMembers(studyId);
-        return ResponseEntity.ok().build();
-    }
-
     @Operation(summary = "스터디 공지 등록", description = "스터디 공지를 등록합니다.")
     @PostMapping("/notice")
     public ResponseEntity<Void> createStudyNotice(

@@ -16,10 +16,18 @@ public class DateRange {
 
     private LocalDate endDate;
 
-    public boolean contains(LocalDate localDate) {
+    public boolean isBeforeRange() {
+        return startDate != null && LocalDate.now().isBefore(startDate);
+    }
+
+    public boolean isRangeNow() {
         if (startDate == null || endDate == null) {
             return false;
         }
-        return !localDate.isBefore(startDate) && !localDate.isAfter(endDate);
+        return !LocalDate.now().isBefore(startDate) && !LocalDate.now().isAfter(endDate);
+    }
+
+    public boolean isAfterRange() {
+        return endDate != null && LocalDate.now().isAfter(endDate);
     }
 }

@@ -53,15 +53,6 @@ public class InstructorStudyService {
 
     @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
-    public void recruitStudyMembers(Long studyId) {
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
-
-        study.getRecruitment().withRecruiting(true);
-    }
-
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
-    @Transactional
     public void createStudyNotice(Long studyId, CreateStudyNoticeRequest request) {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));

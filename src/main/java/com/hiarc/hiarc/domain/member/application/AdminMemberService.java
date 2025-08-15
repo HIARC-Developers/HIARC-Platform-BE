@@ -210,7 +210,7 @@ public class AdminMemberService {
     public List<InstructorListResponse> getInstructorList(Long semesterId) {
         Semester semester = getSemester(semesterId);
 
-        return studyRepository.findBySemesterAndStudyStatusIn(semester, List.of()).stream()
+        return studyRepository.findBySemester(semester).stream()
                 .filter(study -> study.getInstructor() != null)
                 .map(study -> new InstructorListResponse(
                         study.getInstructor().getId(),

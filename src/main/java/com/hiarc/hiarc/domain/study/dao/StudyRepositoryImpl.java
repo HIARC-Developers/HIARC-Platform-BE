@@ -9,7 +9,6 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.PublicStudyResponse;
-import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.time.LocalDate;
@@ -27,77 +26,99 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
 
     @Override
     public List<PublicStudyResponse> findPublicStudies() {
-        return queryFactory
-                .select(Projections.constructor(
-                        PublicStudyResponse.class,
-                        study.id,
-                        study.studyStatus.stringValue(),
-                        semester.semesterYear,
-                        semester.semesterType.stringValue(),
-                        study.difficulty.stringValue(),
-                        study.name,
-                        member.id,
-                        member.name,
-                        member.bojHandle))
+        List<Study> studies = queryFactory
+                .select(study)
                 .from(study)
                 .join(study.semester, semester)
-                .where(
-                        isCurrentSemester(),
-                        study.studyStatus.in(
-                                ActiveStatus.PRE_OPEN,
-                                ActiveStatus.RECRUITING,
-                                ActiveStatus.IN_PROGRESS,
-                                ActiveStatus.CLOSED))
+                .where(isCurrentSemester())
                 .fetch();
+
+        return studies.stream()
+                .filter(study -> study.getStudyStatus() != ActiveStatus.PREPARING)
+                .map(study -> PublicStudyResponse.from(study, study.getInstructor(), false))
+                .toList();
     }
 
     @Override
     public List<Study> findPublicStudiesAsEntity() {
-        return queryFactory
+        List<Study> studies = queryFactory
                 .select(study)
                 .from(study)
                 .join(study.semester, semester)
-                .where(
-                        isCurrentSemester(),
-                        study.studyStatus.in(
-                                ActiveStatus.PRE_OPEN,
-                                ActiveStatus.RECRUITING,
-                                ActiveStatus.IN_PROGRESS,
-                                ActiveStatus.CLOSED))
+                .where(isCurrentSemester())
                 .fetch();
+
+        return studies.stream()
+                .filter(study -> study.getStudyStatus() != ActiveStatus.PREPARING)
+                .toList();
     }
 
     @Override
     public Page<AllStudyResponse> findAllWithInstructor(Long semesterId, String studyName, Pageable pageable) {
-        // 메인 쿼리
-        List<AllStudyResponse> content = queryFactory
-                .select(Projections.constructor(
-                        AllStudyResponse.class,
-                        study.id,
-                        study.name,
-                        semester.semesterYear,
-                        semester.semesterType,
-                        study.studyStatus,
-                        study.difficulty,
-                        member.id,
-                        member.name,
-                        member.bojHandle))
+        // 전체 데이터를 가져와서 정렬 후 페이지네이션 적용
+        List<Study> allStudies = queryFactory
+                .select(study)
                 .from(study)
                 .join(study.semester, semester)
                 .join(study.instructor, member)
-                .where(semesterIdEq(semesterId), studyNameContains(studyName))
+                .where(semesterIdEq(semesterId), studyNameContains(studyName), study.isPublic.isTrue())
                 .orderBy(semester.semesterYear.desc(), semester.semesterType.desc())
-                .offset(pageable.getOffset())
-                .limit(pageable.getPageSize())
                 .fetch();
+
+        // studyStatus의 ordinal 순으로 정렬
+        allStudies.sort((s1, s2) -> Integer.compare(
+                s1.getStudyStatus().ordinal(), s2.getStudyStatus().ordinal()));
+
+        // 정렬된 전체 데이터에서 페이지네이션 적용
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), allStudies.size());
+
+        List<Study> studies = allStudies.subList(start, end);
+        List<AllStudyResponse> content =
+                studies.stream().map(AllStudyResponse::from).toList();
 
         // 카운트 쿼리
         long total = queryFactory
                 .select(study.count())
                 .from(study)
                 .join(study.semester, semester)
-                .where(semesterIdEq(semesterId), studyNameContains(studyName))
-                .fetchOne();
+                .where(semesterIdEq(semesterId), studyNameContains(studyName), study.isPublic.isTrue())
+                .fetchFirst();
+
+        return new PageImpl<>(content, pageable, total);
+    }
+
+    @Override
+    public Page<AllStudyResponse> findAllWithInstructor(Long semesterId, Pageable pageable) {
+        // 전체 데이터를 가져와서 정렬 후 페이지네이션 적용
+        List<Study> allStudies = queryFactory
+                .select(study)
+                .from(study)
+                .join(study.semester, semester)
+                .join(study.instructor, member)
+                .where(semesterIdEq(semesterId))
+                .orderBy(semester.semesterYear.desc(), semester.semesterType.desc())
+                .fetch();
+
+        // studyStatus의 ordinal 순으로 정렬
+        allStudies.sort((s1, s2) -> Integer.compare(
+                s1.getStudyStatus().ordinal(), s2.getStudyStatus().ordinal()));
+
+        // 정렬된 전체 데이터에서 페이지네이션 적용
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), allStudies.size());
+
+        List<Study> studies = allStudies.subList(start, end);
+        List<AllStudyResponse> content =
+                studies.stream().map(AllStudyResponse::from).toList();
+
+        // 카운트 쿼리
+        long total = queryFactory
+                .select(study.count())
+                .from(study)
+                .join(study.semester, semester)
+                .where(semesterIdEq(semesterId))
+                .fetchFirst();
 
         return new PageImpl<>(content, pageable, total);
     }

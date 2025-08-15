@@ -95,7 +95,7 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
         List<StudyInfoDto> studies = List.of(); // 기본값은 빈 리스트
         if (semesterId != null && semesterId > 0) {
             studies = queryFactory
-                    .select(Projections.constructor(StudyInfoDto.class, study.id, study.difficulty, study.name))
+                    .select(Projections.constructor(StudyInfoDto.class, study.id, study.name))
                     .from(student)
                     .join(student.study, study)
                     .join(study.semester, semester)

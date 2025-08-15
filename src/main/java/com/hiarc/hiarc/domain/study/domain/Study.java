@@ -58,12 +58,7 @@ public class Study {
 
     private Integer totalRound;
 
-    @Setter
-    @Enumerated(EnumType.STRING)
-    private ActiveStatus studyStatus;
-
-    @Enumerated(EnumType.STRING)
-    private Difficulty difficulty;
+    private Boolean isPublic;
 
     @Embedded
     private StudyRecruitment recruitment;
@@ -76,14 +71,36 @@ public class Study {
     @OneToMany(mappedBy = "study", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Lecture> lectures = new ArrayList<>();
 
-    public void startRecruitment() {
-        if (this.recruitment != null) {
-            this.recruitment = this.recruitment.withRecruiting(true);
+    public ActiveStatus getStudyStatus() {
+        if (isPublic == null || !isPublic) {
+            return ActiveStatus.PREPARING;
         }
+
+        if (isBeforeRecruiting()) {
+            return ActiveStatus.PRE_OPEN;
+        }
+
+        if (isRecruitingNow()) {
+            return ActiveStatus.RECRUITING;
+        }
+
+        if (isAfterRecruiting() && dateRange.isRangeNow()) {
+            return ActiveStatus.IN_PROGRESS;
+        }
+
+        return ActiveStatus.CLOSED;
+    }
+
+    public boolean isBeforeRecruiting() {
+        return recruitment == null || recruitment.isBeforeRecruiting();
     }
 
     public boolean isRecruitingNow() {
         return recruitment != null && recruitment.isRecruitingNow();
+    }
+
+    public boolean isAfterRecruiting() {
+        return recruitment != null && recruitment.isAfterRecruiting();
     }
 
     public void updateInfo(
@@ -97,7 +114,7 @@ public class Study {
             LocalDate recruitmentStartAt,
             LocalDate recruitmentEndAt,
             String precaution,
-            Difficulty difficulty) {
+            Boolean isPublic) {
         this.dateRange = new DateRange(startDate, endDate);
         this.scheduledDay = null; // Todo: 구현 필요
         this.startTime = startTime;
@@ -105,7 +122,7 @@ public class Study {
         this.lang = lang;
         this.introduction = introduction;
         this.recruitment = null; // Todo: 구현 필요
-        this.difficulty = difficulty;
+        this.isPublic = isPublic;
     }
 
     public void updateIntroduction(String introduction) {

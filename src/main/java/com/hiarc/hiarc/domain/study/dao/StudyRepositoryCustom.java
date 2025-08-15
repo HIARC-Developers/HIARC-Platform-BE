@@ -13,4 +13,6 @@ public interface StudyRepositoryCustom {
     List<Study> findPublicStudiesAsEntity();
 
     Page<AllStudyResponse> findAllWithInstructor(Long semesterId, String studyName, Pageable pageable);
+
+    Page<AllStudyResponse> findAllWithInstructor(Long semesterId, Pageable pageable);
 }
