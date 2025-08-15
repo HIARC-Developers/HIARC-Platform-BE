@@ -8,7 +8,7 @@ import java.util.List;
 public record UpdateStudyRequest(
         LocalDate startDate,
         LocalDate endDate,
-        List<DayOfWeek> daysOfWeek,
+        List<DayOfWeek> scheduledDays,
         LocalTime startTime,
         Boolean isOnline,
         String lang,

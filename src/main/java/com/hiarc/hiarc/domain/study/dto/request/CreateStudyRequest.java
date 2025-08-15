@@ -11,7 +11,7 @@ public record CreateStudyRequest(
         Long semesterId,
         LocalDate startDate,
         LocalDate endDate,
-        List<DayOfWeek> daysOfWeek,
+        List<DayOfWeek> scheduledDays,
         LocalTime startTime,
         Boolean isOnline,
         String lang,

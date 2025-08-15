@@ -45,7 +45,7 @@ public class AdminSemesterService {
         return new SemesterCreateResponse(newSemester.getId());
     }
 
-    // Todo: API 일관성. 여기서는 SemesterType 응답이 String으로 나감. 수정 필요.
+    // Todo: 학기 순으로 정렬
     public List<SemesterSimpleResponse> getAllSemesters() {
         return semesterRepository.findAll().stream()
                 .map(SemesterSimpleResponse::of)

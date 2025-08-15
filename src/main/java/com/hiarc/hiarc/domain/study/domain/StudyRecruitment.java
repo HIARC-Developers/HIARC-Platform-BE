@@ -18,11 +18,6 @@ public class StudyRecruitment {
 
     private LocalDate endDate;
 
-    // Todo: 삭제 예정
-    private int maxParticipants;
-
-    private int currentParticipants;
-
     public boolean isBeforeRecruiting() {
         return startDate != null && LocalDate.now().isBefore(startDate);
     }

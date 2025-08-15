@@ -13,6 +13,7 @@ import com.hiarc.hiarc.domain.study.dao.StudyAnnouncementRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
+import com.hiarc.hiarc.domain.study.domain.vo.ScheduledDay;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.response.AdminStudyInfoResponse;
@@ -77,7 +78,7 @@ public class AdminStudyService {
                 .instructor(instructor)
                 .semester(semester)
                 .dateRange(new DateRange(request.startDate(), request.endDate()))
-                .scheduledDay(null) // Todo: 구현 필요
+                .scheduledDay(ScheduledDay.from(request.scheduledDays()))
                 .startTime(request.startTime())
                 .isOnline(request.isOnline())
                 .lang(request.lang())
@@ -104,7 +105,7 @@ public class AdminStudyService {
         study.updateInfo(
                 request.startDate(),
                 request.endDate(),
-                request.daysOfWeek(),
+                ScheduledDay.from(request.scheduledDays()),
                 request.startTime(),
                 request.isOnline(),
                 request.lang(),
