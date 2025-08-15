@@ -1,7 +1,6 @@
 package com.hiarc.hiarc.domain.study.application;
 
 import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
-import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
@@ -15,7 +14,6 @@ import com.hiarc.hiarc.domain.study.dao.StudyAnnouncementRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
-import com.hiarc.hiarc.domain.study.dto.request.AssignMentorRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.response.AdminStudyInfoResponse;
@@ -79,23 +77,10 @@ public class AdminStudyService {
                 .lang(request.lang())
                 .introduction(request.introduction())
                 .recruitment(null) // Todo: 구현 필요
-                .studyStatus(ActiveStatus.RECRUITING) // Todo: 구현 필요
                 .isPublic(request.isPublic())
                 .build();
 
         studyRepository.save(study);
-    }
-
-    public void assignMentor(Long studyId, AssignMentorRequest request) {
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
-        Member member = memberRepository
-                .findById(request.memberId())
-                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-
-        Student student = Student.createStudent(member, study);
-
-        study.addMember(student);
     }
 
     @Transactional(readOnly = true)
@@ -103,17 +88,6 @@ public class AdminStudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
         return AdminStudyInfoResponse.from(study);
-    }
-
-    public void setStudyVisible(Long studyId) {
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
-
-        if (study.getStudyStatus() == ActiveStatus.RECRUITING) {
-            study.setStudyStatus(ActiveStatus.PRE_OPEN);
-        } else {
-            throw new GeneralException(ErrorStatus.INVALID_STATUS_CHANGE);
-        }
     }
 
     @Transactional

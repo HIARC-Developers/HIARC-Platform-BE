@@ -60,10 +60,6 @@ public class Study {
 
     private Boolean isPublic;
 
-    @Setter
-    @Enumerated(EnumType.STRING)
-    private ActiveStatus studyStatus;
-
     @Embedded
     private StudyRecruitment recruitment;
 
@@ -75,14 +71,36 @@ public class Study {
     @OneToMany(mappedBy = "study", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Lecture> lectures = new ArrayList<>();
 
-    public void startRecruitment() {
-        if (this.recruitment != null) {
-            this.recruitment = this.recruitment.withRecruiting(true);
+    public ActiveStatus getStudyStatus() {
+        if (isPublic == null || !isPublic) {
+            return ActiveStatus.PREPARING;
         }
+
+        if (isBeforeRecruiting()) {
+            return ActiveStatus.PRE_OPEN;
+        }
+
+        if (isRecruitingNow()) {
+            return ActiveStatus.RECRUITING;
+        }
+
+        if (isAfterRecruiting() && dateRange.isRangeNow()) {
+            return ActiveStatus.IN_PROGRESS;
+        }
+
+        return ActiveStatus.CLOSED;
+    }
+
+    public boolean isBeforeRecruiting() {
+        return recruitment == null || recruitment.isBeforeRecruiting();
     }
 
     public boolean isRecruitingNow() {
         return recruitment != null && recruitment.isRecruitingNow();
+    }
+
+    public boolean isAfterRecruiting() {
+        return recruitment != null && recruitment.isAfterRecruiting();
     }
 
     public void updateInfo(

@@ -9,7 +9,6 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.PublicStudyResponse;
-import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.time.LocalDate;
@@ -27,59 +26,38 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
 
     @Override
     public List<PublicStudyResponse> findPublicStudies() {
-        return queryFactory
-                .select(Projections.constructor(
-                        PublicStudyResponse.class,
-                        study.id,
-                        study.studyStatus.stringValue(),
-                        semester.semesterYear,
-                        semester.semesterType.stringValue(),
-                        study.name,
-                        member.id,
-                        member.name,
-                        member.bojHandle))
+        List<Study> studies = queryFactory
+                .select(study)
                 .from(study)
                 .join(study.semester, semester)
-                .where(
-                        isCurrentSemester(),
-                        study.studyStatus.in(
-                                ActiveStatus.PRE_OPEN,
-                                ActiveStatus.RECRUITING,
-                                ActiveStatus.IN_PROGRESS,
-                                ActiveStatus.CLOSED))
+                .where(isCurrentSemester())
                 .fetch();
+
+        return studies.stream()
+                .filter(study -> study.getStudyStatus() != ActiveStatus.PREPARING)
+                .map(study -> PublicStudyResponse.from(study, study.getInstructor(), false))
+                .toList();
     }
 
     @Override
     public List<Study> findPublicStudiesAsEntity() {
-        return queryFactory
+        List<Study> studies = queryFactory
                 .select(study)
                 .from(study)
                 .join(study.semester, semester)
-                .where(
-                        isCurrentSemester(),
-                        study.studyStatus.in(
-                                ActiveStatus.PRE_OPEN,
-                                ActiveStatus.RECRUITING,
-                                ActiveStatus.IN_PROGRESS,
-                                ActiveStatus.CLOSED))
+                .where(isCurrentSemester())
                 .fetch();
+
+        return studies.stream()
+                .filter(study -> study.getStudyStatus() != ActiveStatus.PREPARING)
+                .toList();
     }
 
     @Override
     public Page<AllStudyResponse> findAllWithInstructor(Long semesterId, String studyName, Pageable pageable) {
         // 메인 쿼리
-        List<AllStudyResponse> content = queryFactory
-                .select(Projections.constructor(
-                        AllStudyResponse.class,
-                        study.id,
-                        study.name,
-                        semester.semesterYear,
-                        semester.semesterType,
-                        study.studyStatus,
-                        member.id,
-                        member.name,
-                        member.bojHandle))
+        List<Study> studies = queryFactory
+                .select(study)
                 .from(study)
                 .join(study.semester, semester)
                 .join(study.instructor, member)
@@ -88,6 +66,18 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
+
+        List<AllStudyResponse> content = studies.stream()
+                .map(study -> new AllStudyResponse(
+                        study.getId(),
+                        study.getName(),
+                        study.getSemester().getSemesterYear(),
+                        study.getSemester().getSemesterType(),
+                        study.getStudyStatus(),
+                        study.getInstructor().getId(),
+                        study.getInstructor().getName(),
+                        study.getInstructor().getBojHandle()))
+                .toList();
 
         // 카운트 쿼리
         long total = queryFactory

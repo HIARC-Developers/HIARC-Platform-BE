@@ -14,7 +14,7 @@ public record AllStudyResponse(
         String instructorName,
         String instructorBojHandle) {
 
-    public static AllStudyResponse of(Study study, String instructor) {
+    public static AllStudyResponse of(Study study) {
         return new AllStudyResponse(
                 study.getId(),
                 study.getName(),

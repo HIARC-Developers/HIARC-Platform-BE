@@ -31,13 +31,11 @@ public record StudyDetailResponse(
         Integer maxParticipants =
                 study.getRecruitment() != null ? study.getRecruitment().getMaxParticipants() : 0;
 
-        LocalDate recruitmentStartDate = study.getRecruitment() != null
-                ? study.getRecruitment().getRecruitmentDateRange().getStartDate()
-                : null;
+        LocalDate recruitmentStartDate =
+                study.getRecruitment() != null ? study.getRecruitment().getStartDate() : null;
 
-        LocalDate recruitmentEndDate = study.getRecruitment() != null
-                ? study.getRecruitment().getRecruitmentDateRange().getEndDate()
-                : null;
+        LocalDate recruitmentEndDate =
+                study.getRecruitment() != null ? study.getRecruitment().getEndDate() : null;
 
         return new StudyDetailResponse(
                 study.getId(),

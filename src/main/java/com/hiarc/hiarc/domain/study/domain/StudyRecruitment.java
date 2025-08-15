@@ -1,6 +1,5 @@
 package com.hiarc.hiarc.domain.study.domain;
 
-import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import jakarta.persistence.Embeddable;
 import java.time.LocalDate;
 import lombok.AllArgsConstructor;
@@ -15,21 +14,27 @@ public class StudyRecruitment {
 
     private String precaution;
 
-    private DateRange recruitmentDateRange;
+    private LocalDate startDate;
 
-    // Todo: 운영진 측에서 기간으로 컨트롤하는가? 아니면 토글로 컨트롤하는가?
-    private boolean isRecruiting;
+    private LocalDate endDate;
 
+    // Todo: 삭제 예정
     private int maxParticipants;
 
     private int currentParticipants;
 
-    public StudyRecruitment withRecruiting(boolean newStatus) {
-        return new StudyRecruitment(
-                this.precaution, this.recruitmentDateRange, newStatus, maxParticipants, currentParticipants);
+    public boolean isBeforeRecruiting() {
+        return startDate != null && LocalDate.now().isBefore(startDate);
     }
 
     public boolean isRecruitingNow() {
-        return recruitmentDateRange.contains(LocalDate.now());
+        if (startDate == null || endDate == null) {
+            return false;
+        }
+        return !LocalDate.now().isBefore(startDate) && !LocalDate.now().isAfter(endDate);
+    }
+
+    public boolean isAfterRecruiting() {
+        return endDate != null && LocalDate.now().isAfter(endDate);
     }
 }

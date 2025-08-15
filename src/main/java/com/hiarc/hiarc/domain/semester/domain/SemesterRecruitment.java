@@ -2,7 +2,6 @@ package com.hiarc.hiarc.domain.semester.domain;
 
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import jakarta.persistence.Embeddable;
-import java.time.LocalDate;
 import lombok.*;
 
 @Getter
@@ -23,7 +22,7 @@ public class SemesterRecruitment {
     }
 
     public boolean isRecruitingNow() {
-        return dateRange != null && dateRange.contains(LocalDate.now());
+        return dateRange != null && dateRange.isRangeNow();
     }
 
     public void update(
