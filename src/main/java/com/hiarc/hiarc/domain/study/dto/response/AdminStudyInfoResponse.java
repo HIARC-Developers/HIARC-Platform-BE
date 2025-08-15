@@ -1,6 +1,5 @@
 package com.hiarc.hiarc.domain.study.dto.response;
 
-import com.hiarc.hiarc.domain.study.domain.Difficulty;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -20,8 +19,7 @@ public record AdminStudyInfoResponse(
         String introduction,
         LocalDate recruitmentStartAt,
         LocalDate recruitmentEndAt,
-        String precaution,
-        Difficulty difficulty) {
+        String precaution) {
 
     public static AdminStudyInfoResponse from(Study study) {
         return new AdminStudyInfoResponse(
@@ -41,7 +39,6 @@ public record AdminStudyInfoResponse(
                 study.getRecruitment() != null
                         ? study.getRecruitment().getRecruitmentDateRange().getEndDate()
                         : null,
-                study.getRecruitment() != null ? study.getRecruitment().getPrecaution() : null,
-                study.getDifficulty());
+                study.getRecruitment() != null ? study.getRecruitment().getPrecaution() : null);
     }
 }

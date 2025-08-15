@@ -58,12 +58,11 @@ public class Study {
 
     private Integer totalRound;
 
+    private Boolean isPublic;
+
     @Setter
     @Enumerated(EnumType.STRING)
     private ActiveStatus studyStatus;
-
-    @Enumerated(EnumType.STRING)
-    private Difficulty difficulty;
 
     @Embedded
     private StudyRecruitment recruitment;
@@ -96,8 +95,7 @@ public class Study {
             String introduction,
             LocalDate recruitmentStartAt,
             LocalDate recruitmentEndAt,
-            String precaution,
-            Difficulty difficulty) {
+            String precaution) {
         this.dateRange = new DateRange(startDate, endDate);
         this.scheduledDay = null; // Todo: 구현 필요
         this.startTime = startTime;
@@ -105,7 +103,6 @@ public class Study {
         this.lang = lang;
         this.introduction = introduction;
         this.recruitment = null; // Todo: 구현 필요
-        this.difficulty = difficulty;
     }
 
     public void updateIntroduction(String introduction) {

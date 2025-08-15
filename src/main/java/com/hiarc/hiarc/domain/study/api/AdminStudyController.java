@@ -41,13 +41,6 @@ public class AdminStudyController {
         return ResponseEntity.ok(adminStudyService.getStudyInfo(studyId));
     }
 
-    @Operation(summary = "스터디 선공개", description = "스터디를 선공개합니다.")
-    @PatchMapping("/{studyId}/status")
-    public ResponseEntity<Void> setStudyVisible(@PathVariable Long studyId) {
-        adminStudyService.setStudyVisible(studyId);
-        return ResponseEntity.ok().build();
-    }
-
     @Operation(summary = "스터디원 목록 조회", description = "스터디원 리스트를 조회합니다.")
     @GetMapping("/{studyId}/members")
     public ResponseEntity<List<StudentDetailResponse>> getStudyMembers(@PathVariable Long studyId) {

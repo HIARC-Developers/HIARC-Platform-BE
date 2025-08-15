@@ -34,7 +34,6 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                         study.studyStatus.stringValue(),
                         semester.semesterYear,
                         semester.semesterType.stringValue(),
-                        study.difficulty.stringValue(),
                         study.name,
                         member.id,
                         member.name,
@@ -78,7 +77,6 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                         semester.semesterYear,
                         semester.semesterType,
                         study.studyStatus,
-                        study.difficulty,
                         member.id,
                         member.name,
                         member.bojHandle))

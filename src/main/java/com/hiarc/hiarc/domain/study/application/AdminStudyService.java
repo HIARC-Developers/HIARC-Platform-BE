@@ -83,7 +83,6 @@ public class AdminStudyService {
                 .introduction(request.introduction())
                 .recruitment(null) // Todo: 구현 필요
                 .studyStatus(ActiveStatus.RECRUITING) // Todo: 구현 필요
-                .difficulty(request.difficulty())
                 .build();
 
         studyRepository.save(study);
@@ -134,8 +133,7 @@ public class AdminStudyService {
                 request.introduction(),
                 request.recruitmentStartAt(),
                 request.recruitmentEndAt(),
-                request.precaution(),
-                request.difficulty());
+                request.precaution());
     }
 
     @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
