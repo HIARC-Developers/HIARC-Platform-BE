@@ -4,8 +4,6 @@ import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailRespon
 import com.hiarc.hiarc.domain.study.application.StudentStudyService;
 import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceCodeRequest;
 import com.hiarc.hiarc.domain.study.dto.response.CurrentStudyForAttendanceResponse;
-import com.hiarc.hiarc.domain.study.dto.response.MyAssignmentStatusResponse;
-import com.hiarc.hiarc.domain.study.dto.response.MyAttendanceStatusResponse;
 import com.hiarc.hiarc.domain.study.dto.response.MyStudyDetailResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,18 +23,6 @@ public class StudentStudyController {
     @GetMapping("/{studyId}/me") // ✨ 상세 정보는 여기서 한 번에 조회
     public ResponseEntity<MyStudyDetailResponse> getMyStudyDetail(@PathVariable Long studyId) {
         return ResponseEntity.ok(studentStudyService.getMyStudyDetail(studyId));
-    }
-
-    @Operation(summary = "내 출석 현황 조회", description = "특정 스터디에서 내 출석 현황을 조회합니다.")
-    @GetMapping("/{studyId}/attendance")
-    public ResponseEntity<MyAttendanceStatusResponse> getMyAttendanceStatus(@PathVariable Long studyId) {
-        return ResponseEntity.ok(studentStudyService.getMyAttendanceStatus(studyId));
-    }
-
-    @Operation(summary = "내 과제 현황 조회", description = "특정 스터디에서 내 과제 현황을 조회합니다.")
-    @GetMapping("/{studyId}/assignment")
-    public ResponseEntity<MyAssignmentStatusResponse> getMyAssignmentStatus(@PathVariable Long studyId) {
-        return ResponseEntity.ok(studentStudyService.getMyAssignmentStatus(studyId));
     }
 
     @Operation(summary = "라운드별 출석 체크", description = "특정 스터디의 특정 라운드에 출석합니다.")
