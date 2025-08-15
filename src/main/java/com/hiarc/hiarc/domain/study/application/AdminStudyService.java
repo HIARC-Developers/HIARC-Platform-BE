@@ -46,7 +46,7 @@ public class AdminStudyService {
 
     @Transactional(readOnly = true)
     public void validateInstructorHandle(BojHandleValidationRequest request) {
-        Member member = memberRepository
+        memberRepository
                 .findByBojHandle(request.bojHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }

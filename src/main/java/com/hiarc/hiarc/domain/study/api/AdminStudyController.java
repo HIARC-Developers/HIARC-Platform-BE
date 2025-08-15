@@ -21,14 +21,14 @@ public class AdminStudyController {
 
     private final AdminStudyService adminStudyService;
 
-    @Operation(summary = "강사 핸들명 검증", description = "조회한 멤버가 학회원이 아니라면 예외가 발생합니다.")
+    @Operation(summary = "강사 핸들명 검증", description = "조회한 멤버가 서비스 회원이 아니라면 예외가 발생합니다.")
     @PostMapping("/validate-instructor")
     public ResponseEntity<Void> validateInstructor(@RequestBody BojHandleValidationRequest request) {
         adminStudyService.validateInstructorHandle(request);
         return ResponseEntity.ok().build();
     }
 
-    @Operation(summary = "스터디 개설", description = "스터디를 개설합니다.")
+    @Operation(summary = "스터디 개설", description = "스터디를 개설합니다. 해당 학기 스터디장으로 지정될 경우, 해당 학기에 자동으로 학회원으로 승급됩니다.")
     @PostMapping
     public ResponseEntity<Void> createStudy(@RequestBody CreateStudyRequest request) {
         adminStudyService.createStudy(request);
