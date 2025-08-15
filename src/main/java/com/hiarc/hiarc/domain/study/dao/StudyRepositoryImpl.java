@@ -67,17 +67,8 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        List<AllStudyResponse> content = studies.stream()
-                .map(study -> new AllStudyResponse(
-                        study.getId(),
-                        study.getName(),
-                        study.getSemester().getSemesterYear(),
-                        study.getSemester().getSemesterType(),
-                        study.getStudyStatus(),
-                        study.getInstructor().getId(),
-                        study.getInstructor().getName(),
-                        study.getInstructor().getBojHandle()))
-                .toList();
+        List<AllStudyResponse> content =
+                studies.stream().map(AllStudyResponse::from).toList();
 
         // 카운트 쿼리
         long total = queryFactory
@@ -85,7 +76,7 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                 .from(study)
                 .join(study.semester, semester)
                 .where(semesterIdEq(semesterId), studyNameContains(studyName))
-                .fetchOne();
+                .fetchFirst();
 
         return new PageImpl<>(content, pageable, total);
     }

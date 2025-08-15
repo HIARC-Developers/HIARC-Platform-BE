@@ -19,7 +19,8 @@ public record AdminStudyInfoResponse(
         String introduction,
         LocalDate recruitmentStartAt,
         LocalDate recruitmentEndAt,
-        String precaution) {
+        String precaution,
+        Boolean isPublic) {
 
     public static AdminStudyInfoResponse from(Study study) {
         return new AdminStudyInfoResponse(
@@ -33,12 +34,9 @@ public record AdminStudyInfoResponse(
                 study.getIsOnline(),
                 study.getLang(),
                 study.getIntroduction(),
-                study.getRecruitment() != null
-                        ? study.getRecruitment().getRecruitmentDateRange().getStartDate()
-                        : null,
-                study.getRecruitment() != null
-                        ? study.getRecruitment().getRecruitmentDateRange().getEndDate()
-                        : null,
-                study.getRecruitment() != null ? study.getRecruitment().getPrecaution() : null);
+                study.getRecruitment() != null ? study.getRecruitment().getStartDate() : null,
+                study.getRecruitment() != null ? study.getRecruitment().getEndDate() : null,
+                study.getRecruitment() != null ? study.getRecruitment().getPrecaution() : null,
+                study.getIsPublic());
     }
 }
