@@ -5,11 +5,14 @@ import com.hiarc.hiarc.domain.study.application.AdminStudyService;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.response.AdminStudyInfoResponse;
+import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudentDetailResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,6 +23,13 @@ import org.springframework.web.bind.annotation.*;
 public class AdminStudyController {
 
     private final AdminStudyService adminStudyService;
+
+    @Operation(summary = "모든 스터디 조회", description = "모든 스터디 리스트를 조회합니다. 학기 ID와 스터디 이름으로 필터링할 수 있습니다.")
+    @GetMapping
+    public ResponseEntity<Page<AllStudyResponse>> getAllStudies(
+            @RequestParam(required = false) Long semesterId, Pageable pageable) {
+        return ResponseEntity.ok(adminStudyService.getAllStudies(semesterId, pageable));
+    }
 
     @Operation(summary = "강사 핸들명 검증", description = "조회한 멤버가 서비스 회원이 아니라면 예외가 발생합니다.")
     @PostMapping("/validate-instructor")

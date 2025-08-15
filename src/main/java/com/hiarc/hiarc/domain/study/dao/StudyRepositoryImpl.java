@@ -55,18 +55,25 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
 
     @Override
     public Page<AllStudyResponse> findAllWithInstructor(Long semesterId, String studyName, Pageable pageable) {
-        // 메인 쿼리
-        List<Study> studies = queryFactory
+        // 전체 데이터를 가져와서 정렬 후 페이지네이션 적용
+        List<Study> allStudies = queryFactory
                 .select(study)
                 .from(study)
                 .join(study.semester, semester)
                 .join(study.instructor, member)
-                .where(semesterIdEq(semesterId), studyNameContains(studyName))
+                .where(semesterIdEq(semesterId), studyNameContains(studyName), study.isPublic.isTrue())
                 .orderBy(semester.semesterYear.desc(), semester.semesterType.desc())
-                .offset(pageable.getOffset())
-                .limit(pageable.getPageSize())
                 .fetch();
 
+        // studyStatus의 ordinal 순으로 정렬
+        allStudies.sort((s1, s2) -> Integer.compare(
+                s1.getStudyStatus().ordinal(), s2.getStudyStatus().ordinal()));
+
+        // 정렬된 전체 데이터에서 페이지네이션 적용
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), allStudies.size());
+
+        List<Study> studies = allStudies.subList(start, end);
         List<AllStudyResponse> content =
                 studies.stream().map(AllStudyResponse::from).toList();
 
@@ -75,7 +82,42 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                 .select(study.count())
                 .from(study)
                 .join(study.semester, semester)
-                .where(semesterIdEq(semesterId), studyNameContains(studyName))
+                .where(semesterIdEq(semesterId), studyNameContains(studyName), study.isPublic.isTrue())
+                .fetchFirst();
+
+        return new PageImpl<>(content, pageable, total);
+    }
+
+    @Override
+    public Page<AllStudyResponse> findAllWithInstructor(Long semesterId, Pageable pageable) {
+        // 전체 데이터를 가져와서 정렬 후 페이지네이션 적용
+        List<Study> allStudies = queryFactory
+                .select(study)
+                .from(study)
+                .join(study.semester, semester)
+                .join(study.instructor, member)
+                .where(semesterIdEq(semesterId))
+                .orderBy(semester.semesterYear.desc(), semester.semesterType.desc())
+                .fetch();
+
+        // studyStatus의 ordinal 순으로 정렬
+        allStudies.sort((s1, s2) -> Integer.compare(
+                s1.getStudyStatus().ordinal(), s2.getStudyStatus().ordinal()));
+
+        // 정렬된 전체 데이터에서 페이지네이션 적용
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), allStudies.size());
+
+        List<Study> studies = allStudies.subList(start, end);
+        List<AllStudyResponse> content =
+                studies.stream().map(AllStudyResponse::from).toList();
+
+        // 카운트 쿼리
+        long total = queryFactory
+                .select(study.count())
+                .from(study)
+                .join(study.semester, semester)
+                .where(semesterIdEq(semesterId))
                 .fetchFirst();
 
         return new PageImpl<>(content, pageable, total);
