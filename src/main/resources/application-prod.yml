@@ -1,0 +1,14 @@
+jwt:
+  # 이전 안건에서 논의한 쿠키 도메인
+  domain: "hiarc-official.com"
+
+  # ▼▼▼ [보충] 새로운 JWT 시크릿 키 설정 ▼▼▼
+  secret-key: "${JWT_SECRET_KEY}"
+
+oauth2:
+  # ▼▼▼ [보충] 운영용 리디렉션 URL 설정 ▼▼▼
+  redirect-uri: "https://hiarc-official.com/oauth/callback"
+
+spring:
+  datasource:
+    password: "${DB_PASSWORD}"
