@@ -28,7 +28,6 @@ import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.List;
-import java.util.Random;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.CacheManager;
@@ -194,17 +193,20 @@ public class InstructorStudyService {
 
     @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
-    public String generateAttendanceCode(Long studyId, Integer round) {
+    public AttendanceCodeResponse generateAttendanceCode(Long studyId, Integer round) {
         Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
-        studyRepository
+
+        Study study = studyRepository
                 .findByIdAndInstructorId(studyId, memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
-        String code = String.format("%06d", new Random().nextInt(1_000_000));
-        String cacheKey = "attendance:code:" + studyId + ":" + round;
-        cacheManager.getCache("attendanceCodes").put(cacheKey, code);
+        Lecture lecture = lectureRepository
+                .findByStudyAndRound(study, round)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
 
-        return code;
+        lecture.startAttendance();
+
+        return new AttendanceCodeResponse(lecture.getAttendanceCode());
     }
 
     @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")

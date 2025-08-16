@@ -9,25 +9,22 @@ import com.hiarc.hiarc.domain.common.Attachment;
 import com.hiarc.hiarc.domain.common.Image;
 import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
 import com.hiarc.hiarc.domain.common.dao.ImageRepository;
-import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
+import com.hiarc.hiarc.domain.study.domain.Lecture;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceCodeRequest;
-import com.hiarc.hiarc.domain.study.dto.response.CurrentStudyForAttendanceResponse;
-import com.hiarc.hiarc.domain.study.dto.response.MyAssignmentStatusResponse;
-import com.hiarc.hiarc.domain.study.dto.response.MyAttendanceStatusResponse;
-import com.hiarc.hiarc.domain.study.dto.response.MyStudyDetailResponse;
+import com.hiarc.hiarc.domain.study.dto.request.RoundAttendanceRequest;
+import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.s3.S3Service;
 import com.hiarc.hiarc.global.util.MemberUtil;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.temporal.ChronoUnit;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +40,7 @@ public class StudentStudyService {
     private final MemberRepository memberRepository;
     private final StudyRepository studyRepository;
     private final StudentRepository studentRepository;
+    private final LectureRepository lectureRepository;
     private final AnnouncementRepository announcementRepository;
     private final AttachmentRepository attachmentRepository;
     private final ImageRepository imageRepository;
@@ -50,13 +48,8 @@ public class StudentStudyService {
     private final MemberUtil memberUtil;
     private final CacheManager cacheManager;
 
-    @Transactional(readOnly = true)
-    public MyAttendanceStatusResponse getMyAttendanceStatus(Long studyId) {
-        Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        Member member = memberRepository
-                .findById(memberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+    public RoundAssignmentResponse getRoundAssignment(Long studyId, Integer round) {
+        Member member = memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
@@ -65,35 +58,23 @@ public class StudentStudyService {
                 .findByMemberAndStudy(member, study)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
 
-        // 주호 PR과 비교 후 Attendance 구조 수정
-        return null;
-    }
+        Lecture lecture = lectureRepository
+                .findByStudyAndRound(study, round)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
 
-    @Transactional(readOnly = true)
-    public MyAssignmentStatusResponse getMyAssignmentStatus(Long studyId) {
-        Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        Member member = memberRepository
-                .findById(memberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        if (lecture.getAssignment() == null) {
+            throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
+        }
 
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
-
-        Student student = studentRepository
-                .findByMemberAndStudy(member, study)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
-
-        return MyAssignmentStatusResponse.of(study, student);
+        return new RoundAssignmentResponse(
+                lecture.getAssignment().getRequiredProblemUrl(),
+                lecture.getAssignment().getPracticeProblemUrl(),
+                lecture.getAssignment().getMinProblemCount());
     }
 
     @Transactional
-    public void attendRound(Long studyId, Integer round) {
-        Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        Member member = memberRepository
-                .findById(memberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+    public void attendRound(Long studyId, Integer round, RoundAttendanceRequest request) {
+        Member member = memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
@@ -102,43 +83,60 @@ public class StudentStudyService {
                 .findByMemberAndStudy(member, study)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
 
-        // instructor가 어떤 라운드 출결번호를 시간 지정해서 생성했다고 가정.
+        Lecture lecture = lectureRepository
+                .findByStudyAndRound(study, round)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
+
+        // 출결이 생성되지 않았다면 예외
+        if (lecture.getAttendanceCode() == null) {
+            throw new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ATTENDANCE);
+        }
+
         // 출결 입력 시간이 아니라면 예외
-        // 출결 입력 시간이라면 통과
+        if (lecture.getAttendanceDeadline() == null || LocalDateTime.now().isAfter(lecture.getAttendanceDeadline())) {
+            throw new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ATTENDANCE);
+        }
+
+        // 출결번호가 틀리다면 예외
+        if (!request.code().equals(lecture.getAttendanceCode())) {
+            throw new GeneralException(ErrorStatus.INVALID_ATTENDANCE_CODE);
+        }
+
+        // 출결 성공
+        student.checkAttendance(round, true);
     }
 
     @Transactional(readOnly = true)
-    public CurrentStudyForAttendanceResponse findCurrentStudyForAttendance() {
-        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
-        List<Student> myStudentships =
-                studentRepository.findByMemberIdAndApplicationStatus(memberId, ApplicationStatus.APPROVED);
+    public CurrentStudyForAttendanceResponse findCurrentLectureForAttendance() {
+        Member member = memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
-        LocalDate today = LocalDate.now();
-        LocalTime now = LocalTime.now();
+        // 현재 로그인한 member의 student가 속한 스터디의 강의 중 attendanceDeadline이 현재 시간 이하인 강의 조회
+        List<Lecture> currentLectures =
+                lectureRepository.findCurrentLecturesForAttendanceByMember(member, LocalDateTime.now());
 
-        for (Student student : myStudentships) {
-            Study study = student.getStudy();
-            // 오늘이 스터디 요일이고, 스터디 시작 시간 근처인지 확인
-            boolean isStudyDay = study.isScheduledAt(today.getDayOfWeek()); // 여기
-            boolean isStudyTime = now.isAfter(study.getStartTime())
-                    && now.isBefore(study.getStartTime().plusHours(2));
+        // 출석하지 않은 강의만 필터링
+        List<Lecture> availableLectures = currentLectures.stream()
+                .filter(lecture -> {
+                    Student student = studentRepository
+                            .findByMemberAndStudy(member, lecture.getStudy())
+                            .orElse(null);
+                    if (student == null) return false;
 
-            if (isStudyDay && isStudyTime) {
-                // ✨ 라운드 계산 로직 호출
-                int currentRound = calculateCurrentRound(study.getDateRange().getStartDate(), today);
+                    // 해당 회차에 아직 출석하지 않은 강의만 포함
+                    return !student.getAttendance().isActive(lecture.getRound());
+                })
+                .toList();
 
-                // 0보다 클 때만 (즉, 스터디가 시작되었을 때만) 유효한 것으로 처리
-                if (currentRound > 0) {
-                    return new CurrentStudyForAttendanceResponse(
-                            study.getId(),
-                            study.getName(),
-                            currentRound,
-                            study.getInstructor().getName());
-                }
-            }
+        if (availableLectures.isEmpty()) {
+            throw new GeneralException(ErrorStatus.NO_CURRENT_LECTURE_FOR_ATTENDANCE);
         }
-        // 출석 가능한 스터디가 없으면 예외 발생
-        throw new GeneralException(ErrorStatus.STUDY_NOT_FOUND);
+
+        // attendanceDeadline이 가장 최근인 강의를 첫 번째로 반환 (이미 쿼리에서 DESC로 정렬됨)
+        Lecture currentLecture = availableLectures.get(0);
+        Study study = currentLecture.getStudy();
+
+        return new CurrentStudyForAttendanceResponse(
+                study.getId(), study.getName(), currentLecture.getRound(), currentLecture.getTitle());
     }
 
     @Transactional
@@ -246,18 +244,5 @@ public class StudentStudyService {
                 null, // 이전 공지
                 null // 다음 공지
                 );
-    }
-
-    private int calculateCurrentRound(LocalDate startDate, LocalDate currentDate) {
-        // 현재 날짜가 시작일보다 이전이면 0을 반환 (아직 시작 안 함)
-        if (currentDate.isBefore(startDate)) {
-            return 0;
-        }
-
-        // 시작일로부터 며칠이 지났는지 계산
-        long daysPassed = ChronoUnit.DAYS.between(startDate, currentDate);
-
-        // 일수를 7로 나누어 라운드를 계산하고, 1을 더함 (1라운드부터 시작)
-        return (int) (daysPassed / 7) + 1;
     }
 }

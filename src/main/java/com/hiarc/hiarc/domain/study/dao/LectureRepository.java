@@ -1,8 +1,10 @@
 package com.hiarc.hiarc.domain.study.dao;
 
+import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.domain.Assignment;
 import com.hiarc.hiarc.domain.study.domain.Lecture;
 import com.hiarc.hiarc.domain.study.domain.Study;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,11 +13,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface LectureRepository extends JpaRepository<Lecture, Long> {
 
-    Optional<Lecture> findByRound(Integer round);
-
     Optional<Lecture> findByStudyAndRound(Study study, Integer round);
-
-    List<Lecture> findAllByStudy(Study study);
 
     // Assignment 관련 메서드들
     @Query("SELECT l.assignment FROM Lecture l WHERE l.study = :study AND l.round = :round")
@@ -23,4 +21,14 @@ public interface LectureRepository extends JpaRepository<Lecture, Long> {
 
     @Query("SELECT l.assignment FROM Lecture l WHERE l.study = :study AND l.assignment IS NOT NULL")
     List<Assignment> findAssignmentsByStudy(@Param("study") Study study);
+
+    // 현재 로그인한 member의 student가 속한 스터디의 강의 중 attendanceDeadline이 현재 시간 이하인 강의 조회
+    @Query("SELECT l FROM Lecture l " + "JOIN FETCH l.study s "
+            + "JOIN FETCH s.students st "
+            + "WHERE st.member = :member "
+            + "AND l.attendanceDeadline <= :currentTime "
+            + "AND l.isPublic = true "
+            + "ORDER BY l.attendanceDeadline DESC")
+    List<Lecture> findCurrentLecturesForAttendanceByMember(
+            @Param("member") Member member, @Param("currentTime") LocalDateTime currentTime);
 }

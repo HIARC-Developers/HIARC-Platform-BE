@@ -81,6 +81,10 @@ public enum ErrorStatus implements BaseErrorCode {
     STUDY_APPLICATION_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "STUDY4010", "스터디장이거나, 스터디에 신청한 이력이 있어 신청 불가합니다."),
     STUDY_LECTURE_NOT_ASSIGNED(HttpStatus.BAD_REQUEST, "STUDY4011", "강의가 할당되지 않았습니다."),
     STUDY_LECTURE_ALREADY_EXISTS(HttpStatus.CONFLICT, "STUDY4012", "이미 강의가 존재합니다."),
+    STUDY_LECTURE_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4013", "강의가 존재하지 않습니다."),
+    NO_CURRENT_LECTURE_FOR_ATTENDANCE(HttpStatus.NOT_FOUND, "STUDY4014", "현재 출석 가능한 강의가 없습니다."),
+    STUDY_LECTURE_NOT_ATTENDANCE(HttpStatus.BAD_REQUEST, "STUDY4015", "현재 출석을 진행하지 않습니다."),
+    STUDY_LECTURE_ASSIGNMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4016", "과제가 존재하지 않습니다."),
 
     // 수상 관련
     AWARD_NOT_OWNER(HttpStatus.FORBIDDEN, "AWARD4002", "본인의 수상 내역이 아닙니다."),

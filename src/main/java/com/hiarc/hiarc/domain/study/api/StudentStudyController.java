@@ -3,8 +3,10 @@ package com.hiarc.hiarc.domain.study.api;
 import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
 import com.hiarc.hiarc.domain.study.application.StudentStudyService;
 import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceCodeRequest;
+import com.hiarc.hiarc.domain.study.dto.request.RoundAttendanceRequest;
 import com.hiarc.hiarc.domain.study.dto.response.CurrentStudyForAttendanceResponse;
 import com.hiarc.hiarc.domain.study.dto.response.MyStudyDetailResponse;
+import com.hiarc.hiarc.domain.study.dto.response.RoundAssignmentResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -25,17 +27,25 @@ public class StudentStudyController {
         return ResponseEntity.ok(studentStudyService.getMyStudyDetail(studyId));
     }
 
+    @Operation(summary = "라운드별 과제 열람", description = "특정 스터디의 특정 과제를 열람합니다.")
+    @GetMapping("/{studyId}/lecture/{round}/assignment")
+    public ResponseEntity<RoundAssignmentResponse> getRoundAssignment(
+            @PathVariable Long studyId, @PathVariable Integer round) {
+        return ResponseEntity.ok(studentStudyService.getRoundAssignment(studyId, round));
+    }
+
     @Operation(summary = "라운드별 출석 체크", description = "특정 스터디의 특정 라운드에 출석합니다.")
-    @PostMapping("/{studyId}/{round}/attendance")
-    public ResponseEntity<Void> attendRound(@PathVariable Long studyId, @PathVariable Integer round) {
-        studentStudyService.attendRound(studyId, round);
+    @PostMapping("/{studyId}/lecture/{round}/attendance-code")
+    public ResponseEntity<Void> attendRound(
+            @PathVariable Long studyId, @PathVariable Integer round, @RequestBody RoundAttendanceRequest request) {
+        studentStudyService.attendRound(studyId, round, request);
         return ResponseEntity.ok().build();
     }
 
-    @Operation(summary = "현재 출석 가능한 스터디 조회", description = "현재 시간 기준, 수강생이 출석해야 할 스터디 정보를 조회합니다.")
+    @Operation(summary = "현재 출석 가능한 강의 조회", description = "현재 시간 기준, 수강생이 출석해야 할 강의 정보를 조회합니다. 이미 출결을 완료했다면 예외를 반환합니다.")
     @GetMapping("/me/current-for-attendance")
-    public ResponseEntity<CurrentStudyForAttendanceResponse> findCurrentStudyForAttendance() {
-        return ResponseEntity.ok(studentStudyService.findCurrentStudyForAttendance());
+    public ResponseEntity<CurrentStudyForAttendanceResponse> findCurrentLectureForAttendance() {
+        return ResponseEntity.ok(studentStudyService.findCurrentLectureForAttendance());
     }
 
     @Operation(summary = "출결 번호로 출석 체크", description = "발급된 출결 번호를 제출하여 출석을 완료합니다.")
