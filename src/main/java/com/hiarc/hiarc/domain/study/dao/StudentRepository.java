@@ -7,6 +7,8 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface StudentRepository extends JpaRepository<Student, Long>, StudentRepositoryCustom {
 
@@ -28,4 +30,10 @@ public interface StudentRepository extends JpaRepository<Student, Long>, Student
     List<Student> findByMemberIdAndApplicationStatus(Long memberId, ApplicationStatus applicationStatus);
 
     Optional<Student> findByMemberIdAndStudyId(Long memberId, Long studyId);
+
+    @Query("SELECT s FROM Student s JOIN FETCH s.member "
+            + "WHERE s.study.id = :studyId AND s.applicationStatus = :status "
+            + "ORDER BY s.member.name")
+    List<Student> findByStudyIdAndApplicationStatus(
+            @Param("studyId") Long studyId, @Param("status") ApplicationStatus status);
 }

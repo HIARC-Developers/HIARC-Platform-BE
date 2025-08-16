@@ -7,6 +7,7 @@ import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
@@ -27,6 +28,8 @@ import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -129,33 +132,52 @@ public class InstructorStudyService {
 
     @Transactional(readOnly = true)
     public List<StudyMemberDto> findStudyMembersByStudyId(Long studyId) {
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+        // 1. 해당 스터디와 승인된 학생들 조회
+        List<Student> students =
+                studentRepository.findByStudyIdAndApplicationStatus(studyId, ApplicationStatus.APPROVED);
 
-        List<Student> students = studentRepository.findAllByStudy(study);
+        // 2. 스터디의 총 라운드 수 계산 (실제 Lecture 엔티티 수 기준)
+        int totalRounds = lectureRepository.countByStudyId(studyId);
 
         return students.stream()
-                .map(studyMember -> {
-                    // 수정된 부분: getStatusAsList() 메소드 호출
-                    List<Boolean> attendances = studyMember.getAttendance().getStatusAsList(study.getTotalRound());
+                .map(student -> {
+                    Member member = student.getMember();
 
-                    List<Boolean> assignments = studyMember
-                            .getAssignment()
-                            .getStatusAsList(study.getTotalRound()); // Assignment에도 동일한 메소드 추가 필요
+                    // 3. WeeklyStatus에서 직접 출석 현황 추출
+                    List<Boolean> attendances = student.getAttendance() != null
+                            ? student.getAttendance().getStatusAsList(totalRounds)
+                            : createEmptyStatusList(totalRounds);
+
+                    // 4. WeeklyStatus에서 직접 과제 현황 추출
+                    List<Boolean> assignments = student.getAssignment() != null
+                            ? student.getAssignment().getStatusAsList(totalRounds)
+                            : createEmptyStatusList(totalRounds);
+
+                    // 5. 통계는 WeeklyStatus의 getActiveCount() 활용
+                    int attendanceCount = student.getAttendance() != null
+                            ? student.getAttendance().getActiveCount()
+                            : 0;
+                    int assignmentCount = student.getAssignment() != null
+                            ? student.getAssignment().getActiveCount()
+                            : 0;
 
                     return new StudyMemberDto(
-                            studyMember.getMember().getName(),
-                            studyMember.getMember().getBojHandle(),
-                            studyMember.getMember().getStudentId(),
-                            studyMember.getMember().getPhoneAddress(),
-                            studyMember.getMember().getEmail(),
-                            studyMember.getMember().getDepartment(),
+                            member.getName(),
+                            member.getBojHandle(),
+                            member.getStudentId(),
+                            member.getPhoneAddress(),
+                            member.getEmail(),
+                            member.getDepartment(),
                             attendances,
-                            studyMember.getAttendance().getActiveCount(),
+                            attendanceCount,
                             assignments,
-                            studyMember.getAssignment().getActiveCount());
+                            assignmentCount);
                 })
                 .collect(Collectors.toList());
+    }
+
+    private List<Boolean> createEmptyStatusList(int totalRounds) {
+        return new ArrayList<>(Collections.nCopies(totalRounds, false));
     }
 
     @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")

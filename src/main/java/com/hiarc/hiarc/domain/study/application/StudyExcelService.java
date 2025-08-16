@@ -22,11 +22,15 @@ public class StudyExcelService {
     public void downloadStudyMembers(Long studyId, HttpServletResponse response) throws IOException {
         List<StudyMemberDto> studyMemberList = instructorStudyService.findStudyMembersByStudyId(studyId);
 
-        response.setContentType("text/csv");
+        response.setContentType("text/csv; charset=UTF-8");
         response.setHeader("Content-Disposition", "attachment; filename=\"study_members_" + studyId + ".csv\"");
+
+        // BOM 추가 (Excel에서 한글 깨짐 방지)
+        response.getOutputStream().write(new byte[] {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
 
         try (CSVWriter writer =
                 new CSVWriter(new OutputStreamWriter(response.getOutputStream(), StandardCharsets.UTF_8))) {
+
             writer.writeNext(new String[] {
                 "순번", "이름", "핸들명", "학번", "연락처", "이메일", "학과", "회차별 출석 여부", "출석 통계", "회차별 과제 완료 여부", "과제 통계"
             });
@@ -41,10 +45,18 @@ public class StudyExcelService {
                     member.phoneAddress(),
                     member.email(),
                     member.department(),
-                    member.attendances().stream().map(b -> b ? "O" : "X").collect(Collectors.joining("|")),
-                    String.valueOf(member.assignmentCount()),
-                    member.attendances().stream().map(b -> b ? "O" : "X").collect(Collectors.joining("|")),
-                    String.valueOf(member.assignments())
+                    // 회차별 출석 여부 (O/X로 표시)
+                    member.attendances().stream()
+                            .map(attended -> attended ? "O" : "X")
+                            .collect(Collectors.joining("|")),
+                    // 출석 통계 (출석 회차/전체 회차)
+                    member.attendanceCount() + "/" + member.attendances().size(),
+                    // 회차별 과제 완료 여부 (O/X로 표시)
+                    member.assignments().stream()
+                            .map(completed -> completed ? "O" : "X")
+                            .collect(Collectors.joining("|")),
+                    // 과제 통계 (완료 과제/전체 과제)
+                    member.assignmentCount() + "/" + member.assignments().size()
                 };
                 writer.writeNext(rowData);
             }
