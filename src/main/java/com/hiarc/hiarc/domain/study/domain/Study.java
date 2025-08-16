@@ -56,8 +56,6 @@ public class Study {
 
     private String introduction;
 
-    private Integer totalRound;
-
     private Boolean isPublic;
 
     @Embedded

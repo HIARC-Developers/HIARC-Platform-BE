@@ -44,11 +44,11 @@ public class Student {
     }
 
     public void updateAttendanceStatus(Integer round, Boolean isPresent) {
-        this.attendance = this.attendance.updateStatus(round, isPresent);
+        this.attendance.updateStatus(round, isPresent);
     }
 
     public void updateAssignmentStatus(Integer round, Boolean isCompleted) {
-        this.assignment = this.assignment.updateStatus(round, isCompleted);
+        this.assignment.updateStatus(round, isCompleted);
     }
 
     @Builder(access = AccessLevel.PRIVATE)
