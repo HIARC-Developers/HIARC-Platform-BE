@@ -1,11 +1,19 @@
 package com.hiarc.hiarc.domain.announcement.domain;
 
-// Todo: 한글 타입명 추가
+import lombok.Getter;
+
+@Getter
 public enum AnnouncementType {
-    STUDY,
-    LECTURE,
-    GENERAL,
-    RATING,
-    EXTERNAL,
-    ETC
+    STUDY("스터디"),
+    LECTURE("강의"),
+    GENERAL("일반"),
+    RATING("하이팅"),
+    EXTERNAL("대외"),
+    ETC("기타");
+
+    private final String koreanName;
+
+    AnnouncementType(String koreanName) {
+        this.koreanName = koreanName;
+    }
 }

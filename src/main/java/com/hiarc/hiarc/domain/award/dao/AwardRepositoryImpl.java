@@ -5,10 +5,14 @@ import static com.hiarc.hiarc.domain.member.domain.QMember.member;
 
 import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
+import com.querydsl.core.types.Order;
+import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.core.types.dsl.PathBuilder;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -21,9 +25,10 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
 
     private final JPAQueryFactory queryFactory;
 
-    // Todo: Order By
     @Override
-    public Page<AwardResponse> search(AwardSearchRequest request, Pageable pageable) {
+    public Page<AwardResponse> search(
+            AwardSearchRequest request, Pageable pageable, LocalDate startDate, LocalDate endDate) {
+        // content 조회
         List<AwardResponse> content = queryFactory
                 .select(Projections.constructor(
                         AwardResponse.class,
@@ -42,13 +47,16 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
                         organizationContains(request.organization()),
                         awardNameContains(request.awardName()),
                         studentNameContains(request.memberName()),
-                        handleContains(request.handle()),
-                        awardYearEq(request.awardYear()),
+                        handleContains(request.bojHandle()),
+                        // ▼▼▼ [수정] awardYearEq 대신 새로운 날짜 범위 조건 사용 ▼▼▼
+                        awardDateBetween(startDate, endDate),
                         isOfficialEq(request.isOfficial()))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
+                .orderBy(toOrderSpecifiers(pageable))
                 .fetch();
 
+        // count 쿼리도 동일하게 수정합니다.
         JPAQuery<Long> countQuery = queryFactory
                 .select(award.count())
                 .from(award)
@@ -57,11 +65,18 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
                         organizationContains(request.organization()),
                         awardNameContains(request.awardName()),
                         studentNameContains(request.memberName()),
-                        handleContains(request.handle()),
-                        awardYearEq(request.awardYear()),
+                        handleContains(request.bojHandle()),
+                        awardDateBetween(startDate, endDate),
                         isOfficialEq(request.isOfficial()));
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
+    }
+
+    private BooleanExpression awardDateBetween(LocalDate startDate, LocalDate endDate) {
+        if (startDate == null || endDate == null) {
+            return null; // 날짜 조건이 없으면 무시
+        }
+        return award.awardDate.between(startDate, endDate);
     }
 
     private BooleanExpression organizationContains(String organization) {
@@ -86,5 +101,15 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
 
     private BooleanExpression isOfficialEq(Boolean isOfficial) {
         return isOfficial != null ? award.isOfficial.eq(isOfficial) : null;
+    }
+
+    private OrderSpecifier<?>[] toOrderSpecifiers(Pageable pageable) {
+        return pageable.getSort().stream()
+                .map(order -> {
+                    PathBuilder<?> path = new PathBuilder<>(award.getType(), award.getMetadata());
+                    return new OrderSpecifier(
+                            order.isAscending() ? Order.ASC : Order.DESC, path.get(order.getProperty()));
+                })
+                .toArray(OrderSpecifier[]::new);
     }
 }

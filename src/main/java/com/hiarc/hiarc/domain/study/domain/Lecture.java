@@ -28,9 +28,6 @@ public class Lecture {
     @Embedded
     private DateTimeRange dateTimeRange;
 
-    // Todo: assignment에 포함되도록 리팩토링하면 좋을듯
-    private LocalDateTime assignmentDeadline;
-
     private String attendanceCode;
 
     private LocalDateTime attendanceDeadline;
@@ -48,14 +45,12 @@ public class Lecture {
             Boolean isPublic,
             String title,
             DateTimeRange dateTimeRange,
-            LocalDateTime assignmentDeadline,
             Study study,
             Assignment assignment) {
         this.round = round;
         this.isPublic = isPublic;
         this.title = title;
         this.dateTimeRange = dateTimeRange;
-        this.assignmentDeadline = assignmentDeadline;
         this.study = study;
         this.assignment = assignment;
     }

@@ -6,7 +6,9 @@ import com.hiarc.hiarc.global.common.exception.GeneralException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -55,5 +57,14 @@ public class WeeklyStatus {
 
     public static WeeklyStatus create() {
         return new WeeklyStatus();
+    }
+
+    public Map<Integer, Boolean> getStatusAsMap(List<Integer> allRounds) {
+        Map<Integer, Boolean> statusMap = new HashMap<>();
+        for (Integer round : allRounds) {
+            // 기존에 구현된 isActive 메소드를 재활용하여 각 회차의 비트가 활성화되어 있는지 확인
+            statusMap.put(round, this.isActive(round));
+        }
+        return statusMap;
     }
 }

@@ -7,6 +7,7 @@ import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
@@ -27,6 +28,7 @@ import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
+import java.util.*;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -49,7 +51,7 @@ public class InstructorStudyService {
     private final AdminAnnounceService adminAnnounceService;
     private final AnnouncementRepository announcementRepository;
 
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void createStudyNotice(Long studyId, CreateStudyNoticeRequest request) {
         Study study =
@@ -65,7 +67,7 @@ public class InstructorStudyService {
     }
 
     // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
     public List<StudentStatusSimpleResponse> getStudentsStatus(Long studyId) {
         Study study =
@@ -79,7 +81,7 @@ public class InstructorStudyService {
     }
 
     // 특정 스터디원의 출결/과제 현황 개별 조회 (상세용 DTO 반환)
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
     public StudentStatusDetailResponse getStudentStatus(Long studyId, Long memberId) {
         Study study =
@@ -99,7 +101,7 @@ public class InstructorStudyService {
         return StudentStatusDetailResponse.of(study, student, roundStatuses); // StudentStatusDetailResponse 사용
     }
 
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void checkAttendance(Long studyId, CheckAttendanceRequest request) {
         Student student = studentRepository
@@ -109,7 +111,7 @@ public class InstructorStudyService {
         student.checkAttendance(request.round(), request.status());
     }
 
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void updateStudentStatus(Long studyId, Long memberId, UpdateStudentStatusRequest request) {
         // 1. 스터디를 찾습니다.
@@ -139,37 +141,58 @@ public class InstructorStudyService {
 
     @Transactional(readOnly = true)
     public List<StudyMemberDto> findStudyMembersByStudyId(Long studyId) {
+        // 1. DTO를 만들기 전, 스터디의 실제 회차 목록을 미리 조회합니다.
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+        List<Integer> allRounds =
+                study.getLectures().stream().map(Lecture::getRound).sorted().toList();
 
-        List<Student> students = studentRepository.findAllByStudy(study);
+        // 2. 해당 스터디와 승인된 학생들을 조회합니다.
+        List<Student> students =
+                studentRepository.findByStudyIdAndApplicationStatus(studyId, ApplicationStatus.APPROVED);
 
         // Todo: totalRound쪽 수정 필요
 
         return students.stream()
-                .map(studyMember -> {
-                    // 수정된 부분: getStatusAsList() 메소드 호출
-                    List<Boolean> attendances = studyMember.getAttendance().getStatusAsList(30);
+                .map(student -> {
+                    Member member = student.getMember();
 
-                    List<Boolean> assignments =
-                            studyMember.getAssignment().getStatusAsList(30); // Assignment에도 동일한 메소드 추가 필요
+                    // 3. getStatusAsMap에 조회해둔 전체 회차 목록(allRounds)을 전달합니다.
+                    Map<Integer, Boolean> attendanceMap = student.getAttendance() != null
+                            ? student.getAttendance().getStatusAsMap(allRounds)
+                            : new HashMap<>();
+
+                    Map<Integer, Boolean> assignmentMap = student.getAssignment() != null
+                            ? student.getAssignment().getStatusAsMap(allRounds)
+                            : new HashMap<>();
+
+                    int attendanceCount = student.getAttendance() != null
+                            ? student.getAttendance().getActiveCount()
+                            : 0;
+                    int assignmentCount = student.getAssignment() != null
+                            ? student.getAssignment().getActiveCount()
+                            : 0;
 
                     return new StudyMemberDto(
-                            studyMember.getMember().getName(),
-                            studyMember.getMember().getBojHandle(),
-                            studyMember.getMember().getStudentId(),
-                            studyMember.getMember().getPhoneAddress(),
-                            studyMember.getMember().getEmail(),
-                            studyMember.getMember().getDepartment(),
-                            attendances,
-                            studyMember.getAttendance().getActiveCount(),
-                            assignments,
-                            studyMember.getAssignment().getActiveCount());
+                            member.getName(),
+                            member.getBojHandle(),
+                            member.getStudentId(),
+                            member.getPhoneAddress(),
+                            member.getEmail(),
+                            member.getDepartment(),
+                            attendanceMap,
+                            attendanceCount,
+                            assignmentMap,
+                            assignmentCount);
                 })
                 .collect(Collectors.toList());
     }
 
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    private List<Boolean> createEmptyStatusList(int totalRounds) {
+        return new ArrayList<>(Collections.nCopies(totalRounds, false));
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void updateStudyIntroduction(Long studyId, UpdateIntroductionRequest request) {
         Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
@@ -180,7 +203,7 @@ public class InstructorStudyService {
         study.updateIntroduction(request.introduction());
     }
 
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void createOrUpdateAssignment(Long studyId, Integer round, CreateAssignmentRequest request) {
         Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
@@ -200,7 +223,7 @@ public class InstructorStudyService {
         lectureRepository.save(lecture);
     }
 
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public AttendanceCodeResponse generateAttendanceCode(Long studyId, Integer round) {
         Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
@@ -218,7 +241,7 @@ public class InstructorStudyService {
         return new AttendanceCodeResponse(lecture.getAttendanceCode());
     }
 
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public PresignedUrlResponse generatePresignedUrl(Long studyId, String contentType) {
         // 스터디 강사 권한 검증
@@ -236,20 +259,11 @@ public class InstructorStudyService {
         return adminAnnounceService.getPresignedUrl(contentType);
     }
 
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public AdminAnnouncementSimpleResponse createAnnouncement(Long studyId, AnnouncementCreateUpdateRequest request) {
         // 스터디 강사 권한 검증
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        Member author = memberRepository
-                .findById(currentMemberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
-
-        memberUtil.validateStudyAdmin(author, study);
+        validateStudyAdminOrInstructor(studyId);
 
         // announcementType이 Lecture, Study인 경우만 허용
         if (request.announcementType() != AnnouncementType.LECTURE
@@ -277,21 +291,12 @@ public class InstructorStudyService {
         return adminAnnounceService.createAnnouncement(requestWithStudyId);
     }
 
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public AdminAnnouncementSimpleResponse updateAnnouncement(
             Long studyId, Long announcementId, AnnouncementCreateUpdateRequest request) {
         // 스터디 강사 권한 검증
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        Member author = memberRepository
-                .findById(currentMemberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
-
-        memberUtil.validateStudyAdmin(author, study);
+        validateStudyAdminOrInstructor(studyId);
 
         // announcementType이 Lecture, Study인 경우만 허용
         if (request.announcementType() != AnnouncementType.LECTURE
@@ -319,20 +324,11 @@ public class InstructorStudyService {
         return adminAnnounceService.updateAnnouncement(announcementId, requestWithStudyId);
     }
 
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void deleteAnnouncement(Long studyId, Long announcementId) {
         // 스터디 강사 권한 검증
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        Member author = memberRepository
-                .findById(currentMemberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
-
-        memberUtil.validateStudyAdmin(author, study);
+        validateStudyAdminOrInstructor(studyId);
 
         // 기존 공지가 해당 스터디에 속하는지 확인
         Announcement announcement = announcementRepository
@@ -351,7 +347,7 @@ public class InstructorStudyService {
         adminAnnounceService.deleteAnnouncement(announcementId);
     }
 
-    @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void withdrawStudent(Long studyId, Long memberId) {
         // 스터디 존재 여부 확인
@@ -368,5 +364,18 @@ public class InstructorStudyService {
 
         // Student 엔티티 삭제
         studentRepository.delete(student);
+    }
+
+    private void validateStudyAdminOrInstructor(Long studyId) {
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member author = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        // memberUtil의 기존 검증 로직을 그대로 활용
+        memberUtil.validateStudyAdmin(author, study);
     }
 }
