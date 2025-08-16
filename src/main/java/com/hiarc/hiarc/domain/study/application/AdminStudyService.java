@@ -43,6 +43,7 @@ public class AdminStudyService {
     private final MemberUtil memberUtil;
     private final SemesterMemberRepository semesterMemberRepository;
 
+    @Transactional(readOnly = true)
     public Page<AllStudyResponse> getAllStudies(Long semesterId, Pageable pageable) {
         return studyRepository.findAllWithInstructor(semesterId, pageable);
     }

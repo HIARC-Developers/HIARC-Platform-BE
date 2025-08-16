@@ -44,6 +44,7 @@ public class StudentStudyService {
     private final S3Service s3Service;
     private final MemberUtil memberUtil;
 
+    @Transactional(readOnly = true)
     public RoundAssignmentResponse getRoundAssignment(Long studyId, Integer round) {
         Member member = memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
