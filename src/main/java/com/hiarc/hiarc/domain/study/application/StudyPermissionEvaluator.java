@@ -21,7 +21,7 @@ public class StudyPermissionEvaluator {
                 .getCurrentMember()
                 .map(member -> {
                     // ADMIN 권한이 있으면 true
-                    // Todo: 중복 제거
+                    // Todo: 중복 제거 (기존 어노테이션에 hasRole(ADMIN) 붙은 부분
                     if (member.getMemberRole().name().equals("ADMIN")) {
                         return true;
                     }

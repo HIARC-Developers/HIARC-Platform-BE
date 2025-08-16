@@ -3,6 +3,7 @@ package com.hiarc.hiarc.domain.study.domain;
 import com.hiarc.hiarc.domain.common.vo.time.DateTimeRange;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Random;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -27,9 +28,12 @@ public class Lecture {
     @Embedded
     private DateTimeRange dateTimeRange;
 
+    // Todo: assignment에 포함되도록 리팩토링하면 좋을듯
     private LocalDateTime assignmentDeadline;
 
     private String attendanceCode;
+
+    private LocalDateTime attendanceDeadline;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "study_id")
@@ -45,7 +49,6 @@ public class Lecture {
             String title,
             DateTimeRange dateTimeRange,
             LocalDateTime assignmentDeadline,
-            String attendanceCode,
             Study study,
             Assignment assignment) {
         this.round = round;
@@ -53,7 +56,6 @@ public class Lecture {
         this.title = title;
         this.dateTimeRange = dateTimeRange;
         this.assignmentDeadline = assignmentDeadline;
-        this.attendanceCode = attendanceCode;
         this.study = study;
         this.assignment = assignment;
     }
@@ -67,6 +69,11 @@ public class Lecture {
                 .dateTimeRange(new DateTimeRange(startAt, endAt))
                 .study(study)
                 .build();
+    }
+
+    public void startAttendance() {
+        attendanceCode = String.format("%06d", new Random().nextInt(1_000_000));
+        attendanceDeadline = LocalDateTime.now().plusMinutes(10);
     }
 
     public void updateIsPublic(boolean isPublic) {

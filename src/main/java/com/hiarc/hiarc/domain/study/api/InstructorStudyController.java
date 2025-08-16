@@ -102,11 +102,10 @@ public class InstructorStudyController {
     }
 
     @Operation(summary = "출결 번호 생성", description = "특정 라운드의 출결을 위한 6자리 번호를 생성하여 10분간 유지합니다.")
-    @PostMapping("/lecture/{round}/attendance-code")
+    @PostMapping("/lecture/{round}/attendance")
     public ResponseEntity<AttendanceCodeResponse> generateAttendanceCode(
             @PathVariable Long studyId, @PathVariable Integer round) {
-        String code = instructorStudyService.generateAttendanceCode(studyId, round);
-        return ResponseEntity.ok(new AttendanceCodeResponse(code));
+        return ResponseEntity.ok(instructorStudyService.generateAttendanceCode(studyId, round));
     }
 
     @Operation(

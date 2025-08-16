@@ -127,7 +127,9 @@ public class AdminAnnounceService {
             if (request.lectureRound() == null) {
                 throw new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ASSIGNED);
             }
-            if (lectureRepository.findByRound(request.lectureRound()).isPresent()) {
+            if (lectureRepository
+                    .findByStudyAndRound(study, request.lectureRound())
+                    .isPresent()) {
                 throw new GeneralException(ErrorStatus.STUDY_LECTURE_ALREADY_EXISTS);
             }
 
@@ -282,7 +284,9 @@ public class AdminAnnounceService {
 
             if (announcement.getAnnouncementType() != LECTURE) {
                 // Lecture가 아닌 공지사항 -> Lecture 공지사항: 새 Lecture 생성
-                if (lectureRepository.findByRound(request.lectureRound()).isPresent()) {
+                if (lectureRepository
+                        .findByStudyAndRound(study, request.lectureRound())
+                        .isPresent()) {
                     throw new GeneralException(ErrorStatus.STUDY_LECTURE_ALREADY_EXISTS);
                 }
                 Lecture lecture = Lecture.create(
@@ -302,7 +306,9 @@ public class AdminAnnounceService {
                     lectureRepository.delete(oldLecture);
 
                     // 새 Lecture 생성
-                    if (lectureRepository.findByRound(request.lectureRound()).isPresent()) {
+                    if (lectureRepository
+                            .findByStudyAndRound(study, request.lectureRound())
+                            .isPresent()) {
                         throw new GeneralException(ErrorStatus.STUDY_LECTURE_ALREADY_EXISTS);
                     }
                     Lecture newLecture = Lecture.create(
