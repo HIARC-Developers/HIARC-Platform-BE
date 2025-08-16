@@ -8,7 +8,7 @@ import java.util.List;
 
 public record AdminStudyInfoResponse(
         String name,
-        String handle,
+        String bojHandle,
         Long semesterId,
         LocalDate startDate,
         LocalDate endDate,

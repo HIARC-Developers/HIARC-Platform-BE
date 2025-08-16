@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.study.dao;
 
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import java.util.List;
@@ -36,4 +37,6 @@ public interface StudentRepository extends JpaRepository<Student, Long>, Student
             + "ORDER BY s.member.name")
     List<Student> findByStudyIdAndApplicationStatus(
             @Param("studyId") Long studyId, @Param("status") ApplicationStatus status);
+
+    List<Student> findByMemberAndStudySemester(Member member, Semester semester);
 }

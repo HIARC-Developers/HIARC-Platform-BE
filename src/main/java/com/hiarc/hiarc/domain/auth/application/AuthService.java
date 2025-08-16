@@ -81,7 +81,6 @@ public class AuthService {
             throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_APPLIED);
         }
 
-        // TODO: 학번 중복 검사
         if (memberRepository.findByStudentId(request.studentId()).isPresent()) {
             throw new GeneralException(ErrorStatus.STUDENTID_CONFLICT);
         }

@@ -5,11 +5,14 @@ import com.hiarc.hiarc.domain.award.domain.Award;
 import com.hiarc.hiarc.domain.award.dto.request.AwardCreateUpdateRequest;
 import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
+import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
+import com.hiarc.hiarc.global.util.SemesterUtil;
+import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -24,10 +27,24 @@ public class AwardService {
     private final AwardRepository awardRepository;
     private final MemberUtil memberUtil;
     private final MemberRepository memberRepository;
+    private final SemesterUtil semesterUtil;
 
     @Transactional(readOnly = true)
     public Page<AwardResponse> searchAwards(AwardSearchRequest request, Pageable pageable) {
-        return awardRepository.search(request, pageable);
+        LocalDate startDate = null;
+        LocalDate endDate = null;
+
+        // ▼▼▼ [추가] 학기 정보를 날짜 범위로 변환하는 로직 ▼▼▼
+        if (request.semesterYear() != null && request.semesterType() != null) {
+            // 이 로직을 담당할 SemesterUtil 또는 별도의 서비스가 필요합니다.
+            DateRange semesterDateRange =
+                    semesterUtil.getDateRangeByYearAndType(request.semesterYear(), request.semesterType());
+            startDate = semesterDateRange.getStartDate();
+            endDate = semesterDateRange.getEndDate();
+        }
+
+        // Repository의 search 메소드에 DTO와 함께 날짜 범위를 전달합니다.
+        return awardRepository.search(request, pageable, startDate, endDate);
     }
 
     @Transactional

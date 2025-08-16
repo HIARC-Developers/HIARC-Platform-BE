@@ -25,4 +25,6 @@ public interface SemesterMemberRepository extends JpaRepository<SemesterMember, 
     // 특정 학기에서 AdminRole == NONE인 SemesterMember 조회
     @Query("SELECT sm FROM SemesterMember sm WHERE sm.semester = :semester AND sm.adminRole = 'NONE'")
     List<SemesterMember> findBySemesterAndAdminRoleNone(@Param("semester") Semester semester);
+
+    List<SemesterMember> findByMember(Member member);
 }

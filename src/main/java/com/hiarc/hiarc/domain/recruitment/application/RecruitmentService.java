@@ -27,43 +27,6 @@ public class RecruitmentService {
     private final SemesterMemberRepository semesterMemberRepository;
     private final SemesterRepository semesterRepository;
 
-    // Todo: 사용하지 않는 메서드. 삭제 필요.
-    @Deprecated
-    @Transactional
-    public RecruitmentApplyResponse applyToClub() {
-        Semester currentRecruitingSemester = semesterUtil
-                .getCurrentRecruitingSemester()
-                .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS));
-
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        Member currentMember = memberRepository
-                .findById(currentMemberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-
-        if (semesterMemberRepository
-                .findBySemesterAndMember(currentRecruitingSemester, currentMember)
-                .isPresent()) {
-            throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_APPLIED);
-        }
-
-        // 군휴학인 경우 바로 승인된 상태로 저장
-        SemesterMember semesterMember;
-        if (currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE) {
-            semesterMember = SemesterMember.createApprovedSemesterMember(currentRecruitingSemester, currentMember);
-        } else {
-            semesterMember = SemesterMember.createPendingSemesterMember(currentRecruitingSemester, currentMember);
-        }
-
-        semesterMemberRepository.save(semesterMember);
-
-        return new RecruitmentApplyResponse(
-                currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE
-                        ? currentRecruitingSemester.getRecruitment().getMilitaryDescription()
-                        : currentRecruitingSemester.getRecruitment().getGeneralDescription(),
-                currentRecruitingSemester.getRecruitment().getGreetingDescription());
-    }
-
     @Transactional(readOnly = true)
     public RecruitmentApplyResponse getApplicationInfo() {
         Semester currentRecruitingSemester = semesterUtil

@@ -94,4 +94,25 @@ public class Semester {
     public void prepare() {
         this.semesterStatus = ActiveStatus.PREPARING;
     }
+
+    public String getName() {
+        if (this.semesterYear == null || this.semesterType == null) {
+            return "알 수 없는 학기";
+        }
+
+        String typeString;
+        switch (this.semesterType) {
+            case FIRST:
+                typeString = "1학기";
+                break;
+            case SECOND:
+                typeString = "2학기";
+                break;
+            default:
+                typeString = "";
+                break;
+        }
+
+        return String.format("%d년 %s", this.semesterYear, typeString).trim();
+    }
 }

@@ -3,9 +3,12 @@ package com.hiarc.hiarc.global.util;
 import static com.hiarc.hiarc.domain.semester.domain.SemesterType.*;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
+import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -46,5 +49,26 @@ public class SemesterUtil {
         return semesterRepository.findAll().stream()
                 .filter(Semester::isRecruitingNow)
                 .findFirst();
+    }
+
+    public DateRange getDateRangeByYearAndType(Integer year, SemesterType semesterType) {
+        LocalDate startDate;
+        LocalDate endDate;
+
+        if (semesterType == FIRST) {
+            // 1학기: 해당 년도 3월 1일 ~ 8월 31일
+            startDate = LocalDate.of(year, 3, 1);
+            endDate = LocalDate.of(year, 8, 31);
+        } else if (semesterType == SECOND) {
+            // 2학기: 해당 년도 9월 1일 ~ 다음 해 2월 마지막 날
+            startDate = LocalDate.of(year, 9, 1);
+            // 윤년을 고려하여 다음 해 2월의 마지막 날짜를 정확히 계산합니다.
+            endDate = LocalDate.of(year + 1, 2, 1).with(TemporalAdjusters.lastDayOfMonth());
+        } else {
+            // 유효하지 않은 학기 타입일 경우 예외 처리
+            throw new IllegalArgumentException("유효하지 않은 학기 타입입니다: " + semesterType);
+        }
+
+        return new DateRange(startDate, endDate);
     }
 }

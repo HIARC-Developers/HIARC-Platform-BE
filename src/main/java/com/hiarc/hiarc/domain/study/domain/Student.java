@@ -34,6 +34,7 @@ public class Student {
     private Member member;
 
     @Setter
+    @Getter
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "study_id")
     private Study study;
