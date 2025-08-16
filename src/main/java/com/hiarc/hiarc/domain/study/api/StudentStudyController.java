@@ -2,7 +2,6 @@ package com.hiarc.hiarc.domain.study.api;
 
 import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
 import com.hiarc.hiarc.domain.study.application.StudentStudyService;
-import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceCodeRequest;
 import com.hiarc.hiarc.domain.study.dto.request.RoundAttendanceRequest;
 import com.hiarc.hiarc.domain.study.dto.response.CurrentStudyForAttendanceResponse;
 import com.hiarc.hiarc.domain.study.dto.response.MyStudyDetailResponse;
@@ -46,13 +45,6 @@ public class StudentStudyController {
     @GetMapping("/me/current-for-attendance")
     public ResponseEntity<CurrentStudyForAttendanceResponse> findCurrentLectureForAttendance() {
         return ResponseEntity.ok(studentStudyService.findCurrentLectureForAttendance());
-    }
-
-    @Operation(summary = "출결 번호로 출석 체크", description = "발급된 출결 번호를 제출하여 출석을 완료합니다.")
-    @PostMapping("/attendance/check-code")
-    public ResponseEntity<Void> checkAttendanceWithCode(@RequestBody CheckAttendanceCodeRequest request) {
-        studentStudyService.checkAttendanceWithCode(request);
-        return ResponseEntity.ok().build();
     }
 
     @Operation(

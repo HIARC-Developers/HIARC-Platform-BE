@@ -30,7 +30,6 @@ import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.CacheManager;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,7 +45,6 @@ public class InstructorStudyService {
     private final StudyAnnouncementRepository studyAnnouncementRepository;
     private final LectureRepository lectureRepository;
     private final MemberUtil memberUtil;
-    private final CacheManager cacheManager;
     private final AdminAnnounceService adminAnnounceService;
     private final AnnouncementRepository announcementRepository;
 

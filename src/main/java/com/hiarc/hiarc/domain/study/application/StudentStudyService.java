@@ -17,7 +17,6 @@ import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Lecture;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
-import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceCodeRequest;
 import com.hiarc.hiarc.domain.study.dto.request.RoundAttendanceRequest;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -28,8 +27,6 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,7 +43,6 @@ public class StudentStudyService {
     private final ImageRepository imageRepository;
     private final S3Service s3Service;
     private final MemberUtil memberUtil;
-    private final CacheManager cacheManager;
 
     public RoundAssignmentResponse getRoundAssignment(Long studyId, Integer round) {
         Member member = memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
@@ -137,30 +133,6 @@ public class StudentStudyService {
 
         return new CurrentStudyForAttendanceResponse(
                 study.getId(), study.getName(), currentLecture.getRound(), currentLecture.getTitle());
-    }
-
-    @Transactional
-    public void checkAttendanceWithCode(CheckAttendanceCodeRequest request) {
-        String cacheKey = "attendance:code:" + request.studyId() + ":" + request.round();
-        Cache attendanceCache = cacheManager.getCache("attendanceCodes");
-
-        // 캐시에서 key로 value(코드)를 가져옴
-        String storedCode = attendanceCache.get(cacheKey, String.class);
-
-        if (storedCode == null || !storedCode.equals(request.code())) {
-            throw new GeneralException(ErrorStatus.INVALID_ATTENDANCE_CODE);
-        }
-
-        // 3. 코드가 일치하면 출석 처리
-        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
-        Student student = studentRepository
-                .findByMemberIdAndStudyId(memberId, request.studyId())
-                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
-
-        student.checkAttendance(request.round(), true); // WeeklyStatus 업데이트
-
-        // 4. 한번 사용한 코드는 바로 삭제
-        attendanceCache.evict(cacheKey);
     }
 
     @Transactional(readOnly = true)

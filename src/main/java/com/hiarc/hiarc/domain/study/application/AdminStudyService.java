@@ -25,7 +25,6 @@ import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.CacheManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -42,7 +41,6 @@ public class AdminStudyService {
     private final SemesterRepository semesterRepository;
     private final StudyAnnouncementRepository studyAnnouncementRepository;
     private final MemberUtil memberUtil;
-    private final CacheManager cacheManager;
     private final SemesterMemberRepository semesterMemberRepository;
 
     public Page<AllStudyResponse> getAllStudies(Long semesterId, Pageable pageable) {
