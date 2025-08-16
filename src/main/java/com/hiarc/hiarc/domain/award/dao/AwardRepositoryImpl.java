@@ -48,7 +48,6 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
                         awardNameContains(request.awardName()),
                         studentNameContains(request.memberName()),
                         handleContains(request.bojHandle()),
-                        // ▼▼▼ [수정] awardYearEq 대신 새로운 날짜 범위 조건 사용 ▼▼▼
                         awardDateBetween(startDate, endDate),
                         isOfficialEq(request.isOfficial()))
                 .offset(pageable.getOffset())
