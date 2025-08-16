@@ -12,6 +12,7 @@ import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,9 +46,8 @@ public class AdminSemesterService {
         return new SemesterCreateResponse(newSemester.getId());
     }
 
-    // Todo: 학기 순으로 정렬
     public List<SemesterSimpleResponse> getAllSemesters() {
-        return semesterRepository.findAll().stream()
+        return semesterRepository.findAll(Sort.by(Sort.Direction.DESC, "year", "term")).stream()
                 .map(SemesterSimpleResponse::of)
                 .toList();
     }

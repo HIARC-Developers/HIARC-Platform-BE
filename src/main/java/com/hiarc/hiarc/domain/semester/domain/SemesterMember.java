@@ -20,8 +20,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class SemesterMember {
 
-    // Todo: Member, SemesterMember의 기본 정보를 같은 Embeddable 클래스로 설계
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "semester_member_id")

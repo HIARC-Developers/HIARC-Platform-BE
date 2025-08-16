@@ -31,4 +31,9 @@ public interface LectureRepository extends JpaRepository<Lecture, Long> {
             + "ORDER BY l.attendanceDeadline DESC")
     List<Lecture> findCurrentLecturesForAttendanceByMember(
             @Param("member") Member member, @Param("currentTime") LocalDateTime currentTime);
+
+    @Query("SELECT COUNT(l) FROM Lecture l WHERE l.study.id = :studyId AND l.isPublic = true")
+    int countByStudyId(@Param("studyId") Long studyId);
+
+    List<Lecture> findByStudyIdOrderByRound(Long studyId);
 }
