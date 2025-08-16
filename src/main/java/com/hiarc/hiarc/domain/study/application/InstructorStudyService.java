@@ -27,6 +27,7 @@ import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -70,9 +71,10 @@ public class InstructorStudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
+        Integer totalRounds = Math.toIntExact(lectureRepository.countByStudy(study));
+
         return studentRepository.findAllByStudy(study).stream()
-                .map(student -> StudentStatusSimpleResponse.from(
-                        student, study.getTotalRound())) // StudentStatusSimpleResponse 사용
+                .map(student -> StudentStatusSimpleResponse.of(student, totalRounds)) // StudentStatusSimpleResponse 사용
                 .collect(Collectors.toList());
     }
 
@@ -86,7 +88,15 @@ public class InstructorStudyService {
                 .findByStudyIdAndMemberId(studyId, memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
 
-        return StudentStatusDetailResponse.from(student, study); // StudentStatusDetailResponse 사용
+        List<RoundStatusDto> roundStatuses = lectureRepository.findAllByStudy(study).stream()
+                .sorted(Comparator.comparing(Lecture::getRound))
+                .map(lecture -> new RoundStatusDto(
+                        lecture.getRound(),
+                        student.getAttendance().isActive(lecture.getRound()),
+                        student.getAssignment().isActive(lecture.getRound())))
+                .toList();
+
+        return StudentStatusDetailResponse.of(study, student, roundStatuses); // StudentStatusDetailResponse 사용
     }
 
     @PreAuthorize("hasRole('ADMIN') || @studyPermissionEvaluator.isInstructor(#studyId)")
@@ -134,14 +144,15 @@ public class InstructorStudyService {
 
         List<Student> students = studentRepository.findAllByStudy(study);
 
+        // Todo: totalRound쪽 수정 필요
+
         return students.stream()
                 .map(studyMember -> {
                     // 수정된 부분: getStatusAsList() 메소드 호출
-                    List<Boolean> attendances = studyMember.getAttendance().getStatusAsList(study.getTotalRound());
+                    List<Boolean> attendances = studyMember.getAttendance().getStatusAsList(30);
 
-                    List<Boolean> assignments = studyMember
-                            .getAssignment()
-                            .getStatusAsList(study.getTotalRound()); // Assignment에도 동일한 메소드 추가 필요
+                    List<Boolean> assignments =
+                            studyMember.getAssignment().getStatusAsList(30); // Assignment에도 동일한 메소드 추가 필요
 
                     return new StudyMemberDto(
                             studyMember.getMember().getName(),

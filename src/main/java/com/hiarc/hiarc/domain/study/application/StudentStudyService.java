@@ -151,11 +151,16 @@ public class StudentStudyService {
                 .findByMemberAndStudy(member, study)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND)); // 스터디에 참여하지 않은 경우 예외 처리
 
+        List<RoundStatusDto> roundStatuses = lectureRepository.findAllByStudy(study).stream()
+                .sorted(Comparator.comparing(Lecture::getRound))
+                .map(lecture -> new RoundStatusDto(
+                        lecture.getRound(),
+                        student.getAttendance().isActive(lecture.getRound()),
+                        student.getAssignment().isActive(lecture.getRound())))
+                .toList();
+
         // 3. 최종 DTO로 변환하여 반환
-        return MyStudyDetailResponse.of(
-                study,
-                student.getAttendance().getStatusAsList(study.getTotalRound()),
-                student.getAssignment().getStatusAsList(study.getTotalRound()));
+        return MyStudyDetailResponse.of(study, roundStatuses);
     }
 
     @Transactional(readOnly = true)

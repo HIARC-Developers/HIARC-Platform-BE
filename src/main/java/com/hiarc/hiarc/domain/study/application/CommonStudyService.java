@@ -197,7 +197,7 @@ public class CommonStudyService {
                 && (currentMember.getMemberRole() == MemberRole.ADMIN
                         || currentStudy.getInstructor().equals(currentMember))) {
 
-            return currentStudy.getLectures().stream()
+            return lectureRepository.findAllByStudy(currentStudy).stream()
                     .sorted(Comparator.comparing(Lecture::getRound))
                     .map(lecture -> new LectureSimpleResponse(
                             lecture.getRound(),
@@ -219,7 +219,7 @@ public class CommonStudyService {
                     .findByMemberAndStudy(currentMember, currentStudy)
                     .orElse(null);
 
-            return currentStudy.getLectures().stream()
+            return lectureRepository.findAllByStudy(currentStudy).stream()
                     .filter(lecture -> Boolean.TRUE.equals(lecture.getIsPublic()))
                     .sorted(Comparator.comparing(Lecture::getRound))
                     .map(lecture -> new LectureSimpleResponse(
@@ -239,7 +239,7 @@ public class CommonStudyService {
         // Boolean isAttendanceCompleted는 nullable
         // Boolean isAssignmentExist는 nullable
         // Boolean isAssignmentCompleted는 nullable
-        return currentStudy.getLectures().stream()
+        return lectureRepository.findAllByStudy(currentStudy).stream()
                 .filter(lecture -> Boolean.TRUE.equals(lecture.getIsPublic()))
                 .sorted(Comparator.comparing(Lecture::getRound))
                 .map(lecture -> new LectureSimpleResponse(

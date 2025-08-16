@@ -10,13 +10,13 @@ public record StudentStatusSimpleResponse(
         Integer assignmentCount,
         Integer totalRounds) {
 
-    public static StudentStatusSimpleResponse from(Student student, int totalRound) {
+    public static StudentStatusSimpleResponse of(Student student, Integer totalRounds) {
         return new StudentStatusSimpleResponse(
                 student.getMember().getId(),
                 student.getMember().getName(),
                 student.getMember().getBojHandle(),
                 student.getAttendance().getActiveCount(),
                 student.getAssignment().getActiveCount(),
-                totalRound);
+                totalRounds);
     }
 }
