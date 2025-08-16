@@ -10,9 +10,9 @@ import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,7 +47,9 @@ public class AdminSemesterService {
     }
 
     public List<SemesterSimpleResponse> getAllSemesters() {
-        return semesterRepository.findAll(Sort.by(Sort.Direction.DESC, "year", "term")).stream()
+        return semesterRepository.findAll().stream()
+                .sorted(Comparator.comparing(Semester::getSemesterYear)
+                        .thenComparing(Semester::getSemesterType)) // ordinal
                 .map(SemesterSimpleResponse::of)
                 .toList();
     }
