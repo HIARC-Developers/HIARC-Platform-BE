@@ -1,6 +1,5 @@
 package com.hiarc.hiarc.domain.announcement.application;
 
-import static com.hiarc.hiarc.domain.announcement.domain.AnnouncementType.LECTURE;
 import static com.hiarc.hiarc.domain.announcement.domain.AnnouncementType.STUDY;
 
 import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
@@ -112,68 +111,53 @@ public class AdminAnnounceService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         Announcement announcement;
-        if (request.announcementType() == LECTURE) { // 강의 공지사항인 경우
-            // request의 study 필드 검증
+        if (request.announcementType() == STUDY) { // 스터디 공지사항인 경우
             Study study = Optional.ofNullable(request.studyId())
                     .map(studyId -> studyRepository
                             .findById(studyId)
                             .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND)))
-                    .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_ASSIGNED));
 
-            // 강의 공지 작성 권한 검증
             memberUtil.validateStudyAdmin(author, study);
 
-            // request의 lecture 필드 검증
-            if (request.lectureRound() == null) {
-                throw new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ASSIGNED);
+            if (request.lectureRound() != null) { // 강의 공지사항인 경우
+                if (lectureRepository
+                        .findByStudyAndRound(study, request.lectureRound())
+                        .isPresent()) {
+                    throw new GeneralException(ErrorStatus.STUDY_LECTURE_ALREADY_EXISTS);
+                }
+
+                // 강의 생성
+                Lecture lecture = Lecture.create(
+                        request.lectureRound(),
+                        request.isPublic(),
+                        request.title(),
+                        request.scheduleStartAt(),
+                        request.scheduleEndAt(),
+                        study);
+                lectureRepository.save(lecture);
+
+                announcement = Announcement.createLectureAnnouncement(
+                        request.title(),
+                        request.place(),
+                        request.scheduleStartAt(),
+                        request.scheduleEndAt(),
+                        request.content(),
+                        request.isPublic(),
+                        semester,
+                        study,
+                        lecture);
+            } else { // 스터디 일반 공지사항인 경우
+                announcement = Announcement.createStudyAnnouncement(
+                        request.title(),
+                        request.place(),
+                        request.scheduleStartAt(),
+                        request.scheduleEndAt(),
+                        request.content(),
+                        request.isPublic(),
+                        semester,
+                        study);
             }
-            if (lectureRepository
-                    .findByStudyAndRound(study, request.lectureRound())
-                    .isPresent()) {
-                throw new GeneralException(ErrorStatus.STUDY_LECTURE_ALREADY_EXISTS);
-            }
-
-            // 강의를 생성한다.
-            Lecture lecture = Lecture.create(
-                    request.lectureRound(),
-                    request.isPublic(),
-                    request.title(),
-                    request.scheduleStartAt(),
-                    request.scheduleEndAt(),
-                    study);
-            lectureRepository.save(lecture);
-
-            announcement = Announcement.createLectureAnnouncement(
-                    request.title(),
-                    request.place(),
-                    request.scheduleStartAt(),
-                    request.scheduleEndAt(),
-                    request.content(),
-                    request.isPublic(),
-                    semester,
-                    study,
-                    lecture);
-
-        } else if (request.announcementType() == STUDY) { // 스터디 공지사항인 경우
-            // request의 study 필드 검증
-            Study study = Optional.ofNullable(request.studyId())
-                    .map(studyId -> studyRepository
-                            .findById(studyId)
-                            .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND)))
-                    .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
-
-            // 스터디 공지 작성 권한 검증
-            memberUtil.validateStudyAdmin(author, study);
-
-            announcement = Announcement.createStudyAnnouncement(
-                    request.title(),
-                    request.place(),
-                    request.scheduleStartAt(),
-                    request.scheduleEndAt(),
-                    request.content(),
-                    request.isPublic(),
-                    semester,
-                    study);
         } else { // 일반 공지사항인 경우
             memberUtil.validateAdmin(author);
 
@@ -252,17 +236,13 @@ public class AdminAnnounceService {
                             .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND)))
                     .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
             memberUtil.validateStudyAdmin(author, study);
-        } else if (request.announcementType() == LECTURE) {
+        } else if (request.lectureRound() != null) {
             Study study = Optional.ofNullable(request.studyId())
                     .map(studyId -> studyRepository
                             .findById(studyId)
                             .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ASSIGNED)))
                     .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
             memberUtil.validateStudyAdmin(author, study);
-
-            if (request.lectureRound() == null) {
-                throw new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ASSIGNED);
-            }
         } else {
             memberUtil.validateAdmin(author);
         }
@@ -276,13 +256,13 @@ public class AdminAnnounceService {
         }
 
         // Lecture 참조 처리
-        if (request.announcementType() == LECTURE) {
+        if (request.announcementType() == STUDY && request.lectureRound() != null) {
             Study study = announcement.getStudy();
             if (study == null) {
                 throw new GeneralException(ErrorStatus.STUDY_NOT_FOUND);
             }
 
-            if (announcement.getAnnouncementType() != LECTURE) {
+            if (announcement.getLecture() == null) {
                 // Lecture가 아닌 공지사항 -> Lecture 공지사항: 새 Lecture 생성
                 if (lectureRepository
                         .findByStudyAndRound(study, request.lectureRound())
@@ -329,7 +309,8 @@ public class AdminAnnounceService {
                     announcement.getLecture().updateIsPublic(request.isPublic());
                 }
             }
-        } else if (announcement.getAnnouncementType() == LECTURE) {
+            // Todo: announcement.getLecture() != null -> 클래스 함수로 만들어서 판단.
+        } else if (announcement.getLecture() != null) {
             // Lecture -> 다른 타입: 기존 Lecture 삭제
             Lecture oldLecture = announcement.getLecture();
             announcement.setLecture(null);
@@ -347,7 +328,7 @@ public class AdminAnnounceService {
                 request.isPublic());
 
         // ApplicationForm 업데이트 (일반 공지사항인 경우)
-        if (request.announcementType() != LECTURE && request.announcementType() != STUDY) {
+        if (request.announcementType() != STUDY) {
             announcement.updateApplicationForm(
                     request.applicationUrl(), request.applicationStartAt(), request.applicationEndAt());
         }
@@ -420,7 +401,7 @@ public class AdminAnnounceService {
                 .findById(announcementId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
 
-        if (announcement.getAnnouncementType() == LECTURE && announcement.getLecture() != null) {
+        if (announcement.getLecture() != null) {
             lectureRepository.delete(announcement.getLecture());
         }
 

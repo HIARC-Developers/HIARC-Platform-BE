@@ -53,6 +53,7 @@ public enum ErrorStatus implements BaseErrorCode {
     ANNOUNCEMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "ANNOUNCEMENT4001", "존재하지 않는 공지입니다"),
     TITLE_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4002", "제목은 필수 입력 항목입니다"),
     DESCRIPTION_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4003", "내용은 필수 입력 항목입니다"),
+    STUDY_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4004", "내용은 필수 입력 항목입니다"),
 
     // 스터디 관련
     STUDY_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4001", "존재하지 않는 스터디입니다"),
@@ -62,7 +63,16 @@ public enum ErrorStatus implements BaseErrorCode {
     OUT_OF_RANGE_WEEK(HttpStatus.BAD_REQUEST, "STUDY4005", "정상적인 회차가 아닙니다."),
     INVALID_ATTENDANCE_CODE(HttpStatus.BAD_REQUEST, "STUDY4006", "출석 번호가 틀렸습니다"),
     INVALID_STATUS_CHANGE(HttpStatus.BAD_REQUEST, "STUDY4007", "허용되지 않는 스터디 상태 변경입니다."),
-    INVALID_PERIOD(HttpStatus.BAD_REQUEST, "STUDY4003", "올바르지 않는 기간 설정입니다"),
+    STUDY_NOT_RECRUITING(HttpStatus.BAD_REQUEST, "STUDY4008", "스터디 모집 진행 중이 아닙니다."),
+    STUDY_NOT_MEMBER(HttpStatus.BAD_REQUEST, "STUDY4009", "학회원이 아닙니다."),
+    STUDY_APPLICATION_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "STUDY4010", "스터디장이거나, 스터디에 신청한 이력이 있어 신청 불가합니다."),
+    STUDY_LECTURE_NOT_ASSIGNED(HttpStatus.BAD_REQUEST, "STUDY4011", "강의가 할당되지 않았습니다."),
+    STUDY_LECTURE_ALREADY_EXISTS(HttpStatus.CONFLICT, "STUDY4012", "이미 강의가 존재합니다."),
+    STUDY_LECTURE_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4013", "강의가 존재하지 않습니다."),
+    NO_CURRENT_LECTURE_FOR_ATTENDANCE(HttpStatus.NOT_FOUND, "STUDY4014", "현재 출석 가능한 강의가 없습니다."),
+    STUDY_LECTURE_NOT_ATTENDANCE(HttpStatus.BAD_REQUEST, "STUDY4015", "현재 출석을 진행하지 않습니다."),
+    STUDY_LECTURE_ASSIGNMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4016", "과제가 존재하지 않습니다."),
+    STUDY_NOT_ASSIGNED(HttpStatus.BAD_REQUEST, "STUDY4017", "스터디가 할당되지 않았습니다."),
 
     // 대회 관련
     AWARD_NOT_FOUND(HttpStatus.NOT_FOUND, "AWARD4001", "존재하지 않는 대회 내역입니다"),
@@ -75,17 +85,6 @@ public enum ErrorStatus implements BaseErrorCode {
     RECRUITMENT_NOT_APPLIED(HttpStatus.NOT_FOUND, "RECRUITMENT4005", "학회 신청을 하지 않았습니다."),
     RECRUITMENT_ALREADY_PROCESSED(HttpStatus.BAD_REQUEST, "RECRUITMENT4006", "이미 처리된 신청입니다."),
     RECRUITMENT_FORM_NOT_EXIST(HttpStatus.BAD_REQUEST, "RECRUITMENT4004", "모집이 생성되지 않았습니다."),
-
-    // 스터디 관련 추가
-    STUDY_NOT_RECRUITING(HttpStatus.BAD_REQUEST, "STUDY4008", "스터디 모집 진행 중이 아닙니다."),
-    STUDY_NOT_MEMBER(HttpStatus.BAD_REQUEST, "STUDY4009", "학회원이 아닙니다."),
-    STUDY_APPLICATION_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "STUDY4010", "스터디장이거나, 스터디에 신청한 이력이 있어 신청 불가합니다."),
-    STUDY_LECTURE_NOT_ASSIGNED(HttpStatus.BAD_REQUEST, "STUDY4011", "강의가 할당되지 않았습니다."),
-    STUDY_LECTURE_ALREADY_EXISTS(HttpStatus.CONFLICT, "STUDY4012", "이미 강의가 존재합니다."),
-    STUDY_LECTURE_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4013", "강의가 존재하지 않습니다."),
-    NO_CURRENT_LECTURE_FOR_ATTENDANCE(HttpStatus.NOT_FOUND, "STUDY4014", "현재 출석 가능한 강의가 없습니다."),
-    STUDY_LECTURE_NOT_ATTENDANCE(HttpStatus.BAD_REQUEST, "STUDY4015", "현재 출석을 진행하지 않습니다."),
-    STUDY_LECTURE_ASSIGNMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4016", "과제가 존재하지 않습니다."),
 
     // 수상 관련
     AWARD_NOT_OWNER(HttpStatus.FORBIDDEN, "AWARD4002", "본인의 수상 내역이 아닙니다."),
@@ -110,6 +109,7 @@ public enum ErrorStatus implements BaseErrorCode {
     // 시간 관련
     INVALID_TIME_RANGE(HttpStatus.BAD_REQUEST, "TIME4001", "종료 시각은 시작 시각보다 이후여야 합니다."),
     INVALID_END_TIME(HttpStatus.BAD_REQUEST, "TIME4002", "종료 시각은 현재 이후여야 합니다."),
+    INVALID_PERIOD(HttpStatus.BAD_REQUEST, "TIME4003", "올바르지 않은 기간 설정입니다"),
 
     // 파일 관련
     UNSUPPORTED_CONTENT_TYPE(HttpStatus.BAD_REQUEST, "FILE4001", "지원하지 않는 콘텐츠 타입입니다."),

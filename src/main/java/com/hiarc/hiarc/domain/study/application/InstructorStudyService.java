@@ -7,7 +7,6 @@ import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
-import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
@@ -55,8 +54,20 @@ public class InstructorStudyService {
 
         Integer totalRounds = Math.toIntExact(lectureRepository.countByStudy(study));
 
+        List<Lecture> lectures = lectureRepository.findAllByStudy(study);
+
         return studentRepository.findAllByStudy(study).stream()
-                .map(student -> StudentStatusSimpleResponse.of(student, totalRounds)) // StudentStatusSimpleResponse 사용
+                .sorted(Comparator.comparing(Student::getId))
+                .map(student -> {
+                    List<RoundStatusDto> roundStatuses = lectures.stream()
+                            .sorted(Comparator.comparing(Lecture::getRound))
+                            .map(lecture -> new RoundStatusDto(
+                                    lecture.getRound(),
+                                    student.getAttendance().isActive(lecture.getRound()),
+                                    student.getAssignment().isActive(lecture.getRound())))
+                            .toList();
+                    return StudentStatusSimpleResponse.of(student, totalRounds, roundStatuses);
+                })
                 .collect(Collectors.toList());
     }
 
@@ -128,8 +139,7 @@ public class InstructorStudyService {
                 study.getLectures().stream().map(Lecture::getRound).sorted().toList();
 
         // 2. 해당 스터디와 승인된 학생들을 조회합니다.
-        List<Student> students =
-                studentRepository.findByStudyIdAndApplicationStatus(studyId, ApplicationStatus.APPROVED);
+        List<Student> students = studentRepository.findStudentsByStudyId(studyId);
 
         // Todo: totalRound쪽 수정 필요
 
@@ -245,12 +255,12 @@ public class InstructorStudyService {
         // 스터디 강사 권한 검증
         validateStudyAdminOrInstructor(studyId);
 
-        // announcementType이 Lecture, Study인 경우만 허용
-        if (request.announcementType() != AnnouncementType.LECTURE
-                && request.announcementType() != AnnouncementType.STUDY) {
+        // announcementType이 Study인 경우만 허용
+        if (request.announcementType() != AnnouncementType.STUDY) {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
 
+        // Todo: studyId를 프론트에서 두번 받는 문제가 있음.
         // request에 studyId 설정
         AnnouncementCreateUpdateRequest requestWithStudyId = new AnnouncementCreateUpdateRequest(
                 request.title(),
@@ -278,12 +288,12 @@ public class InstructorStudyService {
         // 스터디 강사 권한 검증
         validateStudyAdminOrInstructor(studyId);
 
-        // announcementType이 Lecture, Study인 경우만 허용
-        if (request.announcementType() != AnnouncementType.LECTURE
-                && request.announcementType() != AnnouncementType.STUDY) {
+        // announcementType이 Study인 경우만 허용
+        if (request.announcementType() != AnnouncementType.STUDY) {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
 
+        // Todo: studyId를 프론트에서 두번 받는 문제가 있음.
         // request에 studyId 설정
         AnnouncementCreateUpdateRequest requestWithStudyId = new AnnouncementCreateUpdateRequest(
                 request.title(),
@@ -319,8 +329,7 @@ public class InstructorStudyService {
         }
 
         // 기존 공지의 타입이 Lecture, Study인지 확인
-        if (announcement.getAnnouncementType() != AnnouncementType.LECTURE
-                && announcement.getAnnouncementType() != AnnouncementType.STUDY) {
+        if (announcement.getAnnouncementType() != AnnouncementType.STUDY) {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
 

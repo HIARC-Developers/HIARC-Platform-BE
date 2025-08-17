@@ -1,6 +1,5 @@
 package com.hiarc.hiarc.domain.study.dao;
 
-import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.domain.Student;
@@ -22,21 +21,14 @@ public interface StudentRepository extends JpaRepository<Student, Long>, Student
 
     List<Student> findByMemberId(Long memberId);
 
-    List<Student> findByMemberAndApplicationStatus(Member member, ApplicationStatus applicationStatus);
-
     Optional<Student> findByMemberAndStudy(Member member, Study study);
 
     boolean existsByStudyIdAndMemberId(Long studyId, Long memberId);
 
-    List<Student> findByMemberIdAndApplicationStatus(Long memberId, ApplicationStatus applicationStatus);
-
     Optional<Student> findByMemberIdAndStudyId(Long memberId, Long studyId);
 
-    @Query("SELECT s FROM Student s JOIN FETCH s.member "
-            + "WHERE s.study.id = :studyId AND s.applicationStatus = :status "
-            + "ORDER BY s.member.name")
-    List<Student> findByStudyIdAndApplicationStatus(
-            @Param("studyId") Long studyId, @Param("status") ApplicationStatus status);
+    @Query("SELECT s FROM Student s JOIN FETCH s.member " + "WHERE s.study.id = :studyId " + "ORDER BY s.member.name")
+    List<Student> findStudentsByStudyId(@Param("studyId") Long studyId);
 
     List<Student> findByMemberAndStudySemester(Member member, Semester semester);
 }

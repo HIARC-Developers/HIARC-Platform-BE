@@ -9,7 +9,6 @@ import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementSimpleRespon
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
-import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -80,13 +79,11 @@ public class CommonStudyService {
         Map<Long, String> rolesMap = new HashMap<>();
 
         // 1. 학생으로 참여하는 스터디 조회
-        studentRepository.findByMemberId(memberId).stream()
-                .filter(s -> s.getApplicationStatus() == ApplicationStatus.APPROVED)
-                .forEach(student -> {
-                    Study study = student.getStudy();
-                    myStudiesMap.put(study.getId(), study);
-                    rolesMap.put(study.getId(), "STUDENT");
-                });
+        studentRepository.findByMemberId(memberId).forEach(student -> {
+            Study study = student.getStudy();
+            myStudiesMap.put(study.getId(), study);
+            rolesMap.put(study.getId(), "STUDENT");
+        });
 
         // 2. 강사로 참여하는 스터디 조회
         studyRepository.findByInstructorId(memberId).forEach(study -> {
