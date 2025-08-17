@@ -12,7 +12,6 @@ import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.PathBuilder;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -26,8 +25,7 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public Page<AwardResponse> search(
-            AwardSearchRequest request, Pageable pageable, LocalDate startDate, LocalDate endDate) {
+    public Page<AwardResponse> search(AwardSearchRequest request, Pageable pageable) {
         // content 조회
         List<AwardResponse> content = queryFactory
                 .select(Projections.constructor(
@@ -48,7 +46,7 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
                         awardNameContains(request.awardName()),
                         studentNameContains(request.memberName()),
                         handleContains(request.bojHandle()),
-                        awardDateBetween(startDate, endDate),
+                        awardYearEq(request.awardYear()),
                         isOfficialEq(request.isOfficial()))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
@@ -65,17 +63,10 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
                         awardNameContains(request.awardName()),
                         studentNameContains(request.memberName()),
                         handleContains(request.bojHandle()),
-                        awardDateBetween(startDate, endDate),
+                        awardYearEq(request.awardYear()),
                         isOfficialEq(request.isOfficial()));
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
-    }
-
-    private BooleanExpression awardDateBetween(LocalDate startDate, LocalDate endDate) {
-        if (startDate == null || endDate == null) {
-            return null; // 날짜 조건이 없으면 무시
-        }
-        return award.awardDate.between(startDate, endDate);
     }
 
     private BooleanExpression organizationContains(String organization) {

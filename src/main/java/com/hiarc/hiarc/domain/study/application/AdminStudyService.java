@@ -70,8 +70,8 @@ public class AdminStudyService {
         validateDateRanges(
                 request.startDate(),
                 request.endDate(),
-                null, // recruitmentStartAt
-                null, // recruitmentEndAt
+                request.recruitmentStartAt(), // recruitmentStartAt
+                request.recruitmentEndAt(), // recruitmentEndAt
                 semester);
 
         // 해당 학기 스터디장은 학회원 자동 승급
