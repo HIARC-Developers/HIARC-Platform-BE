@@ -3,7 +3,6 @@ package com.hiarc.hiarc.domain.study.domain;
 import com.hiarc.hiarc.domain.common.vo.time.DateTimeRange;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-import java.util.Random;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -66,8 +65,8 @@ public class Lecture {
                 .build();
     }
 
-    public void startAttendance() {
-        attendanceCode = String.format("%06d", new Random().nextInt(1_000_000));
+    public void startAttendance(Integer code) {
+        attendanceCode = String.format("%06d", code);
         attendanceDeadline = LocalDateTime.now().plusMinutes(10);
     }
 
