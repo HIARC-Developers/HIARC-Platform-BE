@@ -23,7 +23,6 @@ public class AuthController {
 
     private final AuthService authService;
 
-    // TODO: 솔브드 연결 및 개발 필요
     @Operation(summary = "Boj Handle 유효성 검사", description = "가입 시에 핸들이 중복되거나 존재하는지 검증합니다.")
     @PostMapping("/valid-handle")
     public ResponseEntity<BojHandleValidationResponse> validateHandle(BojHandleValidationRequest request) {

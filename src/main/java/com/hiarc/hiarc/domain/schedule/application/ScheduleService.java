@@ -64,7 +64,7 @@ public class ScheduleService {
     public UpcomingScheduleResponse getUpcomingSchedule() {
         LocalDateTime now = LocalDateTime.now();
 
-        // Todo: 하이팅 로직
+        // Todo: Rating 로직
 
         List<Announcement> futureSchedules =
                 announcementRepository.findPublicScheduleAtFutureExclude(now, EXTERNAL, PageRequest.of(0, 10));

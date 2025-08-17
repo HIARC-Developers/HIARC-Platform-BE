@@ -7,7 +7,6 @@ import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.study.application.InstructorStudyService;
 import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateAssignmentRequest;
-import com.hiarc.hiarc.domain.study.dto.request.CreateStudyNoticeRequest;
 import com.hiarc.hiarc.domain.study.dto.request.UpdateStudentStatusRequest;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,14 +24,6 @@ import org.springframework.web.bind.annotation.*;
 public class InstructorStudyController {
 
     private final InstructorStudyService instructorStudyService;
-
-    @Operation(summary = "스터디 공지 등록", description = "스터디 공지를 등록합니다.")
-    @PostMapping("/notice")
-    public ResponseEntity<Void> createStudyNotice(
-            @PathVariable Long studyId, @RequestBody CreateStudyNoticeRequest request) {
-        instructorStudyService.createStudyNotice(studyId, request);
-        return ResponseEntity.ok().build();
-    }
 
     @Operation(summary = "공지 생성", description = "Lecture 또는 Study 타입의 공지를 생성합니다")
     @PostMapping("/announcements")

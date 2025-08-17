@@ -5,7 +5,6 @@ import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,16 +42,6 @@ public class WeeklyStatus {
         }
         long mask = 1L << round;
         return (this.data & mask) != 0;
-    }
-
-    // Todo: Excel 로직에서 사용중. 삭제하려면 Excel 로직 바꿔야함.
-    // 전체 라운드 상태를 List<Boolean>으로 한 번에 반환
-    public List<Boolean> getStatusAsList(int totalRounds) {
-        List<Boolean> statusList = new ArrayList<>();
-        for (int i = 1; i <= totalRounds; i++) {
-            statusList.add(isActive(i));
-        }
-        return statusList;
     }
 
     public static WeeklyStatus create() {
