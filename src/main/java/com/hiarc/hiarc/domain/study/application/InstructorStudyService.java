@@ -14,7 +14,6 @@ import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
-import com.hiarc.hiarc.domain.study.dao.StudyAnnouncementRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Assignment;
 import com.hiarc.hiarc.domain.study.domain.Lecture;
@@ -42,7 +41,6 @@ public class InstructorStudyService {
     private final StudentRepository studentRepository;
     private final MemberRepository memberRepository;
     private final SemesterRepository semesterRepository;
-    private final StudyAnnouncementRepository studyAnnouncementRepository;
     private final LectureRepository lectureRepository;
     private final MemberUtil memberUtil;
     private final AdminAnnounceService adminAnnounceService;

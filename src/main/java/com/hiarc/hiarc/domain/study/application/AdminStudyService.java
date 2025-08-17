@@ -9,7 +9,6 @@ import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
-import com.hiarc.hiarc.domain.study.dao.StudyAnnouncementRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
@@ -41,7 +40,6 @@ public class AdminStudyService {
     private final StudentRepository studentRepository;
     private final MemberRepository memberRepository;
     private final SemesterRepository semesterRepository;
-    private final StudyAnnouncementRepository studyAnnouncementRepository;
     private final MemberUtil memberUtil;
     private final SemesterMemberRepository semesterMemberRepository;
 

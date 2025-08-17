@@ -14,7 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "운영진 학회원 신청 관리", description = "운영진 학회원 신청 관리 관련 API")
+@Tag(name = "Admin 학회원 신청 관리", description = "운영진 학회원 신청 관리 관련 API")
 @RestController
 @RequestMapping("/admin/recruitment")
 @RequiredArgsConstructor
