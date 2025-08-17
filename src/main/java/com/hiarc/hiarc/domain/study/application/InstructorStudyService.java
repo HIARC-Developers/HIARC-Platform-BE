@@ -14,13 +14,11 @@ import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
-import com.hiarc.hiarc.domain.study.dao.StudyAnnouncementRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Assignment;
 import com.hiarc.hiarc.domain.study.domain.Lecture;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
-import com.hiarc.hiarc.domain.study.domain.StudyAnnouncement;
 import com.hiarc.hiarc.domain.study.dto.StudyMemberDto;
 import com.hiarc.hiarc.domain.study.dto.request.*;
 import com.hiarc.hiarc.domain.study.dto.response.*;
@@ -43,26 +41,10 @@ public class InstructorStudyService {
     private final StudentRepository studentRepository;
     private final MemberRepository memberRepository;
     private final SemesterRepository semesterRepository;
-    private final StudyAnnouncementRepository studyAnnouncementRepository;
     private final LectureRepository lectureRepository;
     private final MemberUtil memberUtil;
     private final AdminAnnounceService adminAnnounceService;
     private final AnnouncementRepository announcementRepository;
-
-    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
-    @Transactional
-    public void createStudyNotice(Long studyId, CreateStudyNoticeRequest request) {
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
-
-        StudyAnnouncement announcement = StudyAnnouncement.builder()
-                .study(study)
-                .title(request.title())
-                .content(request.content())
-                .build();
-
-        studyAnnouncementRepository.save(announcement);
-    }
 
     // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")

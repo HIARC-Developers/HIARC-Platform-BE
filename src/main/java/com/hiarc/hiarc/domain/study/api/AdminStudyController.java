@@ -17,7 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "운영진 스터디", description = "운영진 스터디 API")
+@Tag(name = "Admin 스터디", description = "운영진 스터디 API")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/admin/studies")
@@ -61,7 +61,7 @@ public class AdminStudyController {
     @Operation(summary = "스터디 정보 수정", description = "운영진이 스터디의 정보를 수정합니다.")
     @PatchMapping("/{studyId}")
     public ResponseEntity<Void> updateStudyByAdmin(
-            @PathVariable Long studyId, @RequestBody UpdateStudyRequest request) {
+            @PathVariable Long studyId, @RequestBody @Valid UpdateStudyRequest request) {
         adminStudyService.updateStudyByAdmin(studyId, request);
         return ResponseEntity.ok().build();
     }

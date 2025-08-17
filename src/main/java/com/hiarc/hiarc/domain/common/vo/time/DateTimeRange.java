@@ -12,7 +12,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class DateTimeRange {
 
-    // Todo: DB에서 필드 구별 가능하도록 수정
     private LocalDateTime startDateTime;
 
     private LocalDateTime endDateTime;

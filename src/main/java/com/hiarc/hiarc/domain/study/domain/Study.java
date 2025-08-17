@@ -59,6 +59,10 @@ public class Study {
     private Boolean isPublic;
 
     @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name = "startDate", column = @Column(name = "recruitment_start_date")),
+        @AttributeOverride(name = "endDate", column = @Column(name = "recruitment_end_date"))
+    })
     private StudyRecruitment recruitment;
 
     @Builder.Default
@@ -128,12 +132,12 @@ public class Study {
             String precaution,
             Boolean isPublic) {
         this.dateRange = new DateRange(startDate, endDate);
-        this.scheduledDay = daysOfWeek; // Todo: 구현 필요
+        this.scheduledDay = daysOfWeek;
         this.startTime = startTime;
         this.isOnline = isOnline;
         this.lang = lang;
         this.introduction = introduction;
-        this.recruitment = null; // Todo: 구현 필요
+        this.recruitment = new StudyRecruitment(precaution, recruitmentStartAt, recruitmentEndAt);
         this.isPublic = isPublic;
     }
 

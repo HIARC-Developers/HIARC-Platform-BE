@@ -9,6 +9,7 @@ import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "운영진 수상 관리", description = "운영진 수상 관리 관련 API")
+@Tag(name = "Admin 수상 관리", description = "운영진 수상 관리 관련 API")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/admin/awards")
@@ -35,14 +36,15 @@ public class AdminAwardController {
 
     @Operation(summary = "수상 생성", description = "수상을 생성합니다.")
     @PostMapping
-    public ResponseEntity<Void> createOfficialAward(@RequestBody AdminAwardCreateRequest request) {
+    public ResponseEntity<Void> createOfficialAward(@RequestBody @Valid AdminAwardCreateRequest request) {
         adminAwardService.createOfficialAward(request);
         return ResponseEntity.ok().build();
     }
 
     @Operation(summary = "수상 수정", description = "수상을 수정합니다.")
     @PatchMapping("/{awardId}")
-    public ResponseEntity<Void> updateAward(@PathVariable Long awardId, @RequestBody AwardCreateUpdateRequest request) {
+    public ResponseEntity<Void> updateAward(
+            @PathVariable Long awardId, @RequestBody @Valid AwardCreateUpdateRequest request) {
         adminAwardService.updateAward(awardId, request);
         return ResponseEntity.ok().build();
     }

@@ -9,10 +9,10 @@ import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
-import com.hiarc.hiarc.domain.study.dao.StudyAnnouncementRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
+import com.hiarc.hiarc.domain.study.domain.StudyRecruitment;
 import com.hiarc.hiarc.domain.study.domain.vo.ScheduledDay;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
@@ -40,7 +40,6 @@ public class AdminStudyService {
     private final StudentRepository studentRepository;
     private final MemberRepository memberRepository;
     private final SemesterRepository semesterRepository;
-    private final StudyAnnouncementRepository studyAnnouncementRepository;
     private final MemberUtil memberUtil;
     private final SemesterMemberRepository semesterMemberRepository;
 
@@ -91,7 +90,8 @@ public class AdminStudyService {
                 .isOnline(request.isOnline())
                 .lang(request.lang())
                 .introduction(request.introduction())
-                .recruitment(null) // Todo: 구현 필요
+                .recruitment(new StudyRecruitment(
+                        request.precaution(), request.recruitmentStartAt(), request.recruitmentEndAt()))
                 .isPublic(request.isPublic())
                 .build();
 

@@ -7,13 +7,14 @@ import com.hiarc.hiarc.domain.recruitment.dto.response.AdminRecruitmentDetailRes
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitingMemberResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "운영진 학회원 신청 관리", description = "운영진 학회원 신청 관리 관련 API")
+@Tag(name = "Admin 학회원 신청 관리", description = "운영진 학회원 신청 관리 관련 API")
 @RestController
 @RequestMapping("/admin/recruitment")
 @RequiredArgsConstructor
@@ -54,7 +55,7 @@ public class AdminRecruitmentController {
     public ResponseEntity<Void> updateRecruitingMember(
             @PathVariable Long semesterId,
             @PathVariable Long memberId,
-            @RequestBody RecruitingMemberUpdateRequest request) {
+            @RequestBody @Valid RecruitingMemberUpdateRequest request) {
         adminRecruitmentService.updateRecruitingMember(semesterId, memberId, request);
         return ResponseEntity.ok().build();
     }

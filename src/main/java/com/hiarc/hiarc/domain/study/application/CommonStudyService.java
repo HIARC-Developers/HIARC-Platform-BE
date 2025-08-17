@@ -155,7 +155,7 @@ public class CommonStudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        if (!study.getRecruitment().isRecruitingNow()) {
+        if (!study.isRecruitingNow()) {
             throw new GeneralException(ErrorStatus.STUDY_NOT_RECRUITING);
         }
 
