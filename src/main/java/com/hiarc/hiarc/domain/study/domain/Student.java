@@ -18,9 +18,6 @@ public class Student {
     @Column(name = "study_member_id")
     private Long id;
 
-    @Enumerated(EnumType.STRING)
-    private ApplicationStatus applicationStatus;
-
     @Embedded
     @AttributeOverride(name = "data", column = @Column(name = "attendance_data"))
     private WeeklyStatus attendance;
@@ -62,7 +59,6 @@ public class Student {
 
     public static Student createStudent(Member member, Study study) {
         return Student.builder()
-                .applicationStatus(ApplicationStatus.PENDING_APPROVAL)
                 .attendance(WeeklyStatus.create())
                 .assignment(WeeklyStatus.create())
                 .member(member)
