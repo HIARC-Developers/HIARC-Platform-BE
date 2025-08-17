@@ -44,8 +44,10 @@ public class ScheduleService {
         List<Announcement> announcements =
                 announcementRepository.findPublicScheduleByDateTimeBetween(startDateTime, endDateTime);
         for (Announcement announcement : announcements) {
-            DayScheduleResponse response =
-                    scheduleMap.get(announcement.getScheduleStartAt().toLocalDate());
+            LocalDate key = announcement.getScheduleStartAt() != null
+                    ? announcement.getScheduleStartAt().toLocalDate()
+                    : announcement.getCreatedAt().toLocalDate();
+            DayScheduleResponse response = scheduleMap.get(key);
             response.schedules().add(ScheduleDto.from(announcement));
         }
 
