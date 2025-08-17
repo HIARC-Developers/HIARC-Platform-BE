@@ -3,12 +3,14 @@ package com.hiarc.hiarc.domain.study.application;
 import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.announcement.domain.Announcement;
 import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
+import com.hiarc.hiarc.domain.announcement.dto.NeighborAnnouncementDto;
 import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import com.hiarc.hiarc.domain.common.Attachment;
 import com.hiarc.hiarc.domain.common.Image;
 import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
 import com.hiarc.hiarc.domain.common.dao.ImageRepository;
+import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
@@ -186,7 +188,7 @@ public class StudentStudyService {
         // 3. 접근 권한 검증
         // 강사 또는 관리자라면 비공개 강의도 조회 가능
         boolean isInstructor = study.getInstructor().equals(member);
-        boolean isAdmin = member.getMemberRole() == com.hiarc.hiarc.domain.common.role.MemberRole.ADMIN;
+        boolean isAdmin = member.getMemberRole() == MemberRole.ADMIN;
 
         if (!announcement.getIsPublic() && !isInstructor && !isAdmin) {
             throw new GeneralException(ErrorStatus.ACCESS_DENIED);
@@ -211,16 +213,77 @@ public class StudentStudyService {
                         image.getResourceKey(), s3Service.generateDownloadPresignedUrl(image.getResourceKey())))
                 .toList();
 
-        // 6. 이웃 페이지 정보를 위한 검색 조건 생성
-        // 여기서는 간단하게 null로 처리하거나, 필요에 따라 구현할 수 있습니다.
-        // AnnouncementDetailResponse.from() 메서드에서 prev, next가 null인 경우를 처리합니다.
-
         return AnnouncementDetailResponse.from(
                 announcement,
                 attachments,
                 images,
-                null, // 이전 공지
-                null // 다음 공지
-                );
+                getPreviousLecture(studyId, announcement.getId(), member, study, round),
+                getNextLecture(studyId, announcement.getId(), member, study, round));
+    }
+
+    private NeighborAnnouncementDto getPreviousLecture(
+            Long studyId, Long currentAnnouncementId, Member currentMember, Study study, Integer round) {
+        Announcement currentAnnouncement =
+                announcementRepository.findById(currentAnnouncementId).orElse(null);
+        if (currentAnnouncement == null) return null;
+
+        List<Announcement> previousAnnouncements;
+
+        // 강사 또는 관리자라면 모든 공지에서 이전 공지 조회
+        if (currentMember != null
+                && (currentMember.getMemberRole() == MemberRole.ADMIN
+                        || study.getInstructor().equals(currentMember))) {
+
+            previousAnnouncements =
+                    announcementRepository.findPreviousLectureAnnouncements(studyId, AnnouncementType.STUDY, round);
+        } else {
+            // 일반 사용자라면 공개된 공지에서만 이전 공지 조회
+            previousAnnouncements = announcementRepository.findPreviousPublicLectureAnnouncements(
+                    studyId, AnnouncementType.STUDY, round);
+        }
+
+        if (!previousAnnouncements.isEmpty()) {
+            Announcement prev = previousAnnouncements.get(0);
+            return new NeighborAnnouncementDto(
+                    prev.getId(),
+                    prev.getTitle(),
+                    prev.getStudy() != null ? prev.getStudy().getId() : null,
+                    prev.getStudy() != null ? prev.getStudy().getName() : null,
+                    prev.getLecture() != null ? prev.getLecture().getRound() : null);
+        }
+        return null;
+    }
+
+    private NeighborAnnouncementDto getNextLecture(
+            Long studyId, Long currentAnnouncementId, Member currentMember, Study study, Integer round) {
+        Announcement currentAnnouncement =
+                announcementRepository.findById(currentAnnouncementId).orElse(null);
+        if (currentAnnouncement == null) return null;
+
+        List<Announcement> nextAnnouncements;
+
+        // 강사 또는 관리자라면 모든 공지에서 다음 공지 조회
+        if (currentMember != null
+                && (currentMember.getMemberRole() == MemberRole.ADMIN
+                        || study.getInstructor().equals(currentMember))) {
+
+            nextAnnouncements =
+                    announcementRepository.findNextLectureAnnouncements(studyId, AnnouncementType.STUDY, round);
+        } else {
+            // 일반 사용자라면 공개된 공지에서만 다음 공지 조회
+            nextAnnouncements =
+                    announcementRepository.findNextPublicLectureAnnouncements(studyId, AnnouncementType.STUDY, round);
+        }
+
+        if (!nextAnnouncements.isEmpty()) {
+            Announcement next = nextAnnouncements.get(0);
+            return new NeighborAnnouncementDto(
+                    next.getId(),
+                    next.getTitle(),
+                    next.getStudy() != null ? next.getStudy().getId() : null,
+                    next.getStudy() != null ? next.getStudy().getName() : null,
+                    next.getLecture() != null ? next.getLecture().getRound() : null);
+        }
+        return null;
     }
 }

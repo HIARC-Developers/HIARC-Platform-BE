@@ -7,6 +7,10 @@ import com.hiarc.hiarc.domain.announcement.dto.NeighborAnnouncementDto;
 import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
+import com.hiarc.hiarc.domain.common.Attachment;
+import com.hiarc.hiarc.domain.common.Image;
+import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
+import com.hiarc.hiarc.domain.common.dao.ImageRepository;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
@@ -22,6 +26,7 @@ import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.domain.study.dto.response.LectureSimpleResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.s3.S3Service;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.*;
@@ -43,6 +48,9 @@ public class CommonStudyService {
     private final MemberUtil memberUtil;
     private final LectureRepository lectureRepository;
     private final AnnouncementRepository announcementRepository;
+    private final AttachmentRepository attachmentRepository;
+    private final ImageRepository imageRepository;
+    private final S3Service s3Service;
 
     // 로그인하지 않은 사용자라면 isEnrolled == null
     // 로그인 한 사용자라면 수강 상태에 따라 isEnrolled 달라짐.
@@ -303,12 +311,17 @@ public class CommonStudyService {
         NeighborAnnouncementDto prev = getPreviousAnnouncement(studyId, announcementId, currentMember, study);
         NeighborAnnouncementDto next = getNextAnnouncement(studyId, announcementId, currentMember, study);
 
-        // 첨부파일과 이미지 URL은 현재 구현에서는 빈 리스트로 처리
-        // TODO: 실제 첨부파일과 이미지 서비스 연동 필요
-        List<String> attachmentUrls = new ArrayList<>();
-        List<PresignedUrlResponse> imageUrls = new ArrayList<>();
+        List<String> attachments = attachmentRepository.findAllByAnnouncement(announcement).stream()
+                .sorted(Comparator.comparing(Attachment::getSortOrder))
+                .map(Attachment::getUrl)
+                .toList();
+        List<PresignedUrlResponse> images = imageRepository.findAllByAnnouncement(announcement).stream()
+                .sorted(Comparator.comparing(Image::getSortOrder))
+                .map(image -> new PresignedUrlResponse(
+                        image.getResourceKey(), s3Service.generateDownloadPresignedUrl(image.getResourceKey())))
+                .toList();
 
-        return AnnouncementDetailResponse.from(announcement, attachmentUrls, imageUrls, prev, next);
+        return AnnouncementDetailResponse.from(announcement, attachments, images, prev, next);
     }
 
     private NeighborAnnouncementDto getPreviousAnnouncement(
@@ -324,16 +337,12 @@ public class CommonStudyService {
                 && (currentMember.getMemberRole() == MemberRole.ADMIN
                         || study.getInstructor().equals(currentMember))) {
 
-            previousAnnouncements = announcementRepository.findPreviousAnnouncements(
+            previousAnnouncements = announcementRepository.findPreviousStudyAnnouncements(
                     studyId, AnnouncementType.STUDY, currentAnnouncement.getCreatedAt());
         } else {
             // 일반 사용자라면 공개된 공지에서만 이전 공지 조회
-            previousAnnouncements = announcementRepository
-                    .findByStudyIdAndAnnouncementTypeAndIsPublicTrueOrderByCreatedAtDesc(
-                            studyId, AnnouncementType.STUDY)
-                    .stream()
-                    .filter(a -> a.getCreatedAt().isBefore(currentAnnouncement.getCreatedAt()))
-                    .toList();
+            previousAnnouncements = announcementRepository.findPreviousPublicStudyAnnouncements(
+                    studyId, AnnouncementType.STUDY, currentAnnouncement.getCreatedAt());
         }
 
         if (!previousAnnouncements.isEmpty()) {
@@ -361,16 +370,12 @@ public class CommonStudyService {
                 && (currentMember.getMemberRole() == MemberRole.ADMIN
                         || study.getInstructor().equals(currentMember))) {
 
-            nextAnnouncements = announcementRepository.findNextAnnouncements(
+            nextAnnouncements = announcementRepository.findNextStudyAnnouncements(
                     studyId, AnnouncementType.STUDY, currentAnnouncement.getCreatedAt());
         } else {
             // 일반 사용자라면 공개된 공지에서만 다음 공지 조회
-            nextAnnouncements = announcementRepository
-                    .findByStudyIdAndAnnouncementTypeAndIsPublicTrueOrderByCreatedAtDesc(
-                            studyId, AnnouncementType.STUDY)
-                    .stream()
-                    .filter(a -> a.getCreatedAt().isAfter(currentAnnouncement.getCreatedAt()))
-                    .toList();
+            nextAnnouncements = announcementRepository.findNextPublicStudyAnnouncements(
+                    studyId, AnnouncementType.STUDY, currentAnnouncement.getCreatedAt());
         }
 
         if (!nextAnnouncements.isEmpty()) {
