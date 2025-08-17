@@ -2,7 +2,6 @@ package com.hiarc.hiarc.domain.announcement.application;
 
 import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.announcement.domain.Announcement;
-import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
 import com.hiarc.hiarc.domain.announcement.dto.NeighborAnnouncementDto;
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementSearchRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
@@ -56,7 +55,7 @@ public class AnnouncementService {
             throw new GeneralException(ErrorStatus.ACCESS_DENIED);
         }
 
-        if (announcement.getAnnouncementType() == AnnouncementType.LECTURE) {
+        if (announcement.getLecture() != null) {
             validateLectureAnnouncementAccess(announcement);
         }
 

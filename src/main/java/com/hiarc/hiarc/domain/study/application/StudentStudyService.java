@@ -177,7 +177,7 @@ public class StudentStudyService {
 
         // 2. 강의 공지 조회
         Announcement announcement = announcementRepository.findByStudyIdAndLectureRoundAndAnnouncementType(
-                studyId, round, AnnouncementType.LECTURE);
+                studyId, round, AnnouncementType.STUDY);
 
         if (announcement == null) {
             throw new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND);

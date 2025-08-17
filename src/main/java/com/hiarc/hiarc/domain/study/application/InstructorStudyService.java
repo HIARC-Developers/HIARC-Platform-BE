@@ -245,12 +245,12 @@ public class InstructorStudyService {
         // 스터디 강사 권한 검증
         validateStudyAdminOrInstructor(studyId);
 
-        // announcementType이 Lecture, Study인 경우만 허용
-        if (request.announcementType() != AnnouncementType.LECTURE
-                && request.announcementType() != AnnouncementType.STUDY) {
+        // announcementType이 Study인 경우만 허용
+        if (request.announcementType() != AnnouncementType.STUDY) {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
 
+        // Todo: studyId를 프론트에서 두번 받는 문제가 있음.
         // request에 studyId 설정
         AnnouncementCreateUpdateRequest requestWithStudyId = new AnnouncementCreateUpdateRequest(
                 request.title(),
@@ -278,12 +278,12 @@ public class InstructorStudyService {
         // 스터디 강사 권한 검증
         validateStudyAdminOrInstructor(studyId);
 
-        // announcementType이 Lecture, Study인 경우만 허용
-        if (request.announcementType() != AnnouncementType.LECTURE
-                && request.announcementType() != AnnouncementType.STUDY) {
+        // announcementType이 Study인 경우만 허용
+        if (request.announcementType() != AnnouncementType.STUDY) {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
 
+        // Todo: studyId를 프론트에서 두번 받는 문제가 있음.
         // request에 studyId 설정
         AnnouncementCreateUpdateRequest requestWithStudyId = new AnnouncementCreateUpdateRequest(
                 request.title(),
@@ -319,8 +319,7 @@ public class InstructorStudyService {
         }
 
         // 기존 공지의 타입이 Lecture, Study인지 확인
-        if (announcement.getAnnouncementType() != AnnouncementType.LECTURE
-                && announcement.getAnnouncementType() != AnnouncementType.STUDY) {
+        if (announcement.getAnnouncementType() != AnnouncementType.STUDY) {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
 

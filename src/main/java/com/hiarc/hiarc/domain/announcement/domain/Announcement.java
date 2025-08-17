@@ -157,7 +157,7 @@ public class Announcement extends BaseEntity {
                 .scheduleStartAt(scheduleStartAt)
                 .scheduleEndAt(scheduleEndAt)
                 .content(content)
-                .announcementType(LECTURE)
+                .announcementType(STUDY)
                 .isPublic(isPublic)
                 .semester(semester)
                 .study(study)
