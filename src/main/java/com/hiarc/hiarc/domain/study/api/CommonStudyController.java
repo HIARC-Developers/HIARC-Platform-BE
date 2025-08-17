@@ -21,6 +21,7 @@ public class CommonStudyController {
 
     private final CommonStudyService commonStudyService;
 
+    // 공개
     @Operation(summary = "모든 스터디 조회", description = "모든 스터디 리스트를 조회합니다. 학기 ID와 스터디 이름으로 필터링할 수 있습니다.")
     @GetMapping
     public ResponseEntity<Page<AllStudyResponse>> getAllStudies(
@@ -30,6 +31,7 @@ public class CommonStudyController {
         return ResponseEntity.ok(commonStudyService.getAllStudies(semesterId, studyName, pageable));
     }
 
+    // 공개
     @Operation(
             summary = "공개 스터디 조회",
             description =
@@ -39,18 +41,21 @@ public class CommonStudyController {
         return ResponseEntity.ok(commonStudyService.getPublicStudy());
     }
 
+    // ASSOCIATE
     @Operation(summary = "내 스터디 정보 조회", description = "내가 참여한 스터디 정보를 조회합니다.")
     @GetMapping("/me")
     public ResponseEntity<MyStudyResponse> getMyStudyInfo(@RequestParam Boolean isCurrent) {
         return ResponseEntity.ok(commonStudyService.getMyStudyInfo(isCurrent));
     }
 
+    // 공개
     @Operation(summary = "스터디 상세 정보 조회", description = "특정 스터디의 상세 정보를 조회합니다.")
     @GetMapping("/{studyId}")
     public ResponseEntity<StudyDetailResponse> getStudyDetail(@PathVariable Long studyId) {
         return ResponseEntity.ok(commonStudyService.getStudyDetail(studyId));
     }
 
+    // REGULAR
     @Operation(summary = "스터디 신청", description = "특정 스터디에 신청합니다.")
     @PostMapping("/{studyId}/application")
     public ResponseEntity<Void> applyToStudy(@PathVariable Long studyId) {
@@ -58,12 +63,14 @@ public class CommonStudyController {
         return ResponseEntity.ok().build();
     }
 
+    // ASSOCIATE
     @Operation(summary = "스터디 강의 확인", description = "스터디에서 개설된 모든 강의를 확인합니다. 강사 또는 관리자라면, 비공개 강의도 조회 가능합니다.")
     @GetMapping("/{studyId}/lecture")
     public ResponseEntity<List<LectureSimpleResponse>> getAllLectures(@PathVariable Long studyId) {
         return ResponseEntity.ok(commonStudyService.getAllLectures(studyId));
     }
 
+    // 공개
     @Operation(
             summary = "스터디 공지 전체 조회",
             description = "스터디의 공지를 최신순으로 페이징합니다. 회차 공지는 포함하지 않습니다. 강사 또는 관리자라면, 비공개 공지도 조회 가능합니다.")
@@ -73,6 +80,7 @@ public class CommonStudyController {
         return ResponseEntity.ok(commonStudyService.getAllStudyAnnouncements(studyId, pageable));
     }
 
+    // 공개
     @Operation(
             summary = "스터디 특정 공지 조회",
             description = "스터디의 공지를 조회합니다. 회차 공지는 포함하지 않습니다. 강사 또는 관리자라면, 비공개 공지도 조회 가능하며, 비공개 공지도 이웃 page 정보에 포함됩니다.")

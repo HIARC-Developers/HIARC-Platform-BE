@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,7 @@ public class MemberExcelService {
     private final SemesterMemberRepository semesterMemberRepository;
     private final StudentRepository studentRepository;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
     public void downloadMembersBySemester(Long semesterId, HttpServletResponse response) throws IOException {
         // 1. 기획 명세에 맞게 데이터를 조회하고 DTO 리스트를 생성합니다.

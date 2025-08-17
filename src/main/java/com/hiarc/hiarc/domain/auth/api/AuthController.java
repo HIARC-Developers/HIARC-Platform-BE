@@ -10,7 +10,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,24 +22,29 @@ public class AuthController {
 
     private final AuthService authService;
 
+    // GUEST
+    // TODO: 솔브드 연결 및 개발 필요
     @Operation(summary = "Boj Handle 유효성 검사", description = "가입 시에 핸들이 중복되거나 존재하는지 검증합니다.")
     @PostMapping("/valid-handle")
     public ResponseEntity<BojHandleValidationResponse> validateHandle(BojHandleValidationRequest request) {
         return ResponseEntity.ok(authService.validateHandle(request));
     }
 
+    // GUEST
     @Operation(summary = "회원 가입", description = "비회원 -> 준회원 가입 API 입니다. OAuth 토큰이 필요합니다.")
     @PostMapping("/signup")
-    public ResponseEntity<RecruitmentApplyResponse> signup(@RequestBody @Valid SignupRequest request) {
+    public ResponseEntity<RecruitmentApplyResponse> signup(@RequestBody SignupRequest request) {
         return ResponseEntity.ok(authService.signup(request));
     }
 
+    // GUEST
     @Operation(summary = "내 인증 정보", description = "로그인한 사용자 ID, 권한 정보를 받아옵니다. 렌더링에 사용됩니다.")
     @GetMapping("/me")
     public ResponseEntity<MyInfoResponse> getMyInfo() {
         return ResponseEntity.ok(authService.getMyInfo());
     }
 
+    // GUEST
     @Operation(summary = "토큰 갱신", description = "AT, RT를 갱신합니다.")
     @PostMapping("/refresh")
     public ResponseEntity<Void> refreshJwtAndRotate(
@@ -49,6 +53,7 @@ public class AuthController {
         return ResponseEntity.ok().build();
     }
 
+    // GUEST
     @Operation(summary = "로그아웃", description = "토큰을 만료시킵니다. 사용자는 로그아웃합니다.")
     @PostMapping("/refresh/logout")
     public ResponseEntity<Void> logout(

@@ -24,6 +24,7 @@ public class RecruitmentController {
         }
     */
 
+    // GUEST
     @Operation(summary = "학회 신청 정보 조회", description = "학회원 신청 후의 안내사항을 다시 조회합니다.")
     @GetMapping("/application")
     public ResponseEntity<RecruitmentApplyResponse> getApplicationInfo() {
