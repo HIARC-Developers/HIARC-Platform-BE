@@ -17,6 +17,7 @@ public record StudyDetailResponse(
         Integer currentParticipants,
         LocalDate recruitmentStartDate,
         LocalDate recruitmentEndDate,
+        String precaution,
         Integer semesterYear,
         SemesterType semesterType,
         List<DayOfWeek> scheduledDays,
@@ -36,6 +37,9 @@ public record StudyDetailResponse(
         LocalDate recruitmentEndDate =
                 study.getRecruitment() != null ? study.getRecruitment().getEndDate() : null;
 
+        String precaution =
+                study.getRecruitment() != null ? study.getRecruitment().getPrecaution() : null;
+
         return new StudyDetailResponse(
                 study.getId(),
                 study.getName(),
@@ -45,6 +49,7 @@ public record StudyDetailResponse(
                 study.getStudents().size(),
                 recruitmentStartDate,
                 recruitmentEndDate,
+                precaution,
                 study.getSemester().getSemesterYear(),
                 study.getSemester().getSemesterType(),
                 study.getScheduledDays(), // 여기

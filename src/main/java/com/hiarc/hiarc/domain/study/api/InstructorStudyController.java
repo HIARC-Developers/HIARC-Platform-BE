@@ -12,6 +12,7 @@ import com.hiarc.hiarc.domain.study.dto.request.UpdateStudentStatusRequest;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -36,7 +37,7 @@ public class InstructorStudyController {
     @Operation(summary = "공지 생성", description = "Lecture 또는 Study 타입의 공지를 생성합니다")
     @PostMapping("/announcements")
     public ResponseEntity<AdminAnnouncementSimpleResponse> createAnnouncement(
-            @PathVariable Long studyId, @RequestBody AnnouncementCreateUpdateRequest request) {
+            @PathVariable Long studyId, @RequestBody @Valid AnnouncementCreateUpdateRequest request) {
         return ResponseEntity.ok(instructorStudyService.createAnnouncement(studyId, request));
     }
 
@@ -45,7 +46,7 @@ public class InstructorStudyController {
     public ResponseEntity<AdminAnnouncementSimpleResponse> updateAnnouncement(
             @PathVariable Long studyId,
             @PathVariable Long announcementId,
-            @RequestBody AnnouncementCreateUpdateRequest request) {
+            @RequestBody @Valid AnnouncementCreateUpdateRequest request) {
         return ResponseEntity.ok(instructorStudyService.updateAnnouncement(studyId, announcementId, request));
     }
 

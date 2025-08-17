@@ -8,6 +8,7 @@ import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleR
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -48,14 +49,14 @@ public class AdminAnnouncementController {
     @Operation(summary = "공지 생성", description = "공지를 생성합니다")
     @PostMapping
     public ResponseEntity<AdminAnnouncementSimpleResponse> createAnnouncement(
-            @RequestBody AnnouncementCreateUpdateRequest request) {
+            @RequestBody @Valid AnnouncementCreateUpdateRequest request) {
         return ResponseEntity.ok(adminAnnouncementService.createAnnouncement(request));
     }
 
     @Operation(summary = "공지 수정", description = "공지를 수정합니다")
     @PatchMapping("/{announcementId}")
     public ResponseEntity<AdminAnnouncementSimpleResponse> updateAnnouncement(
-            @PathVariable Long announcementId, @RequestBody AnnouncementCreateUpdateRequest request) {
+            @PathVariable Long announcementId, @RequestBody @Valid AnnouncementCreateUpdateRequest request) {
         return ResponseEntity.ok(adminAnnouncementService.updateAnnouncement(announcementId, request));
     }
 
