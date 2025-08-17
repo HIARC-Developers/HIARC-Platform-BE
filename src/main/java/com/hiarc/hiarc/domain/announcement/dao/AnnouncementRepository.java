@@ -2,29 +2,84 @@ package com.hiarc.hiarc.domain.announcement.dao;
 
 import com.hiarc.hiarc.domain.announcement.domain.Announcement;
 import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface AnnouncementRepository extends JpaRepository<Announcement, Long>, AnnouncementRepositoryCustom {
 
-    List<Announcement> findByScheduleStartAtBetweenAndIsPublicTrue(
-            LocalDateTime startDateTime, LocalDateTime endDateTime);
+    // scheduleStartAt 있으면 무조건 그거 기준으로 정렬.
+    @Query(
+            """
+            SELECT a FROM Announcement a
+            WHERE (
+                    (a.scheduleStartAt BETWEEN :startDateTime AND :endDateTime)
+                 OR (a.scheduleStartAt IS NULL AND a.createdAt BETWEEN :startDateTime AND :endDateTime)
+                  )
+              AND a.isPublic = true
+            ORDER BY COALESCE(a.scheduleStartAt, a.createdAt)
+            """)
+    List<Announcement> findPublicScheduleByDateTimeBetween(
+            @Param("startDateTime") LocalDateTime startDateTime, @Param("endDateTime") LocalDateTime endDateTime);
 
     @Query(
             """
-    SELECT a
-    FROM Announcement a
-    WHERE a.applicationForm IS NOT NULL
-      AND a.applicationForm.dateRange.startDate >= :startDate
-      AND a.applicationForm.dateRange.endDate <= :endDate
-      AND a.isPublic = true
-    """)
-    List<Announcement> findApplicationSchedule(
-            @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
+            SELECT a
+            FROM Announcement a
+            WHERE a.scheduleStartAt > :currentTime
+            AND a.isPublic = true
+            AND a.announcementType != :announcementType
+            ORDER BY a.scheduleStartAt DESC
+            """)
+    List<Announcement> findPublicScheduleAtFutureExclude(
+            @Param("currentTime") LocalDateTime currentTime,
+            @Param("announcementType") AnnouncementType announcementType,
+            Pageable pageable);
+
+    @Query(
+            """
+            SELECT a
+            FROM Announcement a
+            WHERE COALESCE(a.scheduleStartAt, a.createdAt) <= :currentTime
+            AND a.isPublic = true
+            AND a.announcementType != :announcementType
+            ORDER BY COALESCE(a.scheduleStartAt, a.createdAt) DESC
+            """)
+    List<Announcement> findPublicScheduleAtPastExclude(
+            @Param("currentTime") LocalDateTime currentTime,
+            @Param("announcementType") AnnouncementType announcementType,
+            Pageable pageable);
+
+    @Query(
+            """
+            SELECT a
+            FROM Announcement a
+            WHERE a.scheduleStartAt > :currentTime
+            AND a.isPublic = true
+            AND a.announcementType = :announcementType
+            ORDER BY a.scheduleStartAt DESC
+            """)
+    List<Announcement> findPublicScheduleAtFutureInclude(
+            @Param("currentTime") LocalDateTime currentTime,
+            @Param("announcementType") AnnouncementType announcementType,
+            Pageable pageable);
+
+    @Query(
+            """
+            SELECT a
+            FROM Announcement a
+            WHERE COALESCE(a.scheduleStartAt, a.createdAt) <= :currentTime
+            AND a.isPublic = true
+            AND a.announcementType = :announcementType
+            ORDER BY COALESCE(a.scheduleStartAt, a.createdAt) DESC
+            """)
+    List<Announcement> findPublicScheduleAtPastInclude(
+            @Param("currentTime") LocalDateTime currentTime,
+            @Param("announcementType") AnnouncementType announcementType,
+            Pageable pageable);
 
     @Query(
             """

@@ -4,15 +4,17 @@ import static com.hiarc.hiarc.domain.announcement.domain.AnnouncementType.*;
 
 import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.announcement.domain.Announcement;
-import com.hiarc.hiarc.domain.schedule.dto.GeneralScheduleDto;
-import com.hiarc.hiarc.domain.schedule.dto.StudyScheduleDto;
+import com.hiarc.hiarc.domain.schedule.dto.ScheduleDto;
 import com.hiarc.hiarc.domain.schedule.dto.request.ScheduleRequestParam;
 import com.hiarc.hiarc.domain.schedule.dto.response.DayScheduleResponse;
+import com.hiarc.hiarc.domain.schedule.dto.response.ExternalScheduleResponse;
+import com.hiarc.hiarc.domain.schedule.dto.response.UpcomingScheduleResponse;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -33,45 +35,57 @@ public class ScheduleService {
 
         Map<LocalDate, DayScheduleResponse> scheduleMap = new HashMap<>();
         for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
-            scheduleMap.put(
-                    date, new DayScheduleResponse(date, new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
+            scheduleMap.put(date, new DayScheduleResponse(date, null, new ArrayList<>()));
         }
 
         // Todo: Rating 로직
 
-        // Not Application Form
+        // Schedule Form & Not Schedule Form 한번에 조회
         List<Announcement> announcements =
-                announcementRepository.findByScheduleStartAtBetweenAndIsPublicTrue(startDateTime, endDateTime);
+                announcementRepository.findPublicScheduleByDateTimeBetween(startDateTime, endDateTime);
         for (Announcement announcement : announcements) {
             DayScheduleResponse response =
                     scheduleMap.get(announcement.getScheduleStartAt().toLocalDate());
-            if (announcement.getAnnouncementType() == STUDY) {
-                response.study().add(StudyScheduleDto.from(announcement));
-            } else {
-                response.general().add(GeneralScheduleDto.from(announcement));
-            }
-        }
-
-        // Application Form
-        List<Announcement> applicationAnnouncements =
-                announcementRepository.findApplicationSchedule(startDate, endDate);
-        for (Announcement applicationAnnouncement : applicationAnnouncements) {
-            LocalDate applicationStartDate =
-                    applicationAnnouncement.getApplicationForm().getDateRange().getStartDate();
-            LocalDate applicationEndDate =
-                    applicationAnnouncement.getApplicationForm().getDateRange().getEndDate();
-            for (LocalDate date = applicationStartDate; !date.isAfter(applicationEndDate); date = date.plusDays(1)) {
-                DayScheduleResponse response = scheduleMap.get(date);
-                if (applicationAnnouncement.getAnnouncementType() == STUDY) {
-                    response.study().add(StudyScheduleDto.from(applicationAnnouncement));
-                } else {
-                    response.general().add(GeneralScheduleDto.from(applicationAnnouncement));
-                }
-            }
+            response.schedules().add(ScheduleDto.from(announcement));
         }
 
         return scheduleMap.values().stream()
                 .sorted(Comparator.comparing(DayScheduleResponse::date))
                 .toList();
+    }
+
+    /**
+     * 메인 페이지 - 다가오는 소식, 외부 소식
+     * 일시 기준 미래 최대 10개 조회 -> 조회 결과 n개
+     * 일시, 작성일 기준 과거(현재 포함) 20 - n개 조회
+     */
+    public UpcomingScheduleResponse getUpcomingSchedule() {
+        LocalDateTime now = LocalDateTime.now();
+
+        // Todo: 하이팅 로직
+
+        List<Announcement> futureSchedules =
+                announcementRepository.findPublicScheduleAtFutureExclude(now, EXTERNAL, PageRequest.of(0, 10));
+
+        int remainCount = 20 - futureSchedules.size();
+
+        List<Announcement> pastSchedules =
+                announcementRepository.findPublicScheduleAtPastExclude(now, EXTERNAL, PageRequest.of(0, remainCount));
+
+        return UpcomingScheduleResponse.of(null, futureSchedules, pastSchedules);
+    }
+
+    public ExternalScheduleResponse getExternalSchedule() {
+        LocalDateTime now = LocalDateTime.now();
+
+        List<Announcement> futureSchedules =
+                announcementRepository.findPublicScheduleAtFutureInclude(now, EXTERNAL, PageRequest.of(0, 10));
+
+        int remainCount = 20 - futureSchedules.size();
+
+        List<Announcement> pastSchedules =
+                announcementRepository.findPublicScheduleAtPastInclude(now, EXTERNAL, PageRequest.of(0, remainCount));
+
+        return ExternalScheduleResponse.of(futureSchedules, pastSchedules);
     }
 }
