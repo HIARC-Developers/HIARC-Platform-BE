@@ -20,12 +20,14 @@ public class StudentStudyController {
 
     private final StudentStudyService studentStudyService;
 
+    // ASSOCIATE
     @Operation(summary = "내 스터디 상세 정보 조회", description = "특정 스터디에서 내가 참여한 정보를 상세하게 조회합니다.")
     @GetMapping("/{studyId}/me")
     public ResponseEntity<MyStudyDetailResponse> getMyStudyDetail(@PathVariable Long studyId) {
         return ResponseEntity.ok(studentStudyService.getMyStudyDetail(studyId));
     }
 
+    // ASSOCIATE
     @Operation(summary = "라운드별 과제 열람", description = "특정 스터디의 특정 과제를 열람합니다.")
     @GetMapping("/{studyId}/lecture/{round}/assignment")
     public ResponseEntity<RoundAssignmentResponse> getRoundAssignment(
@@ -33,6 +35,7 @@ public class StudentStudyController {
         return ResponseEntity.ok(studentStudyService.getRoundAssignment(studyId, round));
     }
 
+    // REGULAR
     @Operation(summary = "라운드별 출석 체크", description = "특정 스터디의 특정 라운드에 출석합니다.")
     @PostMapping("/{studyId}/lecture/{round}/attendance-code")
     public ResponseEntity<Void> attendRound(
@@ -41,12 +44,14 @@ public class StudentStudyController {
         return ResponseEntity.ok().build();
     }
 
+    // REGULAR
     @Operation(summary = "현재 출석 가능한 강의 조회", description = "현재 시간 기준, 수강생이 출석해야 할 강의 정보를 조회합니다. 이미 출결을 완료했다면 예외를 반환합니다.")
     @GetMapping("/me/current-for-attendance")
     public ResponseEntity<CurrentStudyForAttendanceResponse> findCurrentLectureForAttendance() {
         return ResponseEntity.ok(studentStudyService.findCurrentLectureForAttendance());
     }
 
+    // ASSOCIATE
     @Operation(
             summary = "스터디 강의 공지 조회",
             description = "스터디의 강의 공지를 조회합니다. 강사 또는 관리자라면, 비공개 강의도 조회 가능하며, 비공개 강의도 이웃 page 정보에 포함됩니다.")

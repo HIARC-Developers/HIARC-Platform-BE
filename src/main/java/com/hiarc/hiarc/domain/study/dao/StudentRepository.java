@@ -12,7 +12,6 @@ import org.springframework.data.repository.query.Param;
 
 public interface StudentRepository extends JpaRepository<Student, Long>, StudentRepositoryCustom {
 
-    // TODO: List<StudyMember>로 변경
     Optional<List<Student>> findByStudy(Study study);
 
     Optional<Student> findByStudyIdAndMemberId(Long studyId, Long memberId);

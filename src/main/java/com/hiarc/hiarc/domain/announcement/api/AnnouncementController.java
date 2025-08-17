@@ -22,6 +22,7 @@ public class AnnouncementController {
 
     private final AnnouncementService announcementService;
 
+    // 공개
     @Operation(summary = "공지 페이지 검색", description = "공지를 쿼리 및 페이징하여 검색합니다.")
     @GetMapping
     public ResponseEntity<Page<AnnouncementSimpleResponse>> searchAnnouncements(
@@ -29,6 +30,7 @@ public class AnnouncementController {
         return ResponseEntity.ok(announcementService.searchAnnouncements(request, pageable));
     }
 
+    // 공개
     @Operation(summary = "특정 공지 조회", description = "특정 id의 공지를 조회합니다.")
     @GetMapping("/{announcementId}")
     public ResponseEntity<AnnouncementDetailResponse> getAnnouncement(

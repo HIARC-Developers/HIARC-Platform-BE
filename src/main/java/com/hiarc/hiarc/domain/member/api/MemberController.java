@@ -17,12 +17,14 @@ public class MemberController {
 
     private final MemberService memberService;
 
+    // ASSOCIATE
     @Operation(summary = "내 프로필 조회", description = "내 프로필을 조회합니다.")
     @GetMapping("/me")
     public ResponseEntity<MemberProfileResponse> getMemberProfile() {
         return ResponseEntity.ok(memberService.getMyProfile());
     }
 
+    // GUEST
     @Operation(summary = "내 회원가입 정보 조회", description = "내 회원가입 정보를 조회합니다. 학회원 신청 시 사용됩니다.")
     @GetMapping("/my-signup-info")
     public ResponseEntity<MySignupInfoResponse> getMySignupInfo() {
@@ -35,6 +37,7 @@ public class MemberController {
         return ResponseEntity.ok(memberService.getMemberProfile(memberId));
     }
 
+    // ASSOCIATE
     @Operation(summary = "자기소개 수정", description = "자기소개를 수정합니다.")
     @PatchMapping("/me/introduction")
     public ResponseEntity<Void> updateIntroduction(@RequestBody UpdateIntroductionRequest requestDto) {

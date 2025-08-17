@@ -38,7 +38,7 @@ public class ScheduledDay {
     // Todo: (구현하다 생각난거) daysOfWeek를 List로 받으면 동일 요일 악의적으로 여러번 넘어올 수 있음 (당장 안고쳐도될듯)
     public static ScheduledDay from(List<DayOfWeek> daysOfWeek) {
         int rawScheduledDayData = 0;
-        for (DayOfWeek dayOfWeek : daysOfWeek) {
+        for (DayOfWeek dayOfWeek : new java.util.HashSet<>(daysOfWeek)) {
             rawScheduledDayData = rawScheduledDayData | 1 << dayOfWeek.getValue();
         }
         return new ScheduledDay(rawScheduledDayData);

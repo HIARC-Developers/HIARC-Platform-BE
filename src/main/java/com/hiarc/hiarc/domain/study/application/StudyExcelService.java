@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,7 @@ public class StudyExcelService {
     // Study의 전체 회차 목록을 가져오기 위해 StudyRepository 주입
     private final StudyRepository studyRepository;
 
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
     public void downloadStudyMembers(Long studyId, HttpServletResponse response) throws IOException {
 

@@ -16,6 +16,7 @@ public class StudyExcelController {
 
     private final StudyExcelService studyExcelService;
 
+    // REGULAR
     @Operation(summary = "스터디원 명단 다운로드", description = "특정 스터디의 스터디원 정보를 Excel 파일로 다운로드합니다.")
     @GetMapping("/{studyId}/download")
     public void downloadStudyMembers(@PathVariable Long studyId, HttpServletResponse response) throws IOException {

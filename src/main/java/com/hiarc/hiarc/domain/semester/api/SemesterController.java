@@ -18,6 +18,7 @@ public class SemesterController {
 
     private final SemesterService semesterService;
 
+    // 공개
     @Operation(summary = "현재 학기 정보 조회", description = "현재 학기, 현재 모집중인 학기 정보를 조회합니다.")
     @GetMapping("/now")
     public ResponseEntity<SemesterInfoResponse> getCurrentSemesterInfo() {
