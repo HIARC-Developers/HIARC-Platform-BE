@@ -215,7 +215,7 @@ public class InstructorStudyService {
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
-    public AttendanceCodeResponse generateAttendanceCode(Long studyId, Integer round) {
+    public void generateAttendanceCode(Long studyId, Integer round, RoundAttendanceRequest request) {
         Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
         Study study = studyRepository
@@ -226,7 +226,33 @@ public class InstructorStudyService {
                 .findByStudyAndRound(study, round)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
 
-        lecture.startAttendance();
+        try {
+            int parsed = Integer.parseInt(request.code());
+            if (parsed < 0 || parsed >= 1_000_000) {
+                throw new GeneralException(ErrorStatus.INVALID_ATTENDANCE_CODE_INSTRUCTOR);
+            }
+            lecture.startAttendance(parsed);
+        } catch (NumberFormatException e) {
+            throw new GeneralException(ErrorStatus.INVALID_ATTENDANCE_CODE_INSTRUCTOR);
+        }
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public AttendanceCodeResponse getAttendanceCode(Long studyId, Integer round) {
+        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+
+        Study study = studyRepository
+                .findByIdAndInstructorId(studyId, memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+
+        Lecture lecture = lectureRepository
+                .findByStudyAndRound(study, round)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
+
+        if (lecture.getAttendanceCode() == null) {
+            throw new GeneralException(ErrorStatus.ATTENDANCE_CODE_NOT_FOUND);
+        }
 
         return new AttendanceCodeResponse(lecture.getAttendanceCode());
     }

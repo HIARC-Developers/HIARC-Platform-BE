@@ -5,8 +5,8 @@ import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleR
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.study.application.InstructorStudyService;
-import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceRequest;
 import com.hiarc.hiarc.domain.study.dto.request.CreateAssignmentRequest;
+import com.hiarc.hiarc.domain.study.dto.request.RoundAttendanceRequest;
 import com.hiarc.hiarc.domain.study.dto.request.UpdateStudentStatusRequest;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import io.swagger.v3.oas.annotations.Operation;
@@ -66,14 +66,6 @@ public class InstructorStudyController {
         return ResponseEntity.ok(instructorStudyService.getStudentStatus(studyId, memberId));
     }
 
-    @Operation(summary = "수강생 출석 체크", description = "수강생 출석을 체크합니다.")
-    @PostMapping("/attendance")
-    public ResponseEntity<Void> checkAttendance(
-            @PathVariable Long studyId, @RequestBody CheckAttendanceRequest request) {
-        instructorStudyService.checkAttendance(studyId, request);
-        return ResponseEntity.ok().build();
-    }
-
     // REGULAR
     @Operation(summary = "수강생 출결/과제 현황 수정", description = "특정 수강생의 출결 및 과제 현황을 수정합니다.")
     @PatchMapping("/status/{memberId}")
@@ -104,9 +96,17 @@ public class InstructorStudyController {
     // REGULAR
     @Operation(summary = "출결 번호 생성", description = "특정 라운드의 출결을 위한 6자리 번호를 생성하여 10분간 유지합니다.")
     @PostMapping("/lecture/{round}/attendance")
+    public ResponseEntity<Void> generateAttendanceCode(
+            @PathVariable Long studyId, @PathVariable Integer round, @RequestBody RoundAttendanceRequest request) {
+        instructorStudyService.generateAttendanceCode(studyId, round, request);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "출결 번호 열람", description = "특정 라운드의 출결번호를 열람합니다.")
+    @GetMapping("/lecture/{round}/attendance")
     public ResponseEntity<AttendanceCodeResponse> generateAttendanceCode(
             @PathVariable Long studyId, @PathVariable Integer round) {
-        return ResponseEntity.ok(instructorStudyService.generateAttendanceCode(studyId, round));
+        return ResponseEntity.ok(instructorStudyService.getAttendanceCode(studyId, round));
     }
 
     // REGULAR

@@ -73,6 +73,8 @@ public enum ErrorStatus implements BaseErrorCode {
     STUDY_LECTURE_NOT_ATTENDANCE(HttpStatus.BAD_REQUEST, "STUDY4015", "현재 출석을 진행하지 않습니다."),
     STUDY_LECTURE_ASSIGNMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4016", "과제가 존재하지 않습니다."),
     STUDY_NOT_ASSIGNED(HttpStatus.BAD_REQUEST, "STUDY4017", "스터디가 할당되지 않았습니다."),
+    INVALID_ATTENDANCE_CODE_INSTRUCTOR(HttpStatus.BAD_REQUEST, "STUDY4018", "출석 번호 형식이 잘못되었습니다."),
+    ATTENDANCE_CODE_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4019", "출석 번호가 존재하지 않습니다."),
 
     // 대회 관련
     AWARD_NOT_FOUND(HttpStatus.NOT_FOUND, "AWARD4001", "존재하지 않는 대회 내역입니다"),
