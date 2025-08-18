@@ -25,7 +25,9 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -115,7 +117,9 @@ public class WebSecurityConfig {
                         // 기타 모든 요청 - 인증 필요
                         .anyRequest()
                         .authenticated())
-                .exceptionHandling(exceptionHandling -> exceptionHandling.accessDeniedHandler(accessDeniedHandler()))
+                .exceptionHandling(exceptionHandling -> exceptionHandling
+                        .accessDeniedHandler(accessDeniedHandler())
+                        .authenticationEntryPoint(authenticationEntryPoint()))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtExceptionFilter, JwtAuthenticationFilter.class)
                 .build();
@@ -141,6 +145,33 @@ public class WebSecurityConfig {
                 ApiResponse<Void> errorResponse = ApiResponse.of(errorCode, null);
 
                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                response.setCharacterEncoding("UTF-8");
+
+                String jsonResponse = objectMapper.writeValueAsString(errorResponse);
+                response.getWriter().write(jsonResponse);
+            }
+        };
+    }
+
+    @Bean
+    public AuthenticationEntryPoint authenticationEntryPoint() {
+        return new AuthenticationEntryPoint() {
+            @Override
+            public void commence(
+                    HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
+                    throws IOException, ServletException {
+                // GlobalExceptionHandler와 동일한 로직
+                String requestInfo = String.format("[%s] %s", request.getMethod(), request.getRequestURI());
+
+                // 로그 기록 (GlobalExceptionHandler와 동일한 형식)
+                log.warn("AuthenticationException 발생: {} - message={}", requestInfo, authException.getMessage());
+
+                // ApiResponse 형식으로 응답 (GlobalExceptionHandler와 동일한 형식)
+                BaseErrorCode errorCode = ErrorStatus.JWT_TOKEN_MISSING;
+                ApiResponse<Void> errorResponse = ApiResponse.of(errorCode, null);
+
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                 response.setCharacterEncoding("UTF-8");
 
