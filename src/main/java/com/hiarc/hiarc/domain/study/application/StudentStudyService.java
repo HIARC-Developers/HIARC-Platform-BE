@@ -53,9 +53,11 @@ public class StudentStudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        Student student = studentRepository
-                .findByMemberAndStudy(member, study)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
+        if (member.getMemberRole() != MemberRole.ADMIN) {
+            studentRepository
+                    .findByMemberAndStudy(member, study)
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
+        }
 
         Lecture lecture = lectureRepository
                 .findByStudyAndRound(study, round)
