@@ -112,7 +112,6 @@ public class AuthService {
             currentMember.updateMemberRole(MemberRole.REGULAR);
         } else {
             semesterMember = SemesterMember.createPendingSemesterMember(currentRecruitingSemester, currentMember);
-            currentMember.updateMemberRole(MemberRole.ASSOCIATE);
         }
 
         semesterMemberRepository.save(semesterMember);

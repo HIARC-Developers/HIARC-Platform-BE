@@ -186,9 +186,7 @@ public class InstructorStudyService {
     @Transactional
     public void updateStudyIntroduction(Long studyId, UpdateIntroductionRequest request) {
         Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
-        Study study = studyRepository
-                .findByIdAndInstructorId(studyId, memberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+        Study study = studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
         study.updateIntroduction(request.introduction());
     }
@@ -197,9 +195,7 @@ public class InstructorStudyService {
     @Transactional
     public void createOrUpdateAssignment(Long studyId, Integer round, CreateAssignmentRequest request) {
         Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
-        Study study = studyRepository
-                .findByIdAndInstructorId(studyId, memberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+        Study study = studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
         // Lecture를 찾아서 Assignment를 업데이트
         Lecture lecture = lectureRepository
@@ -216,11 +212,7 @@ public class InstructorStudyService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void generateAttendanceCode(Long studyId, Integer round, RoundAttendanceRequest request) {
-        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
-
-        Study study = studyRepository
-                .findByIdAndInstructorId(studyId, memberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+        Study study = studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
         Lecture lecture = lectureRepository
                 .findByStudyAndRound(study, round)
@@ -242,9 +234,7 @@ public class InstructorStudyService {
     public AttendanceCodeResponse getAttendanceCode(Long studyId, Integer round) {
         Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
-        Study study = studyRepository
-                .findByIdAndInstructorId(studyId, memberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+        Study study = studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
         Lecture lecture = lectureRepository
                 .findByStudyAndRound(study, round)
@@ -354,7 +344,7 @@ public class InstructorStudyService {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
 
-        // 기존 공지의 타입이 Lecture, Study인지 확인
+        // 기존 공지의 타입이 Study인지 확인
         if (announcement.getAnnouncementType() != AnnouncementType.STUDY) {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }

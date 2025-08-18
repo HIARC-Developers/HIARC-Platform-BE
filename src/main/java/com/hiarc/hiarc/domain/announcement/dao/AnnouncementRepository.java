@@ -86,21 +86,14 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             SELECT a FROM Announcement a
             WHERE a.study.id = :studyId
             AND a.announcementType = :announcementType
+            AND a.createdAt < :createdAt
+            AND a.lecture IS NULL
             ORDER BY a.createdAt DESC
             """)
-    List<Announcement> findByStudyIdAndAnnouncementTypeOrderByCreatedAtDesc(
-            @Param("studyId") Long studyId, @Param("announcementType") AnnouncementType announcementType);
-
-    @Query(
-            """
-            SELECT a FROM Announcement a
-            WHERE a.study.id = :studyId
-            AND a.announcementType = :announcementType
-            AND a.isPublic = true
-            ORDER BY a.createdAt DESC
-            """)
-    List<Announcement> findByStudyIdAndAnnouncementTypeAndIsPublicTrueOrderByCreatedAtDesc(
-            @Param("studyId") Long studyId, @Param("announcementType") AnnouncementType announcementType);
+    List<Announcement> findPreviousStudyAnnouncements(
+            @Param("studyId") Long studyId,
+            @Param("announcementType") AnnouncementType announcementType,
+            @Param("createdAt") LocalDateTime createdAt);
 
     @Query(
             """
@@ -108,9 +101,11 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             WHERE a.study.id = :studyId
             AND a.announcementType = :announcementType
             AND a.createdAt < :createdAt
+            AND a.isPublic = true
+            AND a.lecture IS NULL
             ORDER BY a.createdAt DESC
             """)
-    List<Announcement> findPreviousAnnouncements(
+    List<Announcement> findPreviousPublicStudyAnnouncements(
             @Param("studyId") Long studyId,
             @Param("announcementType") AnnouncementType announcementType,
             @Param("createdAt") LocalDateTime createdAt);
@@ -121,12 +116,86 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             WHERE a.study.id = :studyId
             AND a.announcementType = :announcementType
             AND a.createdAt > :createdAt
+            AND a.lecture IS NULL
             ORDER BY a.createdAt ASC
             """)
-    List<Announcement> findNextAnnouncements(
+    List<Announcement> findNextStudyAnnouncements(
             @Param("studyId") Long studyId,
             @Param("announcementType") AnnouncementType announcementType,
             @Param("createdAt") LocalDateTime createdAt);
+
+    @Query(
+            """
+            SELECT a FROM Announcement a
+            WHERE a.study.id = :studyId
+            AND a.announcementType = :announcementType
+            AND a.createdAt > :createdAt
+            AND a.isPublic = true
+            AND a.lecture IS NULL
+            ORDER BY a.createdAt ASC
+            """)
+    List<Announcement> findNextPublicStudyAnnouncements(
+            @Param("studyId") Long studyId,
+            @Param("announcementType") AnnouncementType announcementType,
+            @Param("createdAt") LocalDateTime createdAt);
+
+    @Query(
+            """
+            SELECT a FROM Announcement a
+            WHERE a.study.id = :studyId
+            AND a.announcementType = :announcementType
+            AND a.lecture IS NOT NULL
+            AND a.lecture.round < :round
+            ORDER BY a.lecture.round DESC
+            """)
+    List<Announcement> findPreviousLectureAnnouncements(
+            @Param("studyId") Long studyId,
+            @Param("announcementType") AnnouncementType announcementType,
+            @Param("round") Integer round);
+
+    @Query(
+            """
+            SELECT a FROM Announcement a
+            WHERE a.study.id = :studyId
+            AND a.announcementType = :announcementType
+            AND a.isPublic = true
+            AND a.lecture IS NOT NULL
+            AND a.lecture.round < :round
+            ORDER BY a.lecture.round DESC
+            """)
+    List<Announcement> findPreviousPublicLectureAnnouncements(
+            @Param("studyId") Long studyId,
+            @Param("announcementType") AnnouncementType announcementType,
+            @Param("round") Integer round);
+
+    @Query(
+            """
+            SELECT a FROM Announcement a
+            WHERE a.study.id = :studyId
+            AND a.announcementType = :announcementType
+            AND a.lecture IS NOT NULL
+            AND a.lecture.round > :round
+            ORDER BY a.lecture.round ASC
+            """)
+    List<Announcement> findNextLectureAnnouncements(
+            @Param("studyId") Long studyId,
+            @Param("announcementType") AnnouncementType announcementType,
+            @Param("round") Integer round);
+
+    @Query(
+            """
+            SELECT a FROM Announcement a
+            WHERE a.study.id = :studyId
+            AND a.announcementType = :announcementType
+            AND a.isPublic = true
+            AND a.lecture IS NOT NULL
+            AND a.lecture.round > :round
+            ORDER BY a.lecture.round ASC
+            """)
+    List<Announcement> findNextPublicLectureAnnouncements(
+            @Param("studyId") Long studyId,
+            @Param("announcementType") AnnouncementType announcementType,
+            @Param("round") Integer round);
 
     @Query(
             """
