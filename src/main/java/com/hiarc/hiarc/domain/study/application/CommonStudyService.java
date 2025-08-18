@@ -205,6 +205,10 @@ public class CommonStudyService {
             return lectureRepository.findAllByStudy(currentStudy).stream()
                     .sorted(Comparator.comparing(Lecture::getRound))
                     .map(lecture -> new LectureSimpleResponse(
+                            announcementRepository
+                                    .findByStudyIdAndLectureRoundAndAnnouncementType(
+                                            studyId, lecture.getRound(), AnnouncementType.STUDY)
+                                    .getId(),
                             lecture.getRound(),
                             lecture.getTitle(),
                             lecture.getAttendanceCode() != null,
@@ -228,6 +232,10 @@ public class CommonStudyService {
                     .filter(lecture -> Boolean.TRUE.equals(lecture.getIsPublic()))
                     .sorted(Comparator.comparing(Lecture::getRound))
                     .map(lecture -> new LectureSimpleResponse(
+                            announcementRepository
+                                    .findByStudyIdAndLectureRoundAndAnnouncementType(
+                                            studyId, lecture.getRound(), AnnouncementType.STUDY)
+                                    .getId(),
                             lecture.getRound(),
                             lecture.getTitle(),
                             lecture.getAttendanceCode() != null,
@@ -248,6 +256,10 @@ public class CommonStudyService {
                 .filter(lecture -> Boolean.TRUE.equals(lecture.getIsPublic()))
                 .sorted(Comparator.comparing(Lecture::getRound))
                 .map(lecture -> new LectureSimpleResponse(
+                        announcementRepository
+                                .findByStudyIdAndLectureRoundAndAnnouncementType(
+                                        studyId, lecture.getRound(), AnnouncementType.STUDY)
+                                .getId(),
                         lecture.getRound(),
                         lecture.getTitle(),
                         lecture.getAttendanceCode() != null,
