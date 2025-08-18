@@ -354,7 +354,7 @@ public class InstructorStudyService {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
 
-        // 기존 공지의 타입이 Lecture, Study인지 확인
+        // 기존 공지의 타입이 Study인지 확인
         if (announcement.getAnnouncementType() != AnnouncementType.STUDY) {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
