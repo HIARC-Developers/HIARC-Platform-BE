@@ -25,12 +25,14 @@ public class SemesterRecruitment {
         return dateRange != null && dateRange.isRangeNow();
     }
 
-    public void update(
-            DateRange dateRange, String generalDescription, String militaryDescription, String greetingDescription) {
+    public void update(DateRange dateRange) {
         this.dateRange = dateRange != null ? dateRange : new DateRange();
-        this.generalDescription = generalDescription;
-        this.militaryDescription = militaryDescription;
-        this.greetingDescription = greetingDescription;
+    }
+
+    public void update(String generalDescription, String militaryDescription, String greetingDescription) {
+        this.generalDescription = generalDescription == null ? this.generalDescription : generalDescription;
+        this.militaryDescription = militaryDescription == null ? this.militaryDescription : militaryDescription;
+        this.greetingDescription = greetingDescription == null ? this.greetingDescription : greetingDescription;
     }
 
     @Builder(access = AccessLevel.PRIVATE)

@@ -3,6 +3,7 @@ package com.hiarc.hiarc.domain.member.api;
 import com.hiarc.hiarc.domain.member.application.MemberService;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.member.dto.response.*;
+import com.hiarc.hiarc.domain.recruitment.dto.response.MemberIdResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,13 @@ public class MemberController {
     @GetMapping("/my-signup-info")
     public ResponseEntity<MySignupInfoResponse> getMySignupInfo() {
         return ResponseEntity.ok(memberService.getMySignupInfo());
+    }
+
+    // REGULAR
+    @Operation(summary = "핸들로 학회원 ID 조회", description = "핸들로 학회원 ID를 얻습니다.")
+    @GetMapping("/search")
+    public ResponseEntity<MemberIdResponse> getMemberProfile(@RequestParam String bojHandle) {
+        return ResponseEntity.ok(memberService.getMemberId(bojHandle));
     }
 
     // REGULAR

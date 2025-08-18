@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.member.application;
 
 import com.hiarc.hiarc.domain.award.dao.AwardRepository;
 import com.hiarc.hiarc.domain.award.domain.Award;
+import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
@@ -11,6 +12,7 @@ import com.hiarc.hiarc.domain.member.dto.MemberRatingDto;
 import com.hiarc.hiarc.domain.member.dto.MemberStreakDto;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.member.dto.response.*;
+import com.hiarc.hiarc.domain.recruitment.dto.response.MemberIdResponse;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -57,6 +59,10 @@ public class MemberService {
     @Transactional(readOnly = true)
     public MemberProfileResponse getMemberProfile(Long memberId) {
         Member member = findMemberById(memberId);
+
+        if (member.getMemberRole() != MemberRole.REGULAR && member.getMemberRole() != MemberRole.ADMIN) {
+            throw new GeneralException(ErrorStatus.MEMBER_NOT_REGULAR);
+        }
 
         // Rating과 Streak는 현재 구현되지 않았으므로 null로 설정
         MemberRatingDto rating = null;
@@ -236,5 +242,18 @@ public class MemberService {
                             member.getDepartment());
                 })
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public MemberIdResponse getMemberId(String bojHandle) {
+        Member member = memberRepository
+                .findByBojHandle(bojHandle)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        if (member.getMemberRole() != MemberRole.REGULAR && member.getMemberRole() != MemberRole.ADMIN) {
+            throw new GeneralException(ErrorStatus.MEMBER_NOT_REGULAR);
+        }
+
+        return new MemberIdResponse(member.getId());
     }
 }

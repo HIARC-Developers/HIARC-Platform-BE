@@ -82,14 +82,13 @@ public class AdminRecruitmentService {
             throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS);
         }
 
-        recruitmentUtil.validateRecruitmentTime(request.startDate(), request.endDate());
+        if (request.startDate() != null && request.endDate() != null) {
+            recruitmentUtil.validateRecruitmentTime(request.startDate(), request.endDate());
+            semester.getRecruitment().update(new DateRange(request.startDate(), request.endDate()));
+        }
 
         semester.getRecruitment()
-                .update(
-                        new DateRange(request.startDate(), request.endDate()),
-                        request.generalDescription(),
-                        request.militaryDescription(),
-                        request.greetingDescription());
+                .update(request.generalDescription(), request.militaryDescription(), request.greetingDescription());
     }
 
     @Transactional(readOnly = true)
@@ -117,6 +116,14 @@ public class AdminRecruitmentService {
                 .findBySemesterAndMember(semester, member)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_APPLICANT_NOT_FOUND));
 
-        semesterMember.updateApplicationStatus(request.applicationStatus());
+        Semester currentRecruitingSemester =
+                semesterUtil.getCurrentRecruitingSemester().orElse(null);
+
+        if (semester.equals(currentRecruitingSemester)) {
+            semesterMember.updateApplicationStatus(request.applicationStatus());
+            return;
+        }
+
+        // 현재 모집중인 학기 아니라면?
     }
 }

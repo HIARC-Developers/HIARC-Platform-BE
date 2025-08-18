@@ -37,6 +37,7 @@ public enum ErrorStatus implements BaseErrorCode {
     MEMBER_CONFLICT(HttpStatus.CONFLICT, "MEMBER4006", "입력 중 일부 handle이 중복되었습니다."),
     SEASON_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER4007", "SEASON entity가 존재하지 않습니다."),
     STUDENTID_CONFLICT(HttpStatus.CONFLICT, "MEMBER4008", "학번이 중복되었습니다."),
+    MEMBER_NOT_REGULAR(HttpStatus.BAD_REQUEST, "MEMBER4009", "현재 학회원이 아닙니다."),
 
     // solvedAC정보 불러오기 관련
     OPEN_API_FAIL(HttpStatus.INTERNAL_SERVER_ERROR, "OPENAPI5001", "오픈 API 정보 불러오기 실패"),
