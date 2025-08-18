@@ -1,8 +1,14 @@
 package com.hiarc.hiarc.domain.study.application;
 
+import com.hiarc.hiarc.domain.common.role.MemberRole;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
+import com.hiarc.hiarc.domain.study.domain.Study;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
+import com.hiarc.hiarc.global.util.SemesterUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,20 +21,35 @@ public class StudyPermissionEvaluator {
     private final MemberUtil memberUtil;
     private final StudentRepository studentRepository;
     private final StudyRepository studyRepository;
+    private final SemesterUtil semesterUtil;
 
     public boolean isInstructor(Long studyId) {
         return memberUtil
                 .getCurrentMember()
                 .map(member -> {
                     // ADMIN 권한이 있으면 true
-                    if (member.getMemberRole().name().equals("ADMIN")) {
+                    if (member.getMemberRole() == MemberRole.ADMIN) {
                         return true;
                     }
-                    // 스터디 강사인지 확인
-                    return studyRepository
+
+                    Study study = studyRepository
                             .findById(studyId)
-                            .map(study -> study.getInstructor().equals(member))
-                            .orElse(false);
+                            .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+                    // 강사가 아니면 false
+                    if (!study.getInstructor().equals(member)) {
+                        return false;
+                    }
+
+                    Semester currentSemester = semesterUtil
+                            .getCurrentSemester()
+                            .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
+
+                    // 해당 학기에 열람 중이라면
+                    if (currentSemester.equals(study.getSemester())) {
+                        return true;
+                    }
+                    return false;
                 })
                 .orElse(false);
     }

@@ -26,7 +26,7 @@ public class InstructorStudyController {
     private final InstructorStudyService instructorStudyService;
 
     // REGULAR
-    @Operation(summary = "공지 생성", description = "Lecture 또는 Study 타입의 공지를 생성합니다")
+    @Operation(summary = "공지 생성", description = "Study 타입의 공지를 생성합니다")
     @PostMapping("/announcements")
     public ResponseEntity<AdminAnnouncementSimpleResponse> createAnnouncement(
             @PathVariable Long studyId, @RequestBody @Valid AnnouncementCreateUpdateRequest request) {
@@ -34,7 +34,7 @@ public class InstructorStudyController {
     }
 
     // REGULAR
-    @Operation(summary = "공지 수정", description = "Lecture 또는 Study 타입의 공지를 수정합니다")
+    @Operation(summary = "공지 수정", description = "Study 타입의 공지를 수정합니다")
     @PatchMapping("/announcements/{announcementId}")
     public ResponseEntity<AdminAnnouncementSimpleResponse> updateAnnouncement(
             @PathVariable Long studyId,

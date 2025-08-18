@@ -31,6 +31,7 @@ public class MemberController {
         return ResponseEntity.ok(memberService.getMySignupInfo());
     }
 
+    // REGULAR
     @Operation(summary = "회원 프로필 조회", description = "학회원 프로필을 조회합니다.")
     @GetMapping("/{memberId}")
     public ResponseEntity<MemberProfileResponse> getMemberProfile(@PathVariable Long memberId) {

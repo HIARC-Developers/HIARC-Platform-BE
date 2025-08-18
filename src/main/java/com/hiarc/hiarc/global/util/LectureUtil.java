@@ -1,0 +1,55 @@
+package com.hiarc.hiarc.global.util;
+
+import com.hiarc.hiarc.domain.study.dao.LectureRepository;
+import com.hiarc.hiarc.domain.study.dao.StudentRepository;
+import com.hiarc.hiarc.domain.study.domain.Lecture;
+import com.hiarc.hiarc.domain.study.domain.Student;
+import com.hiarc.hiarc.domain.study.domain.vo.WeeklyStatus;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+@RequiredArgsConstructor
+public class LectureUtil {
+
+    private final StudentRepository studentRepository;
+    private final LectureRepository lectureRepository;
+
+    @Transactional
+    public void deleteLecture(Lecture lecture) {
+        List<Student> students = studentRepository.findByStudy(lecture.getStudy());
+        for (Student student : students) {
+            WeeklyStatus assignment = student.getAssignment();
+            assignment.updateStatus(lecture.getRound(), false);
+            WeeklyStatus attendance = student.getAttendance();
+            attendance.updateStatus(lecture.getRound(), false);
+        }
+        lectureRepository.delete(lecture);
+    }
+
+    @Transactional
+    public void moveWeeklyStatus(Lecture before, Lecture after) {
+        if (before == null || after == null) {
+            throw new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND);
+        }
+        if (before.getStudy() != after.getStudy()) {
+            throw new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND);
+        }
+        if (before == after) {
+            throw new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND);
+        }
+        List<Student> students = studentRepository.findByStudy(before.getStudy());
+        for (Student student : students) {
+            WeeklyStatus assignment = student.getAssignment();
+            assignment.updateStatus(after.getRound(), assignment.isActive(before.getRound()));
+            assignment.updateStatus(before.getRound(), false);
+            WeeklyStatus attendance = student.getAttendance();
+            attendance.updateStatus(after.getRound(), assignment.isActive(before.getRound()));
+            attendance.updateStatus(before.getRound(), false);
+        }
+    }
+}
