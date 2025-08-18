@@ -28,7 +28,7 @@ public class AwardController {
         return ResponseEntity.ok(awardService.searchAwards(request, pageable));
     }
 
-    // ASSOCIATE(준회원)
+    // REGULAR
     @Operation(summary = "내 수상 생성", description = "내 수상을 생성합니다.")
     @PostMapping("/me")
     public ResponseEntity<Void> createMyAward(@RequestBody AwardCreateUpdateRequest request) {
