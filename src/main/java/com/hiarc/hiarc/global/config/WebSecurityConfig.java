@@ -60,19 +60,58 @@ public class WebSecurityConfig {
                         // OPTIONS 요청 명시적 허용 (CORS preflight)
                         .requestMatchers(HttpMethod.OPTIONS, "/**")
                         .permitAll()
+
                         // 관리자 전용 API - ADMIN 권한 필요
                         .requestMatchers("/admin/**")
                         .hasRole("ADMIN")
-                        // 공개 API - 인증 불필요
+
+                        // Swagger, OAuth2 - 공개
                         .requestMatchers(
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-resources/**",
-                                "/oauth2/**",
-                                "/login/**",
-                                "/auth/refresh",
-                                "/auth/refresh/logout")
+                                "/v3/api-docs/**", "/swagger-ui/**", "/swagger-resources/**", "/oauth2/**", "/login/**")
                         .permitAll()
+
+                        // Announcement API
+                        .requestMatchers("/announcements/**")
+                        .permitAll()
+
+                        // Auth API
+                        .requestMatchers("/auth/**")
+                        .hasAnyRole("GUEST", "ASSOCIATE", "REGULAR", "ADMIN")
+
+                        // Award API
+                        .requestMatchers("/awards")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, "/awards/me")
+                        .hasAnyRole("REGULAR", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/awards/me")
+                        .hasAnyRole("ASSOCIATE", "REGULAR", "ADMIN")
+                        .requestMatchers("/awards/**")
+                        .hasAnyRole("ASSOCIATE", "REGULAR", "ADMIN")
+
+                        // Member API
+                        .requestMatchers("/members/my-signup-info")
+                        .hasAnyRole("GUEST", "ASSOCIATE", "REGULAR", "ADMIN")
+                        .requestMatchers("members/me/**")
+                        .hasAnyRole("ASSOCIATE", "REGULAR", "ADMIN")
+                        .requestMatchers("/members/**")
+                        .hasAnyRole("REGULAR", "ADMIN")
+
+                        // Recruitment API
+                        .requestMatchers("/recruitment/**")
+                        .hasAnyRole("GUEST", "ASSOCIATE", "REGULAR", "ADMIN")
+
+                        // Schedule API
+                        .requestMatchers("/schedule/**")
+                        .permitAll()
+
+                        // Semester API
+                        .requestMatchers("/semesters/**")
+                        .permitAll()
+
+                        // Study API - Method 레벨에서 검증
+                        .requestMatchers("/studies/**")
+                        .permitAll()
+
                         // 기타 모든 요청 - 인증 필요
                         .anyRequest()
                         .authenticated())

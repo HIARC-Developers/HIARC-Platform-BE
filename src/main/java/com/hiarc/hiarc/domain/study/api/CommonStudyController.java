@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "스터디 공통", description = "스터디 공통 관련 API")
@@ -43,6 +44,7 @@ public class CommonStudyController {
 
     // ASSOCIATE
     @Operation(summary = "내 스터디 정보 조회", description = "내가 참여한 스터디 정보를 조회합니다.")
+    @PreAuthorize("hasAnyRole('ASSOCIATE', 'REGULAR', 'ADMIN')")
     @GetMapping("/me")
     public ResponseEntity<MyStudyResponse> getMyStudyInfo(@RequestParam Boolean isCurrent) {
         return ResponseEntity.ok(commonStudyService.getMyStudyInfo(isCurrent));
@@ -57,6 +59,7 @@ public class CommonStudyController {
 
     // REGULAR
     @Operation(summary = "스터디 신청", description = "특정 스터디에 신청합니다.")
+    @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PostMapping("/{studyId}/application")
     public ResponseEntity<Void> applyToStudy(@PathVariable Long studyId) {
         commonStudyService.applyToStudy(studyId);
@@ -65,6 +68,7 @@ public class CommonStudyController {
 
     // ASSOCIATE
     @Operation(summary = "스터디 강의 확인", description = "스터디에서 개설된 모든 강의를 확인합니다. 강사 또는 관리자라면, 비공개 강의도 조회 가능합니다.")
+    @PreAuthorize("hasAnyRole('ASSOCIATE', 'REGULAR', 'ADMIN')")
     @GetMapping("/{studyId}/lecture")
     public ResponseEntity<List<LectureSimpleResponse>> getAllLectures(@PathVariable Long studyId) {
         return ResponseEntity.ok(commonStudyService.getAllLectures(studyId));

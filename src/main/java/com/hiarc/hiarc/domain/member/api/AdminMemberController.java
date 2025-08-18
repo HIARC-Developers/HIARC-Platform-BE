@@ -81,7 +81,9 @@ public class AdminMemberController {
         return ResponseEntity.ok(adminMemberService.getInstructorList(semesterId));
     }
 
-    @Operation(summary = "Regular 회원을 Associate로 변경", description = "수동으로 Regular 회원들을 Associate로 변경합니다. (테스트용)")
+    @Operation(
+            summary = "Regular 회원을 Associate로 변경",
+            description = "수동으로 Regular 회원들을 Associate로 변경합니다. (테스트용. 스케줄러 강제호출이라 로직 꼬일 수 있음)")
     @PostMapping("/update-regular-to-associate")
     public ResponseEntity<Void> updateRegularMembersToAssociate() {
         memberSchedulerService.updateRegularMembersToAssociate();

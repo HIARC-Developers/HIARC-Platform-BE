@@ -94,7 +94,7 @@ public class AdminMemberService {
 
         // 3. AdminRole.NONE은 내부 로직 전용이므로 API에서 사용할 수 없음
         if (request.adminRole() == AdminRole.NONE) {
-            throw new GeneralException(ErrorStatus.MEMBER_INFO_INVALID);
+            throw new GeneralException(ErrorStatus.BAD_REQUEST);
         }
 
         // SemesterMember 조회 (존재하지 않을 수 있음)
