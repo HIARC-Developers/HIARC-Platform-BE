@@ -234,6 +234,7 @@ public class AnnouncementRepositoryImpl implements AnnouncementRepositoryCustom 
                 .where(
                         announcement.study.id.eq(studyId),
                         announcement.announcementType.eq(AnnouncementType.STUDY),
+                        announcement.lecture.isNull(),
                         isPublic != null ? announcement.isPublic.eq(isPublic) : null)
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
@@ -246,6 +247,7 @@ public class AnnouncementRepositoryImpl implements AnnouncementRepositoryCustom 
                 .where(
                         announcement.study.id.eq(studyId),
                         announcement.announcementType.eq(AnnouncementType.STUDY),
+                        announcement.lecture.isNull(),
                         isPublic != null ? announcement.isPublic.eq(isPublic) : null);
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
