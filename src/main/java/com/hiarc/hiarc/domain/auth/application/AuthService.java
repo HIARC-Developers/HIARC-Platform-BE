@@ -54,16 +54,12 @@ public class AuthService {
             return BojHandleValidationResponse.notHongik();
         }
 
-        memberRepository
-                .findByBojHandle(bojHandle)
-                .ifPresent(
-                        member -> {
-                            Long currentMemberId = memberUtil.getCurrentMemberId().orElse(null);
-                            if(!member.getId().equals(currentMemberId)) {
-                                throw new GeneralException(ErrorStatus.BOJ_HANDLE_DUPLICATED);
-                            }
-                        }
-                );
+        memberRepository.findByBojHandle(bojHandle).ifPresent(member -> {
+            Long currentMemberId = memberUtil.getCurrentMemberId().orElse(null);
+            if (!member.getId().equals(currentMemberId)) {
+                throw new GeneralException(ErrorStatus.BOJ_HANDLE_DUPLICATED);
+            }
+        });
 
         return BojHandleValidationResponse.success();
     }
