@@ -129,13 +129,17 @@ public class SemesterMember {
                 .build();
     }
 
-    public void updateApplicationStatus(ApplicationStatus applicationStatus) {
+    public void updateApplicationStatusWithMemberRole(ApplicationStatus applicationStatus) {
         this.applicationStatus = applicationStatus;
         if (this.applicationStatus == PENDING_APPROVAL || this.applicationStatus == REJECTED) {
             this.member.updateMemberRole(MemberRole.ASSOCIATE);
         } else if (this.applicationStatus == APPROVED) {
             this.member.updateMemberRole(MemberRole.REGULAR);
         }
+    }
+
+    public void updateApplicationStatusOnly(ApplicationStatus applicationStatus) {
+        this.applicationStatus = applicationStatus;
     }
 
     public void updateAdminRole(AdminRole adminRole) {

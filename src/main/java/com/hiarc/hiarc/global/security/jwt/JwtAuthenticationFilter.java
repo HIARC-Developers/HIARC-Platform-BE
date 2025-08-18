@@ -1,7 +1,5 @@
 package com.hiarc.hiarc.global.security.jwt;
 
-import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
-import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.security.UserPrincipal;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import io.jsonwebtoken.Claims;
@@ -10,8 +8,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -19,6 +17,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -26,37 +25,30 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final CookieProvider cookieProvider;
 
-    // JWT 인증이 필요없는 공개 API 전용
-    private static final List<String> EXCLUDED_URLS = List.of(
-            "/v3/api-docs", // OpenAPI JSON
-            "/v3/api-docs/", // JSON 서브 경로
-            "/swagger-ui.html", // Swagger UI 진입점
-            "/swagger-ui/", // Swagger 리소스
-            "/swagger-resources", // Swagger 리소스 목록
-            "/swagger-resources/", // Swagger 리소스 서브 경로
-            "/oauth2/", // OAuth2 관련
-            "/login/", // 로그인 관련
-            "/auth/refresh", // 토큰 갱신 (AccessToken 불필요)
-            "/auth/refresh/logout" // 로그아웃 (AccessToken 불필요)
-            );
-
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
-        for (String url : EXCLUDED_URLS) {
-            if (request.getRequestURI().startsWith(url)) {
-                filterChain.doFilter(request, response);
-                return;
+        try {
+            // 쿠키에서 access 토큰 추출 시도
+            String accessToken =
+                    cookieProvider.extractValueFromCookie(request, "access").orElse(null);
+
+            if (accessToken != null) {
+                // 토큰이 존재하면 인증 처리
+                Authentication authentication = getAuthentication(accessToken);
+                SecurityContextHolder.getContext().setAuthentication(authentication);
+                log.debug("JWT 토큰 인증 성공: {}", request.getRequestURI());
+            } else {
+                // 토큰이 없으면 조용히 통과 (Spring Security의 authorizeHttpRequests에서 처리)
+                log.debug("JWT 토큰 없음, Spring Security 권한 검증으로 위임: {}", request.getRequestURI());
             }
+        } catch (Exception e) {
+            // 토큰 파싱 오류 등이 발생해도 조용히 통과
+            log.debug(
+                    "JWT 토큰 처리 중 오류 발생, Spring Security 권한 검증으로 위임: {} - {}", request.getRequestURI(), e.getMessage());
         }
 
-        String accessToken = cookieProvider
-                .extractValueFromCookie(request, "access")
-                .orElseThrow(() -> new GeneralException(ErrorStatus.JWT_TOKEN_MISSING_FROM_COOKIE));
-
-        Authentication authentication = getAuthentication(accessToken);
-        SecurityContextHolder.getContext().setAuthentication(authentication);
         filterChain.doFilter(request, response);
     }
 

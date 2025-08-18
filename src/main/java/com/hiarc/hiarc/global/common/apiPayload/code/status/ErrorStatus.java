@@ -87,7 +87,8 @@ public enum ErrorStatus implements BaseErrorCode {
     RECRUITMENT_SEMESTER_NOT_IN_PROGRESS(HttpStatus.BAD_REQUEST, "RECRUITMENT4004", "모집 중인 학기가 아닙니다."),
     RECRUITMENT_NOT_APPLIED(HttpStatus.NOT_FOUND, "RECRUITMENT4005", "학회 신청을 하지 않았습니다."),
     RECRUITMENT_ALREADY_PROCESSED(HttpStatus.BAD_REQUEST, "RECRUITMENT4006", "이미 처리된 신청입니다."),
-    RECRUITMENT_FORM_NOT_EXIST(HttpStatus.BAD_REQUEST, "RECRUITMENT4004", "모집이 생성되지 않았습니다."),
+    RECRUITMENT_FORM_NOT_EXIST(HttpStatus.BAD_REQUEST, "RECRUITMENT4007", "모집이 생성되지 않았습니다."),
+    PREVIOUS_RECRUITMENT_ERROR(HttpStatus.BAD_REQUEST, "RECRUITMENT4008", "과거 학기가 현재 모집중일 수 없습니다."),
 
     // 수상 관련
     AWARD_NOT_OWNER(HttpStatus.FORBIDDEN, "AWARD4002", "본인의 수상 내역이 아닙니다."),

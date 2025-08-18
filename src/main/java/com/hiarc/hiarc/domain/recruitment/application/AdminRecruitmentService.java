@@ -16,6 +16,7 @@ import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.RecruitmentUtil;
 import com.hiarc.hiarc.global.util.SemesterUtil;
+import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -119,11 +120,23 @@ public class AdminRecruitmentService {
         Semester currentRecruitingSemester =
                 semesterUtil.getCurrentRecruitingSemester().orElse(null);
 
+        // 요청 학기가 모집중인 학기일 경우
         if (semester.equals(currentRecruitingSemester)) {
-            semesterMember.updateApplicationStatus(request.applicationStatus());
-            return;
+            if (semester.getEndDate().isBefore(LocalDate.now())) { // 요청 학기가 과거 학기일 경우
+                throw new GeneralException(ErrorStatus.PREVIOUS_RECRUITMENT_ERROR);
+            } else if (semester.getStartDate().isAfter(LocalDate.now())) { // 요청 학기가 미래 학기일 경우
+                semesterMember.updateApplicationStatusOnly(request.applicationStatus());
+            } else { // 요청 학기가 현재 학기일 경우
+                semesterMember.updateApplicationStatusWithMemberRole(request.applicationStatus());
+            }
+        } else { // 요청 학기가 모집중인 학기가 아닌 경우 || 모집중인 학기가 없는 경우
+            if (semester.getEndDate().isBefore(LocalDate.now())) { // 요청 학기가 과거 학기일 경우
+                semesterMember.updateApplicationStatusOnly(request.applicationStatus());
+            } else if (semester.getStartDate().isAfter(LocalDate.now())) { // 요청 학기가 미래 학기일 경우
+                semesterMember.updateApplicationStatusOnly(request.applicationStatus());
+            } else { // 요청 학기가 현재 학기일 경우
+                semesterMember.updateApplicationStatusWithMemberRole(request.applicationStatus());
+            }
         }
-
-        // 현재 모집중인 학기 아니라면?
     }
 }
