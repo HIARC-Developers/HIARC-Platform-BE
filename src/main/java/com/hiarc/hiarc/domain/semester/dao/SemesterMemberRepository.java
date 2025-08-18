@@ -14,7 +14,7 @@ import org.springframework.data.repository.query.Param;
 public interface SemesterMemberRepository extends JpaRepository<SemesterMember, Long>, SemesterMemberRepositoryCustom {
     List<SemesterMember> findBySemesterId(Long semesterId);
 
-    Page<SemesterMember> findBySemester(Semester semester, Pageable pageable);
+    Page<SemesterMember> findBySemesterOrderById(Semester semester, Pageable pageable);
 
     Optional<SemesterMember> findBySemesterAndMember(Semester semester, Member member);
 

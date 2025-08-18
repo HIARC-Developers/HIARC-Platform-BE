@@ -98,7 +98,9 @@ public class AdminRecruitmentService {
                 .findById(semesterId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        return semesterMemberRepository.findBySemester(semester, pageable).map(RecruitingMemberResponse::from);
+        return semesterMemberRepository
+                .findBySemesterOrderById(semester, pageable)
+                .map(RecruitingMemberResponse::from);
     }
 
     @Transactional
