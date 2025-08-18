@@ -204,18 +204,21 @@ public class CommonStudyService {
 
             return lectureRepository.findAllByStudy(currentStudy).stream()
                     .sorted(Comparator.comparing(Lecture::getRound))
-                    .map(lecture -> new LectureSimpleResponse(
-                            announcementRepository
-                                    .findByStudyIdAndLectureRoundAndAnnouncementType(
-                                            studyId, lecture.getRound(), AnnouncementType.STUDY)
-                                    .getId(),
-                            lecture.getRound(),
-                            lecture.getTitle(),
-                            lecture.getAttendanceCode() != null,
-                            null, // isAttendanceCompleted는 nullable
-                            lecture.getAssignment() != null,
-                            null // isAssignmentCompleted는 nullable
-                            ))
+                    .map(lecture -> {
+                        Announcement announcement =
+                                announcementRepository.findByStudyIdAndLectureRoundAndAnnouncementType(
+                                        studyId, lecture.getRound(), AnnouncementType.STUDY);
+                        return new LectureSimpleResponse(
+                                announcement.getId(),
+                                lecture.getRound(),
+                                lecture.getTitle(),
+                                announcement.getPlace(),
+                                lecture.getAttendanceCode() != null,
+                                null, // isAttendanceCompleted는 nullable
+                                lecture.getAssignment() != null,
+                                null // isAssignmentCompleted는 nullable
+                                );
+                    })
                     .collect(Collectors.toList());
         }
 
@@ -231,17 +234,20 @@ public class CommonStudyService {
             return lectureRepository.findAllByStudy(currentStudy).stream()
                     .filter(lecture -> Boolean.TRUE.equals(lecture.getIsPublic()))
                     .sorted(Comparator.comparing(Lecture::getRound))
-                    .map(lecture -> new LectureSimpleResponse(
-                            announcementRepository
-                                    .findByStudyIdAndLectureRoundAndAnnouncementType(
-                                            studyId, lecture.getRound(), AnnouncementType.STUDY)
-                                    .getId(),
-                            lecture.getRound(),
-                            lecture.getTitle(),
-                            lecture.getAttendanceCode() != null,
-                            student != null ? student.getAttendance().isActive(lecture.getRound()) : null,
-                            lecture.getAssignment() != null,
-                            student != null ? student.getAssignment().isActive(lecture.getRound()) : null))
+                    .map(lecture -> {
+                        Announcement announcement =
+                                announcementRepository.findByStudyIdAndLectureRoundAndAnnouncementType(
+                                        studyId, lecture.getRound(), AnnouncementType.STUDY);
+                        return new LectureSimpleResponse(
+                                announcement.getId(),
+                                lecture.getRound(),
+                                lecture.getTitle(),
+                                announcement.getPlace(),
+                                lecture.getAttendanceCode() != null,
+                                student != null ? student.getAttendance().isActive(lecture.getRound()) : null,
+                                lecture.getAssignment() != null,
+                                student != null ? student.getAssignment().isActive(lecture.getRound()) : null);
+                    })
                     .collect(Collectors.toList());
         }
 
@@ -255,18 +261,20 @@ public class CommonStudyService {
         return lectureRepository.findAllByStudy(currentStudy).stream()
                 .filter(lecture -> Boolean.TRUE.equals(lecture.getIsPublic()))
                 .sorted(Comparator.comparing(Lecture::getRound))
-                .map(lecture -> new LectureSimpleResponse(
-                        announcementRepository
-                                .findByStudyIdAndLectureRoundAndAnnouncementType(
-                                        studyId, lecture.getRound(), AnnouncementType.STUDY)
-                                .getId(),
-                        lecture.getRound(),
-                        lecture.getTitle(),
-                        lecture.getAttendanceCode() != null,
-                        null, // isAttendanceCompleted는 nullable
-                        lecture.getAssignment() != null,
-                        null // isAssignmentCompleted는 nullable
-                        ))
+                .map(lecture -> {
+                    Announcement announcement = announcementRepository.findByStudyIdAndLectureRoundAndAnnouncementType(
+                            studyId, lecture.getRound(), AnnouncementType.STUDY);
+                    return new LectureSimpleResponse(
+                            announcement.getId(),
+                            lecture.getRound(),
+                            lecture.getTitle(),
+                            announcement.getPlace(),
+                            lecture.getAttendanceCode() != null,
+                            null, // isAttendanceCompleted는 nullable
+                            lecture.getAssignment() != null,
+                            null // isAssignmentCompleted는 nullable
+                            );
+                })
                 .collect(Collectors.toList());
     }
 
