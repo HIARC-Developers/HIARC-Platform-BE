@@ -1,9 +1,9 @@
 package com.hiarc.hiarc.domain.schedule.api;
 
 import com.hiarc.hiarc.domain.schedule.application.ScheduleService;
+import com.hiarc.hiarc.domain.schedule.dto.ScheduleDto;
 import com.hiarc.hiarc.domain.schedule.dto.request.ScheduleRequestParam;
 import com.hiarc.hiarc.domain.schedule.dto.response.DayScheduleResponse;
-import com.hiarc.hiarc.domain.schedule.dto.response.ExternalScheduleResponse;
 import com.hiarc.hiarc.domain.schedule.dto.response.UpcomingScheduleResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -42,7 +42,7 @@ public class ScheduleController {
     // 공개
     @Operation(summary = "스케줄 외부 소식 조회", description = "현재를 기준으로 외부 카테고리의 전후 스케줄 최대 20개를 조회합니다.")
     @GetMapping("/external")
-    public ResponseEntity<ExternalScheduleResponse> getExternalSchedule() {
+    public ResponseEntity<List<ScheduleDto>> getExternalSchedule() {
         return ResponseEntity.ok(scheduleService.getExternalSchedule());
     }
 }

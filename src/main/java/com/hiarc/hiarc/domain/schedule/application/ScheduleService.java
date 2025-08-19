@@ -7,12 +7,12 @@ import com.hiarc.hiarc.domain.announcement.domain.Announcement;
 import com.hiarc.hiarc.domain.schedule.dto.ScheduleDto;
 import com.hiarc.hiarc.domain.schedule.dto.request.ScheduleRequestParam;
 import com.hiarc.hiarc.domain.schedule.dto.response.DayScheduleResponse;
-import com.hiarc.hiarc.domain.schedule.dto.response.ExternalScheduleResponse;
 import com.hiarc.hiarc.domain.schedule.dto.response.UpcomingScheduleResponse;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -35,10 +35,10 @@ public class ScheduleService {
 
         Map<LocalDate, DayScheduleResponse> scheduleMap = new HashMap<>();
         for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
-            scheduleMap.put(date, new DayScheduleResponse(date, null, new ArrayList<>()));
+            scheduleMap.put(date, new DayScheduleResponse(date, new ArrayList<>()));
         }
 
-        // Todo: Rating 로직
+        // Todo: Rating 로직은 schedules 필드에 병합한다.
 
         // Schedule Form & Not Schedule Form 한번에 조회
         List<Announcement> announcements =
@@ -77,7 +77,7 @@ public class ScheduleService {
         return UpcomingScheduleResponse.of(null, futureSchedules, pastSchedules);
     }
 
-    public ExternalScheduleResponse getExternalSchedule() {
+    public List<ScheduleDto> getExternalSchedule() {
         LocalDateTime now = LocalDateTime.now();
 
         List<Announcement> futureSchedules =
@@ -88,6 +88,8 @@ public class ScheduleService {
         List<Announcement> pastSchedules =
                 announcementRepository.findPublicScheduleAtPastInclude(now, EXTERNAL, PageRequest.of(0, remainCount));
 
-        return ExternalScheduleResponse.of(futureSchedules, pastSchedules);
+        return Stream.concat(futureSchedules.stream(), pastSchedules.stream())
+                .map(ScheduleDto::from)
+                .toList();
     }
 }
