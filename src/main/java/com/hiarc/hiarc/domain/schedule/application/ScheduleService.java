@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +24,7 @@ public class ScheduleService {
 
     private final AnnouncementRepository announcementRepository;
 
+    @Transactional(readOnly = true)
     public List<DayScheduleResponse> getSchedule(ScheduleRequestParam request) {
         LocalDate median = Optional.ofNullable(request.median()).orElse(LocalDate.now());
         Integer range = request.range();
@@ -61,6 +63,7 @@ public class ScheduleService {
      * 일시 기준 미래 최대 10개 조회 -> 조회 결과 n개
      * 일시, 작성일 기준 과거(현재 포함) 20 - n개 조회
      */
+    @Transactional(readOnly = true)
     public UpcomingScheduleResponse getUpcomingSchedule() {
         LocalDateTime now = LocalDateTime.now();
 
@@ -77,6 +80,7 @@ public class ScheduleService {
         return UpcomingScheduleResponse.of(null, futureSchedules, pastSchedules);
     }
 
+    @Transactional(readOnly = true)
     public List<ScheduleDto> getExternalSchedule() {
         LocalDateTime now = LocalDateTime.now();
 
