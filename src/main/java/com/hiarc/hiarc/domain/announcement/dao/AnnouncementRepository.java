@@ -4,6 +4,7 @@ import com.hiarc.hiarc.domain.announcement.domain.Announcement;
 import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -24,6 +25,14 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             """)
     List<Announcement> findPublicScheduleByDateTimeBetween(
             @Param("startDateTime") LocalDateTime startDateTime, @Param("endDateTime") LocalDateTime endDateTime);
+
+    Optional<Announcement> findFirstByIsPublicTrueAndCreatedAtBeforeOrderByCreatedAtDesc(LocalDateTime createdAt);
+
+    Optional<Announcement> findFirstByIsPublicTrueAndCreatedAtAfterOrderByCreatedAtAsc(LocalDateTime createdAt);
+
+    Optional<Announcement> findFirstByCreatedAtBeforeOrderByCreatedAtDesc(LocalDateTime createdAt);
+
+    Optional<Announcement> findFirstByCreatedAtAfterOrderByCreatedAtAsc(LocalDateTime createdAt);
 
     @Query(
             """

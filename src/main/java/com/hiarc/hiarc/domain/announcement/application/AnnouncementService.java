@@ -70,8 +70,14 @@ public class AnnouncementService {
                         image.getResourceKey(), s3Service.generateDownloadPresignedUrl(image.getResourceKey())))
                 .toList();
 
-        NeighborAnnouncementDto prev = announcementRepository.findPrevAnnouncement(request, announcement);
-        NeighborAnnouncementDto next = announcementRepository.findNextAnnouncement(request, announcement);
+        NeighborAnnouncementDto prev = announcementRepository
+                .findFirstByIsPublicTrueAndCreatedAtBeforeOrderByCreatedAtDesc(announcement.getCreatedAt())
+                .map(NeighborAnnouncementDto::from)
+                .orElse(null);
+        NeighborAnnouncementDto next = announcementRepository
+                .findFirstByIsPublicTrueAndCreatedAtAfterOrderByCreatedAtAsc(announcement.getCreatedAt())
+                .map(NeighborAnnouncementDto::from)
+                .orElse(null);
 
         return AnnouncementDetailResponse.from(announcement, attachments, images, prev, next);
     }
@@ -79,17 +85,17 @@ public class AnnouncementService {
     @Transactional(readOnly = true)
     protected void validateLectureAnnouncementAccess(Announcement announcement) {
         Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
 
         Study study = announcement.getStudy();
         Member currentMember = memberRepository
                 .findById(currentMemberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
         if (study.getInstructor().equals(currentMember)) {
             return;
         }
         studentRepository
                 .findByMemberAndStudy(currentMember, study)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.ACCESS_DENIED));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
     }
 }

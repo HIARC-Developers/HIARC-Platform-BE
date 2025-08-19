@@ -75,8 +75,14 @@ public class AdminAnnounceService {
                         image.getResourceKey(), s3Service.generateDownloadPresignedUrl(image.getResourceKey())))
                 .toList();
 
-        NeighborAnnouncementDto prev = announcementRepository.findPrevAnnouncement(request, announcement);
-        NeighborAnnouncementDto next = announcementRepository.findNextAnnouncement(request, announcement);
+        NeighborAnnouncementDto prev = announcementRepository
+                .findFirstByCreatedAtBeforeOrderByCreatedAtDesc(announcement.getCreatedAt())
+                .map(NeighborAnnouncementDto::from)
+                .orElse(null);
+        NeighborAnnouncementDto next = announcementRepository
+                .findFirstByCreatedAtAfterOrderByCreatedAtAsc(announcement.getCreatedAt())
+                .map(NeighborAnnouncementDto::from)
+                .orElse(null);
 
         return AdminAnnouncementDetailResponse.from(announcement, attachments, images, prev, next);
     }
