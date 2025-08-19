@@ -1,17 +1,12 @@
 package com.hiarc.hiarc.domain.semester.application;
 
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.dto.request.SemesterCreateRequest;
 import com.hiarc.hiarc.domain.semester.dto.response.SemesterCreateResponse;
-import com.hiarc.hiarc.domain.semester.dto.response.SemesterSimpleResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.time.LocalDate;
-import java.util.Comparator;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,8 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminSemesterService {
 
     private final SemesterRepository semesterRepository;
-    private final SemesterMemberRepository semesterMemberRepository;
-    private final SemesterUtil semesterUtil;
 
     @Transactional
     public SemesterCreateResponse createSemester(SemesterCreateRequest request) {
@@ -44,13 +37,5 @@ public class AdminSemesterService {
         }
 
         return new SemesterCreateResponse(newSemester.getId());
-    }
-
-    public List<SemesterSimpleResponse> getAllSemesters() {
-        return semesterRepository.findAll().stream()
-                .sorted(Comparator.comparing(Semester::getSemesterYear)
-                        .thenComparing(Semester::getSemesterType)) // ordinal
-                .map(SemesterSimpleResponse::of)
-                .toList();
     }
 }
