@@ -22,6 +22,7 @@ import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.global.util.SemesterUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -54,8 +55,13 @@ public class AuthService {
             return BojHandleValidationResponse.notHongik();
         }
 
-        if (memberRepository.findByBojHandle(bojHandle).isPresent()) {
-            return BojHandleValidationResponse.duplicated();
+        Optional<Member> memberOptional = memberRepository.findByBojHandle(bojHandle);
+        if (memberOptional.isPresent()) {
+            Member member = memberOptional.get();
+            Long currentMemberId = memberUtil.getCurrentMemberId().orElse(null);
+            if (!member.getId().equals(currentMemberId)) {
+                return BojHandleValidationResponse.duplicated();
+            }
         }
 
         return BojHandleValidationResponse.success();
