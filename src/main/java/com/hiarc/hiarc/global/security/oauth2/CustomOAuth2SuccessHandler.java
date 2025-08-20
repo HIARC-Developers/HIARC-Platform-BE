@@ -51,16 +51,55 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
         clearAuthenticationAttributes(request);
     }
 
-    // Todo: prod에서 localhost 변경 필요. (인증 성공 or 실패, 회원가입 필요 or 필요없음에 따라 redirect-uri 변경)
     @Override
     protected String determineTargetUrl(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
         CustomOAuth2User oAuth2User = (CustomOAuth2User) authentication.getPrincipal();
         boolean needSignup = !(oAuth2User.getMember().getIsSignupCompleted());
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString("https://localhost:3000/oauth/callback")
-                .queryParam("needSignup", needSignup);
+        String targetUrl = request.getParameter("target-url");
+
+        // OAuth2 redirect_uri에서 target_url 파라미터 추출
+        String originalDomain = extractTargetUrlFromRequest(request);
+
+        // 원본 도메인이 있으면 해당 도메인으로, 없으면 기본 도메인으로 리다이렉트
+        String baseUrl = determineBaseUrl(originalDomain);
+
+        UriComponentsBuilder builder =
+                UriComponentsBuilder.fromUriString(baseUrl + "/oauth/callback").queryParam("needSignup", needSignup);
 
         return builder.build().toUriString();
+    }
+
+    private String extractTargetUrlFromRequest(HttpServletRequest request) {
+        String targetUrl = request.getParameter("target_url");
+
+        if (targetUrl != null && !targetUrl.trim().isEmpty()) {
+            // target_url이 전체 URL인 경우 도메인만 추출
+            try {
+                String domain =
+                        UriComponentsBuilder.fromUriString(targetUrl).build().getHost();
+                if (domain != null) {
+                    return domain;
+                }
+            } catch (Exception e) {
+                // target_url이 이미 도메인인 경우 그대로 사용
+                return targetUrl;
+            }
+        }
+
+        return null;
+    }
+
+    private String determineBaseUrl(String originalDomain) {
+        if (originalDomain != null && !originalDomain.trim().isEmpty()) {
+            // 원본 도메인이 있다면 해당 도메인 사용
+            // HTTPS 프로토콜 사용 (보안상 권장)
+            return "https://" + originalDomain;
+        }
+
+        // 원본 도메인이 없다면 기본 도메인 사용
+        // TODO: prod에서 localhost 변경 필요
+        return "https://localhost:3000";
     }
 }
