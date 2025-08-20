@@ -16,6 +16,8 @@ public record StudyDetailResponse(
         String introduction,
         String lang,
         Integer currentParticipants,
+        LocalDate startDate,
+        LocalDate endDate,
         LocalDate recruitmentStartDate,
         LocalDate recruitmentEndDate,
         String precaution,
@@ -32,6 +34,9 @@ public record StudyDetailResponse(
 
     public static StudyDetailResponse from(Study study, Boolean isInstructor, Boolean isStudent) {
 
+        LocalDate startDate =
+                study.getDateRange() != null ? study.getDateRange().getStartDate() : null;
+        LocalDate endDate = study.getDateRange() != null ? study.getDateRange().getEndDate() : null;
         LocalDate recruitmentStartDate =
                 study.getRecruitment() != null ? study.getRecruitment().getStartDate() : null;
 
@@ -49,6 +54,8 @@ public record StudyDetailResponse(
                 study.getIntroduction(),
                 study.getLang(),
                 study.getStudents().size(),
+                startDate,
+                endDate,
                 recruitmentStartDate,
                 recruitmentEndDate,
                 precaution,
