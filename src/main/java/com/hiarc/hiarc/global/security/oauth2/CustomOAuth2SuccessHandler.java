@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
@@ -16,6 +17,7 @@ import org.springframework.security.web.authentication.SimpleUrlAuthenticationSu
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
@@ -57,16 +59,18 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
         CustomOAuth2User oAuth2User = (CustomOAuth2User) authentication.getPrincipal();
         boolean needSignup = !(oAuth2User.getMember().getIsSignupCompleted());
 
-        String targetUrl = request.getParameter("target-url");
+        String targetUrl = request.getParameter("target_url");
 
-        // OAuth2 redirect_uri에서 target_url 파라미터 추출
-        String originalDomain = extractTargetUrlFromRequest(request);
+        /*
+                // OAuth2 redirect_uri에서 target_url 파라미터 추출
+                String originalDomain = extractTargetUrlFromRequest(request);
 
-        // 원본 도메인이 있으면 해당 도메인으로, 없으면 기본 도메인으로 리다이렉트
-        String baseUrl = determineBaseUrl(originalDomain);
+                // 원본 도메인이 있으면 해당 도메인으로, 없으면 기본 도메인으로 리다이렉트
+                String baseUrl = determineBaseUrl(originalDomain);
+        */
 
-        UriComponentsBuilder builder =
-                UriComponentsBuilder.fromUriString(baseUrl + "/oauth/callback").queryParam("needSignup", needSignup);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString("https://" + targetUrl + "/oauth/callback")
+                .queryParam("needSignup", needSignup);
 
         return builder.build().toUriString();
     }

@@ -35,8 +35,8 @@ public class CustomOAuth2AuthorizationRequestResolver implements OAuth2Authoriza
     private OAuth2AuthorizationRequest customizeAuthorizationRequest(
             HttpServletRequest request, OAuth2AuthorizationRequest authorizationRequest) {
 
-        // 원본 도메인 추출 (우선순위: redirect-uri > Referer > Origin)
-        String referer = request.getHeader("Referer");
+        // 클라이언트 -> 서버 (원본 도메인 전달)
+        String referer = request.getParameter("target_url");
 
         if (referer == null || referer.isEmpty()) {
             return authorizationRequest;
