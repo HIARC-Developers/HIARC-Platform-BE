@@ -98,7 +98,7 @@ public class MemberSchedulerService {
 
         log.info("활성화된 학기: {}년 {}학기", activeSemester.getSemesterYear(), activeSemester.getSemesterType());
 
-        // 1. 모든 Regular 회원들을 Associate로 변경
+        // 1. 모든 Regular, Admin 회원들을 Associate로 변경
         updateAllRegularMembersToAssociate();
 
         // 2. ADMIN 권한을 가진 SemesterMember 조회 (AdminRole != NONE)
@@ -117,21 +117,25 @@ public class MemberSchedulerService {
 
     // 모든 Regular 회원들을 Associate로 변경합니다.
     private void updateAllRegularMembersToAssociate() {
-        List<Member> regularMembers = memberRepository.findByMemberRole(MemberRole.REGULAR);
+        List<Member> regularMembers =
+                memberRepository.findByMemberRoleOrMemberRole(MemberRole.REGULAR, MemberRole.ADMIN);
 
         if (regularMembers.isEmpty()) {
-            log.info("Regular 권한을 가진 회원이 없습니다.");
+            log.info("Regular 및 Admin 권한을 가진 회원이 없습니다.");
             return;
         }
 
         int updatedCount = 0;
         for (Member member : regularMembers) {
+            if (member.getEmail().equals("hiarc.official@gmail.com")) {
+                continue;
+            }
             member.updateMemberRole(MemberRole.ASSOCIATE);
             updatedCount++;
-            log.info("회원 ID {}의 MemberRole을 REGULAR에서 ASSOCIATE로 변경했습니다.", member.getId());
+            log.info("회원 ID {}의 MemberRole을 REGULAR, ADMIN에서 ASSOCIATE로 변경했습니다.", member.getId());
         }
 
-        log.info("총 {}명의 Regular 회원을 Associate로 변경했습니다.", updatedCount);
+        log.info("총 {}명의 Regular 및 Admin 회원을 Associate로 변경했습니다.", updatedCount);
     }
 
     // ADMIN 권한을 가진 SemesterMember에 연결된 Member들의 MemberRole을 ADMIN으로 변경하고, AdminRole을 SemesterMember의 AdminRole로 변경합니다.

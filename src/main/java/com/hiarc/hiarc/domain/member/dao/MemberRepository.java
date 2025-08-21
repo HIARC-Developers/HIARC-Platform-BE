@@ -17,7 +17,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     Optional<Member> findByStudentId(String studentId);
 
-    List<Member> findByMemberRole(MemberRole memberRole);
+    List<Member> findByMemberRoleOrMemberRole(MemberRole role1, MemberRole role2);
 
     @Modifying
     @Query("UPDATE Member m SET m.memberRole = :newRole WHERE m.memberRole = :oldRole")
