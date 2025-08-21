@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.recruitment.application;
 
+import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
@@ -116,6 +117,14 @@ public class AdminRecruitmentService {
         SemesterMember semesterMember = semesterMemberRepository
                 .findBySemesterAndMember(semester, member)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_APPLICANT_NOT_FOUND));
+
+        if (semesterMember.getAdminRole() != AdminRole.NONE) { // 관리자에 대한 모집 상태 변경일 경우
+            throw new GeneralException(ErrorStatus.ADMIN_STATUS_CHANGE_ERROR);
+        }
+
+        if (semesterMember.getApplicationStatus() == request.applicationStatus()) { // 동일한 상태 변경일 경우
+            throw new GeneralException(ErrorStatus.DUPLICATED_STATUS_CHANGE);
+        }
 
         Semester currentRecruitingSemester =
                 semesterUtil.getCurrentRecruitingSemester().orElse(null);

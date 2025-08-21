@@ -110,8 +110,8 @@ public class AdminMemberService {
                 }
 
                 // 해당 SemesterMember 갱신
+                semesterMember.updateApplicationStatusOnly(ApplicationStatus.APPROVED);
                 semesterMember.updateAdminRole(request.adminRole());
-                semesterMember.updateApplicationStatusWithMemberRole(ApplicationStatus.APPROVED);
 
                 // 해당 Member 갱신
                 member.updateMemberRole(MemberRole.ADMIN);
@@ -135,8 +135,8 @@ public class AdminMemberService {
                 }
 
                 // 해당 SemesterMember 갱신
+                semesterMember.updateApplicationStatusOnly(ApplicationStatus.APPROVED);
                 semesterMember.updateAdminRole(request.adminRole());
-                semesterMember.updateApplicationStatusWithMemberRole(ApplicationStatus.APPROVED);
 
             } else { // SemesterMember가 존재하지 않을 경우
                 semesterMemberRepository.save(
