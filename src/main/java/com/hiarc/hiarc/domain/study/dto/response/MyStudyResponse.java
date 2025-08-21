@@ -1,13 +1,12 @@
 package com.hiarc.hiarc.domain.study.dto.response;
 
+import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.domain.Study;
-import java.util.List;
 
-public record MyStudyResponse(List<MyStudyDto> studies) {
+public record MyStudyResponse(Long studyId, String name, Boolean isInstructor) {
 
-    public static record MyStudyDto(Long studyId, String name, String role) {
-        public static MyStudyDto of(Study study, String role) {
-            return new MyStudyDto(study.getId(), study.getName(), role);
-        }
+    public static MyStudyResponse from(Study study, Member member) {
+        return new MyStudyResponse(
+                study.getId(), study.getName(), study.getInstructor().equals(member));
     }
 }

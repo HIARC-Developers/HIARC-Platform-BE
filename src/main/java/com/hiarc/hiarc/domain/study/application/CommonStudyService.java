@@ -79,54 +79,32 @@ public class CommonStudyService {
     }
 
     @Transactional(readOnly = true)
-    public MyStudyResponse getMyStudyInfo(Boolean isCurrent) {
+    public List<MyStudyResponse> getMyStudyInfo(Boolean isCurrent) {
         Long memberId =
                 memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        Map<Long, Study> myStudiesMap = new LinkedHashMap<>();
-        Map<Long, String> rolesMap = new HashMap<>();
+        Set<Study> studySet = studentRepository.findByMemberId(memberId).stream()
+                .map(Student::getStudy)
+                .collect(Collectors.toSet());
+        studySet.addAll(studyRepository.findByInstructorId(memberId));
 
-        // 1. 학생으로 참여하는 스터디 조회
-        studentRepository.findByMemberId(memberId).forEach(student -> {
-            Study study = student.getStudy();
-            myStudiesMap.put(study.getId(), study);
-            rolesMap.put(study.getId(), "STUDENT");
-        });
+        Semester currentSemester = semesterUtil
+                .getCurrentSemester()
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
+        Member currentMember = memberUtil.getCurrentMember().orElse(null);
 
-        // 2. 강사로 참여하는 스터디 조회
-        studyRepository.findByInstructorId(memberId).forEach(study -> {
-            myStudiesMap.put(study.getId(), study);
-            rolesMap.put(study.getId(), "INSTRUCTOR");
-        });
-
-        List<Study> studiesToFilter = new ArrayList<>(myStudiesMap.values());
-        List<Study> filteredStudies;
-
-        // 3. 쿼리 파라미터에 따라 필터링 (DB 접근 없이)
-        if (isCurrent != null) {
-            Semester currentSemester = semesterUtil
-                    .getCurrentSemester()
-                    .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
-
-            if (isCurrent) {
-                filteredStudies = studiesToFilter.stream()
-                        .filter(s -> s.getSemester().getId().equals(currentSemester.getId()))
-                        .toList();
-            } else {
-                filteredStudies = studiesToFilter.stream()
-                        .filter(s -> !s.getSemester().getId().equals(currentSemester.getId()))
-                        .toList();
-            }
-        } else {
-            filteredStudies = studiesToFilter;
+        if (isCurrent == null || isCurrent) {
+            return studySet.stream()
+                    .filter(s -> s.getSemester().equals(currentSemester))
+                    .sorted(Comparator.comparing(Study::getId))
+                    .map(s -> MyStudyResponse.from(s, currentMember))
+                    .toList();
         }
-
-        // 4. DTO로 변환
-        List<MyStudyResponse.MyStudyDto> resultDtos = filteredStudies.stream()
-                .map(study -> MyStudyResponse.MyStudyDto.of(study, rolesMap.get(study.getId())))
+        return studySet.stream()
+                .filter(s -> !s.getSemester().equals(currentSemester))
+                .sorted(Comparator.comparing(Study::getId))
+                .map(s -> MyStudyResponse.from(s, currentMember))
                 .toList();
-
-        return new MyStudyResponse(resultDtos);
     }
 
     @Transactional(readOnly = true)
@@ -141,9 +119,17 @@ public class CommonStudyService {
             return StudyDetailResponse.from(study, false, false);
         }
 
+        Semester currentSemester = semesterUtil
+                .getCurrentSemester()
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
+
         // 강사임
         if (study.getInstructor().equals(currentMember)) {
-            return StudyDetailResponse.from(study, true, false);
+            if (study.getSemester().equals(currentSemester)) {
+                return StudyDetailResponse.from(study, true, false);
+            } else { // 강사 학기가 끝난 경우 학생 뷰와 동일하게 보여져야 함.
+                return StudyDetailResponse.from(study, false, true);
+            }
         }
 
         // 수강생 아님

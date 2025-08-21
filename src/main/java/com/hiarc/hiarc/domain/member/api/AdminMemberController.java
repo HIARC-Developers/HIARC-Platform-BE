@@ -35,7 +35,7 @@ public class AdminMemberController {
     }
 
     @Operation(summary = "학회원 탈퇴", description = "학회원을 탈퇴시킵니다. memberRole이 ASSOCIATE로 변경되며, semesterMember는 유지됩니다.")
-    @DeleteMapping("/{memberId}/withdraw")
+    @PostMapping("/{memberId}/withdraw")
     public ResponseEntity<Void> withdrawMember(@PathVariable Long memberId) {
         adminMemberService.withdrawMember(memberId);
         return ResponseEntity.ok().build();

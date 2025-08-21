@@ -46,7 +46,7 @@ public class CommonStudyController {
     @Operation(summary = "내 스터디 정보 조회", description = "내가 참여한 스터디 정보를 조회합니다.")
     @PreAuthorize("hasAnyRole('ASSOCIATE', 'REGULAR', 'ADMIN')")
     @GetMapping("/me")
-    public ResponseEntity<MyStudyResponse> getMyStudyInfo(@RequestParam Boolean isCurrent) {
+    public ResponseEntity<List<MyStudyResponse>> getMyStudyInfo(@RequestParam Boolean isCurrent) {
         return ResponseEntity.ok(commonStudyService.getMyStudyInfo(isCurrent));
     }
 
