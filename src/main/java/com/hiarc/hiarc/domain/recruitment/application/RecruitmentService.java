@@ -1,6 +1,5 @@
 package com.hiarc.hiarc.domain.recruitment.application;
 
-import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
@@ -43,11 +42,6 @@ public class RecruitmentService {
         SemesterMember semesterMember = semesterMemberRepository
                 .findBySemesterAndMember(currentRecruitingSemester, currentMember)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_NOT_APPLIED));
-
-        // 승인 대기 상태인지 확인
-        if (semesterMember.getApplicationStatus() != ApplicationStatus.PENDING_APPROVAL) {
-            throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_PROCESSED);
-        }
 
         return new RecruitmentApplyResponse(
                 currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE
