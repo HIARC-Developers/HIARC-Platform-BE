@@ -153,24 +153,24 @@ public class AdminStudyService {
 
         // 검증 1: 스터디 기간의 시작일이 종료일보다 이전인지 확인
         if (studyStartDate != null && studyEndDate != null && studyStartDate.isAfter(studyEndDate)) {
-            throw new GeneralException(ErrorStatus.INVALID_PERIOD);
+            throw new GeneralException(ErrorStatus.STUDY_START_AFTER_END);
         }
 
         // 검증 2: 모집 기간의 시작일이 종료일보다 이전인지 확인
         if (recruitmentStartAt != null && recruitmentEndAt != null && recruitmentStartAt.isAfter(recruitmentEndAt)) {
-            throw new GeneralException(ErrorStatus.INVALID_PERIOD);
+            throw new GeneralException(ErrorStatus.STUDY_RECRUIT_START_AFTER_END);
         }
 
         // 검증 3: 모집 종료일이 스터디 종료일 이후가 아닌지 확인
         if (recruitmentEndAt != null && studyEndDate != null && recruitmentEndAt.isAfter(studyEndDate)) {
-            throw new GeneralException(ErrorStatus.INVALID_PERIOD);
+            throw new GeneralException(ErrorStatus.STUDY_RECRUIT_END_AFTER_STUDY_END);
         }
 
         // 검증 4: 스터디 기간이 학기 기간 내에 포함되는지 확인
         if (studyStartDate != null
                 && studyEndDate != null
                 && (studyStartDate.isBefore(semester.getStartDate()) || studyEndDate.isAfter(semester.getEndDate()))) {
-            throw new GeneralException(ErrorStatus.INVALID_PERIOD);
+            throw new GeneralException(ErrorStatus.STUDY_NOT_IN_SEMESTER);
         }
     }
 }

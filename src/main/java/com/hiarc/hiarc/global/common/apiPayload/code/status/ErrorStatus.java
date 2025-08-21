@@ -76,6 +76,10 @@ public enum ErrorStatus implements BaseErrorCode {
     STUDY_NOT_ASSIGNED(HttpStatus.BAD_REQUEST, "STUDY4017", "스터디가 할당되지 않았습니다."),
     INVALID_ATTENDANCE_CODE_INSTRUCTOR(HttpStatus.BAD_REQUEST, "STUDY4018", "출석 번호 형식이 잘못되었습니다."),
     ATTENDANCE_CODE_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4019", "출석 번호가 존재하지 않습니다."),
+    STUDY_START_AFTER_END(HttpStatus.NOT_FOUND, "STUDY4020", "스터디 시작일이 스터디 종료일 이후일 수 없습니다."),
+    STUDY_RECRUIT_START_AFTER_END(HttpStatus.NOT_FOUND, "STUDY4021", "스터디 모집 시작일이 모집 종료일 이후일 수 없습니다."),
+    STUDY_RECRUIT_END_AFTER_STUDY_END(HttpStatus.NOT_FOUND, "STUDY4022", "스터디 모집 종료일이 스터디 종료일 이후일 수 없습니다"),
+    STUDY_NOT_IN_SEMESTER(HttpStatus.NOT_FOUND, "STUDY4023", "스터디 기간은 한 학기 내에만 포함되어야 합니다."),
 
     // 대회 관련
     AWARD_NOT_FOUND(HttpStatus.NOT_FOUND, "AWARD4001", "존재하지 않는 대회 내역입니다"),
