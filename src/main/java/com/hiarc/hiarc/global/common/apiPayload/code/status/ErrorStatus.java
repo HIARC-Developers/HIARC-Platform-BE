@@ -105,9 +105,6 @@ public enum ErrorStatus implements BaseErrorCode {
     // 인증 관련 추가
     ALREADY_SERVICE_MEMBER(HttpStatus.CONFLICT, "AUTH4010", "이미 서비스 회원입니다."),
 
-    // 권한 관련
-    INSUFFICIENT_PERMISSION(HttpStatus.FORBIDDEN, "PERMISSION4001", "권한이 없습니다."),
-
     // 관리자 관련
     ADMIN_ALREADY_EXISTS(HttpStatus.CONFLICT, "ADMIN4001", "이미 관리자인 회원입니다."),
     ADMIN_NOT_FOUND(HttpStatus.NOT_FOUND, "ADMIN4002", "관리자가 아닌 회원입니다."),

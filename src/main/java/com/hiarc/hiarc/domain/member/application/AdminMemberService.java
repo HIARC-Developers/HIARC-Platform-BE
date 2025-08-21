@@ -52,7 +52,7 @@ public class AdminMemberService {
 
         // 학회원(REGULAR)인 경우에만 탈퇴 처리
         if (member.getMemberRole() != MemberRole.REGULAR) {
-            throw new GeneralException(ErrorStatus.INSUFFICIENT_PERMISSION);
+            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
         }
 
         // memberRole을 ASSOCIATE로 변경 (준회원으로 전환)

@@ -5,6 +5,7 @@ import static com.hiarc.hiarc.domain.common.role.MemberRole.REGULAR;
 
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class MemberUtil {
 
     private final MemberRepository memberRepository;
+    private final StudentRepository studentRepository;
 
     public Optional<Long> getCurrentMemberId() {
         SecurityContext context = SecurityContextHolder.getContext();
@@ -42,13 +44,27 @@ public class MemberUtil {
     }
 
     @Transactional(readOnly = true)
+    public void validateLectureAccess(Member member, Study study) {
+        if (member.getMemberRole() == ADMIN) {
+            return;
+        }
+        if (study.getInstructor().equals(member)) {
+            return;
+        }
+        if (studentRepository.findByMemberAndStudy(member, study).isPresent()) {
+            return;
+        }
+        throw new GeneralException(ErrorStatus.STUDENT_NOT_FOUND);
+    }
+
+    @Transactional(readOnly = true)
     public void validateStudyAdmin(Member member, Study study) {
         if (member.getMemberRole() != ADMIN) {
             if (member.getMemberRole() != REGULAR) {
-                throw new GeneralException(ErrorStatus.INSUFFICIENT_PERMISSION);
+                throw new GeneralException(ErrorStatus.ACCESS_DENIED);
             }
             if (!study.getInstructor().equals(member)) {
-                throw new GeneralException(ErrorStatus.INSUFFICIENT_PERMISSION);
+                throw new GeneralException(ErrorStatus.ACCESS_DENIED);
             }
         }
     }
@@ -56,7 +72,7 @@ public class MemberUtil {
     @Transactional(readOnly = true)
     public void validateAdmin(Member member) {
         if (member.getMemberRole() != ADMIN) {
-            throw new GeneralException(ErrorStatus.INSUFFICIENT_PERMISSION);
+            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
         }
     }
 }

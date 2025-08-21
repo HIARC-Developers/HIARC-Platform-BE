@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.announcement.application;
 
 import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.announcement.domain.Announcement;
+import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
 import com.hiarc.hiarc.domain.announcement.dto.NeighborAnnouncementDto;
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementSearchRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
@@ -50,13 +51,13 @@ public class AnnouncementService {
                 .findById(announcementId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
 
-        // 비공개 공지인 경우 접근 차단
-        if (!announcement.getIsPublic()) {
-            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
-        }
+        Member currentMember = memberUtil.getCurrentMember().orElse(null);
 
-        if (announcement.getLecture() != null) {
-            validateLectureAnnouncementAccess(announcement);
+        // 공개 공지인 경우
+        if (announcement.getIsPublic()) {
+            validatePublicAnnouncementAccess(announcement, currentMember);
+        } else {
+            validatePrivateAnnouncementAccess(announcement, currentMember);
         }
 
         List<String> attachments = attachmentRepository.findAllByAnnouncement(announcement).stream()
@@ -83,19 +84,26 @@ public class AnnouncementService {
     }
 
     @Transactional(readOnly = true)
-    protected void validateLectureAnnouncementAccess(Announcement announcement) {
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
-
-        Study study = announcement.getStudy();
-        Member currentMember = memberRepository
-                .findById(currentMemberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
-        if (study.getInstructor().equals(currentMember)) {
-            return;
+    protected void validatePublicAnnouncementAccess(Announcement announcement, Member currentMember) {
+        if (announcement.getAnnouncementType() == AnnouncementType.STUDY && announcement.getStudy() != null) {
+            Study study = announcement.getStudy();
+            if (announcement.getLecture() != null) { // 강의 공지인 경우 admin, instructor, student만 접근 가능
+                memberUtil.validateLectureAccess(currentMember, study);
+            }
         }
-        studentRepository
-                .findByMemberAndStudy(currentMember, study)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
+    }
+
+    @Transactional(readOnly = true)
+    protected void validatePrivateAnnouncementAccess(Announcement announcement, Member currentMember) {
+        if (currentMember == null) { // 로그인 안한 유저일 경우
+            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
+        }
+        if (announcement.getAnnouncementType() == AnnouncementType.STUDY
+                && announcement.getStudy() != null) { // 스터디 공지인 경우
+            Study study = announcement.getStudy();
+            memberUtil.validateStudyAdmin(currentMember, study);
+        } else { // 스터디 공지가 아닌 경우
+            memberUtil.validateAdmin(currentMember);
+        }
     }
 }
