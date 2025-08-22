@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.semester.dao;
 
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
@@ -13,6 +14,11 @@ import org.springframework.data.repository.query.Param;
 
 public interface SemesterMemberRepository extends JpaRepository<SemesterMember, Long>, SemesterMemberRepositoryCustom {
     List<SemesterMember> findBySemesterId(Long semesterId);
+
+    List<SemesterMember> findBySemesterOrderById(Semester semester);
+
+    List<SemesterMember> findBySemesterAndApplicationStatusOrderById(
+            Semester semester, ApplicationStatus applicationStatus);
 
     Page<SemesterMember> findBySemesterOrderById(Semester semester, Pageable pageable);
 

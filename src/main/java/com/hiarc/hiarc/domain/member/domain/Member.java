@@ -8,6 +8,7 @@ import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import jakarta.persistence.*;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import lombok.*;
 import org.springframework.security.oauth2.core.user.OAuth2User;
@@ -25,13 +26,9 @@ public class Member {
     private Long id;
 
     private String bojHandle;
-
     private String name;
-
     private String email;
-
     private String phoneAddress;
-
     private String studentId;
 
     @Enumerated(EnumType.STRING)
@@ -46,9 +43,7 @@ public class Member {
     private AdminRole adminRole;
 
     private String department;
-
     private Boolean isSignupCompleted;
-
     private Boolean isDoubleMajor;
 
     @Enumerated(EnumType.STRING)
@@ -60,6 +55,59 @@ public class Member {
     @JoinColumn(name = "rating_id")
     private Rating rating;
 
+    // 🔽 String으로 변경된 설문조사 필드들
+    @Column(name = "languages", length = 500)
+    private String languages; // 다중 선택 - 컴마로 구분된 문자열
+
+    @Column(name = "language_level", length = 100)
+    private String languageLevel; // 단일 선택 - 단순 문자열
+
+    @Column(name = "motivations", length = 500)
+    private String motivations; // 다중 선택 - 컴마로 구분된 문자열
+
+    @Column(name = "expected_activity", length = 500)
+    private String expectedActivity; // 단일 응답 - 단순 문자열
+
+    // 프로그래밍 언어 관련 메서드들
+    public List<String> getLanguagesList() {
+        if (languages == null || languages.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        return Arrays.stream(languages.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
+    }
+
+    public void setLanguagesList(List<String> languagesList) {
+        this.languages = languagesList != null && !languagesList.isEmpty() ? String.join(", ", languagesList) : "";
+    }
+
+    public boolean hasLanguage(String language) {
+        return getLanguagesList().contains(language);
+    }
+
+    // 동기 관련 메서드들
+    public List<String> getMotivationsList() {
+        if (motivations == null || motivations.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        return Arrays.stream(motivations.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
+    }
+
+    public void setMotivationsList(List<String> motivationsList) {
+        this.motivations =
+                motivationsList != null && !motivationsList.isEmpty() ? String.join(", ", motivationsList) : "";
+    }
+
+    public boolean hasMotivation(String motivation) {
+        return getMotivationsList().contains(motivation);
+    }
+
+    // streak 계산 메서드 (기존과 동일)
     public com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse calculateStreakHeatmap() {
         String bitStream = this.getRating().getStreak().getBitStream();
 
@@ -94,6 +142,7 @@ public class Member {
                 totalActiveDays, this.getRating().getStreak().getCurrentStreak(), longestStreak, solvedDates);
     }
 
+    // 수정된 생성자
     @Builder(access = AccessLevel.PRIVATE)
     private Member(
             String bojHandle,
@@ -110,7 +159,11 @@ public class Member {
             Boolean isDoubleMajor,
             AbsenceStatus absenceStatus,
             String introduction,
-            Rating rating) {
+            Rating rating,
+            List<String> languagesList,
+            String languageLevel,
+            List<String> motivationsList,
+            String expectedActivity) {
         this.bojHandle = bojHandle;
         this.name = name;
         this.email = email;
@@ -126,8 +179,13 @@ public class Member {
         this.absenceStatus = absenceStatus;
         this.introduction = introduction;
         this.rating = rating;
+        this.setLanguagesList(languagesList);
+        this.languageLevel = languageLevel;
+        this.setMotivationsList(motivationsList);
+        this.expectedActivity = expectedActivity;
     }
 
+    // 기존 메서드들
     public static Member createGuestOf(OAuth2User oAuth2User) {
         return Member.builder()
                 .email((String) oAuth2User.getAttributes().get("email"))
@@ -151,7 +209,12 @@ public class Member {
             Boolean isDoubleMajor,
             Grade grade,
             AbsenceStatus absenceStatus,
-            String bojHandle) {
+            String bojHandle,
+            List<String> languagesList, // 다중 선택 리스트
+            String languageLevel, // 단일 선택 문자열
+            List<String> motivationsList, // 다중 선택 리스트
+            String expectedActivity) { // 단일 응답 문자열
+
         this.name = name;
         this.phoneAddress = phoneAddress;
         this.studentId = studentId;
@@ -160,6 +223,12 @@ public class Member {
         this.grade = grade;
         this.absenceStatus = absenceStatus;
         this.bojHandle = bojHandle;
+
+        // 다중 선택 항목만 콤마 구분 문자열로 변환
+        this.setLanguagesList(languagesList);
+        this.languageLevel = languageLevel; // 단일 선택은 그대로 저장
+        this.setMotivationsList(motivationsList);
+        this.expectedActivity = expectedActivity; // 단일 응답은 그대로 저장
     }
 
     public void completeSignup() {

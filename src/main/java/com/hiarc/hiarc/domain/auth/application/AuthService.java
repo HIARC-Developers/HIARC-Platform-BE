@@ -80,7 +80,6 @@ public class AuthService {
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        // 모집중인 학기에 이미 신청 현황이 존재한다면 제외
         if (semesterMemberRepository
                 .findBySemesterAndMember(currentRecruitingSemester, currentMember)
                 .isPresent()) {
@@ -102,6 +101,7 @@ public class AuthService {
             throw new GeneralException(ErrorStatus.BOJ_HANDLE_DUPLICATED);
         }
 
+        // ✅ String 기반으로 변경된 설문조사 데이터 처리
         currentMember.updateMemberInfo(
                 request.name(),
                 request.phoneAddress(),
@@ -110,7 +110,11 @@ public class AuthService {
                 request.isDoubleMajor(),
                 request.grade(),
                 request.absenceStatus(),
-                request.bojHandle());
+                request.bojHandle(),
+                request.languages(), // List<String> 그대로 전달
+                request.languageLevel(), // String 그대로 전달
+                request.motivations(), // List<String> 그대로 전달
+                request.expectedActivity());
 
         SemesterMember semesterMember;
         if (currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE) {
@@ -121,7 +125,6 @@ public class AuthService {
         }
 
         semesterMemberRepository.save(semesterMember);
-
         currentMember.completeSignup();
 
         return new RecruitmentApplyResponse(
