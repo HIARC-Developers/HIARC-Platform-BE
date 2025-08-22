@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.recruitment.application;
 
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
@@ -48,5 +49,25 @@ public class RecruitmentService {
                         ? currentRecruitingSemester.getRecruitment().getMilitaryDescription()
                         : currentRecruitingSemester.getRecruitment().getGeneralDescription(),
                 currentRecruitingSemester.getRecruitment().getGreetingDescription());
+    }
+
+    @Transactional
+    public void readNotification(Long semesterId) {
+        Member currentMember =
+                memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        Semester semester = semesterRepository
+                .findById(semesterId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
+
+        SemesterMember semesterMember = semesterMemberRepository
+                .findBySemesterAndMember(semester, currentMember)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_NOT_APPLIED));
+
+        if (semesterMember.getApplicationStatus() != ApplicationStatus.APPROVED) {
+            throw new GeneralException(ErrorStatus.RECRUITMENT_NOT_APPROVED);
+        }
+
+        semesterMember.readApprovedNotification();
     }
 }

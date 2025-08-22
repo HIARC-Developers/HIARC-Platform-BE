@@ -135,12 +135,16 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public MyInfoResponse getMyInfo() {
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        Member member = memberRepository
-                .findById(currentMemberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        return MyInfoResponse.of(member);
+        Member currentMember =
+                memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        Semester currentSemester = semesterUtil.getCurrentSemester().orElse(null);
+
+        SemesterMember semesterMember = semesterMemberRepository
+                .findBySemesterAndMember(currentSemester, currentMember)
+                .orElse(null);
+
+        return MyInfoResponse.of(currentMember, semesterMember);
     }
 
     public void refreshJwtAndRotate(Cookie refreshTokenCookie, HttpServletResponse response) {
