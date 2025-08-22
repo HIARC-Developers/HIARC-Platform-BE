@@ -17,7 +17,13 @@ import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.RecruitmentUtil;
 import com.hiarc.hiarc.global.util.SemesterUtil;
+import com.opencsv.CSVWriter;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -145,6 +151,38 @@ public class AdminRecruitmentService {
                 semesterMember.updateApplicationStatusOnly(request.applicationStatus());
             } else { // 요청 학기가 현재 학기일 경우
                 semesterMember.updateApplicationStatusWithMemberRole(request.applicationStatus());
+            }
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public void downloadApplicantsList(Long semesterId, HttpServletResponse response) throws IOException {
+        Semester semester = semesterRepository
+                .findById(semesterId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
+
+        List<SemesterMember> applicants = semesterMemberRepository.findBySemesterOrderById(semester);
+
+        response.setContentType("text/csv;charset=UTF-8");
+        String fileName = "hiarc_applicants_" + semester.getName() + ".csv";
+        response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
+
+        response.getOutputStream().write(new byte[] {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
+
+        try (CSVWriter writer =
+                new CSVWriter(new OutputStreamWriter(response.getOutputStream(), StandardCharsets.UTF_8))) {
+            writer.writeNext(new String[] {"ID", "이름", "학번", "연락처", "이메일", "신청 상태"});
+
+            for (SemesterMember semesterMember : applicants) {
+                Member member = semesterMember.getMember();
+                String[] rowData = {
+                    String.valueOf(semesterMember.getId()),
+                    member.getName(),
+                    member.getStudentId(),
+                    member.getPhoneAddress(),
+                    member.getEmail(),
+                    semesterMember.getApplicationStatus().toString()
+                };
             }
         }
     }

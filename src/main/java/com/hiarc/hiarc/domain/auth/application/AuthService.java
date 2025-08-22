@@ -110,7 +110,11 @@ public class AuthService {
                 request.isDoubleMajor(),
                 request.grade(),
                 request.absenceStatus(),
-                request.bojHandle());
+                request.bojHandle(),
+                request.getLanguagesList(),
+                request.getLanguageLevel(),
+                request.getMotivationsList(),
+                request.expectedActivity());
 
         SemesterMember semesterMember;
         if (currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE) {

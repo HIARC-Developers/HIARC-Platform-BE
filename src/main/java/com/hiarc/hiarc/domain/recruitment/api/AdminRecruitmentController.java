@@ -7,7 +7,9 @@ import com.hiarc.hiarc.domain.recruitment.dto.response.AdminRecruitmentDetailRes
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitingMemberResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -58,5 +60,11 @@ public class AdminRecruitmentController {
             @RequestBody @Valid RecruitingMemberUpdateRequest request) {
         adminRecruitmentService.updateRecruitingMember(semesterId, memberId, request);
         return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "학회원 신청자 명단 다운로드")
+    @GetMapping("/{semesterId}/applicants/download")
+    public void downloadApplicants(@PathVariable Long semesterId, HttpServletResponse response) throws IOException {
+        adminRecruitmentService.downloadApplicantsList(semesterId, response);
     }
 }

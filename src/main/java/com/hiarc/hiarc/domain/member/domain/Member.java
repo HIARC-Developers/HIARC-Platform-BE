@@ -12,6 +12,7 @@ import java.util.List;
 import lombok.*;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 
+// Member.java - ElementCollection 대신 비트마스킹 적용
 @Getter
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -25,13 +26,9 @@ public class Member {
     private Long id;
 
     private String bojHandle;
-
     private String name;
-
     private String email;
-
     private String phoneAddress;
-
     private String studentId;
 
     @Enumerated(EnumType.STRING)
@@ -46,9 +43,7 @@ public class Member {
     private AdminRole adminRole;
 
     private String department;
-
     private Boolean isSignupCompleted;
-
     private Boolean isDoubleMajor;
 
     @Enumerated(EnumType.STRING)
@@ -60,6 +55,93 @@ public class Member {
     @JoinColumn(name = "rating_id")
     private Rating rating;
 
+    // 🔽 비트마스킹으로 변경된 필드들
+    @Column(name = "languages_mask")
+    private Integer languagesMask = 0;
+
+    @Enumerated(EnumType.STRING)
+    private LanguageLevel languageLevel;
+
+    @Column(name = "motivations_mask")
+    private Integer motivationsMask = 0;
+
+    private String expectedActivity;
+
+    // 프로그래밍 언어 비트마스킹 메서드들
+    public List<ProgrammingLanguage> getLanguages() {
+        List<ProgrammingLanguage> languages = new ArrayList<>();
+        ProgrammingLanguage[] allLanguages = ProgrammingLanguage.values();
+
+        for (int i = 0; i < allLanguages.length; i++) {
+            if ((languagesMask & (1 << i)) != 0) {
+                languages.add(allLanguages[i]);
+            }
+        }
+        return languages;
+    }
+
+    public void setLanguages(List<ProgrammingLanguage> languages) {
+        this.languagesMask = 0;
+        ProgrammingLanguage[] allLanguages = ProgrammingLanguage.values();
+
+        for (ProgrammingLanguage language : languages) {
+            for (int i = 0; i < allLanguages.length; i++) {
+                if (allLanguages[i] == language) {
+                    this.languagesMask |= (1 << i);
+                    break;
+                }
+            }
+        }
+    }
+
+    public boolean hasLanguage(ProgrammingLanguage language) {
+        ProgrammingLanguage[] allLanguages = ProgrammingLanguage.values();
+        for (int i = 0; i < allLanguages.length; i++) {
+            if (allLanguages[i] == language) {
+                return (languagesMask & (1 << i)) != 0;
+            }
+        }
+        return false;
+    }
+
+    // 동기 비트마스킹 메서드들
+    public List<Motivation> getMotivations() {
+        List<Motivation> motivations = new ArrayList<>();
+        Motivation[] allMotivations = Motivation.values();
+
+        for (int i = 0; i < allMotivations.length; i++) {
+            if ((motivationsMask & (1 << i)) != 0) {
+                motivations.add(allMotivations[i]);
+            }
+        }
+        return motivations;
+    }
+
+    public void setMotivations(List<Motivation> motivations) {
+        this.motivationsMask = 0;
+        Motivation[] allMotivations = Motivation.values();
+
+        for (Motivation motivation : motivations) {
+            for (int i = 0; i < allMotivations.length; i++) {
+                if (allMotivations[i] == motivation) {
+                    this.motivationsMask |= (1 << i);
+                    break;
+                }
+            }
+        }
+    }
+
+    public boolean hasMotivation(Motivation motivation) {
+        Motivation[] allMotivations = Motivation.values();
+        for (int i = 0; i < allMotivations.length; i++) {
+            if (allMotivations[i] == motivation) {
+                return (motivationsMask & (1 << i)) != 0;
+            }
+        }
+        return false;
+    }
+
+    // streak 계산 메서드 (기존과 동일)
     public com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse calculateStreakHeatmap() {
         String bitStream = this.getRating().getStreak().getBitStream();
 
@@ -94,6 +176,7 @@ public class Member {
                 totalActiveDays, this.getRating().getStreak().getCurrentStreak(), longestStreak, solvedDates);
     }
 
+    // 기존 생성자 수정
     @Builder(access = AccessLevel.PRIVATE)
     private Member(
             String bojHandle,
@@ -110,7 +193,11 @@ public class Member {
             Boolean isDoubleMajor,
             AbsenceStatus absenceStatus,
             String introduction,
-            Rating rating) {
+            Rating rating,
+            List<ProgrammingLanguage> languages,
+            LanguageLevel languageLevel,
+            List<Motivation> motivations,
+            String expectedActivity) {
         this.bojHandle = bojHandle;
         this.name = name;
         this.email = email;
@@ -126,8 +213,13 @@ public class Member {
         this.absenceStatus = absenceStatus;
         this.introduction = introduction;
         this.rating = rating;
+        this.setLanguages(languages != null ? languages : new ArrayList<>());
+        this.languageLevel = languageLevel;
+        this.setMotivations(motivations != null ? motivations : new ArrayList<>());
+        this.expectedActivity = expectedActivity;
     }
 
+    // 기존 메서드들
     public static Member createGuestOf(OAuth2User oAuth2User) {
         return Member.builder()
                 .email((String) oAuth2User.getAttributes().get("email"))
@@ -151,7 +243,11 @@ public class Member {
             Boolean isDoubleMajor,
             Grade grade,
             AbsenceStatus absenceStatus,
-            String bojHandle) {
+            String bojHandle,
+            List<ProgrammingLanguage> languages,
+            LanguageLevel languageLevel,
+            List<Motivation> motivations,
+            String expectedActivity) {
         this.name = name;
         this.phoneAddress = phoneAddress;
         this.studentId = studentId;
@@ -160,6 +256,10 @@ public class Member {
         this.grade = grade;
         this.absenceStatus = absenceStatus;
         this.bojHandle = bojHandle;
+        this.setLanguages(languages);
+        this.languageLevel = languageLevel;
+        this.setMotivations(motivations);
+        this.expectedActivity = expectedActivity;
     }
 
     public void completeSignup() {
