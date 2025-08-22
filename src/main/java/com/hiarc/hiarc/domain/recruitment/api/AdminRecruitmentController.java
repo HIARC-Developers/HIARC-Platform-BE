@@ -62,7 +62,7 @@ public class AdminRecruitmentController {
         return ResponseEntity.ok().build();
     }
 
-    @Operation(summary = "학회원 신청자 명단 다운로드")
+    @Operation(summary = "학회원 신청자 명단 다운로드", description = "학회원 모집에서 보이는 사용자들의 세부 정보를 전부 묶어 csv 파일로 다운로드 합니다.")
     @GetMapping("/{semesterId}/applicants/download")
     public void downloadApplicants(@PathVariable Long semesterId, HttpServletResponse response) throws IOException {
         adminRecruitmentService.downloadApplicantsList(semesterId, response);

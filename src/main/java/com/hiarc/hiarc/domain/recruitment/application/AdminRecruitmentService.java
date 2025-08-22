@@ -1,13 +1,9 @@
 package com.hiarc.hiarc.domain.recruitment.application;
 
 import com.hiarc.hiarc.domain.common.role.AdminRole;
-import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.LanguageLevel;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.member.domain.Motivation;
-import com.hiarc.hiarc.domain.member.domain.ProgrammingLanguage;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitingMemberUpdateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentUpdateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.response.AdminRecruitmentDetailResponse;
@@ -27,9 +23,7 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -167,8 +161,7 @@ public class AdminRecruitmentService {
                 .findById(semesterId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        List<SemesterMember> applicants = semesterMemberRepository.findBySemesterAndApplicationStatusOrderById(
-                semester, ApplicationStatus.PENDING_APPROVAL);
+        List<SemesterMember> applicants = semesterMemberRepository.findBySemesterOrderById(semester);
 
         // 1. HTTP 헤더 설정 (UTF-8 BOM 추가)
         response.setContentType("text/csv;charset=UTF-8");
@@ -227,41 +220,5 @@ public class AdminRecruitmentService {
                 writer.writeNext(rowData);
             }
         }
-    }
-
-    // 헬퍼 메서드: 비트마스크/인덱스 변환 로직 (서비스 클래스 내 private 메서드로 추가)
-    private String convertMaskToLanguagesString(Integer mask) {
-        if (mask == null) return "";
-        List<ProgrammingLanguage> languages = new ArrayList<>();
-        ProgrammingLanguage[] allLanguages = ProgrammingLanguage.values();
-        for (int i = 0; i < allLanguages.length; i++) {
-            if ((mask & (1 << i)) != 0) {
-                languages.add(allLanguages[i]);
-            }
-        }
-        return languages.stream()
-                .map(Enum::name) // 또는 .map(ProgrammingLanguage::getDescription)
-                .collect(Collectors.joining(", "));
-    }
-
-    private String convertMaskToMotivationsString(Integer mask) {
-        if (mask == null) return "";
-        List<Motivation> motivations = new ArrayList<>();
-        Motivation[] allMotivations = Motivation.values();
-        for (int i = 0; i < allMotivations.length; i++) {
-            if ((mask & (1 << i)) != 0) {
-                motivations.add(allMotivations[i]);
-            }
-        }
-        return motivations.stream().map(Enum::name).collect(Collectors.joining(", "));
-    }
-
-    private String convertIndexToLanguageLevelString(Integer index) {
-        if (index == null) return "";
-        LanguageLevel[] allLevels = LanguageLevel.values();
-        if (index >= 0 && index < allLevels.length) {
-            return allLevels[index].name(); // 또는 .getDescription()
-        }
-        return "N/A";
     }
 }

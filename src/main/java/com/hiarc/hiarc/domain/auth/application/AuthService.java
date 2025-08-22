@@ -101,7 +101,6 @@ public class AuthService {
             throw new GeneralException(ErrorStatus.BOJ_HANDLE_DUPLICATED);
         }
 
-        // ✅ String 기반으로 변경된 설문조사 데이터 처리
         currentMember.updateMemberInfo(
                 request.name(),
                 request.phoneAddress(),
