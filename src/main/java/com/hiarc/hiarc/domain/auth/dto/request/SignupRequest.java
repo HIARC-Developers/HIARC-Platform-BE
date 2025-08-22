@@ -2,13 +2,9 @@ package com.hiarc.hiarc.domain.auth.dto.request;
 
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Grade;
-import com.hiarc.hiarc.domain.member.domain.LanguageLevel;
-import com.hiarc.hiarc.domain.member.domain.Motivation;
-import com.hiarc.hiarc.domain.member.domain.ProgrammingLanguage;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
-import java.util.ArrayList;
 import java.util.List;
 
 public record SignupRequest(
@@ -24,76 +20,19 @@ public record SignupRequest(
         @NotNull(message = "재학 상태는 필수 항목입니다.") AbsenceStatus absenceStatus,
         @NotBlank(message = "백준 핸들은 필수 항목입니다.") String bojHandle,
 
-        // 🔽 새로 추가된 필드들 (비트마스킹 형태)
-        @NotNull(message = "프로그래밍 언어 선택은 필수 항목입니다.") Integer languagesMask,
-        @NotNull(message = "언어 실력은 필수 항목입니다.") Integer languageLevelIndex,
-        @NotNull(message = "동기 선택은 필수 항목입니다.") Integer motivationsMask,
-        @NotBlank(message = "기대하는 활동은 필수 항목입니다.") String expectedActivity) {
-    // 비트마스크를 List로 변환하는 헬퍼 메서드들
-    public List<ProgrammingLanguage> getLanguagesList() {
-        List<ProgrammingLanguage> languages = new ArrayList<>();
-        ProgrammingLanguage[] allLanguages = ProgrammingLanguage.values();
+        // 설문조사 형식으로 변경된 필드들
+        @NotNull(message = "프로그래밍 언어 선택은 필수 항목입니다.") List<String> languages, // 첫번째 문항: List<String> (기타 옵션 포함)
+        @NotBlank(message = "언어 숙련도는 필수 항목입니다.") String languageLevel, // 두번째 문항: String (기타 옵션 포함)
+        @NotNull(message = "동기 선택은 필수 항목입니다.") List<String> motivations, // 세번째 문항: List<String> (기타 옵션 포함)
+        @NotBlank(message = "기대하는 활동은 필수 항목입니다.") String expectedActivity // 네번째 문항: String (기타 옵션 포함)
+        ) {
 
-        for (int i = 0; i < allLanguages.length; i++) {
-            if ((languagesMask & (1 << i)) != 0) {
-                languages.add(allLanguages[i]);
-            }
-        }
-        return languages;
+    // 리스트를 컴마로 구분된 문자열로 변환하는 유틸리티 메서드
+    public String getLanguagesAsString() {
+        return languages != null ? String.join(", ", languages) : "";
     }
 
-    public List<Motivation> getMotivationsList() {
-        List<Motivation> motivations = new ArrayList<>();
-        Motivation[] allMotivations = Motivation.values();
-
-        for (int i = 0; i < allMotivations.length; i++) {
-            if ((motivationsMask & (1 << i)) != 0) {
-                motivations.add(allMotivations[i]);
-            }
-        }
-        return motivations;
-    }
-
-    public LanguageLevel getLanguageLevel() {
-        LanguageLevel[] allLevels = LanguageLevel.values();
-        if (languageLevelIndex >= 0 && languageLevelIndex < allLevels.length) {
-            return allLevels[languageLevelIndex];
-        }
-        throw new IllegalArgumentException("잘못된 언어 레벨 인덱스: " + languageLevelIndex);
-    }
-
-    // 정적 헬퍼 메서드: List에서 비트마스크 생성
-    public static Integer createLanguagesMask(List<ProgrammingLanguage> languages) {
-        int mask = 0;
-        ProgrammingLanguage[] allLanguages = ProgrammingLanguage.values();
-
-        for (ProgrammingLanguage language : languages) {
-            for (int i = 0; i < allLanguages.length; i++) {
-                if (allLanguages[i] == language) {
-                    mask |= (1 << i);
-                    break;
-                }
-            }
-        }
-        return mask;
-    }
-
-    public static Integer createMotivationsMask(List<Motivation> motivations) {
-        int mask = 0;
-        Motivation[] allMotivations = Motivation.values();
-
-        for (Motivation motivation : motivations) {
-            for (int i = 0; i < allMotivations.length; i++) {
-                if (allMotivations[i] == motivation) {
-                    mask |= (1 << i);
-                    break;
-                }
-            }
-        }
-        return mask;
-    }
-
-    public static Integer createLanguageLevelIndex(LanguageLevel level) {
-        return level.ordinal();
+    public String getMotivationsAsString() {
+        return motivations != null ? String.join(", ", motivations) : "";
     }
 }

@@ -178,7 +178,7 @@ public class AdminRecruitmentService {
 
         try (CSVWriter writer =
                 new CSVWriter(new OutputStreamWriter(response.getOutputStream(), StandardCharsets.UTF_8))) {
-            // 2. CSV 헤더 (컬럼명) 수정
+            // 2. CSV 헤더 (컬럼명)
             writer.writeNext(new String[] {
                 "신청 ID",
                 "이름",
@@ -201,12 +201,10 @@ public class AdminRecruitmentService {
             for (SemesterMember semesterMember : applicants) {
                 Member member = semesterMember.getMember();
 
-                // 비트마스크/인덱스를 문자열로 변환
-                String languages = convertMaskToLanguagesString(member.getLanguagesMask());
-                String motivations = convertMaskToMotivationsString(member.getMotivationsMask());
-                String languageLevel = member.getLanguageLevel() != null
-                        ? member.getLanguageLevel().getKoreanName()
-                        : "";
+                // String 기반으로 변경된 필드들 처리
+                String languages = member.getLanguages() != null ? member.getLanguages() : "";
+                String languageLevel = member.getLanguageLevel() != null ? member.getLanguageLevel() : "";
+                String motivations = member.getMotivations() != null ? member.getMotivations() : "";
 
                 String[] rowData = {
                     String.valueOf(semesterMember.getId()),
@@ -218,15 +216,15 @@ public class AdminRecruitmentService {
                     // --- 새로 추가된 정보 ---
                     member.getDepartment(),
                     String.valueOf(member.getIsDoubleMajor()),
-                    member.getGrade().toString(), // Enum에 getDescription()이 있다고 가정
-                    member.getAbsenceStatus().toString(), // Enum에 getDescription()이 있다고 가정
+                    member.getGrade().toString(),
+                    member.getAbsenceStatus().toString(),
                     member.getBojHandle(),
                     languages,
                     languageLevel,
                     motivations,
                     member.getExpectedActivity()
                 };
-                writer.writeNext(rowData); // 빠져있던 writeNext() 호출 추가
+                writer.writeNext(rowData);
             }
         }
     }

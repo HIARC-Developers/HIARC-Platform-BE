@@ -8,11 +8,11 @@ import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import jakarta.persistence.*;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import lombok.*;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 
-// Member.java - ElementCollection 대신 비트마스킹 적용
 @Getter
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -55,81 +55,56 @@ public class Member {
     @JoinColumn(name = "rating_id")
     private Rating rating;
 
-    // 🔽 비트마스킹으로 변경된 필드들
-    @Column(name = "languages_mask")
-    private Integer languagesMask = 0;
+    // 🔽 String으로 변경된 설문조사 필드들
+    @Column(name = "languages", length = 500)
+    private String languages; // 다중 선택 - 컴마로 구분된 문자열
 
-    @Enumerated(EnumType.STRING)
-    private LanguageLevel languageLevel;
+    @Column(name = "language_level", length = 100)
+    private String languageLevel; // 단일 선택 - 단순 문자열
 
-    @Column(name = "motivations_mask")
-    private Integer motivationsMask = 0;
+    @Column(name = "motivations", length = 500)
+    private String motivations; // 다중 선택 - 컴마로 구분된 문자열
 
-    private String expectedActivity;
+    @Column(name = "expected_activity", length = 500)
+    private String expectedActivity; // 단일 응답 - 단순 문자열
 
-    // 프로그래밍 언어 비트마스킹 메서드들
-    public List<ProgrammingLanguage> getLanguages() {
-        List<ProgrammingLanguage> languages = new ArrayList<>();
-        ProgrammingLanguage[] allLanguages = ProgrammingLanguage.values();
-
-        for (int i = 0; i < allLanguages.length; i++) {
-            if ((languagesMask & (1 << i)) != 0) {
-                languages.add(allLanguages[i]);
-            }
+    // 프로그래밍 언어 관련 메서드들
+    public List<String> getLanguagesList() {
+        if (languages == null || languages.trim().isEmpty()) {
+            return new ArrayList<>();
         }
-        return languages;
+        return Arrays.stream(languages.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
 
-    public void setLanguages(List<ProgrammingLanguage> languages) {
-        this.languagesMask = 0; // 마스크 초기화
-        if (languages == null) return; // Null 체크
-
-        for (ProgrammingLanguage language : languages) {
-            // language.ordinal()을 사용하여 해당 언어의 인덱스를 바로 찾고, 비트를 OR 연산으로 설정
-            this.languagesMask |= (1 << language.ordinal());
-        }
+    public void setLanguagesList(List<String> languagesList) {
+        this.languages = languagesList != null && !languagesList.isEmpty() ? String.join(", ", languagesList) : "";
     }
 
-    public boolean hasLanguage(ProgrammingLanguage language) {
-        ProgrammingLanguage[] allLanguages = ProgrammingLanguage.values();
-        for (int i = 0; i < allLanguages.length; i++) {
-            if (allLanguages[i] == language) {
-                return (languagesMask & (1 << i)) != 0;
-            }
-        }
-        return false;
+    public boolean hasLanguage(String language) {
+        return getLanguagesList().contains(language);
     }
 
-    // 동기 비트마스킹 메서드들
-    public List<Motivation> getMotivations() {
-        List<Motivation> motivations = new ArrayList<>();
-        Motivation[] allMotivations = Motivation.values();
-
-        for (int i = 0; i < allMotivations.length; i++) {
-            if ((motivationsMask & (1 << i)) != 0) {
-                motivations.add(allMotivations[i]);
-            }
+    // 동기 관련 메서드들
+    public List<String> getMotivationsList() {
+        if (motivations == null || motivations.trim().isEmpty()) {
+            return new ArrayList<>();
         }
-        return motivations;
+        return Arrays.stream(motivations.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
 
-    public void setMotivations(List<Motivation> motivations) {
-        this.motivationsMask = 0; // 마스크 초기화
-        if (motivations == null) return; // Null 체크
-
-        for (Motivation motivation : motivations) {
-            this.motivationsMask |= (1 << motivation.ordinal());
-        }
+    public void setMotivationsList(List<String> motivationsList) {
+        this.motivations =
+                motivationsList != null && !motivationsList.isEmpty() ? String.join(", ", motivationsList) : "";
     }
 
-    public boolean hasMotivation(Motivation motivation) {
-        Motivation[] allMotivations = Motivation.values();
-        for (int i = 0; i < allMotivations.length; i++) {
-            if (allMotivations[i] == motivation) {
-                return (motivationsMask & (1 << i)) != 0;
-            }
-        }
-        return false;
+    public boolean hasMotivation(String motivation) {
+        return getMotivationsList().contains(motivation);
     }
 
     // streak 계산 메서드 (기존과 동일)
@@ -167,7 +142,7 @@ public class Member {
                 totalActiveDays, this.getRating().getStreak().getCurrentStreak(), longestStreak, solvedDates);
     }
 
-    // 기존 생성자 수정
+    // 수정된 생성자
     @Builder(access = AccessLevel.PRIVATE)
     private Member(
             String bojHandle,
@@ -185,9 +160,9 @@ public class Member {
             AbsenceStatus absenceStatus,
             String introduction,
             Rating rating,
-            List<ProgrammingLanguage> languages,
-            LanguageLevel languageLevel,
-            List<Motivation> motivations,
+            List<String> languagesList,
+            String languageLevel,
+            List<String> motivationsList,
             String expectedActivity) {
         this.bojHandle = bojHandle;
         this.name = name;
@@ -204,9 +179,9 @@ public class Member {
         this.absenceStatus = absenceStatus;
         this.introduction = introduction;
         this.rating = rating;
-        this.setLanguages(languages != null ? languages : new ArrayList<>());
+        this.setLanguagesList(languagesList);
         this.languageLevel = languageLevel;
-        this.setMotivations(motivations != null ? motivations : new ArrayList<>());
+        this.setMotivationsList(motivationsList);
         this.expectedActivity = expectedActivity;
     }
 
@@ -235,10 +210,11 @@ public class Member {
             Grade grade,
             AbsenceStatus absenceStatus,
             String bojHandle,
-            List<ProgrammingLanguage> languages,
-            LanguageLevel languageLevel,
-            List<Motivation> motivations,
-            String expectedActivity) {
+            List<String> languagesList, // 다중 선택 리스트
+            String languageLevel, // 단일 선택 문자열
+            List<String> motivationsList, // 다중 선택 리스트
+            String expectedActivity) { // 단일 응답 문자열
+
         this.name = name;
         this.phoneAddress = phoneAddress;
         this.studentId = studentId;
@@ -247,10 +223,12 @@ public class Member {
         this.grade = grade;
         this.absenceStatus = absenceStatus;
         this.bojHandle = bojHandle;
-        this.setLanguages(languages);
-        this.languageLevel = languageLevel;
-        this.setMotivations(motivations);
-        this.expectedActivity = expectedActivity;
+
+        // 다중 선택 항목만 콤마 구분 문자열로 변환
+        this.setLanguagesList(languagesList);
+        this.languageLevel = languageLevel; // 단일 선택은 그대로 저장
+        this.setMotivationsList(motivationsList);
+        this.expectedActivity = expectedActivity; // 단일 응답은 그대로 저장
     }
 
     public void completeSignup() {
