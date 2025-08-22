@@ -30,4 +30,12 @@ public class RecruitmentController {
     public ResponseEntity<RecruitmentApplyResponse> getApplicationInfo() {
         return ResponseEntity.ok(recruitmentService.getApplicationInfo());
     }
+
+    // GUEST
+    @Operation(summary = "학회 가입 알림 확인", description = "학회 가입 알림을 확인했기에, 알림을 읽음 처리합니다.")
+    @PatchMapping("/{semesterId}/notification/read")
+    public ResponseEntity<Void> readNotification(@PathVariable Long semesterId) {
+        recruitmentService.readNotification(semesterId);
+        return ResponseEntity.ok().build();
+    }
 }

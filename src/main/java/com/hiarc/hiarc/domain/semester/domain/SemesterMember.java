@@ -53,6 +53,8 @@ public class SemesterMember {
     @Enumerated(EnumType.STRING)
     private AbsenceStatus absenceStatus;
 
+    private Boolean hasApprovedNotification;
+
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST)
     @JoinColumn(name = "member_id")
     private Member member;
@@ -75,6 +77,7 @@ public class SemesterMember {
             String department,
             Boolean isDoubleMajor,
             AbsenceStatus absenceStatus,
+            Boolean hasApprovedNotification,
             Member member,
             Semester semester) {
         this.bojHandle = bojHandle;
@@ -89,6 +92,7 @@ public class SemesterMember {
         this.department = department;
         this.isDoubleMajor = isDoubleMajor;
         this.absenceStatus = absenceStatus;
+        this.hasApprovedNotification = hasApprovedNotification;
         this.member = member;
         this.semester = semester;
     }
@@ -106,6 +110,7 @@ public class SemesterMember {
                 .department(member.getDepartment())
                 .isDoubleMajor(member.getIsDoubleMajor())
                 .absenceStatus(member.getAbsenceStatus())
+                .hasApprovedNotification(false)
                 .member(member)
                 .semester(semester)
                 .build();
@@ -124,6 +129,7 @@ public class SemesterMember {
                 .department(member.getDepartment())
                 .isDoubleMajor(member.getIsDoubleMajor())
                 .absenceStatus(member.getAbsenceStatus())
+                .hasApprovedNotification(true)
                 .member(member)
                 .semester(semester)
                 .build();
@@ -133,18 +139,29 @@ public class SemesterMember {
         this.applicationStatus = applicationStatus;
         if (this.applicationStatus == PENDING_APPROVAL || this.applicationStatus == REJECTED) {
             this.member.updateMemberRole(MemberRole.ASSOCIATE);
+            this.hasApprovedNotification = false;
         } else if (this.applicationStatus == APPROVED) {
             this.member.updateMemberRole(MemberRole.REGULAR);
+            this.hasApprovedNotification = true;
         }
     }
 
     public void updateApplicationStatusOnly(ApplicationStatus applicationStatus) {
         this.applicationStatus = applicationStatus;
+        if (this.applicationStatus == PENDING_APPROVAL || this.applicationStatus == REJECTED) {
+            this.hasApprovedNotification = false;
+        } else if (this.applicationStatus == APPROVED) {
+            this.hasApprovedNotification = true;
+        }
     }
 
     public void updateAdminRole(AdminRole adminRole) {
         this.adminRole = adminRole;
         this.adminStartedAt = adminRole != AdminRole.NONE ? LocalDate.now() : null;
+    }
+
+    public void readApprovedNotification() {
+        this.hasApprovedNotification = false;
     }
 
     public static SemesterMember createAdminSemesterMember(Semester semester, Member member, AdminRole adminRole) {
@@ -161,6 +178,7 @@ public class SemesterMember {
                 .department(member.getDepartment())
                 .isDoubleMajor(member.getIsDoubleMajor())
                 .absenceStatus(member.getAbsenceStatus())
+                .hasApprovedNotification(true)
                 .member(member)
                 .semester(semester)
                 .build();
