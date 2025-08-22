@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.hiarc.hiarc.global.common.apiPayload.code.BaseCode;
 import com.hiarc.hiarc.global.common.apiPayload.code.BaseErrorCode;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.SuccessStatus;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -48,5 +49,16 @@ public class ApiResponse<T> {
                 code.getReasonHttpStatus().code(),
                 code.getReasonHttpStatus().message(),
                 result);
+    }
+
+    // 검증 오류 메시지를 message 필드에 담는 경우
+    public static <T> ApiResponse<T> ofValidationError(BaseErrorCode code, String validationMessage) {
+        return new ApiResponse<>(false, code.getReasonHttpStatus().code(), validationMessage, null);
+    }
+
+    // 검증 오류 메시지 리스트를 하나의 메시지로 합쳐서 message 필드에 담는 경우
+    public static <T> ApiResponse<T> ofValidationErrors(BaseErrorCode code, List<String> validationMessages) {
+        String combinedMessage = String.join("; ", validationMessages);
+        return new ApiResponse<>(false, code.getReasonHttpStatus().code(), combinedMessage, null);
     }
 }

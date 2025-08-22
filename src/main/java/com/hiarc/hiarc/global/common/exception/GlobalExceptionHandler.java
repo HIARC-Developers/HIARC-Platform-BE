@@ -54,7 +54,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiResponse<List<String>>> handleValidationExceptions(MethodArgumentNotValidException e) {
+    public ResponseEntity<ApiResponse<Void>> handleValidationExceptions(MethodArgumentNotValidException e) {
         String requestInfo = getRequestInfo();
         List<String> errors = e.getBindingResult().getFieldErrors().stream()
                 .map(FieldError::getDefaultMessage)
@@ -63,14 +63,13 @@ public class GlobalExceptionHandler {
         log.warn("Validation 오류 발생: {} - {}", requestInfo, errors);
 
         BaseErrorCode errorCode = ErrorStatus.BAD_REQUEST;
-        ApiResponse<List<String>> errorResponse = ApiResponse.of(errorCode, errors);
+        ApiResponse<Void> errorResponse = ApiResponse.ofValidationErrors(errorCode, errors);
         return new ResponseEntity<>(
                 errorResponse, errorCode.getReasonHttpStatus().httpStatus());
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<ApiResponse<List<String>>> handleConstraintViolationExceptions(
-            ConstraintViolationException e) {
+    public ResponseEntity<ApiResponse<Void>> handleConstraintViolationExceptions(ConstraintViolationException e) {
         String requestInfo = getRequestInfo();
         Set<ConstraintViolation<?>> violations = e.getConstraintViolations();
         List<String> errors =
@@ -79,7 +78,7 @@ public class GlobalExceptionHandler {
         log.warn("Constraint Validation 오류 발생: {} - {}", requestInfo, errors);
 
         BaseErrorCode errorCode = ErrorStatus.BAD_REQUEST;
-        ApiResponse<List<String>> errorResponse = ApiResponse.of(errorCode, errors);
+        ApiResponse<Void> errorResponse = ApiResponse.ofValidationErrors(errorCode, errors);
         return new ResponseEntity<>(
                 errorResponse, errorCode.getReasonHttpStatus().httpStatus());
     }
