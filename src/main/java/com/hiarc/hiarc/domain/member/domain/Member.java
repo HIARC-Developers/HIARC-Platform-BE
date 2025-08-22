@@ -81,16 +81,12 @@ public class Member {
     }
 
     public void setLanguages(List<ProgrammingLanguage> languages) {
-        this.languagesMask = 0;
-        ProgrammingLanguage[] allLanguages = ProgrammingLanguage.values();
+        this.languagesMask = 0; // 마스크 초기화
+        if (languages == null) return; // Null 체크
 
         for (ProgrammingLanguage language : languages) {
-            for (int i = 0; i < allLanguages.length; i++) {
-                if (allLanguages[i] == language) {
-                    this.languagesMask |= (1 << i);
-                    break;
-                }
-            }
+            // language.ordinal()을 사용하여 해당 언어의 인덱스를 바로 찾고, 비트를 OR 연산으로 설정
+            this.languagesMask |= (1 << language.ordinal());
         }
     }
 
@@ -118,16 +114,11 @@ public class Member {
     }
 
     public void setMotivations(List<Motivation> motivations) {
-        this.motivationsMask = 0;
-        Motivation[] allMotivations = Motivation.values();
+        this.motivationsMask = 0; // 마스크 초기화
+        if (motivations == null) return; // Null 체크
 
         for (Motivation motivation : motivations) {
-            for (int i = 0; i < allMotivations.length; i++) {
-                if (allMotivations[i] == motivation) {
-                    this.motivationsMask |= (1 << i);
-                    break;
-                }
-            }
+            this.motivationsMask |= (1 << motivation.ordinal());
         }
     }
 
