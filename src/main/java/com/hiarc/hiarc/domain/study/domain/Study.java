@@ -131,14 +131,52 @@ public class Study {
             LocalDate recruitmentEndAt,
             String precaution,
             Boolean isPublic) {
-        this.dateRange = new DateRange(startDate, endDate);
-        this.scheduledDay = daysOfWeek;
-        this.startTime = startTime;
-        this.isOnline = isOnline;
-        this.lang = lang;
-        this.introduction = introduction;
-        this.recruitment = new StudyRecruitment(precaution, recruitmentStartAt, recruitmentEndAt);
-        this.isPublic = isPublic;
+
+        if (startDate != null || endDate != null) {
+            LocalDate newStartDate =
+                    startDate != null ? startDate : (this.dateRange != null ? this.dateRange.getStartDate() : null);
+            LocalDate newEndDate =
+                    endDate != null ? endDate : (this.dateRange != null ? this.dateRange.getEndDate() : null);
+            this.dateRange = new DateRange(newStartDate, newEndDate);
+        }
+
+        if (daysOfWeek != null) {
+            this.scheduledDay = daysOfWeek;
+        }
+
+        if (startTime != null) {
+            this.startTime = startTime;
+        }
+
+        if (isOnline != null) {
+            this.isOnline = isOnline;
+        }
+
+        if (lang != null) {
+            this.lang = lang;
+        }
+
+        if (introduction != null) {
+            this.introduction = introduction;
+        }
+
+        if (recruitmentStartAt != null || recruitmentEndAt != null || precaution != null) {
+            LocalDate newRecruitmentStartAt = recruitmentStartAt != null
+                    ? recruitmentStartAt
+                    : (this.recruitment != null ? this.recruitment.getStartDate() : null);
+            LocalDate newRecruitmentEndAt = recruitmentEndAt != null
+                    ? recruitmentEndAt
+                    : (this.recruitment != null ? this.recruitment.getEndDate() : null);
+            String newPrecaution = precaution != null
+                    ? precaution
+                    : (this.recruitment != null ? this.recruitment.getPrecaution() : null);
+
+            this.recruitment = new StudyRecruitment(newPrecaution, newRecruitmentStartAt, newRecruitmentEndAt);
+        }
+
+        if (isPublic != null) {
+            this.isPublic = isPublic;
+        }
     }
 
     public void updateIntroduction(String introduction) {

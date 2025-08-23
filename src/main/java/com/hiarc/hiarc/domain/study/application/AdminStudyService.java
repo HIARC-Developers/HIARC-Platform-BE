@@ -111,17 +111,10 @@ public class AdminStudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        validateDateRanges(
-                request.startDate(),
-                request.endDate(),
-                request.recruitmentStartAt(),
-                request.recruitmentEndAt(),
-                study.getSemester());
-
         study.updateInfo(
                 request.startDate(),
                 request.endDate(),
-                ScheduledDay.from(request.scheduledDays()),
+                request.scheduledDays() != null ? ScheduledDay.from(request.scheduledDays()) : null,
                 request.startTime(),
                 request.isOnline(),
                 request.lang(),
@@ -130,6 +123,13 @@ public class AdminStudyService {
                 request.recruitmentEndAt(),
                 request.precaution(),
                 request.isPublic());
+
+        validateDateRanges(
+                study.getDateRange().getStartDate(),
+                study.getDateRange().getEndDate(),
+                study.getRecruitment().getStartDate(),
+                study.getRecruitment().getEndDate(),
+                study.getSemester());
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")

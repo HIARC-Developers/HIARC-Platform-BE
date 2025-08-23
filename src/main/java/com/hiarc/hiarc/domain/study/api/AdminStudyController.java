@@ -58,10 +58,10 @@ public class AdminStudyController {
         return ResponseEntity.ok(adminStudyService.getStudyMembers(studyId));
     }
 
-    @Operation(summary = "스터디 정보 수정", description = "운영진이 스터디의 정보를 수정합니다.")
+    @Operation(summary = "스터디 정보 수정", description = "운영진이 스터디의 정보를 수정합니다. 넘어온 정보만 수정에 반영합니다.")
     @PatchMapping("/{studyId}")
     public ResponseEntity<Void> updateStudyByAdmin(
-            @PathVariable Long studyId, @RequestBody @Valid UpdateStudyRequest request) {
+            @PathVariable Long studyId, @RequestBody UpdateStudyRequest request) {
         adminStudyService.updateStudyByAdmin(studyId, request);
         return ResponseEntity.ok().build();
     }
