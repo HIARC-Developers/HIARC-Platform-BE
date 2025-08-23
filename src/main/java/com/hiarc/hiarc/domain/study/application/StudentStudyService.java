@@ -154,7 +154,7 @@ public class StudentStudyService {
         // 2. 스터디 참여 정보(Student) 조회 -> WeeklyStatus를 가져오기 위함
         Student student = studentRepository
                 .findByMemberAndStudy(member, study)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND)); // 스터디에 참여하지 않은 경우 예외 처리
+                .orElseThrow(() -> new GeneralException(ErrorStatus.NOT_APPLIED_STUDY)); // 스터디에 참여하지 않은 경우 예외 처리
 
         List<RoundStatusDto> roundStatuses = lectureRepository.findAllByStudy(study).stream()
                 .sorted(Comparator.comparing(Lecture::getRound))

@@ -54,7 +54,7 @@ public class MemberUtil {
         if (studentRepository.findByMemberAndStudy(member, study).isPresent()) {
             return;
         }
-        throw new GeneralException(ErrorStatus.STUDENT_NOT_FOUND);
+        throw new GeneralException(ErrorStatus.NOT_APPLIED_STUDY);
     }
 
     @Transactional(readOnly = true)
