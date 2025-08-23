@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.member.api;
 
+import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.member.application.AdminMemberService;
 import com.hiarc.hiarc.domain.member.application.MemberSchedulerService;
@@ -79,6 +80,16 @@ public class AdminMemberController {
     public ResponseEntity<List<InstructorListResponse>> getInstructorList(
             @RequestParam(required = false) Long semesterId) {
         return ResponseEntity.ok(adminMemberService.getInstructorList(semesterId));
+    }
+
+    @Operation(
+            summary = "운영진 핸들명 검증",
+            description =
+                    "조회한 멤버가 서비스 회원이 아니라면 예외가 발생합니다. (현재 admin인지 여부는 실제로 admin 생성할때 검증하고, 여기서는 그냥 서비스 회원인지 여부만 검사합니다.)")
+    @PostMapping("/validate-admin")
+    public ResponseEntity<Void> validateInstructor(@RequestBody BojHandleValidationRequest request) {
+        adminMemberService.validateAdminHandle(request);
+        return ResponseEntity.ok().build();
     }
 
     @Operation(

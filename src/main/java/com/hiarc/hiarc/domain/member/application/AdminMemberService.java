@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.member.application;
 
+import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
@@ -220,6 +221,13 @@ public class AdminMemberService {
                         study.getName()))
                 .distinct()
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public void validateAdminHandle(BojHandleValidationRequest request) {
+        memberRepository
+                .findByBojHandle(request.bojHandle())
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 
     private Semester getSemester(Long semesterId) {
