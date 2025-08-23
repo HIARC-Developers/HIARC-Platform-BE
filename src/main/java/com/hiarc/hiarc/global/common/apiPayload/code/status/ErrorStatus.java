@@ -77,10 +77,10 @@ public enum ErrorStatus implements BaseErrorCode {
     INVALID_ATTENDANCE_CODE_INSTRUCTOR(HttpStatus.BAD_REQUEST, "STUDY4018", "출석 번호 형식이 잘못되었습니다."),
     ATTENDANCE_CODE_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4019", "출석 번호가 존재하지 않습니다."),
     STUDY_START_AFTER_END(HttpStatus.NOT_FOUND, "STUDY4020", "스터디 시작일이 스터디 종료일 이후일 수 없습니다."),
-    STUDY_RECRUIT_START_AFTER_END(HttpStatus.NOT_FOUND, "STUDY4021", "스터디 모집 시작일이 모집 종료일 이후일 수 없습니다."),
-    STUDY_RECRUIT_END_AFTER_STUDY_END(HttpStatus.NOT_FOUND, "STUDY4022", "스터디 모집 종료일이 스터디 종료일 이후일 수 없습니다"),
-    STUDY_NOT_IN_SEMESTER(HttpStatus.NOT_FOUND, "STUDY4023", "스터디 기간은 한 학기 내에만 포함되어야 합니다."),
-    NOT_APPLIED_STUDY(HttpStatus.FORBIDDEN, "STUDY4024", "이 스터디의 수강생이 아니므로 접근 불가합니다."),
+    STUDY_RECRUIT_START_AFTER_END(HttpStatus.BAD_REQUEST, "STUDY4021", "스터디 모집 시작일이 모집 종료일 이후일 수 없습니다."),
+    STUDY_RECRUIT_END_AFTER_STUDY_END(HttpStatus.BAD_REQUEST, "STUDY4022", "스터디 모집 종료일이 스터디 종료일 이후일 수 없습니다"),
+    STUDY_NOT_IN_SEMESTER(HttpStatus.BAD_REQUEST, "STUDY4023", "스터디 기간은 한 학기 내에만 포함되어야 합니다."),
+    NOT_APPLIED_STUDY(HttpStatus.BAD_REQUEST, "STUDY4024", "이 스터디의 수강생이 아니므로 접근 불가합니다."),
 
     // 대회 관련
     AWARD_NOT_FOUND(HttpStatus.NOT_FOUND, "AWARD4001", "존재하지 않는 대회 내역입니다"),
