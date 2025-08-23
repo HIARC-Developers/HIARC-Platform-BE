@@ -15,7 +15,9 @@ public record MyInfoResponse(
 
     public static MyInfoResponse of(Member member, SemesterMember semesterMember) {
 
-        if (semesterMember != null && semesterMember.getHasApprovedNotification()) {
+        if (semesterMember != null
+                && semesterMember.getHasApprovedNotification() != null
+                && semesterMember.getHasApprovedNotification()) {
             return new MyInfoResponse(
                     member.getId(),
                     member.getBojHandle(),
