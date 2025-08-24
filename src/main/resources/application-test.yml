@@ -1,9 +1,8 @@
 spring:
   config:
     activate:
-      on-profile: "datasource"
+      on-profile: "test"
 
-# Todo: create -> update, none
   jpa:
     hibernate:
       ddl-auto: update
