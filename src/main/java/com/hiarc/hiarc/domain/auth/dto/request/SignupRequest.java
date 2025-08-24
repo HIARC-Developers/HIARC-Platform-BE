@@ -22,17 +22,7 @@ public record SignupRequest(
 
         // 설문조사 형식으로 변경된 필드들
         @NotNull(message = "프로그래밍 언어 선택은 필수 항목입니다.") List<String> languages, // 첫번째 문항: List<String> (기타 옵션 포함)
-        @NotBlank(message = "언어 숙련도는 필수 항목입니다.") String languageLevel, // 두번째 문항: String (기타 옵션 포함)
+        String languageLevel, // 두번째 문항: String (기타 옵션 포함)
         @NotNull(message = "동기 선택은 필수 항목입니다.") List<String> motivations, // 세번째 문항: List<String> (기타 옵션 포함)
         @NotBlank(message = "기대하는 활동은 필수 항목입니다.") String expectedActivity // 네번째 문항: String (기타 옵션 포함)
-        ) {
-
-    // 리스트를 컴마로 구분된 문자열로 변환하는 유틸리티 메서드
-    public String getLanguagesAsString() {
-        return languages != null ? String.join(", ", languages) : "";
-    }
-
-    public String getMotivationsAsString() {
-        return motivations != null ? String.join(", ", motivations) : "";
-    }
-}
+        ) {}

@@ -101,6 +101,11 @@ public class AuthService {
             throw new GeneralException(ErrorStatus.BOJ_HANDLE_DUPLICATED);
         }
 
+        if (!request.languages().isEmpty()
+                && (request.languageLevel() == null || request.languageLevel().isBlank())) {
+            throw new GeneralException(ErrorStatus.EMPTY_LANGUAGE_LEVEL);
+        }
+
         currentMember.updateMemberInfo(
                 request.name(),
                 request.phoneAddress(),

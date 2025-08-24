@@ -97,6 +97,7 @@ public enum ErrorStatus implements BaseErrorCode {
     DUPLICATED_STATUS_CHANGE(HttpStatus.BAD_REQUEST, "RECRUITMENT4009", "현재 상태와 동일한 상태로 변경할 수 없습니다."),
     ADMIN_STATUS_CHANGE_ERROR(HttpStatus.BAD_REQUEST, "RECRUITMENT4010", "운영진의 모집 상태 변경은 불가합니다. 먼저 운영진 권한을 해제해주세요."),
     RECRUITMENT_NOT_APPROVED(HttpStatus.BAD_REQUEST, "RECRUITMENT4011", "학회원 승인되지 않았습니다."),
+    EMPTY_LANGUAGE_LEVEL(HttpStatus.BAD_REQUEST, "RECRUITMENT4012", "언어 숙련도는 필수 항목입니다."),
 
     // 수상 관련
     AWARD_NOT_OWNER(HttpStatus.FORBIDDEN, "AWARD4002", "본인의 수상 내역이 아닙니다."),
