@@ -53,3 +53,5 @@ out/
 
 ### Secrets ###
 .env
+.env.test
+.env.prod
