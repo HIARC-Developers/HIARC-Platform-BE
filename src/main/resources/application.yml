@@ -1,10 +1,9 @@
 spring:
   profiles:
     group:
-      test: "test"
-      prod: "prod"
+      test: test, datasource
+      prod: prod, datasource
     include:
-      - datasource
       - security
       - aws
 

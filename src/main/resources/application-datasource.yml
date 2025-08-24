@@ -1,7 +1,7 @@
 spring:
   config:
     activate:
-      on-profile: "datasource"
+      on-profile: datasource
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
