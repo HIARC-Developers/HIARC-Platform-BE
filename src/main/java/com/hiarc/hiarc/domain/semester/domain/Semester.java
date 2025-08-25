@@ -23,7 +23,7 @@ public class Semester {
 
     private Integer semesterYear;
 
-    // Todo: Enumerated(EnumType.STRING)
+    @Enumerated(EnumType.STRING)
     private SemesterType semesterType;
 
     @Enumerated(EnumType.STRING)
