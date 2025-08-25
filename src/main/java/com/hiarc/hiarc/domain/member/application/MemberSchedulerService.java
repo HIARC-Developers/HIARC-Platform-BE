@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.member.application;
 
+import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
@@ -27,8 +28,7 @@ public class MemberSchedulerService {
     private final SemesterRepository semesterRepository;
     private final SemesterUtil semesterUtil;
 
-    // @Scheduled(cron = "0 0 0 1 3,9 *")
-    @Scheduled(cron = "0 12 2 * * *")
+    @Scheduled(cron = "0 0 0 1 3,9 *")
     @Transactional
     public void updateRegularMembersToAssociate() {
         log.info("[학기 시작] 새로운 학기 시작에 따른 회원 권한 업데이트를 시작합니다.");
@@ -132,6 +132,7 @@ public class MemberSchedulerService {
                 continue;
             }
             member.updateMemberRole(MemberRole.ASSOCIATE);
+            member.updateAdminRole(AdminRole.NONE);
             updatedCount++;
             log.info("회원 ID {}의 MemberRole을 REGULAR, ADMIN에서 ASSOCIATE로 변경했습니다.", member.getId());
         }
