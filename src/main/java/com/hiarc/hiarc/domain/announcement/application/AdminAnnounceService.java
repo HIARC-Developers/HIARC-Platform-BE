@@ -129,6 +129,8 @@ public class AdminAnnounceService {
                     .findById(studyId)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
+            semester = study.getSemester(); // 스터디 공지사항의 경우 무조건 해당 스터디 학기로 고정.
+
             memberUtil.validateStudyAdmin(author, study);
 
             if (request.lectureRound() != null) { // 강의 공지사항인 경우
@@ -284,7 +286,7 @@ public class AdminAnnounceService {
                         lectureRepository.save(newLecture);
                         lectureUtil.moveWeeklyStatus(oldLecture, newLecture);
                         lectureUtil.deleteLecture(oldLecture);
-                        announcement.setLecture(newLecture);
+                        announcement.updateLecture(newLecture);
                     }
                     // 강의 참조가 동일하다면 keep going
                 } else { // 원래 강의 공지가 아니었던 경우 (스터디 일반 공지였던 경우)
@@ -302,19 +304,19 @@ public class AdminAnnounceService {
                                 request.scheduleEndAt(),
                                 announcement.getStudy());
                         lectureRepository.save(lecture);
-                        announcement.setLecture(lecture);
+                        announcement.updateLecture(lecture);
                     }
                     // 계속 강의 공지가 아니라면 (스터디 일반 공지라면) keep going
                 }
             } else { // 스터디 참조가 바뀐 경우 | 스터디 공지가 아니게 되는 경우
-                announcement.setStudy(null);
+                announcement.updateStudy(null);
                 if (announcement.isLectureAnnouncement()) { // 원래 공지가 강의 공지였을 경우 해당 강의 출결/과제 정보 삭제
                     lectureUtil.deleteLecture(announcement.getLecture());
                 }
                 if (requestAnnouncementType != STUDY) { // 스터디 공지가 아니게 되는 경우
                     // keep going
                 } else { // 스터디 참조가 바뀐 경우
-                    announcement.setStudy(requestStudy);
+                    announcement.updateStudy(requestStudy);
                     if (request.lectureRound() != null) { // 강의 공지로 변경하는 경우
                         Lecture lecture = Lecture.create(
                                 request.lectureRound(),
@@ -324,14 +326,14 @@ public class AdminAnnounceService {
                                 request.scheduleEndAt(),
                                 requestStudy);
                         lectureRepository.save(lecture);
-                        announcement.setLecture(lecture);
+                        announcement.updateLecture(lecture);
                     }
                     // 스터디 일반 공지로 변경하는 경우 keep going
                 }
             }
         } else { // 원래 스터디 공지가 아닌 경우
             if (requestAnnouncementType == STUDY) {
-                announcement.setStudy(requestStudy);
+                announcement.updateStudy(requestStudy);
                 if (request.lectureRound() != null) { // 강의 공지로 변경하는 경우
                     Lecture lecture = Lecture.create(
                             request.lectureRound(),
@@ -341,7 +343,7 @@ public class AdminAnnounceService {
                             request.scheduleEndAt(),
                             requestStudy);
                     lectureRepository.save(lecture);
-                    announcement.setLecture(lecture);
+                    announcement.updateLecture(lecture);
                 }
                 // 스터디 일반 공지로 변경하는 경우 keep going
             }
@@ -358,10 +360,15 @@ public class AdminAnnounceService {
                 requestAnnouncementType,
                 request.isPublic());
 
-        // ApplicationForm 업데이트 (일반 공지사항인 경우)
         if (requestAnnouncementType != STUDY) {
+            // ApplicationForm 업데이트 (일반 공지사항인 경우)
             announcement.updateApplicationForm(
                     request.applicationUrl(), request.applicationStartAt(), request.applicationEndAt());
+            // Semester 업데이트
+            Semester semester = semesterUtil
+                    .findSemesterFrom(announcement.getCreatedAt())
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
+            announcement.updateSemester(semester);
         }
 
         // Attachment 교체: 기존 것 삭제하고 새로 생성

@@ -8,6 +8,7 @@ import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class SemesterUtil {
 
     private final SemesterRepository semesterRepository;
+
+    @Transactional(readOnly = true)
+    public Optional<Semester> findSemesterFrom(LocalDateTime localDateTime) {
+        Integer semesterYear = localDateTime.getYear();
+        int semesterMonth = localDateTime.getMonthValue();
+        SemesterType semesterType = SemesterType.of(semesterMonth);
+        if (semesterMonth < 3) {
+            semesterYear--;
+        }
+        return semesterRepository.findBySemesterYearAndSemesterType(semesterYear, semesterType);
+    }
 
     @Transactional(readOnly = true)
     public Optional<Semester> findPreviousSemester(Semester semester) {

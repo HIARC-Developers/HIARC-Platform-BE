@@ -210,12 +210,19 @@ public class Announcement extends BaseEntity {
         return this.isStudyAnnouncement() && this.lecture != null;
     }
 
-    public void setStudy(Study study) {
+    public void updateStudy(Study study) {
         this.study = study;
+        if (study == null) return;
+        this.semester = study.getSemester();
     }
 
-    public void setLecture(Lecture lecture) {
+    public void updateLecture(Lecture lecture) {
+        this.updateStudy(lecture.getStudy());
         this.lecture = lecture;
+    }
+
+    public void updateSemester(Semester semester) {
+        this.semester = semester;
     }
 
     public void publish() {
