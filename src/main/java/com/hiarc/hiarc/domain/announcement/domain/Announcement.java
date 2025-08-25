@@ -169,14 +169,7 @@ public class Announcement extends BaseEntity {
         return this.applicationForm != null;
     }
 
-    public void update(String title, String description, AnnouncementType type, Boolean isPublic) {
-        if (title != null) this.title = title;
-        if (description != null) this.content = description;
-        if (type != null) this.announcementType = type;
-        if (isPublic != null) this.isPublic = isPublic;
-    }
-
-    public void updateAll(
+    public void updateCommonDetails(
             String title,
             String place,
             LocalDateTime scheduleStartAt,
@@ -194,9 +187,27 @@ public class Announcement extends BaseEntity {
     }
 
     public void updateApplicationForm(String applicationUrl, LocalDate applicationStartAt, LocalDate applicationEndAt) {
-        if (applicationUrl != null || applicationStartAt != null || applicationEndAt != null) {
-            this.applicationForm = ApplicationForm.from(applicationUrl, applicationStartAt, applicationEndAt);
+        if (applicationUrl == null && applicationStartAt == null && applicationEndAt == null) {
+            return;
         }
+        if (this.hasApplicationForm()) {
+            applicationUrl = applicationUrl != null ? applicationUrl : this.applicationForm.getApplicationUrl();
+            applicationStartAt = applicationStartAt != null
+                    ? applicationStartAt
+                    : this.applicationForm.getDateRange().getStartDate();
+            applicationEndAt = applicationEndAt != null
+                    ? applicationEndAt
+                    : this.applicationForm.getDateRange().getEndDate();
+        }
+        this.applicationForm = ApplicationForm.from(applicationUrl, applicationStartAt, applicationEndAt);
+    }
+
+    public boolean isStudyAnnouncement() {
+        return this.announcementType == STUDY && this.study != null;
+    }
+
+    public boolean isLectureAnnouncement() {
+        return this.isStudyAnnouncement() && this.lecture != null;
     }
 
     public void setStudy(Study study) {

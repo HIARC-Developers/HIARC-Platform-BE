@@ -2,7 +2,8 @@ package com.hiarc.hiarc.domain.announcement.api;
 
 import com.hiarc.hiarc.domain.announcement.application.AdminAnnounceService;
 import com.hiarc.hiarc.domain.announcement.dto.request.AdminAnnouncementSearchRequest;
-import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateUpdateRequest;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateRequest;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementDetailResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
@@ -48,14 +49,14 @@ public class AdminAnnouncementController {
     @Operation(summary = "공지 생성", description = "공지를 생성합니다")
     @PostMapping
     public ResponseEntity<AdminAnnouncementSimpleResponse> createAnnouncement(
-            @RequestBody @Valid AnnouncementCreateUpdateRequest request) {
+            @RequestBody @Valid AnnouncementCreateRequest request) {
         return ResponseEntity.ok(adminAnnouncementService.createAnnouncement(request));
     }
 
     @Operation(summary = "공지 수정", description = "공지를 수정합니다")
     @PatchMapping("/{announcementId}")
     public ResponseEntity<AdminAnnouncementSimpleResponse> updateAnnouncement(
-            @PathVariable Long announcementId, @RequestBody @Valid AnnouncementCreateUpdateRequest request) {
+            @PathVariable Long announcementId, @RequestBody @Valid AnnouncementUpdateRequest request) {
         return ResponseEntity.ok(adminAnnouncementService.updateAnnouncement(announcementId, request));
     }
 

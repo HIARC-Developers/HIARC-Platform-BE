@@ -1,6 +1,7 @@
 package com.hiarc.hiarc.domain.study.api;
 
-import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateUpdateRequest;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateRequest;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
@@ -31,7 +32,7 @@ public class InstructorStudyController {
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PostMapping("/announcements")
     public ResponseEntity<AdminAnnouncementSimpleResponse> createAnnouncement(
-            @PathVariable Long studyId, @RequestBody @Valid AnnouncementCreateUpdateRequest request) {
+            @PathVariable Long studyId, @RequestBody @Valid AnnouncementCreateRequest request) {
         return ResponseEntity.ok(instructorStudyService.createAnnouncement(studyId, request));
     }
 
@@ -42,7 +43,7 @@ public class InstructorStudyController {
     public ResponseEntity<AdminAnnouncementSimpleResponse> updateAnnouncement(
             @PathVariable Long studyId,
             @PathVariable Long announcementId,
-            @RequestBody @Valid AnnouncementCreateUpdateRequest request) {
+            @RequestBody @Valid AnnouncementUpdateRequest request) {
         return ResponseEntity.ok(instructorStudyService.updateAnnouncement(studyId, announcementId, request));
     }
 

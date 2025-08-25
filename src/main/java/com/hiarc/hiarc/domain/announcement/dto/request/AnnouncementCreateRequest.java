@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-public record AnnouncementCreateUpdateRequest(
+public record AnnouncementCreateRequest(
         @NotNull String title,
         String place,
         LocalDateTime scheduleStartAt,

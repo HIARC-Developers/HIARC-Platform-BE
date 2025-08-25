@@ -4,7 +4,8 @@ import com.hiarc.hiarc.domain.announcement.application.AdminAnnounceService;
 import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.announcement.domain.Announcement;
 import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
-import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateUpdateRequest;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateRequest;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
@@ -267,7 +268,7 @@ public class InstructorStudyService {
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
-    public AdminAnnouncementSimpleResponse createAnnouncement(Long studyId, AnnouncementCreateUpdateRequest request) {
+    public AdminAnnouncementSimpleResponse createAnnouncement(Long studyId, AnnouncementCreateRequest request) {
         // 스터디 강사 권한 검증
         validateStudyAdminOrInstructor(studyId);
 
@@ -278,7 +279,7 @@ public class InstructorStudyService {
 
         // Todo: studyId를 프론트에서 두번 받는 문제가 있음.
         // request에 studyId 설정
-        AnnouncementCreateUpdateRequest requestWithStudyId = new AnnouncementCreateUpdateRequest(
+        AnnouncementCreateRequest requestWithStudyId = new AnnouncementCreateRequest(
                 request.title(),
                 request.place(),
                 request.scheduleStartAt(),
@@ -300,7 +301,7 @@ public class InstructorStudyService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public AdminAnnouncementSimpleResponse updateAnnouncement(
-            Long studyId, Long announcementId, AnnouncementCreateUpdateRequest request) {
+            Long studyId, Long announcementId, AnnouncementUpdateRequest request) {
         // 스터디 강사 권한 검증
         validateStudyAdminOrInstructor(studyId);
 
@@ -311,7 +312,7 @@ public class InstructorStudyService {
 
         // Todo: studyId를 프론트에서 두번 받는 문제가 있음.
         // request에 studyId 설정
-        AnnouncementCreateUpdateRequest requestWithStudyId = new AnnouncementCreateUpdateRequest(
+        AnnouncementUpdateRequest requestWithStudyId = new AnnouncementUpdateRequest(
                 request.title(),
                 request.place(),
                 request.scheduleStartAt(),
@@ -345,7 +346,7 @@ public class InstructorStudyService {
         }
 
         // 기존 공지의 타입이 Study인지 확인
-        if (announcement.getAnnouncementType() != AnnouncementType.STUDY) {
+        if (!announcement.isStudyAnnouncement()) {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
 
