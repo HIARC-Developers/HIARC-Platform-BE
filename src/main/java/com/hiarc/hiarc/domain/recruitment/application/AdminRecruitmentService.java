@@ -23,13 +23,16 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AdminRecruitmentService {
@@ -164,60 +167,62 @@ public class AdminRecruitmentService {
         List<SemesterMember> applicants = semesterMemberRepository.findBySemesterOrderById(semester);
 
         // 1. HTTP 헤더 설정 (UTF-8 BOM 추가)
-        response.setContentType("text/csv;charset=UTF-8");
+        response.setContentType("text/csv; charset=UTF-8");
         String fileName = "hiarc_applicants_" + semester.getName() + ".csv";
         response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
+
         response.getOutputStream().write(new byte[] {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
 
         try (CSVWriter writer =
                 new CSVWriter(new OutputStreamWriter(response.getOutputStream(), StandardCharsets.UTF_8))) {
             // 2. CSV 헤더 (컬럼명)
-            writer.writeNext(new String[] {
-                "신청 ID",
-                "이름",
-                "학번",
-                "연락처",
-                "이메일",
-                "신청 상태",
-                "학과",
-                "복수전공 여부",
-                "학년",
-                "재학 상태",
-                "백준 핸들",
-                "사용 가능 언어",
-                "언어 숙련도",
-                "지원 동기",
-                "기대하는 활동"
-            });
+            List<String> headers = new ArrayList<>(List.of(
+                    "신청 ID",
+                    "이름",
+                    "학번",
+                    "연락처",
+                    "이메일",
+                    "신청 상태",
+                    "학과",
+                    "복수전공 여부",
+                    "학년",
+                    "재학 상태",
+                    "백준 핸들",
+                    "사용 가능 언어",
+                    "언어 숙련도",
+                    "지원 동기",
+                    "기대하는 활동"));
+            writer.writeNext(headers.toArray(new String[0]));
 
             // 3. 각 지원자의 정보를 CSV 행으로 추가
             for (SemesterMember semesterMember : applicants) {
                 Member member = semesterMember.getMember();
 
-                // String 기반으로 변경된 필드들 처리
                 String languages = member.getLanguages() != null ? member.getLanguages() : "";
                 String languageLevel = member.getLanguageLevel() != null ? member.getLanguageLevel() : "";
                 String motivations = member.getMotivations() != null ? member.getMotivations() : "";
+                String expectedActivity = member.getExpectedActivity() != null ? member.getExpectedActivity() : "";
 
-                String[] rowData = {
-                    String.valueOf(semesterMember.getId()),
-                    member.getName(),
-                    member.getStudentId(),
-                    member.getPhoneAddress(),
-                    member.getEmail(),
-                    semesterMember.getApplicationStatus().toString(),
-                    // --- 새로 추가된 정보 ---
-                    member.getDepartment(),
-                    String.valueOf(member.getIsDoubleMajor()),
-                    member.getGrade().toString(),
-                    member.getAbsenceStatus().toString(),
-                    member.getBojHandle(),
-                    languages,
-                    languageLevel,
-                    motivations,
-                    member.getExpectedActivity()
-                };
-                writer.writeNext(rowData);
+                List<String> rowData = new ArrayList<>(List.of(
+                        String.valueOf(semesterMember.getId()),
+                        member.getName(),
+                        member.getStudentId(),
+                        member.getPhoneAddress(),
+                        member.getEmail(),
+                        semesterMember.getApplicationStatus().toString(),
+                        member.getDepartment(),
+                        String.valueOf(member.getIsDoubleMajor()),
+                        member.getGrade() != null ? member.getGrade().toString() : "",
+                        member.getAbsenceStatus() != null
+                                ? member.getAbsenceStatus().toString()
+                                : "",
+                        member.getBojHandle(),
+                        languages,
+                        languageLevel,
+                        motivations,
+                        expectedActivity));
+
+                writer.writeNext(rowData.toArray(new String[0]));
             }
         }
     }

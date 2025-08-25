@@ -97,22 +97,22 @@ public class Semester {
 
     public String getName() {
         if (this.semesterYear == null || this.semesterType == null) {
-            return "알 수 없는 학기";
+            return "unknown";
         }
 
         String typeString;
         switch (this.semesterType) {
             case FIRST:
-                typeString = "1학기";
+                typeString = "first";
                 break;
             case SECOND:
-                typeString = "2학기";
+                typeString = "second";
                 break;
             default:
                 typeString = "";
                 break;
         }
 
-        return String.format("%d년 %s", this.semesterYear, typeString).trim();
+        return String.format("%d-%s", this.semesterYear, typeString).trim();
     }
 }
