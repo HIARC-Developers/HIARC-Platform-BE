@@ -387,54 +387,32 @@ public class AdminAnnounceService {
 
     @Transactional
     protected void updateImagesAtAnnouncement(Announcement announcement, List<String> imageKeys) {
-        // 기존 Image 중 전달된 key가 있는 것들은 보존하고 순서 수정
-        if (imageKeys != null && !imageKeys.isEmpty()) {
-            Map<String, Integer> keyToIndex = IntStream.range(0, imageKeys.size())
-                    .boxed()
-                    .collect(Collectors.toMap(imageKeys::get, Function.identity()));
-
+        if (imageKeys == null) { // null이면 수정 안함.
+            return;
+        }
+        if (imageKeys.isEmpty()) { // 비어있으면 이미지 전체 삭제
             List<Image> existingImages = imageRepository.findAllByAnnouncement(announcement);
-            List<Image> imagesToKeep = new ArrayList<>();
-            List<Image> imagesToDelete = new ArrayList<>();
-
             for (Image image : existingImages) {
-                if (keyToIndex.containsKey(image.getResourceKey())) {
-                    // 보존할 Image: 순서 업데이트
-                    Integer order = keyToIndex.get(image.getResourceKey());
-                    image.setAnnouncementWithOrder(order, announcement);
-                    imagesToKeep.add(image);
-                } else {
-                    // 삭제할 Image: S3에서도 삭제
-                    imagesToDelete.add(image);
-                }
-            }
-
-            // 삭제할 Image 처리
-            for (Image image : imagesToDelete) {
                 s3Service.delete(image.getResourceKey());
                 imageRepository.delete(image);
             }
+            return;
+        }
 
-            // 보존할 Image 순서 업데이트
-            imageRepository.saveAll(imagesToKeep);
+        // 기존 Image 중 전달된 key가 있는 것들은 보존하고 순서 수정
+        Map<String, Integer> keyToIndex = IntStream.range(0, imageKeys.size())
+                .boxed()
+                .collect(Collectors.toMap(imageKeys::get, Function.identity()));
 
-            // 새로 추가할 Image 처리
-            List<String> newImageKeys = imageKeys.stream()
-                    .filter(key -> imagesToKeep.stream()
-                            .noneMatch(img -> img.getResourceKey().equals(key)))
-                    .toList();
-
-            if (!newImageKeys.isEmpty()) {
-                saveImagesAtAnnouncement(announcement, newImageKeys);
-            }
-        } else {
-            // 전달된 Image가 없으면 모든 기존 Image 삭제
-            List<Image> existingImages = imageRepository.findAllByAnnouncement(announcement);
-            for (Image image : existingImages) {
+        List<Image> existingImages = imageRepository.findAllByAnnouncement(announcement);
+        for (Image image : existingImages) {
+            if (!keyToIndex.containsKey(image.getResourceKey())) { // 삭제되었다면
                 s3Service.delete(image.getResourceKey());
                 imageRepository.delete(image);
             }
         }
+
+        saveImagesAtAnnouncement(announcement, imageKeys);
     }
 
     @Transactional
