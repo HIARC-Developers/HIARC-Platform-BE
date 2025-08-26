@@ -5,4 +5,10 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: update
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
