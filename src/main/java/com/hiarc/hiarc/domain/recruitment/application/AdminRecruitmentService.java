@@ -92,6 +92,12 @@ public class AdminRecruitmentService {
             throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS);
         }
 
+        // 지금 리크루팅 중인 "다른" 학기가 존재할 경우 에러
+        if (semesterUtil.getCurrentRecruitingSemester().isPresent()
+                && !semesterUtil.getCurrentRecruitingSemester().get().equals(semester)) {
+            throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_EXISTS);
+        }
+
         if (request.startDate() != null && request.endDate() != null) {
             recruitmentUtil.validateRecruitmentTime(request.startDate(), request.endDate());
             semester.getRecruitment().update(new DateRange(request.startDate(), request.endDate()));

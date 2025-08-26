@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.recruitment.dto.response;
 
+import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
@@ -25,7 +26,7 @@ public record AdminRecruitmentDetailResponse(
         }
 
         return new AdminRecruitmentDetailResponse(
-                true,
+                semester.getSemesterStatus() != ActiveStatus.CLOSED, // Closed면 false여야 함
                 dateRange.getStartDate(),
                 dateRange.getEndDate(),
                 recruitment.getGeneralDescription(),
