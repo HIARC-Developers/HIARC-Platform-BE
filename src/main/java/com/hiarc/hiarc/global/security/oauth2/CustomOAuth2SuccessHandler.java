@@ -1,9 +1,13 @@
 package com.hiarc.hiarc.global.security.oauth2;
 
 import com.hiarc.hiarc.domain.member.application.MemberService;
+import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.properties.JwtProperties;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
+import com.hiarc.hiarc.global.util.SemesterUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,6 +19,7 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @Slf4j
@@ -26,8 +31,11 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     private final JwtService jwtService;
     private final CookieProvider cookieProvider;
     private final MemberService memberService;
+    private final SemesterUtil semesterUtil;
+    private final SemesterMemberRepository semesterMemberRepository;
 
     @Override
+    @Transactional(readOnly = true)
     public void onAuthenticationSuccess(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException, ServletException {
@@ -54,10 +62,12 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     }
 
     @Override
+    @Transactional(readOnly = true)
     protected String determineTargetUrl(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
         CustomOAuth2User oAuth2User = (CustomOAuth2User) authentication.getPrincipal();
-        boolean needSignup = !(oAuth2User.getMember().getIsSignupCompleted());
+
+        boolean needSignup = determineNeedSignup(oAuth2User);
 
         String targetUrl = request.getParameter("target_url");
 
@@ -73,6 +83,25 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
                 .queryParam("needSignup", needSignup);
 
         return builder.build().toUriString();
+    }
+
+    @Transactional(readOnly = true)
+    protected boolean determineNeedSignup(CustomOAuth2User oAuth2User) {
+        Semester currentRecruitingSemester =
+                semesterUtil.getCurrentRecruitingSemester().orElse(null);
+
+        if (currentRecruitingSemester == null) {
+            return false; // 모집중이 아닐경우 false
+        }
+
+        Member currentMember = oAuth2User.getMember();
+        if (semesterMemberRepository
+                .findBySemesterAndMember(currentRecruitingSemester, currentMember)
+                .isPresent()) {
+            return false; // 이미 신청 기록이 존재할경우 false
+        }
+
+        return true;
     }
 
     private String extractTargetUrlFromRequest(HttpServletRequest request) {
