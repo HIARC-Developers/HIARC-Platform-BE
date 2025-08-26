@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.recruitment.api;
 
 import com.hiarc.hiarc.domain.recruitment.application.AdminRecruitmentService;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitingMemberUpdateRequest;
+import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentCreateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentUpdateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.response.AdminRecruitmentDetailResponse;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitingMemberResponse;
@@ -26,8 +27,9 @@ public class AdminRecruitmentController {
 
     @Operation(summary = "학회원 모집 시작", description = "학회원 모집을 시작합니다.")
     @PostMapping("/{semesterId}")
-    public ResponseEntity<Void> createRecruitment(@PathVariable Long semesterId) {
-        adminRecruitmentService.createRecruitment(semesterId);
+    public ResponseEntity<Void> createRecruitment(
+            @PathVariable Long semesterId, @RequestBody @Valid RecruitmentCreateRequest request) {
+        adminRecruitmentService.createRecruitment(semesterId, request);
         return ResponseEntity.ok().build();
     }
 
@@ -37,7 +39,7 @@ public class AdminRecruitmentController {
         return ResponseEntity.ok(adminRecruitmentService.getRecruitmentDetail(semesterId));
     }
 
-    @Operation(summary = "학회원 모집 정보 수정", description = "학회원 모집 기간, 모집 문구를 수정합니다.")
+    @Operation(summary = "학회원 모집 정보 수정", description = "학회원 모집 기간, 모집 문구를 수정합니다. 기간 수정 시에는 항상 시작일과 종료일을 같이 보내야 합니다.")
     @PatchMapping("/{semesterId}")
     public ResponseEntity<Void> updateRecruitmentDetail(
             @PathVariable Long semesterId, @RequestBody RecruitmentUpdateRequest request) {

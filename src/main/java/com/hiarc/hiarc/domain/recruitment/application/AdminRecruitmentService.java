@@ -5,6 +5,7 @@ import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitingMemberUpdateRequest;
+import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentCreateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentUpdateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.response.AdminRecruitmentDetailResponse;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitingMemberResponse;
@@ -44,25 +45,23 @@ public class AdminRecruitmentService {
     private final RecruitmentUtil recruitmentUtil;
 
     @Transactional
-    public void createRecruitment(Long semesterId) {
+    public void createRecruitment(Long semesterId, RecruitmentCreateRequest request) {
         Semester semester = semesterRepository
                 .findById(semesterId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
-
-        if (semesterUtil.getCurrentRecruitingSemester().isPresent()) {
-            throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_EXISTS);
-        }
 
         if (semester.isRecruitingNow()) {
             throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_IN_PROGRESS);
         }
 
-        SemesterRecruitment previousRecruitment = semesterUtil
-                .findPreviousSemester(semester)
-                .map(Semester::getRecruitment)
-                .orElseGet(SemesterRecruitment::createEmptySemesterRecruitment);
+        if (semesterUtil.getCurrentRecruitingSemester().isPresent()) {
+            throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_EXISTS);
+        }
 
-        SemesterRecruitment recruitment = SemesterRecruitment.createSemesterRecruitment(previousRecruitment);
+        recruitmentUtil.validateRecruitmentTime(request.startDate(), request.endDate());
+
+        SemesterRecruitment recruitment =
+                SemesterRecruitment.createSemesterRecruitment(new DateRange(request.startDate(), request.endDate()));
 
         semester.updateRecruitment(recruitment);
     }
