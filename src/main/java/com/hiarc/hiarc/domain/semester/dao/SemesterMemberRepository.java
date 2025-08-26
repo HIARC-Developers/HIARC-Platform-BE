@@ -1,0 +1,36 @@
+package com.hiarc.hiarc.domain.semester.dao;
+
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
+import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface SemesterMemberRepository extends JpaRepository<SemesterMember, Long>, SemesterMemberRepositoryCustom {
+    List<SemesterMember> findBySemesterId(Long semesterId);
+
+    List<SemesterMember> findBySemesterOrderById(Semester semester);
+
+    List<SemesterMember> findBySemesterAndApplicationStatusOrderById(
+            Semester semester, ApplicationStatus applicationStatus);
+
+    Page<SemesterMember> findBySemesterOrderById(Semester semester, Pageable pageable);
+
+    Optional<SemesterMember> findBySemesterAndMember(Semester semester, Member member);
+
+    // 특정 학기에서 AdminRole != NONE인 SemesterMember 조회
+    @Query("SELECT sm FROM SemesterMember sm WHERE sm.semester = :semester AND sm.adminRole != 'NONE'")
+    List<SemesterMember> findBySemesterAndAdminRoleNotNone(@Param("semester") Semester semester);
+
+    // 특정 학기에서 AdminRole == NONE인 SemesterMember 조회
+    @Query("SELECT sm FROM SemesterMember sm WHERE sm.semester = :semester AND sm.adminRole = 'NONE'")
+    List<SemesterMember> findBySemesterAndAdminRoleNone(@Param("semester") Semester semester);
+
+    List<SemesterMember> findByMember(Member member);
+}

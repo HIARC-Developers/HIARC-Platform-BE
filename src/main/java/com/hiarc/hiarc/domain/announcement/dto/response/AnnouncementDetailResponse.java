@@ -1,0 +1,66 @@
+package com.hiarc.hiarc.domain.announcement.dto.response;
+
+import com.hiarc.hiarc.domain.announcement.domain.Announcement;
+import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
+import com.hiarc.hiarc.domain.announcement.domain.ApplicationForm;
+import com.hiarc.hiarc.domain.announcement.dto.NeighborAnnouncementDto;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+public record AnnouncementDetailResponse(
+        Long announcementId,
+        String title,
+        String place,
+        LocalDateTime scheduleStartAt,
+        LocalDateTime scheduleEndAt,
+        String content,
+        AnnouncementType announcementType,
+        LocalDateTime createdAt,
+        String applicationUrl,
+        LocalDate applicationStartAt,
+        LocalDate applicationEndAt,
+        Boolean isPublic,
+        Long semesterId,
+        List<String> attachmentUrls,
+        List<PresignedUrlResponse> imageUrls,
+        Long studyId,
+        String studyName,
+        Integer lectureRound,
+        NeighborAnnouncementDto prev,
+        NeighborAnnouncementDto next) {
+
+    public static AnnouncementDetailResponse from(
+            Announcement announcement,
+            List<String> attachmentUrls,
+            List<PresignedUrlResponse> imageUrls,
+            NeighborAnnouncementDto prev,
+            NeighborAnnouncementDto next) {
+        ApplicationForm form = announcement.getApplicationForm();
+        return new AnnouncementDetailResponse(
+                announcement.getId(),
+                announcement.getTitle(),
+                announcement.getPlace(),
+                announcement.getScheduleStartAt(),
+                announcement.getScheduleEndAt(),
+                announcement.getContent(),
+                announcement.getAnnouncementType(),
+                announcement.getCreatedAt(),
+                form != null ? form.getApplicationUrl() : null,
+                (form != null && form.getDateRange() != null)
+                        ? form.getDateRange().getStartDate()
+                        : null,
+                (form != null && form.getDateRange() != null)
+                        ? form.getDateRange().getEndDate()
+                        : null,
+                announcement.getIsPublic(),
+                announcement.getSemester().getId(),
+                attachmentUrls,
+                imageUrls,
+                announcement.getStudy() != null ? announcement.getStudy().getId() : null,
+                announcement.getStudy() != null ? announcement.getStudy().getName() : null,
+                announcement.getLecture() != null ? announcement.getLecture().getRound() : null,
+                prev,
+                next);
+    }
+}

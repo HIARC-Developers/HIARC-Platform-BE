@@ -1,0 +1,154 @@
+package com.hiarc.hiarc.global.common.apiPayload.code.status;
+
+import com.hiarc.hiarc.global.common.apiPayload.code.BaseErrorCode;
+import com.hiarc.hiarc.global.common.apiPayload.code.dto.ErrorReasonDTO;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import org.springframework.http.HttpStatus;
+
+@Getter
+@AllArgsConstructor
+public enum ErrorStatus implements BaseErrorCode {
+
+    // 기본 응답
+    INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON500", "서버 에러"),
+    BAD_REQUEST(HttpStatus.BAD_REQUEST, "COMMON400", "잘못된 요청입니다."),
+    NOT_CORRECT_PERIOD(HttpStatus.BAD_REQUEST, "COMMON4001", "해당 기간이 아닙니다."),
+    FORBIDDEN(HttpStatus.FORBIDDEN, "COMMON403", "접근 권한이 없습니다"),
+
+    // 인증 관련
+    INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4001", "유효하지 않은 redis 토큰입니다."),
+    INVALID_ACCESS_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4002", "유효하지 않은 액세스 토큰입니다."),
+    EXPIRED_ACCESS_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4003", "만료된 액세스 토큰입니다."),
+    EXPIRED_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4004", "만료된 리프레시 토큰입니다."),
+    MALFORMED_JWT_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4005", "잘못된 형식의 JWT 토큰입니다."),
+    UNSUPPORTED_JWT_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4006", "지원하지 않는 JWT 토큰입니다."),
+    JWT_SIGNATURE_EXCEPTION(HttpStatus.UNAUTHORIZED, "AUTH4007", "JWT 서명이 유효하지 않습니다."),
+    JWT_TOKEN_MISSING(HttpStatus.UNAUTHORIZED, "AUTH4008", "JWT 토큰이 누락되었습니다."),
+    JWT_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "AUTH4009", "JWT 토큰이 유효하지 않습니다."),
+
+    // 학회원 관련
+    MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER4001", "학회원이 존재하지 않습니다."),
+    MEMBER_EXIST(HttpStatus.CONFLICT, "MEMBER4002", "이미 존재하는 학회원입니다."),
+    MEMBER_INFO_INVALID(HttpStatus.BAD_REQUEST, "MEMBER4003", "학회원 정보 형식이 잘못되었습니다."),
+    MEMBER_DELETE_FAIL(HttpStatus.INTERNAL_SERVER_ERROR, "MEMBER5002", "학회원 삭제에 실패하였습니다."),
+    HITING_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER4004", "HITING entity가 존재하지 않습니다."),
+    EVENT_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER4005", "EVENT entity가 존재하지 않습니다."),
+    MEMBER_CONFLICT(HttpStatus.CONFLICT, "MEMBER4006", "입력 중 일부 handle이 중복되었습니다."),
+    SEASON_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER4007", "SEASON entity가 존재하지 않습니다."),
+    STUDENTID_CONFLICT(HttpStatus.CONFLICT, "MEMBER4008", "학번이 중복되었습니다."),
+    MEMBER_NOT_REGULAR(HttpStatus.BAD_REQUEST, "MEMBER4009", "현재 학회원이 아닙니다."),
+
+    // solvedAC정보 불러오기 관련
+    OPEN_API_FAIL(HttpStatus.INTERNAL_SERVER_ERROR, "OPENAPI5001", "오픈 API 정보 불러오기 실패"),
+
+    // 날짜 관련
+    INVALID_DATE_FORMAT(HttpStatus.BAD_REQUEST, "DATE4001", "날짜 형식이 올바르지 않습니다."),
+    DATE_NOT_FOUND(HttpStatus.NOT_FOUND, "DATE4002", "DATE entity가 존재하지 않습니다."),
+
+    // enum관련
+    TIER_LEVEL_INVALID(HttpStatus.BAD_REQUEST, "ENUM4001", "존재하지 않는 티어 레벨입니다."),
+    TAG_INVALID(HttpStatus.NOT_FOUND, "ENUM4002", "적절하지 않은 태그 입니다."),
+
+    // 공지 관련
+    ANNOUNCEMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "ANNOUNCEMENT4001", "존재하지 않는 공지입니다"),
+    TITLE_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4002", "제목은 필수 입력 항목입니다"),
+    DESCRIPTION_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4003", "내용은 필수 입력 항목입니다"),
+    STUDY_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4004", "내용은 필수 입력 항목입니다"),
+
+    // 스터디 관련
+    STUDY_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4001", "존재하지 않는 스터디입니다"),
+    SEMESTER_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4002", "존재하지 않는 학기입니다."),
+    STUDENT_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4003", "이 스터디의 수강생이 아닙니다."),
+    INSTRUCTOR_CANNOT_ATTEND(HttpStatus.BAD_REQUEST, "STUDY4004", "강사는 출석 체크 대상이 아닙니다."),
+    OUT_OF_RANGE_WEEK(HttpStatus.BAD_REQUEST, "STUDY4005", "정상적인 회차가 아닙니다."),
+    INVALID_ATTENDANCE_CODE(HttpStatus.BAD_REQUEST, "STUDY4006", "출석 번호가 틀렸습니다"),
+    INVALID_STATUS_CHANGE(HttpStatus.BAD_REQUEST, "STUDY4007", "허용되지 않는 스터디 상태 변경입니다."),
+    STUDY_NOT_RECRUITING(HttpStatus.BAD_REQUEST, "STUDY4008", "스터디 모집 진행 중이 아닙니다."),
+    STUDY_NOT_MEMBER(HttpStatus.BAD_REQUEST, "STUDY4009", "학회원이 아닙니다."),
+    STUDY_APPLICATION_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "STUDY4010", "스터디장이거나, 스터디에 신청한 이력이 있어 신청 불가합니다."),
+    STUDY_LECTURE_NOT_ASSIGNED(HttpStatus.BAD_REQUEST, "STUDY4011", "강의가 할당되지 않았습니다."),
+    STUDY_LECTURE_ALREADY_EXISTS(HttpStatus.CONFLICT, "STUDY4012", "이미 강의가 존재합니다."),
+    STUDY_LECTURE_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4013", "강의가 존재하지 않습니다."),
+    NO_CURRENT_LECTURE_FOR_ATTENDANCE(HttpStatus.NOT_FOUND, "STUDY4014", "현재 출석 가능한 강의가 없습니다."),
+    STUDY_LECTURE_NOT_ATTENDANCE(HttpStatus.BAD_REQUEST, "STUDY4015", "현재 출석을 진행하지 않습니다."),
+    STUDY_LECTURE_ASSIGNMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4016", "과제가 존재하지 않습니다."),
+    STUDY_NOT_ASSIGNED(HttpStatus.BAD_REQUEST, "STUDY4017", "스터디가 할당되지 않았습니다."),
+    INVALID_ATTENDANCE_CODE_INSTRUCTOR(HttpStatus.BAD_REQUEST, "STUDY4018", "출석 번호 형식이 잘못되었습니다."),
+    ATTENDANCE_CODE_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4019", "출석 번호가 존재하지 않습니다."),
+    STUDY_START_AFTER_END(HttpStatus.NOT_FOUND, "STUDY4020", "스터디 시작일이 스터디 종료일 이후일 수 없습니다."),
+    STUDY_RECRUIT_START_AFTER_END(HttpStatus.BAD_REQUEST, "STUDY4021", "스터디 모집 시작일이 모집 종료일 이후일 수 없습니다."),
+    STUDY_RECRUIT_END_AFTER_STUDY_END(HttpStatus.BAD_REQUEST, "STUDY4022", "스터디 모집 종료일이 스터디 종료일 이후일 수 없습니다"),
+    STUDY_NOT_IN_SEMESTER(HttpStatus.BAD_REQUEST, "STUDY4023", "스터디 기간은 한 학기 내에만 포함되어야 합니다."),
+    NOT_APPLIED_STUDY(HttpStatus.BAD_REQUEST, "STUDY4024", "이 스터디의 수강생이 아니므로 접근 불가합니다."),
+
+    // 대회 관련
+    AWARD_NOT_FOUND(HttpStatus.NOT_FOUND, "AWARD4001", "존재하지 않는 대회 내역입니다"),
+
+    // 모집 관련
+    RECRUITMENT_ALREADY_APPLIED(HttpStatus.CONFLICT, "RECRUITMENT4001", "이미 신청을 완료했습니다."),
+    RECRUITMENT_SEMESTER_EXISTS(HttpStatus.CONFLICT, "RECRUITMENT4002", "이미 모집 중인 학기가 존재합니다."),
+    RECRUITMENT_ALREADY_IN_PROGRESS(HttpStatus.CONFLICT, "RECRUITMENT4003", "이미 모집 중입니다."),
+    RECRUITMENT_SEMESTER_NOT_IN_PROGRESS(HttpStatus.BAD_REQUEST, "RECRUITMENT4004", "모집 중인 학기가 아닙니다."),
+    RECRUITMENT_NOT_APPLIED(HttpStatus.NOT_FOUND, "RECRUITMENT4005", "학회 신청을 하지 않았습니다."),
+    RECRUITMENT_ALREADY_PROCESSED(HttpStatus.BAD_REQUEST, "RECRUITMENT4006", "이미 처리된 신청입니다."),
+    RECRUITMENT_FORM_NOT_EXIST(HttpStatus.BAD_REQUEST, "RECRUITMENT4007", "모집이 생성되지 않았습니다."),
+    PREVIOUS_RECRUITMENT_ERROR(HttpStatus.BAD_REQUEST, "RECRUITMENT4008", "과거 학기가 현재 모집중일 수 없습니다."),
+    DUPLICATED_STATUS_CHANGE(HttpStatus.BAD_REQUEST, "RECRUITMENT4009", "현재 상태와 동일한 상태로 변경할 수 없습니다."),
+    ADMIN_STATUS_CHANGE_ERROR(HttpStatus.BAD_REQUEST, "RECRUITMENT4010", "운영진의 모집 상태 변경은 불가합니다. 먼저 운영진 권한을 해제해주세요."),
+    RECRUITMENT_NOT_APPROVED(HttpStatus.BAD_REQUEST, "RECRUITMENT4011", "학회원 승인되지 않았습니다."),
+    EMPTY_LANGUAGE_LEVEL(HttpStatus.BAD_REQUEST, "RECRUITMENT4012", "언어 숙련도는 필수 항목입니다."),
+
+    // 수상 관련
+    AWARD_NOT_OWNER(HttpStatus.FORBIDDEN, "AWARD4002", "본인의 수상 내역이 아닙니다."),
+    AWARD_OFFICIAL_CANNOT_MODIFY(HttpStatus.FORBIDDEN, "AWARD4003", "공식 수상 기록은 수정할 수 없습니다."),
+    AWARD_OFFICIAL_CANNOT_DELETE(HttpStatus.FORBIDDEN, "AWARD4004", "공식 수상 기록은 삭제할 수 없습니다."),
+
+    // 학기 관련
+    SEMESTER_ALREADY_EXISTS(HttpStatus.CONFLICT, "SEMESTER4001", "이미 존재하는 학기입니다."),
+
+    // 인증 관련 추가
+    ALREADY_SERVICE_MEMBER(HttpStatus.CONFLICT, "AUTH4010", "이미 서비스 회원입니다."),
+
+    // 관리자 관련
+    ADMIN_ALREADY_EXISTS(HttpStatus.CONFLICT, "ADMIN4001", "이미 관리자인 회원입니다."),
+    ADMIN_NOT_FOUND(HttpStatus.NOT_FOUND, "ADMIN4002", "관리자가 아닌 회원입니다."),
+    ADMIN_START_DATE_INVALID(HttpStatus.BAD_REQUEST, "ADMIN4003", "관리자 시작일은 현재 이후일 수 없습니다."),
+    MEMBER_NOT_ENROLLED_IN_SEMESTER(HttpStatus.NOT_FOUND, "ADMIN4004", "해당 학기에 등록되지 않은 회원입니다."),
+
+    // 시간 관련
+    INVALID_TIME_RANGE(HttpStatus.BAD_REQUEST, "TIME4001", "종료 시각은 시작 시각보다 이후여야 합니다."),
+    INVALID_END_TIME(HttpStatus.BAD_REQUEST, "TIME4002", "종료 시각은 현재 이후여야 합니다."),
+    INVALID_PERIOD(HttpStatus.BAD_REQUEST, "TIME4003", "올바르지 않은 기간 설정입니다"),
+
+    // 파일 관련
+    UNSUPPORTED_CONTENT_TYPE(HttpStatus.BAD_REQUEST, "FILE4001", "지원하지 않는 콘텐츠 타입입니다."),
+
+    // 공통 에러 (RuntimeException 대체용)
+    RECRUITMENT_APPLICANT_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMON4007", "신청한 회원이 아닙니다."),
+    CURRENT_SEMESTER_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMON4008", "현재 진행중인 학기가 없습니다."),
+    ACCESS_DENIED(HttpStatus.FORBIDDEN, "COMMON4009", "접근 권한이 없습니다."),
+    INVALID_MEMBER_INFO(HttpStatus.BAD_REQUEST, "COMMON4010", "자기소개는 42자를 초과할 수 없습니다."),
+    CSV_WRITE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON4011", "CSV 파일 작성 중 오류가 발생했습니다."),
+    INVALID_JWT_TOKEN(HttpStatus.UNAUTHORIZED, "COMMON4012", "유효하지 않은 JWT 토큰입니다."),
+    JWT_TOKEN_MISSING_FROM_COOKIE(HttpStatus.UNAUTHORIZED, "COMMON4013", "쿠키에서 JWT 토큰을 찾을 수 없습니다."),
+
+    // BOJ 관련 에러
+    BOJ_USER_NOT_FOUND(HttpStatus.NOT_FOUND, "BOJ4001", "찾을 수 없는 solved.ac 유저입니다."),
+    BOJ_USER_HAS_NO_ORGANIZATION(HttpStatus.BAD_REQUEST, "BOJ4002", "홍익대학교 소속이 없습니다."),
+    BOJ_HANDLE_DUPLICATED(HttpStatus.BAD_REQUEST, "BOJ4003", "중복된 핸들입니다.");
+
+    private final HttpStatus httpStatus;
+    private final String code;
+    private final String message;
+
+    @Override
+    public ErrorReasonDTO getReason() {
+        return new ErrorReasonDTO(false, code, message, httpStatus);
+    }
+
+    @Override
+    public ErrorReasonDTO getReasonHttpStatus() {
+        return new ErrorReasonDTO(false, code, message, httpStatus);
+    }
+}

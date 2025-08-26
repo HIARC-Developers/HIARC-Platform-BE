@@ -1,0 +1,109 @@
+package com.hiarc.hiarc.domain.announcement.application;
+
+import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
+import com.hiarc.hiarc.domain.announcement.domain.Announcement;
+import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
+import com.hiarc.hiarc.domain.announcement.dto.NeighborAnnouncementDto;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementSearchRequest;
+import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementDetailResponse;
+import com.hiarc.hiarc.domain.announcement.dto.response.AnnouncementSimpleResponse;
+import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
+import com.hiarc.hiarc.domain.common.Attachment;
+import com.hiarc.hiarc.domain.common.Image;
+import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
+import com.hiarc.hiarc.domain.common.dao.ImageRepository;
+import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.study.dao.StudentRepository;
+import com.hiarc.hiarc.domain.study.domain.Study;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.s3.S3Service;
+import com.hiarc.hiarc.global.util.MemberUtil;
+import java.util.Comparator;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class AnnouncementService {
+
+    private final MemberUtil memberUtil;
+    private final MemberRepository memberRepository;
+    private final StudentRepository studentRepository;
+    private final AnnouncementRepository announcementRepository;
+    private final AttachmentRepository attachmentRepository;
+    private final ImageRepository imageRepository;
+    private final S3Service s3Service;
+
+    @Transactional(readOnly = true)
+    public Page<AnnouncementSimpleResponse> searchAnnouncements(AnnouncementSearchRequest request, Pageable pageable) {
+        return announcementRepository.search(request, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public AnnouncementDetailResponse getAnnouncement(AnnouncementSearchRequest request, Long announcementId) {
+        Announcement announcement = announcementRepository
+                .findById(announcementId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+
+        Member currentMember = memberUtil.getCurrentMember().orElse(null);
+
+        // 공개 공지인 경우
+        if (announcement.getIsPublic()) {
+            validatePublicAnnouncementAccess(announcement, currentMember);
+        } else {
+            validatePrivateAnnouncementAccess(announcement, currentMember);
+        }
+
+        List<String> attachments = attachmentRepository.findAllByAnnouncement(announcement).stream()
+                .sorted(Comparator.comparing(Attachment::getSortOrder))
+                .map(Attachment::getUrl)
+                .toList();
+
+        List<PresignedUrlResponse> images = imageRepository.findAllByAnnouncement(announcement).stream()
+                .sorted(Comparator.comparing(Image::getSortOrder))
+                .map(image -> new PresignedUrlResponse(
+                        image.getResourceKey(), s3Service.generateDownloadPresignedUrl(image.getResourceKey())))
+                .toList();
+
+        NeighborAnnouncementDto prev = announcementRepository
+                .findFirstByIsPublicTrueAndCreatedAtBeforeOrderByCreatedAtDesc(announcement.getCreatedAt())
+                .map(NeighborAnnouncementDto::from)
+                .orElse(null);
+        NeighborAnnouncementDto next = announcementRepository
+                .findFirstByIsPublicTrueAndCreatedAtAfterOrderByCreatedAtAsc(announcement.getCreatedAt())
+                .map(NeighborAnnouncementDto::from)
+                .orElse(null);
+
+        return AnnouncementDetailResponse.from(announcement, attachments, images, prev, next);
+    }
+
+    @Transactional(readOnly = true)
+    protected void validatePublicAnnouncementAccess(Announcement announcement, Member currentMember) {
+        if (announcement.getAnnouncementType() == AnnouncementType.STUDY && announcement.getStudy() != null) {
+            Study study = announcement.getStudy();
+            if (announcement.getLecture() != null) { // 강의 공지인 경우 admin, instructor, student만 접근 가능
+                memberUtil.validateLectureAccess(currentMember, study);
+            }
+        }
+    }
+
+    @Transactional(readOnly = true)
+    protected void validatePrivateAnnouncementAccess(Announcement announcement, Member currentMember) {
+        if (currentMember == null) { // 로그인 안한 유저일 경우
+            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
+        }
+        if (announcement.getAnnouncementType() == AnnouncementType.STUDY
+                && announcement.getStudy() != null) { // 스터디 공지인 경우
+            Study study = announcement.getStudy();
+            memberUtil.validateStudyAdmin(currentMember, study);
+        } else { // 스터디 공지가 아닌 경우
+            memberUtil.validateAdmin(currentMember);
+        }
+    }
+}

@@ -1,0 +1,222 @@
+package com.hiarc.hiarc.global.config;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hiarc.hiarc.global.common.apiPayload.ApiResponse;
+import com.hiarc.hiarc.global.common.apiPayload.code.BaseErrorCode;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFilter;
+import com.hiarc.hiarc.global.security.jwt.JwtExceptionFilter;
+import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2AuthorizationRequestResolver;
+import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2SuccessHandler;
+import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2UserService;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+@Slf4j
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
+@RequiredArgsConstructor
+public class WebSecurityConfig {
+
+    private final CustomOAuth2UserService customOAuth2UserService;
+    private final CustomOAuth2SuccessHandler customOAuthSuccessHandler;
+    private final JwtExceptionFilter jwtExceptionFilter;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ObjectMapper objectMapper;
+    private final ClientRegistrationRepository clientRegistrationRepository;
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        return http.csrf(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .cors(corsConfigurer -> corsConfigurer.configurationSource(corsConfigurationSource()))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .oauth2Login(
+                        oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.userService(customOAuth2UserService))
+                                .successHandler(customOAuthSuccessHandler)
+                                .authorizationEndpoint(authorization -> authorization.authorizationRequestResolver(
+                                        customOAuth2AuthorizationRequestResolver(clientRegistrationRepository))))
+                .authorizeHttpRequests(authorize -> authorize
+                        // OPTIONS 요청 명시적 허용 (CORS preflight)
+                        .requestMatchers(HttpMethod.OPTIONS, "/**")
+                        .permitAll()
+
+                        // 관리자 전용 API - ADMIN 권한 필요
+                        .requestMatchers("/admin/**")
+                        .hasRole("ADMIN")
+
+                        // Swagger, OAuth2 - 공개
+                        .requestMatchers(
+                                "/v3/api-docs/**", "/swagger-ui/**", "/swagger-resources/**", "/oauth2/**", "/login/**")
+                        .permitAll()
+
+                        // Announcement API
+                        .requestMatchers("/announcements/**")
+                        .permitAll()
+
+                        // Auth API
+                        .requestMatchers("/auth/**")
+                        .hasAnyRole("GUEST", "ASSOCIATE", "REGULAR", "ADMIN")
+
+                        // Award API
+                        .requestMatchers("/awards")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, "/awards/me")
+                        .hasAnyRole("REGULAR", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/awards/me")
+                        .hasAnyRole("ASSOCIATE", "REGULAR", "ADMIN")
+                        .requestMatchers("/awards/**")
+                        .hasAnyRole("ASSOCIATE", "REGULAR", "ADMIN")
+
+                        // Member API
+                        .requestMatchers("/members/my-signup-info")
+                        .hasAnyRole("GUEST", "ASSOCIATE", "REGULAR", "ADMIN")
+                        .requestMatchers("members/me/**")
+                        .hasAnyRole("ASSOCIATE", "REGULAR", "ADMIN")
+                        .requestMatchers("/members/**")
+                        .hasAnyRole("REGULAR", "ADMIN")
+
+                        // Recruitment API
+                        .requestMatchers("/recruitment/**")
+                        .hasAnyRole("GUEST", "ASSOCIATE", "REGULAR", "ADMIN")
+
+                        // Schedule API
+                        .requestMatchers("/schedule/**")
+                        .permitAll()
+
+                        // Semester API
+                        .requestMatchers("/semesters/**")
+                        .permitAll()
+
+                        // Study API - Method 레벨에서 검증
+                        .requestMatchers("/studies/**")
+                        .permitAll()
+
+                        // 기타 모든 요청 - 인증 필요
+                        .anyRequest()
+                        .authenticated())
+                .exceptionHandling(exceptionHandling -> exceptionHandling
+                        .accessDeniedHandler(accessDeniedHandler())
+                        .authenticationEntryPoint(authenticationEntryPoint()))
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(jwtExceptionFilter, JwtAuthenticationFilter.class)
+                .build();
+    }
+
+    @Bean
+    public CustomOAuth2AuthorizationRequestResolver customOAuth2AuthorizationRequestResolver(
+            ClientRegistrationRepository clientRegistrationRepository) {
+        return new CustomOAuth2AuthorizationRequestResolver(clientRegistrationRepository);
+    }
+
+    @Bean
+    public AccessDeniedHandler accessDeniedHandler() {
+        return new AccessDeniedHandler() {
+            @Override
+            public void handle(
+                    HttpServletRequest request,
+                    HttpServletResponse response,
+                    AccessDeniedException accessDeniedException)
+                    throws IOException, ServletException {
+                // GlobalExceptionHandler와 동일한 로직
+                String requestInfo = String.format("[%s] %s", request.getMethod(), request.getRequestURI());
+
+                // 로그 기록 (GlobalExceptionHandler와 동일한 형식)
+                log.warn("AccessDeniedException 발생: {} - message={}", requestInfo, accessDeniedException.getMessage());
+
+                // ApiResponse 형식으로 응답 (GlobalExceptionHandler와 동일한 형식)
+                BaseErrorCode errorCode = ErrorStatus.FORBIDDEN;
+                ApiResponse<Void> errorResponse = ApiResponse.of(errorCode, null);
+
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                response.setCharacterEncoding("UTF-8");
+
+                String jsonResponse = objectMapper.writeValueAsString(errorResponse);
+                response.getWriter().write(jsonResponse);
+            }
+        };
+    }
+
+    @Bean
+    public AuthenticationEntryPoint authenticationEntryPoint() {
+        return new AuthenticationEntryPoint() {
+            @Override
+            public void commence(
+                    HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
+                    throws IOException, ServletException {
+                // GlobalExceptionHandler와 동일한 로직
+                String requestInfo = String.format("[%s] %s", request.getMethod(), request.getRequestURI());
+
+                // 로그 기록 (GlobalExceptionHandler와 동일한 형식)
+                log.warn("AuthenticationException 발생: {} - message={}", requestInfo, authException.getMessage());
+
+                // ApiResponse 형식으로 응답 (GlobalExceptionHandler와 동일한 형식)
+                BaseErrorCode errorCode = ErrorStatus.JWT_TOKEN_MISSING;
+                ApiResponse<Void> errorResponse = ApiResponse.of(errorCode, null);
+
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                response.setCharacterEncoding("UTF-8");
+
+                String jsonResponse = objectMapper.writeValueAsString(errorResponse);
+                response.getWriter().write(jsonResponse);
+            }
+        };
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        configuration.setAllowCredentials(true); // 자격 증명 요청 허용
+        configuration.setAllowedOriginPatterns(List.of(
+                "http://localhost:3000",
+                "https://localhost:3000",
+                "http://localhost:5173",
+                "https://localhost:5173",
+                "https://hiarc-official.com",
+                "https://*.hiarc-official.com",
+                "https://local.test.hiarc-official.com:3000")); // 클라이언트 오리진 허용
+        configuration.addAllowedHeader("*"); // 클라이언트의 모든 헤더 허용
+        configuration.addAllowedMethod("*"); // 클라이언트의 모든 http 메서드 허용
+        configuration.addExposedHeader("Set-Cookie"); // 서버가 노출할 헤더 설정
+        configuration.setMaxAge(3600L); // 클라이언트의 Preflight 요청 캐싱 시간 설정 (1시간)
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration); // 모든 경로에 configuration 적용
+        return source;
+    }
+
+    @Bean
+    public BCryptPasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+}

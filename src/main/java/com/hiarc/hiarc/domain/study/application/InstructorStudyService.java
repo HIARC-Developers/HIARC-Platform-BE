@@ -1,0 +1,387 @@
+package com.hiarc.hiarc.domain.study.application;
+
+import com.hiarc.hiarc.domain.announcement.application.AdminAnnounceService;
+import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
+import com.hiarc.hiarc.domain.announcement.domain.Announcement;
+import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateRequest;
+import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementUpdateRequest;
+import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
+import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
+import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
+import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
+import com.hiarc.hiarc.domain.study.dao.LectureRepository;
+import com.hiarc.hiarc.domain.study.dao.StudentRepository;
+import com.hiarc.hiarc.domain.study.dao.StudyRepository;
+import com.hiarc.hiarc.domain.study.domain.Assignment;
+import com.hiarc.hiarc.domain.study.domain.Lecture;
+import com.hiarc.hiarc.domain.study.domain.Student;
+import com.hiarc.hiarc.domain.study.domain.Study;
+import com.hiarc.hiarc.domain.study.dto.StudyMemberDto;
+import com.hiarc.hiarc.domain.study.dto.request.*;
+import com.hiarc.hiarc.domain.study.dto.response.*;
+import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.util.MemberUtil;
+import java.util.*;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class InstructorStudyService {
+
+    private final StudyRepository studyRepository;
+    private final StudentRepository studentRepository;
+    private final MemberRepository memberRepository;
+    private final SemesterRepository semesterRepository;
+    private final LectureRepository lectureRepository;
+    private final MemberUtil memberUtil;
+    private final AdminAnnounceService adminAnnounceService;
+    private final AnnouncementRepository announcementRepository;
+
+    // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional(readOnly = true)
+    public List<StudentStatusSimpleResponse> getStudentsStatus(Long studyId) {
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        Integer totalRounds = Math.toIntExact(lectureRepository.countByStudy(study));
+
+        List<Lecture> lectures = lectureRepository.findAllByStudy(study);
+
+        return studentRepository.findAllByStudy(study).stream()
+                .sorted(Comparator.comparing(Student::getId))
+                .map(student -> {
+                    List<RoundStatusDto> roundStatuses = lectures.stream()
+                            .sorted(Comparator.comparing(Lecture::getRound))
+                            .map(lecture -> new RoundStatusDto(
+                                    lecture.getRound(),
+                                    student.getAttendance().isActive(lecture.getRound()),
+                                    student.getAssignment().isActive(lecture.getRound())))
+                            .toList();
+                    return StudentStatusSimpleResponse.of(student, totalRounds, roundStatuses);
+                })
+                .collect(Collectors.toList());
+    }
+
+    // 특정 스터디원의 출결/과제 현황 개별 조회 (상세용 DTO 반환)
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional(readOnly = true)
+    public StudentStatusDetailResponse getStudentStatus(Long studyId, Long memberId) {
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+        Student student = studentRepository
+                .findByStudyIdAndMemberId(studyId, memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
+
+        List<RoundStatusDto> roundStatuses = lectureRepository.findAllByStudy(study).stream()
+                .sorted(Comparator.comparing(Lecture::getRound))
+                .map(lecture -> new RoundStatusDto(
+                        lecture.getRound(),
+                        student.getAttendance().isActive(lecture.getRound()),
+                        student.getAssignment().isActive(lecture.getRound())))
+                .toList();
+
+        return StudentStatusDetailResponse.of(study, student, roundStatuses); // StudentStatusDetailResponse 사용
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public void checkAttendance(Long studyId, CheckAttendanceRequest request) {
+        Student student = studentRepository
+                .findByStudyIdAndMemberId(studyId, request.memberId())
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
+
+        student.checkAttendance(request.round(), request.status());
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public void updateStudentStatus(Long studyId, Long memberId, UpdateStudentStatusRequest request) {
+        // 1. 스터디를 찾습니다.
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        // 2. 해당 수강생을 찾습니다.
+        Student student = studentRepository
+                .findByStudyIdAndMemberId(studyId, memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
+
+        // 3. 각 라운드별로 출석과 과제 상태를 업데이트합니다.
+        for (RoundStatusDto roundStatus : request.roundStatuses()) {
+            Integer round = roundStatus.round();
+
+            // 출석 상태 업데이트
+            if (roundStatus.attendanceCompleted() != null) {
+                student.updateAttendanceStatus(round, roundStatus.attendanceCompleted());
+            }
+
+            // 과제 상태 업데이트
+            if (roundStatus.assignmentCompleted() != null) {
+                student.updateAssignmentStatus(round, roundStatus.assignmentCompleted());
+            }
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudyMemberDto> findStudyMembersByStudyId(Long studyId) {
+        // 1. DTO를 만들기 전, 스터디의 실제 회차 목록을 미리 조회합니다.
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+        List<Integer> allRounds =
+                study.getLectures().stream().map(Lecture::getRound).sorted().toList();
+
+        // 2. 해당 스터디와 승인된 학생들을 조회합니다.
+        List<Student> students = studentRepository.findStudentsByStudyId(studyId);
+
+        // Todo: totalRound쪽 수정 필요
+
+        return students.stream()
+                .map(student -> {
+                    Member member = student.getMember();
+
+                    // 3. getStatusAsMap에 조회해둔 전체 회차 목록(allRounds)을 전달합니다.
+                    Map<Integer, Boolean> attendanceMap = student.getAttendance() != null
+                            ? student.getAttendance().getStatusAsMap(allRounds)
+                            : new HashMap<>();
+
+                    Map<Integer, Boolean> assignmentMap = student.getAssignment() != null
+                            ? student.getAssignment().getStatusAsMap(allRounds)
+                            : new HashMap<>();
+
+                    int attendanceCount = student.getAttendance() != null
+                            ? student.getAttendance().getActiveCount()
+                            : 0;
+                    int assignmentCount = student.getAssignment() != null
+                            ? student.getAssignment().getActiveCount()
+                            : 0;
+
+                    return new StudyMemberDto(
+                            member.getName(),
+                            member.getBojHandle(),
+                            member.getStudentId(),
+                            member.getPhoneAddress(),
+                            member.getEmail(),
+                            member.getDepartment(),
+                            attendanceMap,
+                            attendanceCount,
+                            assignmentMap,
+                            assignmentCount);
+                })
+                .collect(Collectors.toList());
+    }
+
+    private List<Boolean> createEmptyStatusList(int totalRounds) {
+        return new ArrayList<>(Collections.nCopies(totalRounds, false));
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public void updateStudyIntroduction(Long studyId, UpdateIntroductionRequest request) {
+        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+        Study study = studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+
+        study.updateIntroduction(request.introduction());
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public void createOrUpdateAssignment(Long studyId, Integer round, CreateAssignmentRequest request) {
+        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+        Study study = studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+
+        // Lecture를 찾아서 Assignment를 업데이트
+        Lecture lecture = lectureRepository
+                .findByStudyAndRound(study, round)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ASSIGNED));
+
+        Assignment assignment = Assignment.create(
+                request.requiredProblemUrl(), request.practiceProblemUrl(), request.minProblemCount());
+
+        lecture.updateAssignment(assignment);
+        lectureRepository.save(lecture);
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public void generateAttendanceCode(Long studyId, Integer round, RoundAttendanceRequest request) {
+        Study study = studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+
+        Lecture lecture = lectureRepository
+                .findByStudyAndRound(study, round)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
+
+        try {
+            int parsed = Integer.parseInt(request.code());
+            if (parsed < 0 || parsed >= 1_000_000) {
+                throw new GeneralException(ErrorStatus.INVALID_ATTENDANCE_CODE_INSTRUCTOR);
+            }
+            lecture.startAttendance(parsed);
+        } catch (NumberFormatException e) {
+            throw new GeneralException(ErrorStatus.INVALID_ATTENDANCE_CODE_INSTRUCTOR);
+        }
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public AttendanceCodeResponse getAttendanceCode(Long studyId, Integer round) {
+        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+
+        Study study = studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+
+        Lecture lecture = lectureRepository
+                .findByStudyAndRound(study, round)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
+
+        if (lecture.getAttendanceCode() == null) {
+            throw new GeneralException(ErrorStatus.ATTENDANCE_CODE_NOT_FOUND);
+        }
+
+        return new AttendanceCodeResponse(lecture.getAttendanceCode());
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public PresignedUrlResponse generatePresignedUrl(Long studyId, String contentType) {
+        // 스터디 강사 권한 검증
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member author = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        memberUtil.validateStudyAdmin(author, study);
+
+        return adminAnnounceService.getPresignedUrl(contentType);
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public AdminAnnouncementSimpleResponse createAnnouncement(Long studyId, AnnouncementCreateRequest request) {
+        // 스터디 강사 권한 검증
+        validateStudyAdminOrInstructor(studyId);
+
+        // announcementType이 Study인 경우만 허용
+        if (request.announcementType() != AnnouncementType.STUDY) {
+            throw new GeneralException(ErrorStatus.FORBIDDEN);
+        }
+
+        // Todo: studyId를 프론트에서 두번 받는 문제가 있음.
+        // request에 studyId 설정
+        AnnouncementCreateRequest requestWithStudyId = new AnnouncementCreateRequest(
+                request.title(),
+                request.place(),
+                request.scheduleStartAt(),
+                request.scheduleEndAt(),
+                request.content(),
+                request.announcementType(),
+                request.applicationUrl(),
+                request.applicationStartAt(),
+                request.applicationEndAt(),
+                request.isPublic(),
+                studyId, // studyId 설정
+                request.lectureRound(),
+                request.imageKeys(),
+                request.attachmentUrls());
+
+        return adminAnnounceService.createAnnouncement(requestWithStudyId);
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public AdminAnnouncementSimpleResponse updateAnnouncement(
+            Long studyId, Long announcementId, AnnouncementUpdateRequest request) {
+        // 스터디 강사 권한 검증
+        validateStudyAdminOrInstructor(studyId);
+
+        // announcementType이 Study인 경우만 허용
+        if (request.announcementType() != AnnouncementType.STUDY) {
+            throw new GeneralException(ErrorStatus.FORBIDDEN);
+        }
+
+        // Todo: studyId를 프론트에서 두번 받는 문제가 있음.
+        // request에 studyId 설정
+        AnnouncementUpdateRequest requestWithStudyId = new AnnouncementUpdateRequest(
+                request.title(),
+                request.place(),
+                request.scheduleStartAt(),
+                request.scheduleEndAt(),
+                request.content(),
+                request.announcementType(),
+                request.applicationUrl(),
+                request.applicationStartAt(),
+                request.applicationEndAt(),
+                request.isPublic(),
+                studyId, // studyId 설정
+                request.lectureRound(),
+                request.imageKeys(),
+                request.attachmentUrls());
+
+        return adminAnnounceService.updateAnnouncement(announcementId, requestWithStudyId);
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public void deleteAnnouncement(Long studyId, Long announcementId) {
+        // 스터디 강사 권한 검증
+        validateStudyAdminOrInstructor(studyId);
+
+        // 기존 공지가 해당 스터디에 속하는지 확인
+        Announcement announcement = announcementRepository
+                .findById(announcementId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+        if (!studyId.equals(announcement.getStudy().getId())) {
+            throw new GeneralException(ErrorStatus.FORBIDDEN);
+        }
+
+        // 기존 공지의 타입이 Study인지 확인
+        if (!announcement.isStudyAnnouncement()) {
+            throw new GeneralException(ErrorStatus.FORBIDDEN);
+        }
+
+        adminAnnounceService.deleteAnnouncement(announcementId);
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public void withdrawStudent(Long studyId, Long memberId) {
+        // 스터디 존재 여부 확인
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        // 해당 학생이 스터디에 존재하는지 확인
+        Student student = studentRepository
+                .findByStudyIdAndMemberId(studyId, memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
+
+        // 학생을 스터디에서 제거
+        study.removeMember(student);
+
+        // Student 엔티티 삭제
+        studentRepository.delete(student);
+    }
+
+    private void validateStudyAdminOrInstructor(Long studyId) {
+        Long currentMemberId =
+                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member author = memberRepository
+                .findById(currentMemberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        // memberUtil의 기존 검증 로직을 그대로 활용
+        memberUtil.validateStudyAdmin(author, study);
+    }
+}

@@ -1,0 +1,93 @@
+name: Build and Deploy to Test Server
+
+on:
+  push:
+    branches:
+      - develop
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: test
+    steps:
+      - name: Checkout a Git repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: temurin
+
+      - name: Run chmod to make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Build with Gradle
+        run: ./gradlew clean build
+
+      - name: Docker Login
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push Docker images
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.IMAGE_NAME }}:test
+
+      - name: Copy docker-compose to EC2 via SSH
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: docker-compose-test.yml
+          target: /home/${{ secrets.EC2_USERNAME }}/
+
+      - name: Copy nginx config files to EC2 via SSH
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: nginx/default.conf, nginx/test.conf
+          target: /home/${{ secrets.EC2_USERNAME }}/
+
+  deploy:
+    runs-on: ubuntu-latest
+    environment: test
+    needs: build
+    steps:
+      - name: Docker compose
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          IMAGE_NAME: ${{ secrets.IMAGE_NAME }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          envs: DOCKERHUB_USERNAME, IMAGE_NAME
+          script: |
+            echo ">>> docker-compose 파일 위치로 이동"
+            cd /home/${{ secrets.EC2_USERNAME }}
+
+            echo ">>> 기존 컨테이너 중지 및 삭제"
+            docker compose -f docker-compose-test.yml down || true
+
+            echo ">>> Docker Hub 로그인"
+            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+
+            echo ">>> 최신 이미지 당겨오기 (Docker Hub에서)"
+            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.IMAGE_NAME }}:test
+
+            echo ">>> 컨테이너 재시작"
+            docker compose -f docker-compose-test.yml up -d
+
+            echo ">>> 사용하지 않는 이미지 제거"
+            sudo docker image prune -a -f
+
+            echo ">>> 완료"
