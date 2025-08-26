@@ -95,6 +95,11 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
         }
 
         Member currentMember = oAuth2User.getMember();
+
+        if (currentMember.getEmail().equals("hiarc.official@gmail.com")) {
+            return false;
+        }
+
         if (semesterMemberRepository
                 .findBySemesterAndMember(currentRecruitingSemester, currentMember)
                 .isPresent()) {

@@ -7,7 +7,8 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
 import java.time.LocalDate;
 
 public record AdminRecruitmentDetailResponse(
-        Boolean isRecruit,
+        Boolean isRecruitmentExist,
+        Boolean isApplicationStatusEditable,
         LocalDate startDate,
         LocalDate endDate,
         String generalDescription,
@@ -17,15 +18,16 @@ public record AdminRecruitmentDetailResponse(
     public static AdminRecruitmentDetailResponse from(Semester semester) {
         SemesterRecruitment recruitment = semester.getRecruitment();
         if (recruitment == null || recruitment.getDateRange() == null) {
-            return new AdminRecruitmentDetailResponse(false, null, null, null, null, null);
+            return new AdminRecruitmentDetailResponse(false, false, null, null, null, null, null);
         }
 
         DateRange dateRange = recruitment.getDateRange();
         if (dateRange.getStartDate() == null || dateRange.getEndDate() == null) {
-            return new AdminRecruitmentDetailResponse(false, null, null, null, null, null);
+            return new AdminRecruitmentDetailResponse(false, false, null, null, null, null, null);
         }
 
         return new AdminRecruitmentDetailResponse(
+                true,
                 semester.getSemesterStatus() != ActiveStatus.CLOSED, // Closed면 false여야 함
                 dateRange.getStartDate(),
                 dateRange.getEndDate(),
