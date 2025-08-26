@@ -216,7 +216,7 @@ public class AdminRecruitmentService {
                         member.getEmail(),
                         semesterMember.getApplicationStatus().getDisplayName(),
                         member.getDepartment(),
-                        String.valueOf(member.getIsDoubleMajor()),
+                        member.getIsDoubleMajor() ? "예" : "아니오",
                         member.getGrade() != null ? member.getGrade().getDisplayName() : "",
                         member.getAbsenceStatus() != null
                                 ? member.getAbsenceStatus().getDisplayName()
