@@ -103,10 +103,10 @@ public class Semester {
         String typeString;
         switch (this.semesterType) {
             case FIRST:
-                typeString = "first";
+                typeString = "1학기";
                 break;
             case SECOND:
-                typeString = "second";
+                typeString = "2학기";
                 break;
             default:
                 typeString = "";
