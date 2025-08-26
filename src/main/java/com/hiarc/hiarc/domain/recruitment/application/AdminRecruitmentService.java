@@ -208,12 +208,12 @@ public class AdminRecruitmentService {
                         member.getStudentId(),
                         member.getPhoneAddress(),
                         member.getEmail(),
-                        semesterMember.getApplicationStatus().toString(),
+                        semesterMember.getApplicationStatus().getDisplayName(),
                         member.getDepartment(),
                         String.valueOf(member.getIsDoubleMajor()),
-                        member.getGrade() != null ? member.getGrade().toString() : "",
+                        member.getGrade() != null ? member.getGrade().getDisplayName() : "",
                         member.getAbsenceStatus() != null
-                                ? member.getAbsenceStatus().toString()
+                                ? member.getAbsenceStatus().getDisplayName()
                                 : "",
                         member.getBojHandle(),
                         languages,
