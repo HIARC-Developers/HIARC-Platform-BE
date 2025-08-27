@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.global.security.jwt;
 
+import com.hiarc.hiarc.global.properties.CookieProperties;
 import com.hiarc.hiarc.global.security.UserPrincipal;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import io.jsonwebtoken.Claims;
@@ -24,6 +25,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final CookieProvider cookieProvider;
+    private final CookieProperties cookieProperties;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -31,8 +33,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             // 쿠키에서 access 토큰 추출 시도
-            String accessToken =
-                    cookieProvider.extractValueFromCookie(request, "access").orElse(null);
+            String accessToken = cookieProvider
+                    .extractValueFromCookie(request, cookieProperties.accessCookieName())
+                    .orElse(null);
 
             if (accessToken != null) {
                 // 토큰이 존재하면 인증 처리

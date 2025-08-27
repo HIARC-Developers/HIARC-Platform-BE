@@ -18,7 +18,7 @@ public class CookieProvider {
     private final JwtProperties jwtProperties;
 
     public ResponseCookie generateAccessTokenCookie(String accessToken) {
-        return ResponseCookie.from("access", accessToken)
+        return ResponseCookie.from(cookieProperties.accessCookieName(), accessToken)
                 .maxAge(jwtProperties.accessTokenExpSeconds())
                 .domain(cookieProperties.domain())
                 .path("/")
@@ -29,7 +29,7 @@ public class CookieProvider {
     }
 
     public ResponseCookie generateRefreshTokenCookie(String refreshToken) {
-        return ResponseCookie.from("refresh", refreshToken)
+        return ResponseCookie.from(cookieProperties.refreshCookieName(), refreshToken)
                 .maxAge(jwtProperties.refreshTokenExpSeconds())
                 .domain(cookieProperties.domain())
                 .path("/auth/refresh")
@@ -40,7 +40,7 @@ public class CookieProvider {
     }
 
     public ResponseCookie generateExpiredAccessTokenCookie() {
-        return ResponseCookie.from("access", "")
+        return ResponseCookie.from(cookieProperties.accessCookieName(), "")
                 .maxAge(0)
                 .domain(cookieProperties.domain())
                 .path("/")
@@ -51,7 +51,7 @@ public class CookieProvider {
     }
 
     public ResponseCookie generateExpiredRefreshTokenCookie() {
-        return ResponseCookie.from("refresh", "")
+        return ResponseCookie.from(cookieProperties.refreshCookieName(), "")
                 .maxAge(0)
                 .domain(cookieProperties.domain())
                 .path("/auth/refresh")

@@ -154,6 +154,9 @@ public class AuthService {
 
     public void refreshJwtAndRotate(Cookie refreshTokenCookie, HttpServletResponse response) {
         // RT 만료되었는지 판단하기, 만료 또는 변조시 Exception
+        if (refreshTokenCookie == null) {
+            throw new GeneralException(ErrorStatus.INVALID_REFRESH_TOKEN);
+        }
         String refreshToken = refreshTokenCookie.getValue();
         Long memberId = Long.valueOf(jwtService.getClaimsFromToken(refreshToken).getSubject());
 
@@ -195,7 +198,7 @@ public class AuthService {
             }
         } catch (Exception e) {
             // 토큰 검증 실패해도 로그아웃은 진행
-            // 로깅만 추가 (선택사항)
+            // 로깅 추가
         }
 
         ResponseCookie expiredAccessCookie = cookieProvider.generateExpiredAccessTokenCookie();
