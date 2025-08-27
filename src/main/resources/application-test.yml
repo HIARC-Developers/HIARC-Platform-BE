@@ -7,6 +7,10 @@ spring:
     hibernate:
       ddl-auto: update
 
+cookie:
+  access-cookie-name: test-access
+  refresh-cookie-name: test-refresh
+
 springdoc:
   swagger-ui:
     tags-sorter: alpha

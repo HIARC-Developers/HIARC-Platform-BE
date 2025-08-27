@@ -7,6 +7,10 @@ spring:
     hibernate:
       ddl-auto: none
 
+cookie:
+  access-cookie-name: access
+  refresh-cookie-name: refresh
+
 springdoc:
   api-docs:
     enabled: false
