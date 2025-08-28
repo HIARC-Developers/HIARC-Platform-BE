@@ -161,7 +161,17 @@ public class SemesterMember {
     }
 
     public void readApprovedNotification() {
-        this.hasApprovedNotification = false;
+        LocalDate now = LocalDate.now();
+        if (this.semester.getRecruitment() == null) {
+            this.hasApprovedNotification = false;
+            return;
+        }
+        LocalDate expireDate =
+                this.semester.getRecruitment().getDateRange().getEndDate().plusDays(3);
+        if (now.isAfter(expireDate)) {
+            this.hasApprovedNotification = false;
+        }
+        // 모집 마감일 + 3일 이전일 경우, 알림 읽어도 삭제되지 않음.
     }
 
     public static SemesterMember createAdminSemesterMember(Semester semester, Member member, AdminRole adminRole) {
