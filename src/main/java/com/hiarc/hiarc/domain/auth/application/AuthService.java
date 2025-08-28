@@ -86,7 +86,9 @@ public class AuthService {
             throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_APPLIED);
         }
 
-        if (memberRepository.findByStudentId(request.studentId()).isPresent()) {
+        Member studentIdMember =
+                memberRepository.findByStudentId(request.studentId()).orElse(null);
+        if (studentIdMember != null && studentIdMember != currentMember) {
             throw new GeneralException(ErrorStatus.STUDENTID_CONFLICT);
         }
 
@@ -97,7 +99,10 @@ public class AuthService {
         } catch (GeneralException e) {
             throw new GeneralException(ErrorStatus.BOJ_USER_HAS_NO_ORGANIZATION);
         }
-        if (memberRepository.findByBojHandle(request.bojHandle()).isPresent()) {
+
+        Member bojHandleMember =
+                memberRepository.findByBojHandle(request.bojHandle()).orElse(null);
+        if (bojHandleMember != null && bojHandleMember != currentMember) {
             throw new GeneralException(ErrorStatus.BOJ_HANDLE_DUPLICATED);
         }
 
