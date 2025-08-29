@@ -59,6 +59,9 @@ dependencies {
 
 	implementation 'com.mysql:mysql-connector-j'
 
+	implementation 'org.jsoup:jsoup:1.15.4'
+	implementation 'org.seleniumhq.selenium:selenium-java:latest.release'
+
 	runtimeOnly 'com.h2database:h2'
 
 

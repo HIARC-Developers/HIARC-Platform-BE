@@ -14,3 +14,7 @@ spring:
 
   jpa:
     open-in-view: false
+
+boj:
+  username: ${BOJ_USERNAME:}
+  password: ${BOJ_PASSWORD:}

@@ -41,6 +41,7 @@ public enum ErrorStatus implements BaseErrorCode {
 
     // solvedAC정보 불러오기 관련
     OPEN_API_FAIL(HttpStatus.INTERNAL_SERVER_ERROR, "OPENAPI5001", "오픈 API 정보 불러오기 실패"),
+    BOJ_HANDLE_NOT_FOUND(HttpStatus.NOT_FOUND, "OPENAPI5002", "백준에서 핸들을 찾을 수 없습니다"),
 
     // 날짜 관련
     INVALID_DATE_FORMAT(HttpStatus.BAD_REQUEST, "DATE4001", "날짜 형식이 올바르지 않습니다."),

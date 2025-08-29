@@ -28,6 +28,7 @@ import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -383,5 +384,79 @@ public class InstructorStudyService {
 
         // memberUtil의 기존 검증 로직을 그대로 활용
         memberUtil.validateStudyAdmin(author, study);
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional(readOnly = true)
+    public BojAssignmentCheckResponse checkBojAssignmentStatus(Long studyId, Long memberId, Integer round) {
+        // 1. 데이터 조회
+        Student student = studentRepository
+                .findByStudyIdAndMemberId(studyId, memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
+
+        Member member = student.getMember();
+        if (member.getBojHandle() == null || member.getBojHandle().isBlank()) {
+            throw new GeneralException(ErrorStatus.BOJ_HANDLE_NOT_FOUND);
+        }
+
+        Lecture lecture = lectureRepository
+                .findByStudyIdAndRound(studyId, round)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
+
+        Assignment assignment = lecture.getAssignment();
+        if (assignment == null) {
+            throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
+        }
+
+        String practiceUrl = assignment.getPracticeProblemUrl();
+        String requiredProblemsStr = assignment.getRequiredProblemUrl();
+        int minPracticeCount = assignment.getMinProblemCount();
+
+        // 2. 크롤링 실행
+        List<BojPracticeStatusDto> allStatuses = bojCrawlingService.getAssignmentStatus(practiceUrl);
+
+        // 3. 해당 학생의 정보 필터링
+        BojPracticeStatusDto studentStatus = allStatuses.stream()
+                .filter(s -> s.getBojHandle().equals(member.getBojHandle()))
+                .findFirst()
+                .orElse(new BojPracticeStatusDto(member.getBojHandle(), Collections.emptyList())); // 못찾으면 빈 목록으로 처리
+
+        List<Integer> solvedProblems = studentStatus.getSolvedProblems();
+
+        // 4. 필수 문제 해결 여부 체크
+        List<Integer> requiredProblems = Stream.of(requiredProblemsStr.split(","))
+                .map(String::trim)
+                .map(Integer::parseInt)
+                .collect(Collectors.toList());
+
+        Map<Integer, Boolean> requiredProblemsStatus = new LinkedHashMap<>();
+        boolean allRequiredSolved = true;
+        for (Integer problem : requiredProblems) {
+            boolean isSolved = solvedProblems.contains(problem);
+            requiredProblemsStatus.put(problem, isSolved);
+            if (!isSolved) {
+                allRequiredSolved = false;
+            }
+        }
+
+        // 5. 연습 문제 해결 개수 체크
+        long solvedPracticeCount = solvedProblems.stream()
+                .filter(p -> !requiredProblems.contains(p))
+                .count();
+
+        boolean practiceConditionSatisfied = solvedPracticeCount >= minPracticeCount;
+
+        // 6. 최종 결과 조합 및 반환
+        boolean isTaskDone = allRequiredSolved && practiceConditionSatisfied;
+
+        return BojAssignmentCheckResponse.builder()
+                .bojHandle(member.getBojHandle())
+                .requiredProblemsStatus(requiredProblemsStatus)
+                .solvedPracticeProblemCount((int) solvedPracticeCount)
+                .minPracticeProblemCount(minPracticeCount)
+                .allRequiredProblemsSolved(allRequiredSolved)
+                .practiceProblemsConditionSatisfied(practiceConditionSatisfied)
+                .isTaskDone(isTaskDone)
+                .build();
     }
 }
