@@ -25,6 +25,8 @@ import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.crawling.BojCrawlingService;
+import com.hiarc.hiarc.global.crawling.dto.BojPracticeStatusDto;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -46,6 +48,7 @@ public class InstructorStudyService {
     private final MemberUtil memberUtil;
     private final AdminAnnounceService adminAnnounceService;
     private final AnnouncementRepository announcementRepository;
+    private final BojCrawlingService bojCrawlingService;
 
     // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
