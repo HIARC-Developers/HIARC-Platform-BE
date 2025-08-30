@@ -104,6 +104,15 @@ public class InstructorStudyController {
     }
 
     // REGULAR
+    @Operation(summary = "BOJ 과제 결과 가져오기", description = "특정 수강생의 BOJ 과제 해결 현황을 크롤링하여 가져옵니다.")
+    @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
+    @GetMapping("/status/{memberId}/rounds/{round}/check-boj")
+    public ResponseEntity<BojAssignmentCheckResponse> checkBojAssignmentStatus(
+            @PathVariable Long studyId, @PathVariable Long memberId, @PathVariable Integer round) {
+        return ResponseEntity.ok(instructorStudyService.checkBojAssignmentStatus(studyId, memberId, round));
+    }
+
+    // REGULAR
     @Operation(summary = "출결 번호 생성", description = "특정 라운드의 출결을 위한 6자리 번호를 생성하여 10분간 유지합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PostMapping("/lecture/{round}/attendance")

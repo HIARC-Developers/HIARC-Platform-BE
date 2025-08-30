@@ -25,9 +25,13 @@ import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.crawling.BojCrawlingService;
+import com.hiarc.hiarc.global.crawling.dto.BojSubmissionDto;
 import com.hiarc.hiarc.global.util.MemberUtil;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -45,6 +49,7 @@ public class InstructorStudyService {
     private final MemberUtil memberUtil;
     private final AdminAnnounceService adminAnnounceService;
     private final AnnouncementRepository announcementRepository;
+    private final BojCrawlingService bojCrawlingService;
 
     // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
@@ -383,5 +388,99 @@ public class InstructorStudyService {
 
         // memberUtil의 기존 검증 로직을 그대로 활용
         memberUtil.validateStudyAdmin(author, study);
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional(readOnly = true)
+    public BojAssignmentCheckResponse checkBojAssignmentStatus(Long studyId, Long memberId, Integer round) {
+        // 1. 데이터 조회
+        Student student = studentRepository
+                .findByStudyIdAndMemberId(studyId, memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
+
+        Member member = student.getMember();
+        if (member.getBojHandle() == null || member.getBojHandle().isBlank()) {
+            throw new GeneralException(ErrorStatus.BOJ_HANDLE_NOT_FOUND);
+        }
+
+        Lecture lecture = lectureRepository
+                .findByStudyIdAndRound(studyId, round)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
+
+        Assignment assignment = lecture.getAssignment();
+        if (assignment == null) {
+            throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
+        }
+
+        // [추가] 과제 마감 시간 조회 (Lecture 또는 Assignment 엔티티에 deadline 필드 필요)
+        LocalDateTime deadline = lecture.getAssignment().getDeadline();
+        if (deadline == null) {
+            throw new GeneralException(ErrorStatus.ASSIGNMENT_DEADLINE_NOT_SET);
+        }
+
+        String practiceUrl = assignment.getPracticeProblemUrl();
+        String requiredProblemsStr = assignment.getRequiredProblemUrl();
+        int minPracticeCount = assignment.getMinProblemCount();
+
+        // [수정] 2. 크롤링 실행 - URL 변환 및 서비스 호출 방식 변경
+        String statusUrl = convertToStatusUrl(practiceUrl);
+        List<BojSubmissionDto> allSubmissions = bojCrawlingService.getAssignmentSubmissions(statusUrl);
+
+        // [수정] 3. 해당 학생의 '마감 기한 내 정답' 제출만 필터링
+        List<Integer> solvedProblems = allSubmissions.stream()
+                .filter(s -> s.bojHandle().equals(member.getBojHandle())) // 해당 학생
+                .filter(s -> s.timestamp().isBefore(deadline)) // 마감 기한 이전
+                .map(BojSubmissionDto::problemId)
+                .distinct() // 중복 해결 문제 제거
+                .toList();
+
+        // 4. 필수 문제 해결 여부 체크 (이하 로직은 solvedProblems 리스트를 사용하므로 동일)
+        List<Integer> requiredProblems = Stream.of(requiredProblemsStr.split(","))
+                .map(String::trim)
+                .map(Integer::parseInt)
+                .collect(Collectors.toList());
+
+        Map<Integer, Boolean> requiredProblemsStatus = new LinkedHashMap<>();
+        boolean allRequiredSolved = true;
+        for (Integer problem : requiredProblems) {
+            boolean isSolved = solvedProblems.contains(problem);
+            requiredProblemsStatus.put(problem, isSolved);
+            if (!isSolved) {
+                allRequiredSolved = false;
+            }
+        }
+
+        // 5. 연습 문제 해결 개수 체크
+        long solvedPracticeCount = solvedProblems.stream()
+                .filter(p -> !requiredProblems.contains(p))
+                .count();
+
+        boolean practiceConditionSatisfied = solvedPracticeCount >= minPracticeCount;
+
+        // 6. 최종 결과 조합 및 반환
+        boolean isTaskDone = allRequiredSolved && practiceConditionSatisfied;
+
+        return BojAssignmentCheckResponse.builder()
+                .bojHandle(member.getBojHandle())
+                .requiredProblemsStatus(requiredProblemsStatus)
+                .solvedPracticeProblemCount((int) solvedPracticeCount)
+                .minPracticeProblemCount(minPracticeCount)
+                .allRequiredProblemsSolved(allRequiredSolved)
+                .practiceProblemsConditionSatisfied(practiceConditionSatisfied)
+                .isTaskDone(isTaskDone)
+                .build();
+    }
+
+    // [추가] BOJ 연습 URL을 채점 현황 URL로 변환하는 헬퍼 메소드
+    private String convertToStatusUrl(String practiceUrl) {
+        // 예시 URL: https://www.acmicpc.net/group/practice/view/19040/5
+        try {
+            String[] parts = practiceUrl.split("/");
+            String groupId = parts[parts.length - 2];
+            String practiceId = parts[parts.length - 1];
+            return String.format("https://www.acmicpc.net/status?group_id=%s&practice_id=%s", groupId, practiceId);
+        } catch (Exception e) {
+            throw new GeneralException(ErrorStatus.INVALID_BOJ_PRACTICE_URL);
+        }
     }
 }
