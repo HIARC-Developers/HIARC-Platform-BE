@@ -1,6 +1,7 @@
 package com.hiarc.hiarc.global.crawling;
 
 import com.hiarc.hiarc.global.crawling.dto.BojSubmissionDto;
+import io.github.bonigarcia.wdm.WebDriverManager;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.time.LocalDateTime;
@@ -38,7 +39,7 @@ public class BojCrawlingService {
     @PostConstruct
     private void setup() {
         // WebDriver 경로 설정 (시스템 환경에 맞게 변경해야 합니다.)
-        System.setProperty("webdriver.chrome.driver", "chromedriver.exe");
+        WebDriverManager.chromedriver().setup();
 
         ChromeOptions options = new ChromeOptions();
         options.addArguments("--headless"); // 브라우저 창을 띄우지 않음
@@ -143,7 +144,7 @@ public class BojCrawlingService {
     // [추가] BOJ의 날짜/시간 문자열을 LocalDateTime으로 파싱하는 헬퍼 메소드
     private LocalDateTime parseTimestamp(String bojTimestamp) {
         // [수정] 한글이 포함된 날짜 형식에 맞게 포맷터를 변경합니다.
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy년 MM월 dd일 HH:mm:ss");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy년 M월 d일 HH:mm:ss");
         return LocalDateTime.parse(bojTimestamp, formatter);
     }
 
@@ -161,10 +162,29 @@ public class BojCrawlingService {
             String pageSource = driver.getPageSource();
             Document doc = Jsoup.parse(pageSource);
 
-            // 연습 문제 목록 테이블에서 문제 링크(a 태그)를 모두 찾습니다.
-            Elements problemLinks = doc.select("table.table > tbody > tr > td:first-child > a");
+            // [수정] 두 가지 종류의 페이지를 모두 처리하도록 로직 변경
 
-            return problemLinks.stream().map(a -> Integer.parseInt(a.text())).toList();
+            // 1. 대회 형식 현황판인지 확인 (스코어보드 테이블이 있는지)
+            Elements contestProblemLinks = doc.select("table#contest_scoreboard > thead > tr > th.problem_score > a");
+            if (!contestProblemLinks.isEmpty()) {
+                log.info("Crawling a contest-style practice page.");
+                return contestProblemLinks.stream()
+                        .map(a -> Integer.parseInt(a.attr("href").split("/")[2]))
+                        .toList();
+            }
+
+            // 2. 일반 문제 목록 형식인지 확인 (기존 로직)
+            Elements listProblemLinks = doc.select("table#problemset > tbody > tr > td.list_problem_id");
+            if (!listProblemLinks.isEmpty()) {
+                log.info("Crawling a list-style practice page.");
+                return listProblemLinks.stream()
+                        .map(td -> Integer.parseInt(td.text()))
+                        .toList();
+            }
+
+            // 3. 위 두 경우에 모두 해당하지 않으면 빈 리스트 반환
+            log.warn("Could not find problem list on page: {}", practiceUrl);
+            return new ArrayList<>();
 
         } catch (Exception e) {
             log.error("Failed to crawl BOJ practice problem list page: {}", practiceUrl, e);

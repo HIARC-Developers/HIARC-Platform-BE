@@ -2,10 +2,8 @@ package com.hiarc.hiarc.global.crawling; // 본인 프로젝트의 컨트롤러 
 
 import com.hiarc.hiarc.global.crawling.dto.BojSubmissionDto;
 import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Stream;
+import java.util.*;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
@@ -58,7 +56,6 @@ public class TestController {
     /**
      * 명세와 동일한 입력으로 BOJ 과제 통과 여부를 테스트하는 엔드포인트입니다.
      * @param bojHandle          테스트할 학생의 BOJ 핸들
-     * @param requiredProblemsStr 필수 문제 번호 목록 (쉼표로 구분, 예: "1001,1002")
      * @param practiceUrl        연습 문제가 포함된 BOJ 연습 세트 URL
      * @param minPracticeCount   통과에 필요한 최소 연습 문제 개수
      * @return                   과제 채점 결과
@@ -66,55 +63,44 @@ public class TestController {
     @GetMapping("/test/check-assignment")
     public ResponseEntity<Map<String, Object>> testAssignmentCheck(
             @RequestParam("bojHandle") String bojHandle,
-            @RequestParam("requiredProblems") String requiredProblemsStr,
+            @RequestParam("requiredUrl") String requiredUrl,
             @RequestParam("practiceUrl") String practiceUrl,
             @RequestParam("minCount") int minPracticeCount) {
 
-        // 1. 크롤링 실행
-        String statusUrl = convertToStatusUrl(practiceUrl);
-        List<BojSubmissionDto> allSubmissions = bojCrawlingService.getAssignmentSubmissions(statusUrl);
-
-        // 2. 해당 학생의 '맞은' 제출만 필터링 (테스트용이므로 마감 기한은 현재 시간으로 설정)
         LocalDateTime deadline = LocalDateTime.now();
-        List<Integer> solvedProblems = allSubmissions.stream()
-                .filter(s -> s.bojHandle().equals(bojHandle))
-                .filter(s -> s.timestamp().isBefore(deadline))
+
+        // --- 필수 문제 체크 로직 ---
+        List<Integer> requiredProblems = bojCrawlingService.getProblemIdsFromPracticeUrl(requiredUrl);
+        String requiredStatusUrl = convertToStatusUrl(requiredUrl);
+        List<BojSubmissionDto> requiredSubmissions = bojCrawlingService.getAssignmentSubmissions(requiredStatusUrl);
+        Set<Integer> solvedRequiredProblems = requiredSubmissions.stream()
+                .filter(s -> s.bojHandle().equals(bojHandle) && s.timestamp().isBefore(deadline))
                 .map(BojSubmissionDto::problemId)
-                .distinct()
-                .toList();
-
-        List<Integer> requiredProblems;
-        // [수정] requiredProblemsStr가 URL 형식인지 확인
-        if (requiredProblemsStr.startsWith("http")) {
-            // URL이라면 크롤링해서 문제 번호 목록을 가져옴
-            requiredProblems = bojCrawlingService.getProblemIdsFromPracticeUrl(requiredProblemsStr);
-        } else {
-            // 기존 방식대로 쉼표로 구분된 문자열로 처리
-            requiredProblems = Stream.of(requiredProblemsStr.split(","))
-                    .map(String::trim)
-                    .map(Integer::parseInt)
-                    .toList();
-        }
-
+                .collect(Collectors.toSet());
+        boolean allRequiredSolved = solvedRequiredProblems.containsAll(requiredProblems);
         Map<Integer, Boolean> requiredProblemsStatus = new LinkedHashMap<>();
-        boolean allRequiredSolved = true;
-        for (Integer problem : requiredProblems) {
-            boolean isSolved = solvedProblems.contains(problem);
-            requiredProblemsStatus.put(problem, isSolved);
-            if (!isSolved) {
-                allRequiredSolved = false;
-            }
-        }
+        requiredProblems.forEach(p -> requiredProblemsStatus.put(p, solvedRequiredProblems.contains(p)));
 
-        // 4. 연습 문제 해결 개수 체크
-        long solvedPracticeCount = solvedProblems.stream()
-                .filter(p -> !requiredProblems.contains(p))
-                .count();
+        // --- 연습 문제 체크 로직 ---
+        String practiceStatusUrl = convertToStatusUrl(practiceUrl);
+        List<BojSubmissionDto> practiceSubmissions = bojCrawlingService.getAssignmentSubmissions(practiceStatusUrl);
 
+        // [수정] 푼 연습 문제 목록을 Set으로 저장합니다.
+        Set<Integer> solvedPracticeProblems = practiceSubmissions.stream()
+                .filter(s -> s.bojHandle().equals(bojHandle) && s.timestamp().isBefore(deadline))
+                .map(BojSubmissionDto::problemId)
+                .collect(Collectors.toSet());
+
+        // [수정] Set의 크기로 푼 문제 수를 계산합니다.
+        long solvedPracticeCount = solvedPracticeProblems.size();
         boolean practiceConditionSatisfied = solvedPracticeCount >= minPracticeCount;
 
-        // 5. 최종 결과 조합
+        // --- 최종 결과 조합 ---
         boolean isTaskDone = allRequiredSolved && practiceConditionSatisfied;
+
+        // [추가] 필수와 연습에서 푼 모든 문제 목록을 합칩니다. (Set을 사용해 중복 제거)
+        Set<Integer> totalSolvedProblems = new HashSet<>(solvedRequiredProblems);
+        totalSolvedProblems.addAll(solvedPracticeProblems);
 
         // 6. 결과를 Map 형태로 만들어 반환
         Map<String, Object> response = new LinkedHashMap<>();
@@ -123,9 +109,9 @@ public class TestController {
         response.put("allRequiredProblemsSolved", allRequiredSolved);
         response.put("practiceProblemsConditionSatisfied", practiceConditionSatisfied);
         response.put("requiredProblemsStatus", requiredProblemsStatus);
-        response.put("solvedPracticeProblemCount", solvedPracticeCount);
+        response.put("solvedPracticeProblemCount", (int) solvedPracticeCount);
         response.put("minPracticeProblemCount", minPracticeCount);
-        response.put("totalSolvedProblems", solvedProblems);
+        response.put("totalSolvedProblems", totalSolvedProblems); // [수정] 새로 만든 변수를 사용합니다.
 
         return ResponseEntity.ok(response);
     }
