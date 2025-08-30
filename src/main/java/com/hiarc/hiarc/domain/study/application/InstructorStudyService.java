@@ -31,7 +31,6 @@ import com.hiarc.hiarc.global.util.MemberUtil;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -418,46 +417,44 @@ public class InstructorStudyService {
             throw new GeneralException(ErrorStatus.ASSIGNMENT_DEADLINE_NOT_SET);
         }
 
+        // [수정] 필수 문제와 연습 문제 URL을 각각 가져옵니다.
+        String requiredUrl = assignment.getRequiredProblemUrl();
         String practiceUrl = assignment.getPracticeProblemUrl();
-        String requiredProblemsStr = assignment.getRequiredProblemUrl();
         int minPracticeCount = assignment.getMinProblemCount();
 
-        // [수정] 2. 크롤링 실행 - URL 변환 및 서비스 호출 방식 변경
-        String statusUrl = convertToStatusUrl(practiceUrl);
-        List<BojSubmissionDto> allSubmissions = bojCrawlingService.getAssignmentSubmissions(statusUrl);
-
-        // [수정] 3. 해당 학생의 '마감 기한 내 정답' 제출만 필터링
-        List<Integer> solvedProblems = allSubmissions.stream()
-                .filter(s -> s.bojHandle().equals(member.getBojHandle())) // 해당 학생
-                .filter(s -> s.timestamp().isBefore(deadline)) // 마감 기한 이전
+        // 2. [필수 문제] 해결 여부 체크
+        // 2-1. 필수 문제 목록 크롤링
+        List<Integer> requiredProblems = bojCrawlingService.getProblemIdsFromPracticeUrl(requiredUrl);
+        // 2-2. 필수 문제 채점 현황 크롤링
+        String requiredStatusUrl = convertToStatusUrl(requiredUrl);
+        List<BojSubmissionDto> requiredSubmissions = bojCrawlingService.getAssignmentSubmissions(requiredStatusUrl);
+        // 2-3. 학생이 푼 필수 문제 목록 필터링
+        Set<Integer> solvedRequiredProblems = requiredSubmissions.stream()
+                .filter(s -> s.bojHandle().equals(member.getBojHandle()))
+                .filter(s -> s.timestamp().isBefore(deadline))
                 .map(BojSubmissionDto::problemId)
-                .distinct() // 중복 해결 문제 제거
-                .toList();
+                .collect(Collectors.toSet());
 
-        // 4. 필수 문제 해결 여부 체크 (이하 로직은 solvedProblems 리스트를 사용하므로 동일)
-        List<Integer> requiredProblems = Stream.of(requiredProblemsStr.split(","))
-                .map(String::trim)
-                .map(Integer::parseInt)
-                .collect(Collectors.toList());
-
+        // 2-4. 모든 필수 문제를 풀었는지 최종 확인
+        boolean allRequiredSolved = solvedRequiredProblems.containsAll(requiredProblems);
         Map<Integer, Boolean> requiredProblemsStatus = new LinkedHashMap<>();
-        boolean allRequiredSolved = true;
-        for (Integer problem : requiredProblems) {
-            boolean isSolved = solvedProblems.contains(problem);
-            requiredProblemsStatus.put(problem, isSolved);
-            if (!isSolved) {
-                allRequiredSolved = false;
-            }
-        }
+        requiredProblems.forEach(p -> requiredProblemsStatus.put(p, solvedRequiredProblems.contains(p)));
 
-        // 5. 연습 문제 해결 개수 체크
-        long solvedPracticeCount = solvedProblems.stream()
-                .filter(p -> !requiredProblems.contains(p))
+        // 3. [연습 문제] 해결 여부 체크
+        // 3-1. 연습 문제 채점 현황 크롤링
+        String practiceStatusUrl = convertToStatusUrl(practiceUrl);
+        List<BojSubmissionDto> practiceSubmissions = bojCrawlingService.getAssignmentSubmissions(practiceStatusUrl);
+        // 3-2. 학생이 푼 연습 문제 개수 카운트
+        long solvedPracticeCount = practiceSubmissions.stream()
+                .filter(s -> s.bojHandle().equals(member.getBojHandle()))
+                .filter(s -> s.timestamp().isBefore(deadline))
+                .map(BojSubmissionDto::problemId)
+                .distinct()
                 .count();
 
         boolean practiceConditionSatisfied = solvedPracticeCount >= minPracticeCount;
 
-        // 6. 최종 결과 조합 및 반환
+        // 4. 최종 결과 조합 및 반환
         boolean isTaskDone = allRequiredSolved && practiceConditionSatisfied;
 
         return BojAssignmentCheckResponse.builder()
