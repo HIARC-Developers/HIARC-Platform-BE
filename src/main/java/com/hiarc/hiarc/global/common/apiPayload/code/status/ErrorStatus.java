@@ -82,6 +82,7 @@ public enum ErrorStatus implements BaseErrorCode {
     STUDY_RECRUIT_END_AFTER_STUDY_END(HttpStatus.BAD_REQUEST, "STUDY4022", "스터디 모집 종료일이 스터디 종료일 이후일 수 없습니다"),
     STUDY_NOT_IN_SEMESTER(HttpStatus.BAD_REQUEST, "STUDY4023", "스터디 기간은 한 학기 내에만 포함되어야 합니다."),
     NOT_APPLIED_STUDY(HttpStatus.BAD_REQUEST, "STUDY4024", "이 스터디의 수강생이 아니므로 접근 불가합니다."),
+    ASSIGNMENT_DEADLINE_NOT_SET(HttpStatus.NOT_FOUND, "STUDY4024", "과제에 마감기한이 설정되지 않았습니다."),
 
     // 대회 관련
     AWARD_NOT_FOUND(HttpStatus.NOT_FOUND, "AWARD4001", "존재하지 않는 대회 내역입니다"),
@@ -137,7 +138,8 @@ public enum ErrorStatus implements BaseErrorCode {
     // BOJ 관련 에러
     BOJ_USER_NOT_FOUND(HttpStatus.NOT_FOUND, "BOJ4001", "찾을 수 없는 solved.ac 유저입니다."),
     BOJ_USER_HAS_NO_ORGANIZATION(HttpStatus.BAD_REQUEST, "BOJ4002", "홍익대학교 소속이 없습니다."),
-    BOJ_HANDLE_DUPLICATED(HttpStatus.BAD_REQUEST, "BOJ4003", "중복된 핸들입니다.");
+    BOJ_HANDLE_DUPLICATED(HttpStatus.BAD_REQUEST, "BOJ4003", "중복된 핸들입니다."),
+    INVALID_BOJ_PRACTICE_URL(HttpStatus.BAD_REQUEST, "BOJ4004", "유효하지 않은 백준 URL입니다.");
 
     private final HttpStatus httpStatus;
     private final String code;

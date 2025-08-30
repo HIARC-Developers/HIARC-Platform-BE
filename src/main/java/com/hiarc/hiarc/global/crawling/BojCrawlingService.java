@@ -1,12 +1,13 @@
 package com.hiarc.hiarc.global.crawling;
 
-import com.hiarc.hiarc.global.crawling.dto.BojPracticeStatusDto;
+import com.hiarc.hiarc.global.crawling.dto.BojSubmissionDto;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -75,60 +76,99 @@ public class BojCrawlingService {
         }
     }
 
-    public List<BojPracticeStatusDto> getAssignmentStatus(String practiceUrl) {
+    // [수정] 메소드 전체 로직 변경
+    public List<BojSubmissionDto> getAssignmentSubmissions(String statusUrl) {
         if (this.cookies == null) {
             log.warn("Not logged in to BOJ. Attempting to log in again.");
             login();
         }
 
+        List<BojSubmissionDto> submissions = new ArrayList<>();
+        String nextUrl = statusUrl;
+
         try {
-            // 저장된 쿠키를 현재 드라이버 세션에 추가
-            // 매번 페이지를 새로 열기 전에 쿠키를 설정해야 할 수 있습니다.
+            while (nextUrl != null && !nextUrl.isEmpty()) {
+                driver.get(nextUrl);
+                for (Cookie cookie : this.cookies) {
+                    driver.manage().addCookie(cookie);
+                }
+                driver.get(nextUrl);
+
+                Thread.sleep(500); // [추가] Rate Limiting 방지를 위한 짧은 대기
+
+                String pageSource = driver.getPageSource();
+
+                Document doc = Jsoup.parse(pageSource);
+
+                Elements rows = doc.select("#status-table > tbody > tr");
+
+                for (Element row : rows) {
+                    Elements cells = row.select("td");
+                    if (cells.size() > 8) {
+                        String status = cells.get(3).select("span").first().text();
+
+                        if ("맞았습니다!!".equals(status)) {
+                            String bojHandle = cells.get(1).text();
+                            int problemId = Integer.parseInt(
+                                    cells.get(2).select("a").first().text());
+
+                            Element timeCellLink = cells.get(8).select("a").first();
+                            if (timeCellLink != null) {
+                                // [수정] 'title'이 아닌 'data-original-title' 속성을 가져옵니다.
+                                String timestampStr = timeCellLink.attr("data-original-title");
+                                if (timestampStr != null && !timestampStr.isEmpty()) {
+                                    LocalDateTime timestamp = parseTimestamp(timestampStr);
+                                    submissions.add(new BojSubmissionDto(bojHandle, problemId, timestamp));
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // [추가] 페이지네이션 처리
+                Element nextPageLink = doc.select("a#next_page").first();
+                if (nextPageLink != null) {
+                    nextUrl = nextPageLink.absUrl("href");
+                } else {
+                    nextUrl = null; // 다음 페이지가 없으면 종료
+                }
+            }
+            return submissions;
+        } catch (Exception e) {
+            log.error("Failed to crawl BOJ status page: {}", statusUrl, e);
+            throw new RuntimeException("BOJ 채점 현황 페이지 크롤링에 실패했습니다.");
+        }
+    }
+
+    // [추가] BOJ의 날짜/시간 문자열을 LocalDateTime으로 파싱하는 헬퍼 메소드
+    private LocalDateTime parseTimestamp(String bojTimestamp) {
+        // [수정] 한글이 포함된 날짜 형식에 맞게 포맷터를 변경합니다.
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy년 MM월 dd일 HH:mm:ss");
+        return LocalDateTime.parse(bojTimestamp, formatter);
+    }
+
+    public List<Integer> getProblemIdsFromPracticeUrl(String practiceUrl) {
+        if (this.cookies == null) {
+            login();
+        }
+        try {
             driver.get(practiceUrl);
             for (Cookie cookie : this.cookies) {
                 driver.manage().addCookie(cookie);
             }
-            // 쿠키 설정 후 다시 페이지 로드
             driver.get(practiceUrl);
 
-            // 페이지 소스 가져오기
             String pageSource = driver.getPageSource();
             Document doc = Jsoup.parse(pageSource);
 
-            // 1. 테이블 헤더에서 문제 번호 목록 추출
-            Elements problemLinks = doc.select("table > thead > tr > th > a");
-            List<Integer> problems = problemLinks.stream()
-                    .map(a -> Integer.parseInt(a.attr("href").split("/")[2]))
-                    .collect(Collectors.toList());
+            // 연습 문제 목록 테이블에서 문제 링크(a 태그)를 모두 찾습니다.
+            Elements problemLinks = doc.select("table.table > tbody > tr > td:first-child > a");
 
-            // 2. 테이블 바디에서 학생별 풀이 정보 추출
-            Elements rows = doc.select("table > tbody > tr");
-            List<BojPracticeStatusDto> statuses = new ArrayList<>();
-
-            for (Element row : rows) {
-                // 2-1. bojHandle 추출
-                String bojHandle = row.select("th").get(1).text();
-
-                // 2-2. 해당 학생이 푼 문제 목록 추출 (class="accepted" 인 경우)
-                Elements resultCells = row.select("td");
-                List<Integer> solvedProblems = new ArrayList<>();
-                for (int i = 0; i < resultCells.size() - 1; i++) { // 마지막 '맞은 문제 수' 제외
-                    Element cell = resultCells.get(i);
-                    if (cell.hasClass("accepted")) {
-                        solvedProblems.add(problems.get(i));
-                    }
-                }
-                statuses.add(new BojPracticeStatusDto(bojHandle, solvedProblems));
-            }
-
-            return statuses;
+            return problemLinks.stream().map(a -> Integer.parseInt(a.text())).toList();
 
         } catch (Exception e) {
-            log.error("Failed to crawl BOJ practice page: {}", practiceUrl, e);
-            // 로그인 세션이 만료되었을 수 있으므로 재로그인 시도
-            login();
-            // 재시도 로직을 추가하거나 예외를 던질 수 있습니다.
-            throw new RuntimeException("BOJ 과제 페이지 크롤링에 실패했습니다.");
+            log.error("Failed to crawl BOJ practice problem list page: {}", practiceUrl, e);
+            throw new RuntimeException("BOJ 연습 문제 목록 페이지 크롤링에 실패했습니다.");
         }
     }
 
