@@ -1,0 +1,44 @@
+package com.hiarc.hiarc.domain.rating.api;
+
+import com.hiarc.hiarc.domain.rating.dto.response.RatingDivisionRankingResponse;
+import com.hiarc.hiarc.domain.rating.dto.response.RatingInfoResponse;
+import com.hiarc.hiarc.domain.rating.dto.response.RatingOverviewResponse;
+import com.hiarc.hiarc.domain.rating.dto.response.RatingStreakRankingResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@Tag(name = "하이팅", description = "하이팅 관련 API")
+@RestController
+@RequestMapping("/rating")
+@RequiredArgsConstructor
+public class RatingController {
+
+    @Operation(summary = "현재 하이팅 정보 조회", description = "현재 진행중인 하이팅 시즌, 이벤트 정보를 조회합니다.")
+    @GetMapping("/now")
+    public ResponseEntity<RatingInfoResponse> getCurrentRatingInfo() {
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "디비전별 하이팅 랭킹 조회", description = "디비전별 하이팅 랭킹을 얻습니다.")
+    @GetMapping("/{division}/ranking")
+    public ResponseEntity<RatingDivisionRankingResponse> getRanking(@PathVariable Integer division) {
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "스트릭 랭킹 조회", description = "현재 진행중인 하이팅 시즌의 디비전별 순위를 얻습니다")
+    @GetMapping("/streak/ranking")
+    public ResponseEntity<Page<RatingStreakRankingResponse>> getRankingInfo(Pageable pageable) {
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "메인 페이지", description = "메인 페이지에 필요한 정보를 전달합니다.")
+    @GetMapping
+    public ResponseEntity<RatingOverviewResponse> getRatingOverview() {
+        return ResponseEntity.ok().build();
+    }
+}
