@@ -1,6 +1,5 @@
 package com.hiarc.hiarc.domain.study.domain;
 
-import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.domain.vo.WeeklyStatus;
 import jakarta.persistence.*;
@@ -36,6 +35,10 @@ public class Student {
     @JoinColumn(name = "study_id")
     private Study study;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "study_group_id")
+    private StudyGroup studyGroup;
+
     public void checkAttendance(Integer round, Boolean isPresent) {
         updateAttendanceStatus(round, isPresent);
     }
@@ -48,14 +51,19 @@ public class Student {
         this.assignment.updateStatus(round, isCompleted);
     }
 
+    public void updateStudentGroup(StudyGroup studyGroup) {
+        this.studyGroup = studyGroup;
+    }
+
     @Builder(access = AccessLevel.PRIVATE)
     private Student(
-            ApplicationStatus applicationStatus,
-            StudyRole studyRole,
-            WeeklyStatus attendance,
-            WeeklyStatus assignment,
-            Member member,
-            Study study) {}
+            WeeklyStatus attendance, WeeklyStatus assignment, Member member, Study study, StudyGroup studyGroup) {
+        this.attendance = attendance;
+        this.assignment = assignment;
+        this.member = member;
+        this.study = study;
+        this.studyGroup = studyGroup;
+    }
 
     public static Student createStudent(Member member, Study study) {
         return Student.builder()
@@ -63,6 +71,7 @@ public class Student {
                 .assignment(WeeklyStatus.create())
                 .member(member)
                 .study(study)
+                .studyGroup(null)
                 .build();
     }
 }

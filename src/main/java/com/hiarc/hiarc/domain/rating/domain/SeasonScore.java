@@ -21,6 +21,7 @@ public class SeasonScore {
     private Integer score;
 
     // 아카이빙용. 시즌 시작할때 초기화하고 변하면 안됨.
+    @Enumerated(EnumType.STRING)
     private Division division;
 
     private Integer ranking;

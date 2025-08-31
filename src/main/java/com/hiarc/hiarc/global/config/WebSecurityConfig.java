@@ -103,6 +103,10 @@ public class WebSecurityConfig {
                         .requestMatchers("/members/**")
                         .hasAnyRole("REGULAR", "ADMIN")
 
+                        // Rating API
+                        .requestMatchers("/rating/**")
+                        .permitAll()
+
                         // Recruitment API
                         .requestMatchers("/recruitment/**")
                         .hasAnyRole("GUEST", "ASSOCIATE", "REGULAR", "ADMIN")

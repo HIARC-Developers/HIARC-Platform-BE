@@ -9,9 +9,9 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.MemberAwardDto;
 import com.hiarc.hiarc.domain.member.dto.MemberDto;
 import com.hiarc.hiarc.domain.member.dto.MemberRatingDto;
-import com.hiarc.hiarc.domain.member.dto.MemberStreakDto;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.member.dto.response.*;
+import com.hiarc.hiarc.domain.rating.dto.StreakInfoDto;
 import com.hiarc.hiarc.domain.recruitment.dto.response.MemberIdResponse;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
@@ -66,7 +66,7 @@ public class MemberService {
 
         // Rating과 Streak는 현재 구현되지 않았으므로 null로 설정
         MemberRatingDto rating = null;
-        MemberStreakDto streak = null;
+        StreakInfoDto streak = null;
 
         // Award 정보 수집 - Member를 참조하는 Award 엔티티에서 데이터를 가져와서 매핑
         List<Award> memberAwards = awardRepository.findByMemberId(memberId);
@@ -131,7 +131,7 @@ public class MemberService {
             return new HitingScoreResponse(
                     seasonScore,
                     member.getRating() != null ? member.getRating().getTotalScore() : 0,
-                    member.getRating() != null ? member.getRating().getTodayScore() : 0);
+                    member.getRating() != null ? member.getRating().getDailyScore() : 0);
         }
 
         @Transactional(readOnly = true)
