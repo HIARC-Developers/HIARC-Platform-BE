@@ -4,16 +4,14 @@ import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateRequest
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
+import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.study.application.InstructorStudyService;
-import com.hiarc.hiarc.domain.study.dto.request.CreateAssignmentRequest;
-import com.hiarc.hiarc.domain.study.dto.request.RoundAttendanceRequest;
-import com.hiarc.hiarc.domain.study.dto.request.UpdateStudentStatusRequest;
+import com.hiarc.hiarc.domain.study.dto.request.*;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -60,7 +58,7 @@ public class InstructorStudyController {
     @Operation(summary = "수강생 출결/과제 현황 목록 조회", description = "모든 수강생의 출결 및 과제 현황을 함께 조회합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @GetMapping("/status")
-    public ResponseEntity<List<StudentStatusSimpleResponse>> getStudentsStatus(@PathVariable Long studyId) {
+    public ResponseEntity<StudentStatusResponse> getStudentsStatus(@PathVariable Long studyId) {
         return ResponseEntity.ok(instructorStudyService.getStudentsStatus(studyId));
     }
 
@@ -148,6 +146,36 @@ public class InstructorStudyController {
     @DeleteMapping("/students/{memberId}")
     public ResponseEntity<Void> withdrawStudent(@PathVariable Long studyId, @PathVariable Long memberId) {
         instructorStudyService.withdrawStudent(studyId, memberId);
+        return ResponseEntity.ok().build();
+    }
+
+    // REGULAR
+    @Operation(summary = "스터디 조 추가", description = "스터디 조를 추가합니다.")
+    @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
+    @PostMapping("/group")
+    public ResponseEntity<Void> createStudyGroup(
+            @PathVariable Long studyId, @RequestBody @Valid StudyGroupCreateRequest request) {
+        instructorStudyService.createStudyGroup(studyId, request);
+        return ResponseEntity.ok().build();
+    }
+
+    // REGULAR
+    @Operation(summary = "스터디 조 수정", description = "스터디 조를 수정합니다. 조원이 변경된다면, 변경 이후 조원 정보를 전부 넘겨야 합니다.")
+    @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
+    @PatchMapping("/group/{groupId}")
+    public ResponseEntity<Void> updateStudyGroup(
+            @PathVariable Long studyId, @PathVariable Long groupId, @RequestBody StudyGroupUpdateRequest request) {
+        instructorStudyService.updateStudyGroup(studyId, groupId, request);
+        return ResponseEntity.ok().build();
+    }
+
+    // REGULAR
+    @Operation(summary = "수강생 핸들명 검증", description = "조회한 멤버가 해당 스터디 수강생이 아니라면, 또는 이미 스터디 조에 속해있다면 예외가 발생합니다.")
+    @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
+    @PostMapping("/group/validate-student")
+    public ResponseEntity<Void> validateStudent(
+            @PathVariable Long studyId, @RequestBody BojHandleValidationRequest request) {
+        instructorStudyService.validateStudentHandle(studyId, request);
         return ResponseEntity.ok().build();
     }
 }

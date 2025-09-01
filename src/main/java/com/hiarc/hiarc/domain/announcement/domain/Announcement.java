@@ -188,7 +188,7 @@ public class Announcement extends BaseEntity {
 
     public void updateApplicationForm(String applicationUrl, LocalDate applicationStartAt, LocalDate applicationEndAt) {
         if (applicationUrl == null && applicationStartAt == null && applicationEndAt == null) {
-            return;
+            this.applicationForm = null;
         }
         if (this.hasApplicationForm()) {
             applicationUrl = applicationUrl != null ? applicationUrl : this.applicationForm.getApplicationUrl();

@@ -1,4 +1,4 @@
-package com.hiarc.hiarc.domain.member.dto;
+package com.hiarc.hiarc.domain.rating.dto;
 
 import java.time.LocalDate;
 

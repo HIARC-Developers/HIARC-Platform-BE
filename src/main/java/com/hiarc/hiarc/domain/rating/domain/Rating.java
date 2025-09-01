@@ -45,20 +45,20 @@ public class Rating {
 
     private Integer totalScore;
 
-    private Integer todayScore;
+    private Integer dailyScore;
 
     @Builder.Default
     @OneToMany(mappedBy = "rating", cascade = CascadeType.ALL)
     private List<SeasonScore> seasonScores = new ArrayList<>();
 
     @Builder(access = AccessLevel.PRIVATE)
-    private Rating(Tier tier, Division division, Streak streak, Solved solved, Integer totalScore, Integer todayScore) {
+    private Rating(Tier tier, Division division, Streak streak, Solved solved, Integer totalScore, Integer dailyScore) {
         this.tier = tier;
         this.division = division;
         this.streak = streak;
         this.solved = solved;
         this.totalScore = totalScore;
-        this.todayScore = todayScore;
+        this.dailyScore = dailyScore;
     }
 
     public static Rating createEmptyRating() {

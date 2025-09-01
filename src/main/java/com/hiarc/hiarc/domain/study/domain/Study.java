@@ -34,6 +34,8 @@ public class Study {
     @JoinColumn(name = "instructor_id")
     private Member instructor;
 
+    private Boolean isGroupStudy;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "semester_id")
     private Semester semester;
@@ -91,6 +93,10 @@ public class Study {
         }
 
         return ActiveStatus.CLOSED;
+    }
+
+    public boolean isGroupStudy() {
+        return isGroupStudy != null && isGroupStudy;
     }
 
     public boolean isBeforeRecruiting() {

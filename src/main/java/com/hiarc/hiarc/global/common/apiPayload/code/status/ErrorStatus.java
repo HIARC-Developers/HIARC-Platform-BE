@@ -83,6 +83,9 @@ public enum ErrorStatus implements BaseErrorCode {
     STUDY_NOT_IN_SEMESTER(HttpStatus.BAD_REQUEST, "STUDY4023", "스터디 기간은 한 학기 내에만 포함되어야 합니다."),
     NOT_APPLIED_STUDY(HttpStatus.BAD_REQUEST, "STUDY4024", "이 스터디의 수강생이 아니므로 접근 불가합니다."),
     ASSIGNMENT_DEADLINE_NOT_SET(HttpStatus.NOT_FOUND, "STUDY4024", "과제에 마감기한이 설정되지 않았습니다."),
+    NOT_GROUP_STUDY(HttpStatus.BAD_REQUEST, "STUDY4025", "스터디가 조 형식을 지원하지 않습니다."),
+    STUDY_GROUP_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4026", "스터디 조를 찾을 수 없습니다."),
+    HAS_STUDY_GROUP_ALREADY(HttpStatus.BAD_REQUEST, "STUDY4027", "이미 스터디 조가 배정되어 있습니다."),
 
     // 대회 관련
     AWARD_NOT_FOUND(HttpStatus.NOT_FOUND, "AWARD4001", "존재하지 않는 대회 내역입니다"),
