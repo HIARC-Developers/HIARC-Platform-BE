@@ -25,7 +25,7 @@ import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.crawling.BojCrawlingService;
+import com.hiarc.hiarc.global.crawling.LambdaService;
 import com.hiarc.hiarc.global.crawling.dto.BojSubmissionDto;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.time.LocalDateTime;
@@ -48,7 +48,7 @@ public class InstructorStudyService {
     private final MemberUtil memberUtil;
     private final AdminAnnounceService adminAnnounceService;
     private final AnnouncementRepository announcementRepository;
-    private final BojCrawlingService bojCrawlingService;
+    private final LambdaService lambdaService;
 
     // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
@@ -424,10 +424,10 @@ public class InstructorStudyService {
 
         // 2. [필수 문제] 해결 여부 체크
         // 2-1. 필수 문제 목록 크롤링
-        List<Integer> requiredProblems = bojCrawlingService.getProblemIdsFromPracticeUrl(requiredUrl);
+        List<Integer> requiredProblems = lambdaService.crawlBojProblemList(requiredUrl);
         // 2-2. 필수 문제 채점 현황 크롤링
         String requiredStatusUrl = convertToStatusUrl(requiredUrl);
-        List<BojSubmissionDto> requiredSubmissions = bojCrawlingService.getAssignmentSubmissions(requiredStatusUrl);
+        List<BojSubmissionDto> requiredSubmissions = lambdaService.crawlBojSubmissions(requiredStatusUrl);
         // 2-3. 학생이 푼 필수 문제 목록 필터링
         Set<Integer> solvedRequiredProblems = requiredSubmissions.stream()
                 .filter(s -> s.bojHandle().equals(member.getBojHandle()))
@@ -443,7 +443,7 @@ public class InstructorStudyService {
         // 3. [연습 문제] 해결 여부 체크
         // 3-1. 연습 문제 채점 현황 크롤링
         String practiceStatusUrl = convertToStatusUrl(practiceUrl);
-        List<BojSubmissionDto> practiceSubmissions = bojCrawlingService.getAssignmentSubmissions(practiceStatusUrl);
+        List<BojSubmissionDto> practiceSubmissions = lambdaService.crawlBojSubmissions(practiceStatusUrl);
         // 3-2. 학생이 푼 연습 문제 개수 카운트
         long solvedPracticeCount = practiceSubmissions.stream()
                 .filter(s -> s.bojHandle().equals(member.getBojHandle()))

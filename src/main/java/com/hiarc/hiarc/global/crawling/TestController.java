@@ -16,49 +16,41 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class TestController {
 
-    private final BojCrawlingService bojCrawlingService;
+    // [수정] BojCrawlingService 대신 LambdaService를 사용합니다.
+    private final LambdaService lambdaService;
 
     /**
      * BOJ 채점 현황 페이지 URL을 받아 크롤링 결과를 테스트하는 엔드포인트입니다.
-     * @param url 테스트할 BOJ 채점 현황 URL
+     * @param url 테스트할 BOJ 연습 문제 또는 채점 현황 URL
      * @return 크롤링된 제출 목록
      */
     @GetMapping("/test/crawl")
     public ResponseEntity<List<BojSubmissionDto>> testBojCrawling(@RequestParam("url") String url) {
-        // URL을 채점 현황(status) URL로 변환하는 로직을 재사용하거나 직접 넣어줍니다.
         String statusUrl = convertToStatusUrl(url);
 
-        // 크롤링 서비스 호출
-        List<BojSubmissionDto> submissions = bojCrawlingService.getAssignmentSubmissions(statusUrl);
+        // [수정] LambdaService의 메서드를 호출합니다.
+        List<BojSubmissionDto> submissions = lambdaService.crawlBojSubmissions(statusUrl);
 
-        // 결과를 JSON 형태로 반환
         return ResponseEntity.ok(submissions);
     }
 
-    // InstructorStudyService에 있던 URL 변환 로직을 그대로 가져옵니다.
+    // URL 변환 로직은 그대로 유지합니다.
     private String convertToStatusUrl(String practiceUrl) {
-        // 이미 status URL인 경우 그대로 반환
         if (practiceUrl.contains("/status?")) {
             return practiceUrl;
         }
-        // practice/view URL인 경우 변환
         try {
             String[] parts = practiceUrl.split("/");
             String groupId = parts[parts.length - 2];
             String practiceId = parts[parts.length - 1];
             return String.format("https://www.acmicpc.net/status?group_id=%s&practice_id=%s", groupId, practiceId);
         } catch (Exception e) {
-            // 간단한 예외 처리
             throw new IllegalArgumentException("유효하지 않은 BOJ 연습 문제 URL 형식입니다: " + practiceUrl);
         }
     }
 
     /**
      * 명세와 동일한 입력으로 BOJ 과제 통과 여부를 테스트하는 엔드포인트입니다.
-     * @param bojHandle          테스트할 학생의 BOJ 핸들
-     * @param practiceUrl        연습 문제가 포함된 BOJ 연습 세트 URL
-     * @param minPracticeCount   통과에 필요한 최소 연습 문제 개수
-     * @return                   과제 채점 결과
      */
     @GetMapping("/test/check-assignment")
     public ResponseEntity<Map<String, Object>> testAssignmentCheck(
@@ -69,10 +61,17 @@ public class TestController {
 
         LocalDateTime deadline = LocalDateTime.now();
 
+        // [수정] LambdaService의 메서드를 호출하여 크롤링 결과를 가져옵니다.
         // --- 필수 문제 체크 로직 ---
-        List<Integer> requiredProblems = bojCrawlingService.getProblemIdsFromPracticeUrl(requiredUrl);
+        List<Integer> requiredProblems = lambdaService.crawlBojProblemList(requiredUrl);
         String requiredStatusUrl = convertToStatusUrl(requiredUrl);
-        List<BojSubmissionDto> requiredSubmissions = bojCrawlingService.getAssignmentSubmissions(requiredStatusUrl);
+        List<BojSubmissionDto> requiredSubmissions = lambdaService.crawlBojSubmissions(requiredStatusUrl);
+
+        // --- 연습 문제 체크 로직 ---
+        String practiceStatusUrl = convertToStatusUrl(practiceUrl);
+        List<BojSubmissionDto> practiceSubmissions = lambdaService.crawlBojSubmissions(practiceStatusUrl);
+
+        // --- 크롤링 결과를 가공하는 나머지 로직은 모두 동일하게 유지 ---
         Set<Integer> solvedRequiredProblems = requiredSubmissions.stream()
                 .filter(s -> s.bojHandle().equals(bojHandle) && s.timestamp().isBefore(deadline))
                 .map(BojSubmissionDto::problemId)
@@ -81,28 +80,19 @@ public class TestController {
         Map<Integer, Boolean> requiredProblemsStatus = new LinkedHashMap<>();
         requiredProblems.forEach(p -> requiredProblemsStatus.put(p, solvedRequiredProblems.contains(p)));
 
-        // --- 연습 문제 체크 로직 ---
-        String practiceStatusUrl = convertToStatusUrl(practiceUrl);
-        List<BojSubmissionDto> practiceSubmissions = bojCrawlingService.getAssignmentSubmissions(practiceStatusUrl);
-
-        // [수정] 푼 연습 문제 목록을 Set으로 저장합니다.
         Set<Integer> solvedPracticeProblems = practiceSubmissions.stream()
                 .filter(s -> s.bojHandle().equals(bojHandle) && s.timestamp().isBefore(deadline))
                 .map(BojSubmissionDto::problemId)
                 .collect(Collectors.toSet());
 
-        // [수정] Set의 크기로 푼 문제 수를 계산합니다.
         long solvedPracticeCount = solvedPracticeProblems.size();
         boolean practiceConditionSatisfied = solvedPracticeCount >= minPracticeCount;
 
-        // --- 최종 결과 조합 ---
         boolean isTaskDone = allRequiredSolved && practiceConditionSatisfied;
 
-        // [추가] 필수와 연습에서 푼 모든 문제 목록을 합칩니다. (Set을 사용해 중복 제거)
         Set<Integer> totalSolvedProblems = new HashSet<>(solvedRequiredProblems);
         totalSolvedProblems.addAll(solvedPracticeProblems);
 
-        // 6. 결과를 Map 형태로 만들어 반환
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("bojHandle", bojHandle);
         response.put("isTaskDone", isTaskDone);
@@ -111,7 +101,7 @@ public class TestController {
         response.put("requiredProblemsStatus", requiredProblemsStatus);
         response.put("solvedPracticeProblemCount", (int) solvedPracticeCount);
         response.put("minPracticeProblemCount", minPracticeCount);
-        response.put("totalSolvedProblems", totalSolvedProblems); // [수정] 새로 만든 변수를 사용합니다.
+        response.put("totalSolvedProblems", totalSolvedProblems);
 
         return ResponseEntity.ok(response);
     }
