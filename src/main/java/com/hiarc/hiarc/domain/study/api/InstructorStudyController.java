@@ -105,9 +105,10 @@ public class InstructorStudyController {
     @Operation(summary = "BOJ 과제 결과 가져오기", description = "특정 수강생의 BOJ 과제 해결 현황을 크롤링하여 가져옵니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @GetMapping("/status/{memberId}/rounds/{round}/check-boj")
-    public ResponseEntity<BojAssignmentCheckResponse> checkBojAssignmentStatus(
+    public ResponseEntity<Void> checkBojAssignmentStatus(
             @PathVariable Long studyId, @PathVariable Long memberId, @PathVariable Integer round) {
-        return ResponseEntity.ok(instructorStudyService.checkBojAssignmentStatus(studyId, memberId, round));
+        instructorStudyService.checkBojAssignmentStatus(studyId, memberId, round);
+        return ResponseEntity.ok().build();
     }
 
     // REGULAR

@@ -26,9 +26,10 @@ import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.crawling.LambdaService;
-import com.hiarc.hiarc.global.crawling.dto.BojSubmissionDto;
+import com.hiarc.hiarc.global.crawling.dto.BojAssignmentScoreboardDto;
+import com.hiarc.hiarc.global.crawling.dto.BojScoreboardResponseDto;
+import com.hiarc.hiarc.global.crawling.dto.ScoreboardUserDto;
 import com.hiarc.hiarc.global.util.MemberUtil;
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -51,7 +52,6 @@ public class InstructorStudyService {
     private final AnnouncementRepository announcementRepository;
     private final LambdaService lambdaService;
     private final StudyGroupRepository studyGroupRepository;
-    private final BojCrawlingService bojCrawlingService;
 
     // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
@@ -517,94 +517,52 @@ public class InstructorStudyService {
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
-    @Transactional(readOnly = true)
-    public BojAssignmentCheckResponse checkBojAssignmentStatus(Long studyId, Long memberId, Integer round) {
+    @Transactional
+    public void checkBojAssignmentStatus(Long studyId, Long memberId, Integer round) {
         // 1. 데이터 조회
         Student student = studentRepository
                 .findByStudyIdAndMemberId(studyId, memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
-
         Member member = student.getMember();
-        if (member.getBojHandle() == null || member.getBojHandle().isBlank()) {
+        String bojHandle = member.getBojHandle();
+        if (bojHandle == null || bojHandle.isBlank()) {
             throw new GeneralException(ErrorStatus.BOJ_HANDLE_NOT_FOUND);
         }
-
         Lecture lecture = lectureRepository
                 .findByStudyIdAndRound(studyId, round)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
-
         Assignment assignment = lecture.getAssignment();
         if (assignment == null) {
             throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
         }
 
-        // [추가] 과제 마감 시간 조회 (Lecture 또는 Assignment 엔티티에 deadline 필드 필요)
-        LocalDateTime deadline = lecture.getAssignment().getDeadline();
-        if (deadline == null) {
-            throw new GeneralException(ErrorStatus.ASSIGNMENT_DEADLINE_NOT_SET);
-        }
-
-        // [수정] 필수 문제와 연습 문제 URL을 각각 가져옵니다.
         String requiredUrl = assignment.getRequiredProblemUrl();
         String practiceUrl = assignment.getPracticeProblemUrl();
         int minPracticeCount = assignment.getMinProblemCount();
 
-        // 2. [필수 문제] 해결 여부 체크
-        // 2-1. 필수 문제 목록 크롤링
-        List<Integer> requiredProblems = lambdaService.crawlBojProblemList(requiredUrl);
-        // 2-2. 필수 문제 채점 현황 크롤링
-        String requiredStatusUrl = convertToStatusUrl(requiredUrl);
-        List<BojSubmissionDto> requiredSubmissions = lambdaService.crawlBojSubmissions(requiredStatusUrl);
-        // 2-3. 학생이 푼 필수 문제 목록 필터링
-        Set<Integer> solvedRequiredProblems = requiredSubmissions.stream()
-                .filter(s -> s.bojHandle().equals(member.getBojHandle()))
-                .filter(s -> s.timestamp().isBefore(deadline))
-                .map(BojSubmissionDto::problemId)
-                .collect(Collectors.toSet());
+        // 2. [개선] 필수/연습 문제 동시 크롤링 (Lambda 호출 1번)
+        BojAssignmentScoreboardDto scoreboards = lambdaService.crawlBojAssignmentScoreboards(requiredUrl, practiceUrl);
 
-        // 2-4. 모든 필수 문제를 풀었는지 최종 확인
-        boolean allRequiredSolved = solvedRequiredProblems.containsAll(requiredProblems);
-        Map<Integer, Boolean> requiredProblemsStatus = new LinkedHashMap<>();
-        requiredProblems.forEach(p -> requiredProblemsStatus.put(p, solvedRequiredProblems.contains(p)));
+        BojScoreboardResponseDto requiredScoreboard = scoreboards.requiredScoreboard();
+        BojScoreboardResponseDto practiceScoreboard = scoreboards.practiceScoreboard();
 
-        // 3. [연습 문제] 해결 여부 체크
-        // 3-1. 연습 문제 채점 현황 크롤링
-        String practiceStatusUrl = convertToStatusUrl(practiceUrl);
-        List<BojSubmissionDto> practiceSubmissions = lambdaService.crawlBojSubmissions(practiceStatusUrl);
-        // 3-2. 학생이 푼 연습 문제 개수 카운트
-        long solvedPracticeCount = practiceSubmissions.stream()
-                .filter(s -> s.bojHandle().equals(member.getBojHandle()))
-                .filter(s -> s.timestamp().isBefore(deadline))
-                .map(BojSubmissionDto::problemId)
-                .distinct()
-                .count();
+        // 3. [필수 문제] 해결 여부 체크
+        List<Integer> allRequiredProblems = requiredScoreboard.problems();
+        ScoreboardUserDto requiredUserData = requiredScoreboard.users().get(bojHandle);
+        Set<Integer> solvedRequiredProblems =
+                (requiredUserData != null) ? new HashSet<>(requiredUserData.solvedProblems()) : Collections.emptySet();
+        boolean allRequiredSolved =
+                !allRequiredProblems.isEmpty() && solvedRequiredProblems.containsAll(allRequiredProblems);
 
+        // 4. [연습 문제] 해결 여부 체크
+        ScoreboardUserDto practiceUserData = practiceScoreboard.users().get(bojHandle);
+        int solvedPracticeCount = (practiceUserData != null) ? practiceUserData.solvedCount() : 0;
         boolean practiceConditionSatisfied = solvedPracticeCount >= minPracticeCount;
 
-        // 4. 최종 결과 조합 및 반환
+        // 5. DB에 과제 완료 상태 업데이트
         boolean isTaskDone = allRequiredSolved && practiceConditionSatisfied;
 
-        return BojAssignmentCheckResponse.builder()
-                .bojHandle(member.getBojHandle())
-                .requiredProblemsStatus(requiredProblemsStatus)
-                .solvedPracticeProblemCount((int) solvedPracticeCount)
-                .minPracticeProblemCount(minPracticeCount)
-                .allRequiredProblemsSolved(allRequiredSolved)
-                .practiceProblemsConditionSatisfied(practiceConditionSatisfied)
-                .isTaskDone(isTaskDone)
-                .build();
-    }
-
-    // [추가] BOJ 연습 URL을 채점 현황 URL로 변환하는 헬퍼 메소드
-    private String convertToStatusUrl(String practiceUrl) {
-        // 예시 URL: https://www.acmicpc.net/group/practice/view/19040/5
-        try {
-            String[] parts = practiceUrl.split("/");
-            String groupId = parts[parts.length - 2];
-            String practiceId = parts[parts.length - 1];
-            return String.format("https://www.acmicpc.net/status?group_id=%s&practice_id=%s", groupId, practiceId);
-        } catch (Exception e) {
-            throw new GeneralException(ErrorStatus.INVALID_BOJ_PRACTICE_URL);
-        }
+        student.updateAssignmentStatus(round, isTaskDone);
+        studentRepository.save(student);
     }
 }
