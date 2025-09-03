@@ -52,81 +52,54 @@ repositories {
 
 
 dependencies {
-
+	// --- 웹, 데이터베이스, 크롤링 필수 라이브러리 ---
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-
 	implementation 'org.springframework.boot:spring-boot-starter-web'
-
 	implementation 'com.mysql:mysql-connector-j'
+	implementation 'org.jsoup:jsoup:1.15.4' // HTML 파싱을 위해 유지
 
 	runtimeOnly 'com.h2database:h2'
 
-
-
+	// --- 보안 및 JWT ---
 	implementation 'org.springframework.boot:spring-boot-starter-security'
-
 	implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
-
 	implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
-
 	implementation 'io.jsonwebtoken:jjwt-impl:0.11.5'
-
 	implementation 'io.jsonwebtoken:jjwt-jackson:0.11.5'
 
+	// --- Redis 및 캐시 ---
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
-
-	implementation 'org.apache.poi:poi-ooxml:5.4.0'
-
-	implementation 'com.opencsv:opencsv:5.7.1'
-
 	implementation 'com.github.ben-manes.caffeine:caffeine'
 
+	// --- 유틸리티 및 기타 ---
+	implementation 'org.apache.poi:poi-ooxml:5.4.0'
+	implementation 'com.opencsv:opencsv:5.7.1'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 
-
-
-// Lombok (기존)
-
+	// --- Lombok ---
 	compileOnly 'org.projectlombok:lombok'
-
 	annotationProcessor 'org.projectlombok:lombok'
-
 	testAnnotationProcessor 'org.projectlombok:lombok'
-
 	testImplementation 'org.projectlombok:lombok'
 
-
-
-// QueryDSL 추가 (Jakarta Persistence API 의존성 포함)
-
+	// --- QueryDSL ---
 	implementation 'com.querydsl:querydsl-jpa:5.1.0:jakarta'
-
 	annotationProcessor 'com.querydsl:querydsl-apt:5.1.0:jakarta'
-
 	annotationProcessor 'jakarta.persistence:jakarta.persistence-api'
 
-
-
+	// --- 테스트 ---
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
 	testImplementation("org.assertj:assertj-core:3.25.3")
-
 	testImplementation("org.springframework.security:spring-security-test")
 
-
-
-// Swagger 설정
-
+	// --- API 문서 (Swagger) ---
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.2.0'
 
-
-
-// S3
-
+	// --- AWS S3 ---
 	implementation 'software.amazon.awssdk:s3:2.32.14'
-
+	implementation platform('software.amazon.awssdk:bom:2.25.39') // AWS SDK 버전 관리를 위한 BOM
+	implementation 'software.amazon.awssdk:lambda' // Lambda 클라이언트 라이브러리
 }
 
 
