@@ -83,6 +83,7 @@ public class AdminStudyService {
         Study study = Study.builder()
                 .name(request.name())
                 .instructor(instructor)
+                .isGroupStudy(request.isGroupStudy())
                 .semester(semester)
                 .dateRange(new DateRange(request.startDate(), request.endDate()))
                 .scheduledDay(ScheduledDay.from(request.scheduledDays()))

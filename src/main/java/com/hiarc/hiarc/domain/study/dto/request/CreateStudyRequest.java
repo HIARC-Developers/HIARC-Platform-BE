@@ -9,6 +9,7 @@ import java.util.List;
 public record CreateStudyRequest(
         @NotNull String name,
         @NotNull String bojHandle,
+        @NotNull Boolean isGroupStudy,
         @NotNull Long semesterId,
         @NotNull LocalDate startDate,
         @NotNull LocalDate endDate,

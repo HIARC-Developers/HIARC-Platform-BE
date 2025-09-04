@@ -1,5 +1,6 @@
 spring:
   profiles:
+    active: local
     group:
       test: test, datasource
       prod: prod, datasource
@@ -14,3 +15,11 @@ spring:
 
   jpa:
     open-in-view: false
+
+boj:
+  username: ${BOJ_USERNAME:}
+  password: ${BOJ_PASSWORD:}
+
+logging:
+  level:
+    com.hiarc.hiarc.global.crawling: debug

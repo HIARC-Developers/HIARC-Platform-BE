@@ -21,7 +21,7 @@ public class LectureUtil {
 
     @Transactional
     public void deleteLecture(Lecture lecture) {
-        List<Student> students = studentRepository.findByStudy(lecture.getStudy());
+        List<Student> students = studentRepository.findAllByStudy(lecture.getStudy());
         for (Student student : students) {
             WeeklyStatus assignment = student.getAssignment();
             assignment.updateStatus(lecture.getRound(), false);
@@ -42,7 +42,7 @@ public class LectureUtil {
         if (before == after) {
             throw new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND);
         }
-        List<Student> students = studentRepository.findByStudy(before.getStudy());
+        List<Student> students = studentRepository.findAllByStudy(before.getStudy());
         for (Student student : students) {
             WeeklyStatus assignment = student.getAssignment();
             assignment.updateStatus(after.getRound(), assignment.isActive(before.getRound()));

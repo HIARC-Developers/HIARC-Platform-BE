@@ -9,6 +9,7 @@ import java.util.List;
 public record AdminStudyInfoResponse(
         String name,
         String bojHandle,
+        Boolean isGroupStudy,
         Long semesterId,
         LocalDate startDate,
         LocalDate endDate,
@@ -26,6 +27,7 @@ public record AdminStudyInfoResponse(
         return new AdminStudyInfoResponse(
                 study.getName(),
                 study.getInstructor().getBojHandle(),
+                study.isGroupStudy(),
                 study.getSemester().getId(),
                 study.getDateRange() != null ? study.getDateRange().getStartDate() : null,
                 study.getDateRange() != null ? study.getDateRange().getEndDate() : null,

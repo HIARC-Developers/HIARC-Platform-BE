@@ -8,25 +8,29 @@ import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateRequest
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
+import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
+import com.hiarc.hiarc.domain.study.dao.StudyGroupRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
-import com.hiarc.hiarc.domain.study.domain.Assignment;
-import com.hiarc.hiarc.domain.study.domain.Lecture;
-import com.hiarc.hiarc.domain.study.domain.Student;
-import com.hiarc.hiarc.domain.study.domain.Study;
+import com.hiarc.hiarc.domain.study.domain.*;
+import com.hiarc.hiarc.domain.study.dto.StudyGroupDto;
 import com.hiarc.hiarc.domain.study.dto.StudyMemberDto;
 import com.hiarc.hiarc.domain.study.dto.request.*;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
+import com.hiarc.hiarc.global.boj.BojService;
+import com.hiarc.hiarc.global.boj.dto.BojAssignmentScoreboardDto;
+import com.hiarc.hiarc.global.boj.dto.BojScoreboardResponseDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -45,11 +49,13 @@ public class InstructorStudyService {
     private final MemberUtil memberUtil;
     private final AdminAnnounceService adminAnnounceService;
     private final AnnouncementRepository announcementRepository;
+    private final BojService bojService;
+    private final StudyGroupRepository studyGroupRepository;
 
     // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
-    public List<StudentStatusSimpleResponse> getStudentsStatus(Long studyId) {
+    public StudentStatusResponse getStudentsStatus(Long studyId) {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
@@ -57,19 +63,50 @@ public class InstructorStudyService {
 
         List<Lecture> lectures = lectureRepository.findAllByStudy(study);
 
-        return studentRepository.findAllByStudy(study).stream()
+        // 학생 → StudentStatusSimpleResponse 변환 공통 함수
+        Function<Student, StudentStatusSimpleResponse> toStudentResponse = student -> {
+            List<RoundStatusDto> roundStatuses = lectures.stream()
+                    .sorted(Comparator.comparing(Lecture::getRound))
+                    .map(lecture -> new RoundStatusDto(
+                            lecture.getRound(),
+                            student.getAttendance().isActive(lecture.getRound()),
+                            student.getAssignment().isActive(lecture.getRound())))
+                    .toList();
+
+            return StudentStatusSimpleResponse.of(student, totalRounds, roundStatuses);
+        };
+
+        List<Student> students = studentRepository.findAllByStudy(study);
+
+        // 그룹이 없는 학생(true), 그룹이 있는 학생(true)
+        Map<Boolean, List<Student>> partitioned =
+                students.stream().collect(Collectors.partitioningBy(student -> student.getStudyGroup() == null));
+
+        // 조 있는 학생의 경우
+        List<StudyGroupDto> studyGroups =
+                partitioned.get(false).stream()
+                        .collect(Collectors.groupingBy(Student::getStudyGroup))
+                        .entrySet()
+                        .stream()
+                        .map(entry -> {
+                            StudyGroup group = entry.getKey();
+                            List<StudentStatusSimpleResponse> studentDtos = entry.getValue().stream()
+                                    .sorted(Comparator.comparing(Student::getId))
+                                    .map(toStudentResponse)
+                                    .toList();
+
+                            return new StudyGroupDto(group.getId(), group.getName(), studentDtos);
+                        })
+                        .sorted(Comparator.comparing(StudyGroupDto::groupId))
+                        .toList();
+
+        // 조 없는 학생의 경우
+        List<StudentStatusSimpleResponse> aloneStudents = partitioned.get(true).stream()
                 .sorted(Comparator.comparing(Student::getId))
-                .map(student -> {
-                    List<RoundStatusDto> roundStatuses = lectures.stream()
-                            .sorted(Comparator.comparing(Lecture::getRound))
-                            .map(lecture -> new RoundStatusDto(
-                                    lecture.getRound(),
-                                    student.getAttendance().isActive(lecture.getRound()),
-                                    student.getAssignment().isActive(lecture.getRound())))
-                            .toList();
-                    return StudentStatusSimpleResponse.of(student, totalRounds, roundStatuses);
-                })
-                .collect(Collectors.toList());
+                .map(toStudentResponse)
+                .toList();
+
+        return new StudentStatusResponse(studyGroups, aloneStudents);
     }
 
     // 특정 스터디원의 출결/과제 현황 개별 조회 (상세용 DTO 반환)
@@ -383,5 +420,140 @@ public class InstructorStudyService {
 
         // memberUtil의 기존 검증 로직을 그대로 활용
         memberUtil.validateStudyAdmin(author, study);
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public void createStudyGroup(Long studyId, StudyGroupCreateRequest request) {
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        if (!study.isGroupStudy()) {
+            throw new GeneralException(ErrorStatus.NOT_GROUP_STUDY);
+        }
+
+        StudyGroup studyGroup = StudyGroup.createStudyGroup(request.groupName(), study);
+        studyGroupRepository.save(studyGroup);
+
+        for (String bojHandle : request.bojHandles()) {
+            Member member = memberRepository
+                    .findByBojHandle(bojHandle)
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+            Student student = studentRepository
+                    .findByMemberAndStudy(member, study)
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
+
+            if (student.getStudyGroup() != null) {
+                throw new GeneralException(ErrorStatus.HAS_STUDY_GROUP_ALREADY);
+            }
+
+            student.updateStudentGroup(studyGroup);
+        }
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public void updateStudyGroup(Long studyId, Long groupId, StudyGroupUpdateRequest request) {
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        if (!study.isGroupStudy()) {
+            throw new GeneralException(ErrorStatus.NOT_GROUP_STUDY);
+        }
+
+        StudyGroup studyGroup = studyGroupRepository
+                .findById(groupId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_GROUP_NOT_FOUND));
+
+        studyGroup.updateGroupName(request.groupName());
+
+        if (request.bojHandles() == null) {
+            return;
+        }
+
+        studentRepository.findAllByStudyGroup(studyGroup).forEach(student -> student.updateStudentGroup(null));
+
+        if (request.bojHandles().isEmpty()) {
+            studyGroupRepository.delete(studyGroup);
+            return;
+        }
+
+        for (String bojHandle : request.bojHandles()) {
+            Member member = memberRepository
+                    .findByBojHandle(bojHandle)
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+            Student student = studentRepository
+                    .findByMemberAndStudy(member, study)
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
+
+            if (student.getStudyGroup() != null) {
+                throw new GeneralException(ErrorStatus.HAS_STUDY_GROUP_ALREADY);
+            }
+
+            student.updateStudentGroup(studyGroup);
+        }
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional(readOnly = true)
+    public void validateStudentHandle(Long studyId, BojHandleValidationRequest request) {
+        Member member = memberRepository
+                .findByBojHandle(request.bojHandle())
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        Student student = studentRepository
+                .findByMemberAndStudy(member, study)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
+
+        if (student.getStudyGroup() != null) {
+            throw new GeneralException(ErrorStatus.HAS_STUDY_GROUP_ALREADY);
+        }
+    }
+
+    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
+    @Transactional
+    public void checkBojAssignmentStatus(Long studyId, Integer round) {
+        // 1. 데이터 조회
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+        Lecture lecture = lectureRepository
+                .findByStudyAndRound(study, round)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
+        Assignment assignment = lecture.getAssignment();
+        if (assignment == null) {
+            throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
+        }
+
+        String requiredUrl = assignment.getRequiredProblemUrl();
+        String practiceUrl = assignment.getPracticeProblemUrl();
+        int minPracticeCount = assignment.getMinProblemCount();
+
+        // 2. 필수/연습 문제 동시 스크래핑
+        BojAssignmentScoreboardDto scoreboards = bojService.crawlBojAssignmentScoreboards(requiredUrl, practiceUrl);
+
+        BojScoreboardResponseDto requiredScoreboard = scoreboards.requiredScoreboard();
+        BojScoreboardResponseDto practiceScoreboard = scoreboards.practiceScoreboard();
+
+        // 3. 문제 해결 여부 체크
+        int totalRequiredCount = requiredScoreboard.totalProblems();
+        List<Student> students = studentRepository.findAllByStudy(study);
+        for (Student student : students) {
+            String bojHandle = student.getMember().getBojHandle();
+            if (!requiredScoreboard.users().containsKey(bojHandle)) {
+                continue; // 해당 백준 그룹에 student가 존재하지 않을 경우 continue
+            }
+            int studentRequiredCount = requiredScoreboard.users().get(bojHandle).solvedCount();
+            int studentPracticeCount = practiceScoreboard.users().get(bojHandle).solvedCount();
+
+            // 필수 문제 다 풀고, 지정된 연습 문제 개수 만족하면 과제 완료.
+            if (studentRequiredCount == totalRequiredCount && studentPracticeCount >= minPracticeCount) {
+                student.updateAssignmentStatus(round, true);
+            }
+        }
     }
 }

@@ -11,6 +11,7 @@ import java.util.List;
 public record StudyDetailResponse(
         Long studyId,
         String name,
+        Boolean isGroupStudy,
         Long semesterId,
         ActiveStatus studyStatus,
         String introduction,
@@ -49,6 +50,7 @@ public record StudyDetailResponse(
         return new StudyDetailResponse(
                 study.getId(),
                 study.getName(),
+                study.isGroupStudy(),
                 study.getSemester().getId(),
                 study.getStudyStatus(),
                 study.getIntroduction(),

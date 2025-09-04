@@ -17,6 +17,8 @@ public interface LectureRepository extends JpaRepository<Lecture, Long> {
 
     Long countByStudy(Study study);
 
+    Optional<Lecture> findByStudyIdAndRound(Long studyId, Integer round);
+
     List<Lecture> findAllByStudy(Study study);
 
     // Assignment 관련 메서드들

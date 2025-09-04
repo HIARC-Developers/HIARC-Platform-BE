@@ -52,7 +52,7 @@ public class AdminStudyController {
         return ResponseEntity.ok(adminStudyService.getStudyInfo(studyId));
     }
 
-    @Operation(summary = "스터디원 목록 조회", description = "스터디원 리스트를 조회합니다.")
+    @Operation(summary = "스터디원 목록 조회", description = "스터디원 리스트를 조회합니다. 이제 사용하지 않는 API입니다.")
     @GetMapping("/{studyId}/members")
     public ResponseEntity<List<StudentDetailResponse>> getStudyMembers(@PathVariable Long studyId) {
         return ResponseEntity.ok(adminStudyService.getStudyMembers(studyId));
