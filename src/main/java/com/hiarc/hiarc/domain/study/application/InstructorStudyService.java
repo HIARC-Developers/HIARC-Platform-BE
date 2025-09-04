@@ -23,12 +23,12 @@ import com.hiarc.hiarc.domain.study.dto.StudyMemberDto;
 import com.hiarc.hiarc.domain.study.dto.request.*;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
+import com.hiarc.hiarc.global.boj.BojService;
+import com.hiarc.hiarc.global.boj.dto.BojAssignmentScoreboardDto;
+import com.hiarc.hiarc.global.boj.dto.BojScoreboardResponseDto;
+import com.hiarc.hiarc.global.boj.dto.ScoreboardUserDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.crawling.LambdaService;
-import com.hiarc.hiarc.global.crawling.dto.BojAssignmentScoreboardDto;
-import com.hiarc.hiarc.global.crawling.dto.BojScoreboardResponseDto;
-import com.hiarc.hiarc.global.crawling.dto.ScoreboardUserDto;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.*;
 import java.util.function.Function;
@@ -50,7 +50,7 @@ public class InstructorStudyService {
     private final MemberUtil memberUtil;
     private final AdminAnnounceService adminAnnounceService;
     private final AnnouncementRepository announcementRepository;
-    private final LambdaService lambdaService;
+    private final BojService bojService;
     private final StudyGroupRepository studyGroupRepository;
 
     // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
@@ -541,7 +541,7 @@ public class InstructorStudyService {
         int minPracticeCount = assignment.getMinProblemCount();
 
         // 2. [개선] 필수/연습 문제 동시 크롤링 (Lambda 호출 1번)
-        BojAssignmentScoreboardDto scoreboards = lambdaService.crawlBojAssignmentScoreboards(requiredUrl, practiceUrl);
+        BojAssignmentScoreboardDto scoreboards = bojService.crawlBojAssignmentScoreboards(requiredUrl, practiceUrl);
 
         BojScoreboardResponseDto requiredScoreboard = scoreboards.requiredScoreboard();
         BojScoreboardResponseDto practiceScoreboard = scoreboards.practiceScoreboard();

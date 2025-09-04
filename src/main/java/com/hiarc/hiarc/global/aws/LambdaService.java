@@ -1,8 +1,7 @@
-package com.hiarc.hiarc.global.crawling;
+package com.hiarc.hiarc.global.aws;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.hiarc.hiarc.global.crawling.dto.BojAssignmentScoreboardDto;
 import java.io.IOException;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -21,9 +20,8 @@ public class LambdaService {
 
     private final LambdaClient lambdaClient;
     private final ObjectMapper objectMapper;
-    private final String functionName = "my-boj-crawling-lambda";
 
-    private JsonNode invokeLambda(String payloadJson) throws IOException {
+    public JsonNode invokeLambda(String functionName, String payloadJson) throws IOException {
         // AWS API Gateway 프록시 통합을 사용하는 경우, event.body는 문자열화된 JSON입니다.
         // Lambda 함수가 이 구조를 예상하도록 body로 감싸줍니다.
         String finalPayload = objectMapper.writeValueAsString(Map.of("body", payloadJson));
@@ -53,23 +51,6 @@ public class LambdaService {
         } catch (Exception e) {
             log.error("Failed to invoke Lambda function: {}", functionName, e);
             throw new RuntimeException("Lambda 함수 호출에 실패했습니다.", e);
-        }
-    }
-
-    public BojAssignmentScoreboardDto crawlBojAssignmentScoreboards(String requiredUrl, String practiceUrl) {
-        try {
-            Map<String, String> payloadMap = Map.of(
-                    "requiredUrl", requiredUrl,
-                    "practiceUrl", practiceUrl);
-            String payloadJson = objectMapper.writeValueAsString(payloadMap);
-            JsonNode responseNode = invokeLambda(payloadJson);
-
-            // Lambda 응답의 "data" 필드를 BojAssignmentScoreboardDto로 변환합니다.
-            return objectMapper.treeToValue(responseNode.get("data"), BojAssignmentScoreboardDto.class);
-
-        } catch (IOException e) {
-            log.error("Failed to process Lambda response for assignment scoreboards", e);
-            throw new RuntimeException("Lambda 응답 처리 중 오류가 발생했습니다.", e);
         }
     }
 }

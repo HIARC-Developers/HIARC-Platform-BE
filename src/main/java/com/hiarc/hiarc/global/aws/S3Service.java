@@ -1,4 +1,4 @@
-package com.hiarc.hiarc.global.s3;
+package com.hiarc.hiarc.global.aws;
 
 import com.hiarc.hiarc.global.properties.S3Properties;
 import java.time.Duration;
