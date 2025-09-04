@@ -13,8 +13,6 @@ import org.springframework.data.repository.query.Param;
 
 public interface StudentRepository extends JpaRepository<Student, Long>, StudentRepositoryCustom {
 
-    List<Student> findByStudy(Study study);
-
     List<Student> findAllByStudyGroup(StudyGroup studyGroup);
 
     Optional<Student> findByStudyIdAndMemberId(Long studyId, Long memberId);

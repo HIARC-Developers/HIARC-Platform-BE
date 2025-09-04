@@ -1,4 +1,4 @@
-package com.hiarc.hiarc.global.crawling.dto;
+package com.hiarc.hiarc.global.boj.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
