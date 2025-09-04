@@ -26,7 +26,6 @@ import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
 import com.hiarc.hiarc.global.boj.BojService;
 import com.hiarc.hiarc.global.boj.dto.BojAssignmentScoreboardDto;
 import com.hiarc.hiarc.global.boj.dto.BojScoreboardResponseDto;
-import com.hiarc.hiarc.global.boj.dto.ScoreboardUserDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
@@ -518,18 +517,12 @@ public class InstructorStudyService {
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
-    public void checkBojAssignmentStatus(Long studyId, Long memberId, Integer round) {
+    public void checkBojAssignmentStatus(Long studyId, Integer round) {
         // 1. 데이터 조회
-        Student student = studentRepository
-                .findByStudyIdAndMemberId(studyId, memberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
-        Member member = student.getMember();
-        String bojHandle = member.getBojHandle();
-        if (bojHandle == null || bojHandle.isBlank()) {
-            throw new GeneralException(ErrorStatus.BOJ_HANDLE_NOT_FOUND);
-        }
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
         Lecture lecture = lectureRepository
-                .findByStudyIdAndRound(studyId, round)
+                .findByStudyAndRound(study, round)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
         Assignment assignment = lecture.getAssignment();
         if (assignment == null) {
@@ -540,29 +533,27 @@ public class InstructorStudyService {
         String practiceUrl = assignment.getPracticeProblemUrl();
         int minPracticeCount = assignment.getMinProblemCount();
 
-        // 2. [개선] 필수/연습 문제 동시 크롤링 (Lambda 호출 1번)
+        // 2. 필수/연습 문제 동시 스크래핑
         BojAssignmentScoreboardDto scoreboards = bojService.crawlBojAssignmentScoreboards(requiredUrl, practiceUrl);
 
         BojScoreboardResponseDto requiredScoreboard = scoreboards.requiredScoreboard();
         BojScoreboardResponseDto practiceScoreboard = scoreboards.practiceScoreboard();
 
-        // 3. [필수 문제] 해결 여부 체크
-        List<Integer> allRequiredProblems = requiredScoreboard.problems();
-        ScoreboardUserDto requiredUserData = requiredScoreboard.users().get(bojHandle);
-        Set<Integer> solvedRequiredProblems =
-                (requiredUserData != null) ? new HashSet<>(requiredUserData.solvedProblems()) : Collections.emptySet();
-        boolean allRequiredSolved =
-                !allRequiredProblems.isEmpty() && solvedRequiredProblems.containsAll(allRequiredProblems);
+        // 3. 문제 해결 여부 체크
+        int totalRequiredCount = requiredScoreboard.totalProblems();
+        List<Student> students = studentRepository.findAllByStudy(study);
+        for (Student student : students) {
+            String bojHandle = student.getMember().getBojHandle();
+            if (!requiredScoreboard.users().containsKey(bojHandle)) {
+                continue; // 해당 백준 그룹에 student가 존재하지 않을 경우 continue
+            }
+            int studentRequiredCount = requiredScoreboard.users().get(bojHandle).solvedCount();
+            int studentPracticeCount = practiceScoreboard.users().get(bojHandle).solvedCount();
 
-        // 4. [연습 문제] 해결 여부 체크
-        ScoreboardUserDto practiceUserData = practiceScoreboard.users().get(bojHandle);
-        int solvedPracticeCount = (practiceUserData != null) ? practiceUserData.solvedCount() : 0;
-        boolean practiceConditionSatisfied = solvedPracticeCount >= minPracticeCount;
-
-        // 5. DB에 과제 완료 상태 업데이트
-        boolean isTaskDone = allRequiredSolved && practiceConditionSatisfied;
-
-        student.updateAssignmentStatus(round, isTaskDone);
-        studentRepository.save(student);
+            // 필수 문제 다 풀고, 지정된 연습 문제 개수 만족하면 과제 완료.
+            if (studentRequiredCount == totalRequiredCount && studentPracticeCount >= minPracticeCount) {
+                student.updateAssignmentStatus(round, true);
+            }
+        }
     }
 }
