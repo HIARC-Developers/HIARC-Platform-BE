@@ -17,7 +17,7 @@ public class StudyAsyncService {
     private final InstructorStudyService instructorStudyService;
     private final StudentRepository studentRepository;
 
-    @Async("bojScrapingExecutor")
+    @Async
     public void scrapeAndProcessAssignments(Integer round, Assignment assignment, Study study) {
         String requiredUrl = assignment.getRequiredProblemUrl();
         String practiceUrl = assignment.getPracticeProblemUrl();
