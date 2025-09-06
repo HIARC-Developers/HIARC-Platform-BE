@@ -530,6 +530,6 @@ public class InstructorStudyService {
             throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
         }
 
-        studyAsyncService.scrapAndProcessAssignments(round, assignment, study);
+        studyAsyncService.scrapeAndProcessAssignments(round, assignment, study);
     }
 }

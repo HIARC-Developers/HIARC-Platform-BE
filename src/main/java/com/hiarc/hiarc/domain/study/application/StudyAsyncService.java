@@ -20,13 +20,13 @@ public class StudyAsyncService {
     private final StudentRepository studentRepository;
 
     @Async("bojScrapingExecutor")
-    public void scrapAndProcessAssignments(Integer round, Assignment assignment, Study study) {
+    public void scrapeAndProcessAssignments(Integer round, Assignment assignment, Study study) {
         String requiredUrl = assignment.getRequiredProblemUrl();
         String practiceUrl = assignment.getPracticeProblemUrl();
         int minPracticeCount = assignment.getMinProblemCount();
 
         // 필수/연습 문제 동시 스크래핑
-        BojAssignmentScoreboardDto scoreboards = bojService.crawlBojAssignmentScoreboards(requiredUrl, practiceUrl);
+        BojAssignmentScoreboardDto scoreboards = bojService.scrapeBojAssignmentScoreboards(requiredUrl, practiceUrl);
 
         BojScoreboardResponseDto requiredScoreboard = scoreboards.requiredScoreboard();
         BojScoreboardResponseDto practiceScoreboard = scoreboards.practiceScoreboard();
