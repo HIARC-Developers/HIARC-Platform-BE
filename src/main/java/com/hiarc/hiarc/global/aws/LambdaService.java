@@ -2,8 +2,9 @@ package com.hiarc.hiarc.global.aws;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import java.io.IOException;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,15 +22,11 @@ public class LambdaService {
     private final LambdaClient lambdaClient;
     private final ObjectMapper objectMapper;
 
-    public JsonNode invokeLambda(String functionName, String payloadJson) throws IOException {
-        // AWS API Gateway 프록시 통합을 사용하는 경우, event.body는 문자열화된 JSON입니다.
-        // Lambda 함수가 이 구조를 예상하도록 body로 감싸줍니다.
-        String finalPayload = objectMapper.writeValueAsString(Map.of("body", payloadJson));
-
+    public JsonNode invokeLambda(String functionName, String payloadJson) {
         InvokeRequest request = InvokeRequest.builder()
                 .functionName(functionName)
                 .invocationType(InvocationType.REQUEST_RESPONSE)
-                .payload(SdkBytes.fromUtf8String(finalPayload))
+                .payload(SdkBytes.fromUtf8String(payloadJson))
                 .build();
         try {
             InvokeResponse response = lambdaClient.invoke(request);
@@ -45,12 +42,15 @@ public class LambdaService {
                 throw new RuntimeException("Lambda 함수 실행 중 오류가 발생했습니다.");
             }
 
+            if (rootNode.get("statusCode").asInt() != 200) {
+                throw new RuntimeException("람다 함수 실패");
+            }
+
             String bodyString = rootNode.get("body").asText();
             return objectMapper.readTree(bodyString);
 
-        } catch (Exception e) {
-            log.error("Failed to invoke Lambda function: {}", functionName, e);
-            throw new RuntimeException("Lambda 함수 호출에 실패했습니다.", e);
+        } catch (IOException e) {
+            throw new GeneralException(ErrorStatus.BAD_REQUEST); // 역직렬화 실패
         }
     }
 }

@@ -24,8 +24,6 @@ import com.hiarc.hiarc.domain.study.dto.request.*;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
 import com.hiarc.hiarc.global.boj.BojService;
-import com.hiarc.hiarc.global.boj.dto.BojAssignmentScoreboardDto;
-import com.hiarc.hiarc.global.boj.dto.BojScoreboardResponseDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
@@ -51,6 +49,7 @@ public class InstructorStudyService {
     private final AnnouncementRepository announcementRepository;
     private final BojService bojService;
     private final StudyGroupRepository studyGroupRepository;
+    private final StudyAsyncService studyAsyncService;
 
     // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
@@ -516,44 +515,21 @@ public class InstructorStudyService {
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
-    @Transactional
+    @Transactional(readOnly = true)
     public void checkBojAssignmentStatus(Long studyId, Integer round) {
-        // 1. 데이터 조회
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
         Lecture lecture = lectureRepository
                 .findByStudyAndRound(study, round)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
+
         Assignment assignment = lecture.getAssignment();
+
         if (assignment == null) {
             throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
         }
 
-        String requiredUrl = assignment.getRequiredProblemUrl();
-        String practiceUrl = assignment.getPracticeProblemUrl();
-        int minPracticeCount = assignment.getMinProblemCount();
-
-        // 2. 필수/연습 문제 동시 스크래핑
-        BojAssignmentScoreboardDto scoreboards = bojService.crawlBojAssignmentScoreboards(requiredUrl, practiceUrl);
-
-        BojScoreboardResponseDto requiredScoreboard = scoreboards.requiredScoreboard();
-        BojScoreboardResponseDto practiceScoreboard = scoreboards.practiceScoreboard();
-
-        // 3. 문제 해결 여부 체크
-        int totalRequiredCount = requiredScoreboard.totalProblems();
-        List<Student> students = studentRepository.findAllByStudy(study);
-        for (Student student : students) {
-            String bojHandle = student.getMember().getBojHandle();
-            if (!requiredScoreboard.users().containsKey(bojHandle)) {
-                continue; // 해당 백준 그룹에 student가 존재하지 않을 경우 continue
-            }
-            int studentRequiredCount = requiredScoreboard.users().get(bojHandle).solvedCount();
-            int studentPracticeCount = practiceScoreboard.users().get(bojHandle).solvedCount();
-
-            // 필수 문제 다 풀고, 지정된 연습 문제 개수 만족하면 과제 완료.
-            if (studentRequiredCount == totalRequiredCount && studentPracticeCount >= minPracticeCount) {
-                student.updateAssignmentStatus(round, true);
-            }
-        }
+        studyAsyncService.scrapeAndProcessAssignments(round, assignment, study);
     }
 }
