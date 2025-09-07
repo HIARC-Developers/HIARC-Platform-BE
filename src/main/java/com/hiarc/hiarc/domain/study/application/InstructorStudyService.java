@@ -23,12 +23,10 @@ import com.hiarc.hiarc.domain.study.dto.StudyMemberDto;
 import com.hiarc.hiarc.domain.study.dto.request.*;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
+import com.hiarc.hiarc.global.boj.BojService;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.crawling.BojCrawlingService;
-import com.hiarc.hiarc.global.crawling.dto.BojSubmissionDto;
 import com.hiarc.hiarc.global.util.MemberUtil;
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -49,8 +47,9 @@ public class InstructorStudyService {
     private final MemberUtil memberUtil;
     private final AdminAnnounceService adminAnnounceService;
     private final AnnouncementRepository announcementRepository;
+    private final BojService bojService;
     private final StudyGroupRepository studyGroupRepository;
-    private final BojCrawlingService bojCrawlingService;
+    private final StudyAsyncService studyAsyncService;
 
     // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
@@ -517,93 +516,20 @@ public class InstructorStudyService {
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
-    public BojAssignmentCheckResponse checkBojAssignmentStatus(Long studyId, Long memberId, Integer round) {
-        // 1. 데이터 조회
-        Student student = studentRepository
-                .findByStudyIdAndMemberId(studyId, memberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
-
-        Member member = student.getMember();
-        if (member.getBojHandle() == null || member.getBojHandle().isBlank()) {
-            throw new GeneralException(ErrorStatus.BOJ_HANDLE_NOT_FOUND);
-        }
+    public void checkBojAssignmentStatus(Long studyId, Integer round) {
+        Study study =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
         Lecture lecture = lectureRepository
-                .findByStudyIdAndRound(studyId, round)
+                .findByStudyAndRound(study, round)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
 
         Assignment assignment = lecture.getAssignment();
+
         if (assignment == null) {
             throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
         }
 
-        // [추가] 과제 마감 시간 조회 (Lecture 또는 Assignment 엔티티에 deadline 필드 필요)
-        LocalDateTime deadline = lecture.getAssignment().getDeadline();
-        if (deadline == null) {
-            throw new GeneralException(ErrorStatus.ASSIGNMENT_DEADLINE_NOT_SET);
-        }
-
-        // [수정] 필수 문제와 연습 문제 URL을 각각 가져옵니다.
-        String requiredUrl = assignment.getRequiredProblemUrl();
-        String practiceUrl = assignment.getPracticeProblemUrl();
-        int minPracticeCount = assignment.getMinProblemCount();
-
-        // 2. [필수 문제] 해결 여부 체크
-        // 2-1. 필수 문제 목록 크롤링
-        List<Integer> requiredProblems = bojCrawlingService.getProblemIdsFromPracticeUrl(requiredUrl);
-        // 2-2. 필수 문제 채점 현황 크롤링
-        String requiredStatusUrl = convertToStatusUrl(requiredUrl);
-        List<BojSubmissionDto> requiredSubmissions = bojCrawlingService.getAssignmentSubmissions(requiredStatusUrl);
-        // 2-3. 학생이 푼 필수 문제 목록 필터링
-        Set<Integer> solvedRequiredProblems = requiredSubmissions.stream()
-                .filter(s -> s.bojHandle().equals(member.getBojHandle()))
-                .filter(s -> s.timestamp().isBefore(deadline))
-                .map(BojSubmissionDto::problemId)
-                .collect(Collectors.toSet());
-
-        // 2-4. 모든 필수 문제를 풀었는지 최종 확인
-        boolean allRequiredSolved = solvedRequiredProblems.containsAll(requiredProblems);
-        Map<Integer, Boolean> requiredProblemsStatus = new LinkedHashMap<>();
-        requiredProblems.forEach(p -> requiredProblemsStatus.put(p, solvedRequiredProblems.contains(p)));
-
-        // 3. [연습 문제] 해결 여부 체크
-        // 3-1. 연습 문제 채점 현황 크롤링
-        String practiceStatusUrl = convertToStatusUrl(practiceUrl);
-        List<BojSubmissionDto> practiceSubmissions = bojCrawlingService.getAssignmentSubmissions(practiceStatusUrl);
-        // 3-2. 학생이 푼 연습 문제 개수 카운트
-        long solvedPracticeCount = practiceSubmissions.stream()
-                .filter(s -> s.bojHandle().equals(member.getBojHandle()))
-                .filter(s -> s.timestamp().isBefore(deadline))
-                .map(BojSubmissionDto::problemId)
-                .distinct()
-                .count();
-
-        boolean practiceConditionSatisfied = solvedPracticeCount >= minPracticeCount;
-
-        // 4. 최종 결과 조합 및 반환
-        boolean isTaskDone = allRequiredSolved && practiceConditionSatisfied;
-
-        return BojAssignmentCheckResponse.builder()
-                .bojHandle(member.getBojHandle())
-                .requiredProblemsStatus(requiredProblemsStatus)
-                .solvedPracticeProblemCount((int) solvedPracticeCount)
-                .minPracticeProblemCount(minPracticeCount)
-                .allRequiredProblemsSolved(allRequiredSolved)
-                .practiceProblemsConditionSatisfied(practiceConditionSatisfied)
-                .isTaskDone(isTaskDone)
-                .build();
-    }
-
-    // [추가] BOJ 연습 URL을 채점 현황 URL로 변환하는 헬퍼 메소드
-    private String convertToStatusUrl(String practiceUrl) {
-        // 예시 URL: https://www.acmicpc.net/group/practice/view/19040/5
-        try {
-            String[] parts = practiceUrl.split("/");
-            String groupId = parts[parts.length - 2];
-            String practiceId = parts[parts.length - 1];
-            return String.format("https://www.acmicpc.net/status?group_id=%s&practice_id=%s", groupId, practiceId);
-        } catch (Exception e) {
-            throw new GeneralException(ErrorStatus.INVALID_BOJ_PRACTICE_URL);
-        }
+        studyAsyncService.scrapeAndProcessAssignments(round, assignment, study);
     }
 }

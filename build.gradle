@@ -1,62 +1,33 @@
-
 plugins {
-
 	id 'java'
-
 	id 'org.springframework.boot' version '3.2.2'
-
 	id 'io.spring.dependency-management' version '1.1.7'
-
 	id("com.diffplug.spotless") version "7.0.3"
-
 }
-
-
 
 group = 'com.hiarc'
-
 version = '0.0.1-SNAPSHOT'
 
-
-
 java {
-
 	toolchain {
-
 		languageVersion = JavaLanguageVersion.of(17)
-
 	}
-
 }
-
-
 
 configurations {
-
 	compileOnly {
-
 		extendsFrom annotationProcessor
-
 	}
-
 }
-
-
 
 repositories {
-
 	mavenCentral()
-
 }
 
-
-
 dependencies {
-
+	// --- 웹, 데이터베이스, 크롤링 필수 라이브러리 ---
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-
 	implementation 'org.springframework.boot:spring-boot-starter-web'
-
 	implementation 'com.mysql:mysql-connector-j'
 
 	implementation 'org.jsoup:jsoup:1.15.4'
@@ -68,138 +39,78 @@ dependencies {
 
 	runtimeOnly 'com.h2database:h2'
 
-
-
+	// --- 보안 및 JWT ---
 	implementation 'org.springframework.boot:spring-boot-starter-security'
-
 	implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
-
 	implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
-
 	implementation 'io.jsonwebtoken:jjwt-impl:0.11.5'
-
 	implementation 'io.jsonwebtoken:jjwt-jackson:0.11.5'
 
+	// --- Redis 및 캐시 ---
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 
+	// --- 유틸리티 및 기타 ---
 	implementation 'org.apache.poi:poi-ooxml:5.4.0'
-
 	implementation 'com.opencsv:opencsv:5.7.1'
-
-	implementation 'com.github.ben-manes.caffeine:caffeine'
-
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 
-
-
-// Lombok (기존)
-
+	// --- Lombok ---
 	compileOnly 'org.projectlombok:lombok'
-
 	annotationProcessor 'org.projectlombok:lombok'
-
 	testAnnotationProcessor 'org.projectlombok:lombok'
-
 	testImplementation 'org.projectlombok:lombok'
 
-
-
-// QueryDSL 추가 (Jakarta Persistence API 의존성 포함)
-
+	// --- QueryDSL ---
 	implementation 'com.querydsl:querydsl-jpa:5.1.0:jakarta'
-
 	annotationProcessor 'com.querydsl:querydsl-apt:5.1.0:jakarta'
-
 	annotationProcessor 'jakarta.persistence:jakarta.persistence-api'
 
-
-
+	// --- 테스트 ---
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
 	testImplementation("org.assertj:assertj-core:3.25.3")
-
 	testImplementation("org.springframework.security:spring-security-test")
 
-
-
-// Swagger 설정
-
+	// --- API 문서 (Swagger) ---
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.2.0'
 
-
-
-// S3
-
-	implementation 'software.amazon.awssdk:s3:2.32.14'
-
+	// --- AWS S3 ---
+	implementation platform('software.amazon.awssdk:bom:2.32.14') // AWS SDK 버전 관리를 위한 BOM
+	implementation 'software.amazon.awssdk:s3'
+	implementation 'software.amazon.awssdk:lambda'
 }
-
-
 
 // QueryDSL 설정
-
 def generated = 'src/main/generated'
 
-
-
 // 생성된 소스를 소스 디렉토리로 추가
-
 sourceSets {
-
 	main.java.srcDirs += [ generated ]
-
 }
-
-
 
 // compileJava 설정
-
 compileJava {
-
 	options.annotationProcessorGeneratedSourcesDirectory = file(generated)
-
 }
-
-
 
 // clean 시 generated 폴더 삭제
-
 clean {
-
 	delete file(generated)
-
 }
-
-
 
 tasks.named('test') {
-
 	useJUnitPlatform()
-
 }
-
-
 
 jar {
-
 	enabled = false
-
 }
-
-
 
 test {
-
 	useJUnitPlatform()
-
 }
 
-
-
 spotless {
-
 	java {
 		// 이 방식으로 변경하면 경로 문제를 완전히 해결할 수 있습니다.
 		target fileTree(project.rootDir) {
@@ -219,17 +130,11 @@ spotless {
 
 		prettier()
 	}
-
 }
 
-
-
 tasks.register('updateGitHooks', Copy) {
-
 	from 'scripts/pre-commit'
-
 	into './.git/hooks'
-
 }
 
 compileJava.dependsOn updateGitHooks
