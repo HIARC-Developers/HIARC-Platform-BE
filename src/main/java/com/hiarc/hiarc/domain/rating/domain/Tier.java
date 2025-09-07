@@ -1,5 +1,7 @@
 package com.hiarc.hiarc.domain.rating.domain;
 
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -41,4 +43,13 @@ public enum Tier {
     private final Integer level;
     private final String tier;
     private final Integer tierRating;
+
+    public static Tier getTier(Integer level) {
+        for (Tier tier : Tier.values()) {
+            if (tier.getLevel().equals(level)) {
+                return tier;
+            }
+        }
+        throw new GeneralException(ErrorStatus.BAD_REQUEST);
+    }
 }

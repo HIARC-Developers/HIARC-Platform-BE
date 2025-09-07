@@ -1,0 +1,91 @@
+package com.hiarc.hiarc.domain.rating.application;
+
+import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.rating.RatingUpdateWaitingQueue;
+import com.hiarc.hiarc.domain.rating.domain.Tier;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.solvedac.SolvedAcService;
+import com.hiarc.hiarc.global.solvedac.dto.ProblemStatsDto;
+import com.hiarc.hiarc.global.util.RatingUtil;
+import com.hiarc.hiarc.global.util.SemesterUtil;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class RatingSchedulerService {
+
+    private final RatingUpdateWaitingQueue queue;
+    private final SolvedAcService solvedAcService;
+    private final RatingUtil ratingUtil;
+    private final SemesterUtil semesterUtil;
+    private final SemesterMemberRepository semesterMemberRepository;
+
+    // Todo: 학기 전환 기간때는 기존, 신규 학회원들 모두 fill 해야 함. 그래야 스트릭 안끊김.
+    @Scheduled(cron = "0 0 * * * *")
+    @Transactional(readOnly = true)
+    public void fillProblemUpdateQueue() {
+        Semester semester = semesterUtil
+                .getCurrentSemester()
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
+        // Todo: fetch join 필요
+        List<Member> members = semesterMemberRepository.findBySemesterOrderById(semester).stream()
+                .map(SemesterMember::getMember)
+                .toList();
+        int totalCount = members.size();
+        int addedCount = 0;
+        for (Member member : members) {
+            if (queue.offerToProblemQueue(member.getBojHandle())) addedCount++;
+            else log.warn("문제 수 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
+        }
+        log.info(
+                "총 {} 멤버 중, {}명 멤버를 큐에 추가 완료. 현재 문제 수 업데이트 큐 사이즈: {}",
+                totalCount,
+                addedCount,
+                queue.sizeOfProblemQueue());
+    }
+
+    @Scheduled(cron = "0 0 5 * * *")
+    @Transactional(readOnly = true)
+    public void fillTierUpdateQueue() {
+        Semester semester = semesterUtil
+                .getCurrentSemester()
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
+        // Todo: fetch join 필요
+        List<Member> members = semesterMemberRepository.findBySemesterOrderById(semester).stream()
+                .map(SemesterMember::getMember)
+                .toList();
+        int totalCount = members.size();
+        int addedCount = 0;
+        for (Member member : members) {
+            if (queue.offerToTierQueue(member.getBojHandle())) addedCount++;
+            else log.warn("티어 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
+        }
+        log.info("총 {} 멤버 중, {}명 멤버를 큐에 추가 완료. 현재 티어 업데이트 큐 사이즈: {}", totalCount, addedCount, queue.sizeOfTierQueue());
+    }
+
+    @Scheduled(fixedRate = 5000)
+    public void processProblemUpdateQueue() {
+        String bojHandle = queue.pollFromProblemQueue();
+        if (bojHandle == null) return;
+        List<ProblemStatsDto> problemStatsResponses = solvedAcService.fetchProblemStats(bojHandle);
+        ratingUtil.updateRatingStats(bojHandle, problemStatsResponses);
+    }
+
+    @Scheduled(fixedRate = 5000)
+    public void processTierUpdateQueue() {
+        String bojHandle = queue.pollFromTierQueue();
+        if (bojHandle == null) return;
+        Tier tier = Tier.getTier(solvedAcService.fetchTier(bojHandle).tier());
+        ratingUtil.updateRatingTier(bojHandle, tier);
+    }
+}
