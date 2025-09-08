@@ -26,4 +26,8 @@ public class Event {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "season_id")
     private Season season;
+
+    public boolean isInProgress() {
+        return dateTimeRange != null && dateTimeRange.isRangeNow();
+    }
 }

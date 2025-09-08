@@ -16,10 +16,11 @@ public class DateTimeRange {
 
     private LocalDateTime endDateTime;
 
-    public boolean contains(LocalDateTime localDateTime) {
+    public boolean isRangeNow() {
         if (startDateTime == null || endDateTime == null) {
             return false;
         }
-        return startDateTime.isBefore(localDateTime) && endDateTime.isAfter(localDateTime);
+        return !LocalDateTime.now().isBefore(startDateTime)
+                && !LocalDateTime.now().isAfter(endDateTime);
     }
 }

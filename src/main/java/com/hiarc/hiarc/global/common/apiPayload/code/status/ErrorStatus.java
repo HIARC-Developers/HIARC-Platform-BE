@@ -141,7 +141,14 @@ public enum ErrorStatus implements BaseErrorCode {
     BOJ_USER_NOT_FOUND(HttpStatus.NOT_FOUND, "BOJ4001", "찾을 수 없는 solved.ac 유저입니다."),
     BOJ_USER_HAS_NO_ORGANIZATION(HttpStatus.BAD_REQUEST, "BOJ4002", "홍익대학교 소속이 없습니다."),
     BOJ_HANDLE_DUPLICATED(HttpStatus.BAD_REQUEST, "BOJ4003", "중복된 핸들입니다."),
-    INVALID_BOJ_PRACTICE_URL(HttpStatus.BAD_REQUEST, "BOJ4004", "유효하지 않은 백준 URL입니다.");
+    INVALID_BOJ_PRACTICE_URL(HttpStatus.BAD_REQUEST, "BOJ4004", "유효하지 않은 백준 URL입니다."),
+
+    // Rating 도메인 에러
+    RATING_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4001", "레이팅 엔티티가 존재하지 않습니다."),
+    RATING_SEASON_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4002", "시즌이 존재하지 않습니다."),
+    RATING_SEASON_SCORE_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4003", "시즌 점수가 존재하지 않습니다."),
+    RATING_EVENT_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4004", "이벤트가 존재하지 않습니다."),
+    RATING_EVENT_SCORE_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4005", "이벤트 점수가 존재하지 않습니다.");
 
     private final HttpStatus httpStatus;
     private final String code;

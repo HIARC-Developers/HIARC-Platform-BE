@@ -28,4 +28,8 @@ public class Season {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "semester_id")
     private Semester semester;
+
+    public boolean isInProgress() {
+        return dateTimeRange != null && dateTimeRange.isRangeNow();
+    }
 }

@@ -3,8 +3,6 @@ package com.hiarc.hiarc.domain.rating.domain;
 import com.hiarc.hiarc.domain.rating.domain.vo.Solved;
 import com.hiarc.hiarc.domain.rating.domain.vo.Streak;
 import jakarta.persistence.*;
-import java.util.ArrayList;
-import java.util.List;
 import lombok.*;
 
 @Getter
@@ -26,42 +24,88 @@ public class Rating {
     private Division division;
 
     @Embedded
-    @AttributeOverrides({
-        @AttributeOverride(name = "bitStream", column = @Column(name = "streak_bit_stream")),
-        @AttributeOverride(name = "currentStreak", column = @Column(name = "streak_current_streak")),
-        @AttributeOverride(name = "startedAt", column = @Column(name = "streak_started_at"))
-    })
-    @Builder.Default
-    private Streak streak = null;
+    private Streak streak;
 
     @Embedded
-    @AttributeOverrides({
-        @AttributeOverride(name = "rawStreakData", column = @Column(name = "solved_raw_streak_data")),
-        @AttributeOverride(name = "currentStreak", column = @Column(name = "solved_current_streak")),
-        @AttributeOverride(name = "startedAt", column = @Column(name = "solved_started_at"))
-    })
-    @Builder.Default
-    private Solved solved = null;
+    private Solved solved;
 
     private Integer totalScore;
 
     private Integer dailyScore;
 
-    @Builder.Default
-    @OneToMany(mappedBy = "rating", cascade = CascadeType.ALL)
-    private List<SeasonScore> seasonScores = new ArrayList<>();
+    private Boolean isSolvedUpdatable;
+
+    private Boolean isTierUpdatable;
 
     @Builder(access = AccessLevel.PRIVATE)
-    private Rating(Tier tier, Division division, Streak streak, Solved solved, Integer totalScore, Integer dailyScore) {
+    private Rating(
+            Tier tier,
+            Division division,
+            Streak streak,
+            Solved solved,
+            Integer totalScore,
+            Integer dailyScore,
+            Boolean isSolvedUpdatable,
+            Boolean isTierUpdatable) {
         this.tier = tier;
         this.division = division;
         this.streak = streak;
         this.solved = solved;
         this.totalScore = totalScore;
         this.dailyScore = dailyScore;
+        this.isSolvedUpdatable = isSolvedUpdatable;
+        this.isTierUpdatable = isTierUpdatable;
     }
 
     public static Rating createEmptyRating() {
-        return Rating.builder().build();
+        return Rating.builder()
+                .tier(Tier.UNRATED)
+                .division(Division.DIV_3)
+                .streak(Streak.createEmptyStreak())
+                .solved(Solved.createEmptySolved())
+                .totalScore(0)
+                .dailyScore(0)
+                .isSolvedUpdatable(false)
+                .isTierUpdatable(false)
+                .build();
+    }
+
+    public void updateSolved(Solved solved) {
+        this.solved = solved;
+    }
+
+    public void updateTier(Tier tier) {
+        this.tier = tier;
+        if (tier.getLevel() >= Tier.PLATINUM_5.getLevel()) {
+            this.division = Division.DIV_1;
+        } else if (tier.getLevel() >= Tier.GOLD_5.getLevel()) {
+            this.division = Division.DIV_2;
+        } else {
+            this.division = Division.DIV_3;
+        }
+    }
+
+    public boolean isSolvedUpdateActivated() {
+        return this.isSolvedUpdatable != null && this.isSolvedUpdatable;
+    }
+
+    public boolean isTierUpdateActivated() {
+        return this.isTierUpdatable != null && this.isTierUpdatable;
+    }
+
+    public void activateSolvedUpdate() {
+        this.isSolvedUpdatable = true;
+    }
+
+    public void deactivateSolvedUpdate() {
+        this.isSolvedUpdatable = false;
+    }
+
+    public void activateTierUpdate() {
+        this.isTierUpdatable = true;
+    }
+
+    public void deactivateTierUpdate() {
+        this.isTierUpdatable = false;
     }
 }

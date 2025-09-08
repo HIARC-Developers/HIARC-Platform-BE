@@ -1,15 +1,14 @@
 package com.hiarc.hiarc.global.solvedac;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hiarc.hiarc.global.aws.LambdaService;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.properties.LambdaProperties;
-import com.hiarc.hiarc.global.solvedac.dto.ProblemStatsDto;
+import com.hiarc.hiarc.global.solvedac.dto.SolvedProblemDto;
+import com.hiarc.hiarc.global.solvedac.dto.TierDto;
 import com.hiarc.hiarc.global.solvedac.dto.response.OrganizationResponse;
-import com.hiarc.hiarc.global.solvedac.dto.response.TierResponse;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -50,14 +49,13 @@ public class SolvedAcService {
         }
     }
 
-    public List<ProblemStatsDto> fetchProblemStats(String handle) {
+    public SolvedProblemDto fetchProblemStats(String handle) {
         try {
             String functionName = lambdaProperties.functions().get("");
             String payloadJson = objectMapper.writeValueAsString(Map.of("handle", handle));
             JsonNode responseNode = lambdaService.invokeLambda(functionName, payloadJson);
 
-            return objectMapper.readValue(
-                    responseNode.get("body").traverse(), new TypeReference<List<ProblemStatsDto>>() {});
+            return objectMapper.treeToValue(responseNode.get("body"), SolvedProblemDto.class);
 
         } catch (IOException e) { // 직렬화 실패
             log.error("Failed to process Lambda response for problem stats", e);
@@ -67,13 +65,13 @@ public class SolvedAcService {
         }
     }
 
-    public TierResponse fetchTier(String handle) {
+    public TierDto fetchTier(String handle) {
         try {
             String functionName = lambdaProperties.functions().get("");
             String payloadJson = objectMapper.writeValueAsString(Map.of("handle", handle));
             JsonNode responseNode = lambdaService.invokeLambda(functionName, payloadJson);
 
-            return objectMapper.treeToValue(responseNode.get("body"), TierResponse.class);
+            return objectMapper.treeToValue(responseNode.get("body"), TierDto.class);
 
         } catch (IOException e) { // 직렬화 실패
             log.error("Failed to process Lambda response for problem stats", e);
