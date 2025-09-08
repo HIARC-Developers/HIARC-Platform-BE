@@ -1,11 +1,16 @@
 package com.hiarc.hiarc.global.util;
 
+import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
+import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Assignment;
+import com.hiarc.hiarc.domain.study.domain.Lecture;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.boj.dto.BojAssignmentScoreboardDto;
 import com.hiarc.hiarc.global.boj.dto.BojScoreboardResponseDto;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -15,7 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class StudyUtil {
 
+    private final StudyRepository studyRepository;
     private final StudentRepository studentRepository;
+    private final LectureRepository lectureRepository;
 
     @Transactional
     public void updateAssignmentStatus(
@@ -25,6 +32,11 @@ public class StudyUtil {
 
         int totalRequiredCount = requiredScoreboard.totalProblems();
         int minPracticeCount = assignment.getMinProblemCount();
+
+        // detached 된 study를 다시 merge
+        study = studyRepository
+                .findById(study.getId())
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
         // 문제 해결 여부 체크
         List<Student> students = studentRepository.findAllByStudy(study);
@@ -41,5 +53,11 @@ public class StudyUtil {
                 student.updateAssignmentStatus(round, true);
             }
         }
+
+        Lecture lecture = lectureRepository
+                .findByStudyAndRound(study, round)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
+
+        lecture.getAssignment().setUpdatable(false);
     }
 }

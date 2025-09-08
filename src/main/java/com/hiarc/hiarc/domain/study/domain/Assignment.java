@@ -17,11 +17,14 @@ public class Assignment {
 
     private int minProblemCount;
 
+    private Boolean isUpdatable;
+
     @Builder
-    private Assignment(String requiredProblemUrl, String practiceProblemUrl, int minProblemCount) {
+    private Assignment(String requiredProblemUrl, String practiceProblemUrl, int minProblemCount, Boolean isUpdatable) {
         this.requiredProblemUrl = requiredProblemUrl;
         this.practiceProblemUrl = practiceProblemUrl;
         this.minProblemCount = minProblemCount;
+        this.isUpdatable = isUpdatable;
     }
 
     public static Assignment create(String requiredProblemUrl, String practiceProblemUrl, int minProblemCount) {
@@ -29,6 +32,7 @@ public class Assignment {
                 .requiredProblemUrl(requiredProblemUrl)
                 .practiceProblemUrl(practiceProblemUrl)
                 .minProblemCount(minProblemCount)
+                .isUpdatable(true)
                 .build();
     }
 
@@ -36,5 +40,13 @@ public class Assignment {
         this.requiredProblemUrl = requiredProblemUrl;
         this.practiceProblemUrl = practiceProblemUrl;
         this.minProblemCount = minProblemCount;
+    }
+
+    public boolean isUpdatable() {
+        return isUpdatable != null && isUpdatable;
+    }
+
+    public void setUpdatable(boolean updatable) {
+        isUpdatable = updatable;
     }
 }
