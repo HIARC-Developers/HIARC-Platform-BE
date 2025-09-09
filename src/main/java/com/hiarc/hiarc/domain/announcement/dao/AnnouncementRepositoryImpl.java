@@ -49,7 +49,8 @@ public class AnnouncementRepositoryImpl implements AnnouncementRepositoryCustom 
                         eqAnnouncementType(request.announcementType()),
                         eqSemesterId(request.semesterId()),
                         containsTitle(request.title()),
-                        eqIsPublic(true))
+                        eqIsPublic(true),
+                        eqStudyIsPublic(request.announcementType()))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .orderBy(announcement.createdAt.desc())
@@ -63,7 +64,8 @@ public class AnnouncementRepositoryImpl implements AnnouncementRepositoryCustom 
                         eqAnnouncementType(request.announcementType()),
                         eqSemesterId(request.semesterId()),
                         containsTitle(request.title()),
-                        eqIsPublic(true));
+                        eqIsPublic(true),
+                        eqStudyIsPublic(request.announcementType()));
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
     }
@@ -267,5 +269,9 @@ public class AnnouncementRepositoryImpl implements AnnouncementRepositoryCustom 
 
     private BooleanExpression eqIsPublic(Boolean isPublic) {
         return isPublic != null ? announcement.isPublic.eq(isPublic) : null;
+    }
+
+    private BooleanExpression eqStudyIsPublic(AnnouncementType announcementType) {
+        return announcement.announcementType.ne(AnnouncementType.STUDY).or(study.isPublic.isTrue());
     }
 }
