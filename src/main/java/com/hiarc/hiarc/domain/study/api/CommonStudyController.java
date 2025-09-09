@@ -66,9 +66,8 @@ public class CommonStudyController {
         return ResponseEntity.ok().build();
     }
 
-    // ASSOCIATE
+    // 공개
     @Operation(summary = "스터디 강의 확인", description = "스터디에서 개설된 모든 강의를 확인합니다. 강사 또는 관리자라면, 비공개 강의도 조회 가능합니다.")
-    @PreAuthorize("hasAnyRole('ASSOCIATE', 'REGULAR', 'ADMIN')")
     @GetMapping("/{studyId}/lecture")
     public ResponseEntity<List<LectureSimpleResponse>> getAllLectures(@PathVariable Long studyId) {
         return ResponseEntity.ok(commonStudyService.getAllLectures(studyId));
