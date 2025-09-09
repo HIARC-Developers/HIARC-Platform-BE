@@ -96,7 +96,9 @@ public class InstructorStudyController {
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PostMapping("/lecture/{round}/assignment")
     public ResponseEntity<Void> createOrUpdateAssignment(
-            @PathVariable Long studyId, @PathVariable Integer round, @RequestBody CreateAssignmentRequest request) {
+            @PathVariable Long studyId,
+            @PathVariable Integer round,
+            @RequestBody @Valid CreateAssignmentRequest request) {
         instructorStudyService.createOrUpdateAssignment(studyId, round, request);
         return ResponseEntity.ok().build();
     }

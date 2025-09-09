@@ -23,7 +23,7 @@ public class BojService {
     private final ObjectMapper objectMapper;
 
     public BojAssignmentScoreboardDto scrapeBojAssignmentScoreboards(String requiredUrl, String practiceUrl) {
-        int maxAttempts = 3; // 최대 3회까지 재시도
+        int maxAttempts = 5; // 최대 5회까지 재시도
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
                 String functionName = lambdaProperties.functions().get("scraper");

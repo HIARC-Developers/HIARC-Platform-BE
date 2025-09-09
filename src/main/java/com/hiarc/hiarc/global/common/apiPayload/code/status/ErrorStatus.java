@@ -86,6 +86,7 @@ public enum ErrorStatus implements BaseErrorCode {
     NOT_GROUP_STUDY(HttpStatus.BAD_REQUEST, "STUDY4025", "스터디가 조 형식을 지원하지 않습니다."),
     STUDY_GROUP_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4026", "스터디 조를 찾을 수 없습니다."),
     HAS_STUDY_GROUP_ALREADY(HttpStatus.BAD_REQUEST, "STUDY4027", "이미 스터디 조가 배정되어 있습니다."),
+    STUDY_LECTURE_ASSIGNMENT_NOT_UPDATABLE(HttpStatus.BAD_REQUEST, "STUDY4028", "과제 수행 여부 갱신을 하였으므로 과제를 수정할 수 없습니다."),
 
     // 대회 관련
     AWARD_NOT_FOUND(HttpStatus.NOT_FOUND, "AWARD4001", "존재하지 않는 대회 내역입니다"),

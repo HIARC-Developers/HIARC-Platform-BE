@@ -239,6 +239,10 @@ public class InstructorStudyService {
                 .findByStudyAndRound(study, round)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ASSIGNED));
 
+        if (!lecture.isAssignmentUpdatable()) {
+            throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_UPDATABLE);
+        }
+
         Assignment assignment = Assignment.create(
                 request.requiredProblemUrl(), request.practiceProblemUrl(), request.minProblemCount());
 

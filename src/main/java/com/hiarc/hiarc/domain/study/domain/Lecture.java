@@ -38,7 +38,7 @@ public class Lecture {
     @Embedded
     private Assignment assignment;
 
-    @Builder
+    @Builder(access = AccessLevel.PRIVATE)
     private Lecture(
             Integer round,
             Boolean isPublic,
@@ -76,6 +76,10 @@ public class Lecture {
 
     public boolean isAssignmentExist() {
         return assignment != null;
+    }
+
+    public boolean isAssignmentUpdatable() {
+        return !isAssignmentExist() || getAssignment().isUpdatable();
     }
 
     public void updateAssignment(Assignment assignment) {
