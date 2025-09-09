@@ -16,11 +16,13 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
     @Query(
             """
             SELECT a FROM Announcement a
+            LEFT JOIN a.study s
             WHERE (
                     (a.scheduleStartAt BETWEEN :startDateTime AND :endDateTime)
-                 OR (a.scheduleStartAt IS NULL AND a.createdAt BETWEEN :startDateTime AND :endDateTime)
+                    OR (a.scheduleStartAt IS NULL AND a.createdAt BETWEEN :startDateTime AND :endDateTime)
                   )
-              AND a.isPublic = true
+            AND a.isPublic = true
+            AND (a.announcementType != 'STUDY' OR (a.announcementType = 'STUDY' AND s.isPublic = true))
             ORDER BY COALESCE(a.scheduleStartAt, a.createdAt)
             """)
     List<Announcement> findPublicScheduleByDateTimeBetween(
@@ -38,8 +40,10 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             """
             SELECT a
             FROM Announcement a
+            LEFT JOIN a.study s
             WHERE a.scheduleStartAt > :currentTime
             AND a.isPublic = true
+            AND (a.announcementType != 'STUDY' OR (a.announcementType = 'STUDY' AND s.isPublic = true))
             AND a.announcementType != :announcementType
             ORDER BY a.scheduleStartAt DESC
             """)
@@ -52,8 +56,10 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             """
             SELECT a
             FROM Announcement a
+            LEFT JOIN a.study s
             WHERE COALESCE(a.scheduleStartAt, a.createdAt) <= :currentTime
             AND a.isPublic = true
+            AND (a.announcementType != 'STUDY' OR (a.announcementType = 'STUDY' AND s.isPublic = true))
             AND a.announcementType != :announcementType
             ORDER BY COALESCE(a.scheduleStartAt, a.createdAt) DESC
             """)

@@ -88,7 +88,7 @@ public class Study {
             return ActiveStatus.RECRUITING;
         }
 
-        if (isAfterRecruiting() && dateRange.isRangeNow()) {
+        if (isAfterRecruiting() && !dateRange.isAfterRange()) {
             return ActiveStatus.IN_PROGRESS;
         }
 

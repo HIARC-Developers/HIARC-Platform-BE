@@ -87,6 +87,9 @@ public class AnnouncementService {
     protected void validatePublicAnnouncementAccess(Announcement announcement, Member currentMember) {
         if (announcement.getAnnouncementType() == AnnouncementType.STUDY && announcement.getStudy() != null) {
             Study study = announcement.getStudy();
+            if (!study.getIsPublic()) { // 비공개 스터디인 경우
+                memberUtil.validateStudyAdmin(currentMember, study);
+            }
             if (announcement.getLecture() != null) { // 강의 공지인 경우 admin, instructor, student만 접근 가능
                 memberUtil.validateLectureAccess(currentMember, study);
             }
