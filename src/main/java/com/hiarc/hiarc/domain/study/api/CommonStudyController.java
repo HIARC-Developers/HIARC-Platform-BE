@@ -74,6 +74,12 @@ public class CommonStudyController {
         return ResponseEntity.ok(commonStudyService.getAllLectures(studyId));
     }
 
+    @Operation(summary = "스터디 커리큘럼 공개 목록 조회", description = "스터디에 공개된 강의 목록을 조회합니다.")
+    @GetMapping("/{studyId}/curriculum") // ✅ 엔드포인트 이름을 다르게 설정 (예: curriculum)
+    public ResponseEntity<List<CurriculumSimpleResponse>> getPublicCurriculum(@PathVariable Long studyId) {
+        return ResponseEntity.ok(commonStudyService.getPublicCurriculum(studyId));
+    }
+
     // 공개
     @Operation(
             summary = "스터디 공지 전체 조회",

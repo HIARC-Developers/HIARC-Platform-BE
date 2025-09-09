@@ -108,6 +108,20 @@ public class CommonStudyService {
     }
 
     @Transactional(readOnly = true)
+    public List<CurriculumSimpleResponse> getPublicCurriculum(Long studyId) {
+        Study currentStudy =
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
+
+        // 기존 로직에서 "스터디에 참여하지 않은 경우" 로직만 가져옵니다.
+        // isPublic이 true인 강의만 필터링해서 DTO로 변환 후 반환
+        return lectureRepository.findAllByStudy(currentStudy).stream()
+                .filter(lecture -> Boolean.TRUE.equals(lecture.getIsPublic()))
+                .sorted(Comparator.comparing(Lecture::getRound))
+                .map(CurriculumSimpleResponse::from) // 단순 정보만 담는 새 DTO 사용
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public StudyDetailResponse getStudyDetail(Long studyId) {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
