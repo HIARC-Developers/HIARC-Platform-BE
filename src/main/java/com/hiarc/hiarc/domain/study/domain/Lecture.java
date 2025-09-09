@@ -79,7 +79,7 @@ public class Lecture {
     }
 
     public boolean isAssignmentUpdatable() {
-        return this.isAssignmentExist() && this.getAssignment().isUpdatable();
+        return !isAssignmentExist() || getAssignment().isUpdatable();
     }
 
     public void updateAssignment(Assignment assignment) {
