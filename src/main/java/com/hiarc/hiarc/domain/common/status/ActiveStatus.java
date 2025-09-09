@@ -13,4 +13,6 @@ public enum ActiveStatus {
     CLOSED("종료");
 
     private final String value;
+
+    // Todo: priority 필드 생성 -> Comparing 에서 ordinal 대신 사용하도록 수정. (Enum 순서 달라져서 생기는 의도치 않은 동작 방지)
 }
