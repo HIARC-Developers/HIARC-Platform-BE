@@ -15,7 +15,7 @@ public class Assignment {
 
     private String practiceProblemUrl;
 
-    private int minProblemCount;
+    private Integer minProblemCount;
 
     private Boolean isUpdatable;
 
