@@ -53,7 +53,8 @@ public class StudentStudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        if (member.getMemberRole() != MemberRole.ADMIN) {
+        // 강사도 아니고 운영진도 아닐 경우, 수강생인지 확인
+        if (!study.getInstructor().equals(member) && member.getMemberRole() != MemberRole.ADMIN) {
             studentRepository
                     .findByMemberAndStudy(member, study)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
@@ -63,14 +64,11 @@ public class StudentStudyService {
                 .findByStudyAndRound(study, round)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
 
-        if (lecture.getAssignment() == null) {
+        if (!lecture.isAssignmentExist()) {
             throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
         }
 
-        return new RoundAssignmentResponse(
-                lecture.getAssignment().getRequiredProblemUrl(),
-                lecture.getAssignment().getPracticeProblemUrl(),
-                lecture.getAssignment().getMinProblemCount());
+        return RoundAssignmentResponse.from(lecture.getAssignment());
     }
 
     @Transactional

@@ -45,6 +45,9 @@ public class MemberUtil {
 
     @Transactional(readOnly = true)
     public void validateLectureAccess(Member member, Study study) {
+        if (member == null) {
+            throw new GeneralException(ErrorStatus.NOT_APPLIED_STUDY);
+        }
         if (member.getMemberRole() == ADMIN) {
             return;
         }

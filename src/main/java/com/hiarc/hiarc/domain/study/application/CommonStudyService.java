@@ -67,6 +67,7 @@ public class CommonStudyService {
         Member member = memberUtil.getCurrentMember().orElse(null);
 
         return publicStudies.stream()
+                .sorted(Comparator.comparingInt(s -> s.getStudyStatus().ordinal()))
                 .map(study -> {
                     Boolean isEnrolled = null;
                     if (member != null) {

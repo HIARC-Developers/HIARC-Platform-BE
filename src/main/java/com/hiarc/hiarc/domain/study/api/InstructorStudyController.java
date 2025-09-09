@@ -96,13 +96,17 @@ public class InstructorStudyController {
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PostMapping("/lecture/{round}/assignment")
     public ResponseEntity<Void> createOrUpdateAssignment(
-            @PathVariable Long studyId, @PathVariable Integer round, @RequestBody CreateAssignmentRequest request) {
+            @PathVariable Long studyId,
+            @PathVariable Integer round,
+            @RequestBody @Valid CreateAssignmentRequest request) {
         instructorStudyService.createOrUpdateAssignment(studyId, round, request);
         return ResponseEntity.ok().build();
     }
 
     // REGULAR
-    @Operation(summary = "라운드별 과제 수행 여부 갱신하기", description = "스터디 수강생들의 특정 라운드 과제 수행 여부를 백준 스크래핑을 통해 갱신합니다.")
+    @Operation(
+            summary = "라운드별 과제 수행 여부 갱신하기",
+            description = "스터디 수강생들의 특정 라운드 과제 수행 여부를 백준 스크래핑을 통해 갱신합니다. 비동기 작업이며, 갱신이 완료되기까지 최대 1분 걸릴 수 있습니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PatchMapping("/lecture/{round}/assignment/status")
     public ResponseEntity<Void> checkBojAssignmentStatus(@PathVariable Long studyId, @PathVariable Integer round) {
