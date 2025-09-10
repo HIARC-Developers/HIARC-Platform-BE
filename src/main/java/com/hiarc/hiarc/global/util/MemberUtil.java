@@ -62,6 +62,10 @@ public class MemberUtil {
 
     @Transactional(readOnly = true)
     public void validateStudyAdmin(Member member, Study study) {
+        if (member == null) {
+            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
+        }
+
         if (member.getMemberRole() != ADMIN) {
             if (member.getMemberRole() != REGULAR) {
                 throw new GeneralException(ErrorStatus.ACCESS_DENIED);

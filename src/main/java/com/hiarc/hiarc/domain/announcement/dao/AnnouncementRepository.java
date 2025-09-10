@@ -28,9 +28,27 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
     List<Announcement> findPublicScheduleByDateTimeBetween(
             @Param("startDateTime") LocalDateTime startDateTime, @Param("endDateTime") LocalDateTime endDateTime);
 
-    Optional<Announcement> findFirstByIsPublicTrueAndCreatedAtBeforeOrderByCreatedAtDesc(LocalDateTime createdAt);
+    @Query(
+            """
+            SELECT a FROM Announcement a
+            LEFT JOIN a.study s
+            WHERE a.createdAt < :createdAt
+            AND a.isPublic = true
+            AND (a.announcementType != 'STUDY' OR (a.announcementType = 'STUDY' AND s.isPublic = true))
+            ORDER BY a.createdAt DESC
+            """)
+    List<Announcement> findPublicPrevious(LocalDateTime createdAt, Pageable pageable);
 
-    Optional<Announcement> findFirstByIsPublicTrueAndCreatedAtAfterOrderByCreatedAtAsc(LocalDateTime createdAt);
+    @Query(
+            """
+            SELECT a FROM Announcement a
+            LEFT JOIN a.study s
+            WHERE a.createdAt > :createdAt
+            AND a.isPublic = true
+            AND (a.announcementType != 'STUDY' OR (a.announcementType = 'STUDY' AND s.isPublic = true))
+            ORDER BY a.createdAt ASC
+            """)
+    List<Announcement> findPublicNext(LocalDateTime createdAt, Pageable pageable);
 
     Optional<Announcement> findFirstByCreatedAtBeforeOrderByCreatedAtDesc(LocalDateTime createdAt);
 
@@ -45,7 +63,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             AND a.isPublic = true
             AND (a.announcementType != 'STUDY' OR (a.announcementType = 'STUDY' AND s.isPublic = true))
             AND a.announcementType != :announcementType
-            ORDER BY a.scheduleStartAt DESC
+            ORDER BY a.scheduleStartAt ASC
             """)
     List<Announcement> findPublicScheduleAtFutureExclude(
             @Param("currentTime") LocalDateTime currentTime,
@@ -75,7 +93,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             WHERE a.scheduleStartAt > :currentTime
             AND a.isPublic = true
             AND a.announcementType = :announcementType
-            ORDER BY a.scheduleStartAt DESC
+            ORDER BY a.scheduleStartAt ASC
             """)
     List<Announcement> findPublicScheduleAtFutureInclude(
             @Param("currentTime") LocalDateTime currentTime,

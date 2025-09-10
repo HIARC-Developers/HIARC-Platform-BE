@@ -72,6 +72,8 @@ public class ScheduleService {
         List<Announcement> futureSchedules =
                 announcementRepository.findPublicScheduleAtFutureExclude(now, EXTERNAL, PageRequest.of(0, 10));
 
+        Collections.reverse(futureSchedules);
+
         int remainCount = 20 - futureSchedules.size();
 
         List<Announcement> pastSchedules =
@@ -86,6 +88,8 @@ public class ScheduleService {
 
         List<Announcement> futureSchedules =
                 announcementRepository.findPublicScheduleAtFutureInclude(now, EXTERNAL, PageRequest.of(0, 10));
+
+        Collections.reverse(futureSchedules);
 
         int remainCount = 20 - futureSchedules.size();
 
