@@ -24,6 +24,7 @@ import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,14 +72,16 @@ public class AnnouncementService {
                         image.getResourceKey(), s3Service.generateDownloadPresignedUrl(image.getResourceKey())))
                 .toList();
 
-        NeighborAnnouncementDto prev = announcementRepository
-                .findFirstByIsPublicTrueAndCreatedAtBeforeOrderByCreatedAtDesc(announcement.getCreatedAt())
-                .map(NeighborAnnouncementDto::from)
-                .orElse(null);
-        NeighborAnnouncementDto next = announcementRepository
-                .findFirstByIsPublicTrueAndCreatedAtAfterOrderByCreatedAtAsc(announcement.getCreatedAt())
-                .map(NeighborAnnouncementDto::from)
-                .orElse(null);
+        NeighborAnnouncementDto prev =
+                announcementRepository.findPublicPrevious(announcement.getCreatedAt(), PageRequest.of(0, 1)).stream()
+                        .findFirst()
+                        .map(NeighborAnnouncementDto::from)
+                        .orElse(null);
+        NeighborAnnouncementDto next =
+                announcementRepository.findPublicNext(announcement.getCreatedAt(), PageRequest.of(0, 1)).stream()
+                        .findFirst()
+                        .map(NeighborAnnouncementDto::from)
+                        .orElse(null);
 
         return AnnouncementDetailResponse.from(announcement, attachments, images, prev, next);
     }
