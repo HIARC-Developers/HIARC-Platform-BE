@@ -3,6 +3,8 @@ package com.hiarc.hiarc.domain.rating.domain;
 import com.hiarc.hiarc.domain.rating.domain.vo.Solved;
 import com.hiarc.hiarc.domain.rating.domain.vo.Streak;
 import jakarta.persistence.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import lombok.*;
 
 @Getter
@@ -70,11 +72,26 @@ public class Rating {
                 .build();
     }
 
+    public static LocalDate currentServiceDate() {
+        // 서울 (UTC +09:00) 기준, 06:00 서비스 초기화.
+        // 06:00 까지 이전일로 간주.
+        return LocalDateTime.now().minusHours(6).toLocalDate();
+    }
+
+    public void increaseScore(int scoreDiff) {
+        this.dailyScore += scoreDiff;
+        this.totalScore += scoreDiff;
+
+        if (this.dailyScore >= this.getRequireScoreForDailyStreak()) {
+            this.streak.completeDailyStreak();
+        }
+    }
+
     public void updateSolved(Solved solved) {
         this.solved = solved;
     }
 
-    public void updateTier(Tier tier) {
+    public void updateTierAndDivision(Tier tier) {
         this.tier = tier;
         if (tier.getLevel() >= Tier.PLATINUM_5.getLevel()) {
             this.division = Division.DIV_1;
@@ -82,6 +99,16 @@ public class Rating {
             this.division = Division.DIV_2;
         } else {
             this.division = Division.DIV_3;
+        }
+    }
+
+    public int getRequireScoreForDailyStreak() {
+        if (tier.getLevel() >= Tier.PLATINUM_5.getLevel()) {
+            return Tier.GOLD_5.getTierRating();
+        } else if (tier.getLevel() >= Tier.GOLD_5.getLevel()) {
+            return Tier.SILVER_5.getTierRating();
+        } else {
+            return Tier.BRONZE_5.getTierRating(); // UNRATED, BRONZE_5 레이팅 동일 -> BRONZE_5 로 표기
         }
     }
 

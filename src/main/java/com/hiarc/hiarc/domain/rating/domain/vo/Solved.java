@@ -4,7 +4,7 @@ import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.global.solvedac.dto.ProblemStatsDto;
 import com.hiarc.hiarc.global.solvedac.dto.SolvedProblemDto;
 import jakarta.persistence.Embeddable;
-import java.util.Comparator;
+import java.util.*;
 import java.util.stream.Collectors;
 import lombok.*;
 
@@ -25,6 +25,30 @@ public class Solved {
 
     public static Solved createEmptySolved() {
         return Solved.builder().solvedData("0000".repeat(31)).totalSolved(0).build();
+    }
+
+    public static int calculateScoreDiff(Solved oldSolved, Solved newSolved) {
+        int totalCountDiff = newSolved.getTotalSolved() - oldSolved.getTotalSolved();
+        int scoreDiff = 0;
+
+        List<Tier> tiers =
+                Arrays.stream(Tier.values()).sorted(Collections.reverseOrder()).toList();
+
+        // 티어 역순 순회
+        for (Tier tier : tiers) {
+            int oldSolvedCount = oldSolved.getSolvedCountOf(tier);
+            int newSolvedCount = newSolved.getSolvedCountOf(tier);
+            int tierCountDiff = newSolvedCount - oldSolvedCount;
+
+            if (tierCountDiff > 0) {
+                tierCountDiff = Math.min(tierCountDiff, totalCountDiff);
+                totalCountDiff -= tierCountDiff;
+                scoreDiff += tier.getTierRating() * tierCountDiff;
+                if (totalCountDiff == 0) break;
+            }
+        }
+
+        return scoreDiff;
     }
 
     // 학회원 가입 시에 initialized 안되었을 시 호출

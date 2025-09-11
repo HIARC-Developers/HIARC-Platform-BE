@@ -10,3 +10,5 @@ aws:
   lambda:
     functions:
       scraper: ${LAMBDA_SCRAPER_NAME:}
+      solved-tier: ${LAMBDA_SOLVED_TIER_NAME:}
+      solved-problem-stats: ${LAMBDA_SOLVED_PROBLEM_STATS_NAME:}

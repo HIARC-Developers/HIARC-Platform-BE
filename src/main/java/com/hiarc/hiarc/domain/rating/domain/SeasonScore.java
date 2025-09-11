@@ -33,4 +33,18 @@ public class SeasonScore {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "rating_id")
     private Rating rating;
+
+    public void updateDivision(Tier tier) {
+        if (tier.getLevel() >= Tier.PLATINUM_5.getLevel()) {
+            this.division = Division.DIV_1;
+        } else if (tier.getLevel() >= Tier.GOLD_5.getLevel()) {
+            this.division = Division.DIV_2;
+        } else {
+            this.division = Division.DIV_3;
+        }
+    }
+
+    public void increaseScore(int scoreDiff) {
+        this.score += scoreDiff;
+    }
 }

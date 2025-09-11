@@ -8,5 +8,5 @@ import org.springframework.data.repository.CrudRepository;
 
 public interface SeasonScoreRepository extends CrudRepository<SeasonScore, Long> {
 
-    public Optional<SeasonScore> findByRatingAndSeason(Rating rating, Season season);
+    Optional<SeasonScore> findByRatingAndSeason(Rating rating, Season season);
 }

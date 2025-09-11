@@ -51,7 +51,7 @@ public class SolvedAcService {
 
     public SolvedProblemDto fetchProblemStats(String handle) {
         try {
-            String functionName = lambdaProperties.functions().get("");
+            String functionName = lambdaProperties.functions().get("solved-problem-stats");
             String payloadJson = objectMapper.writeValueAsString(Map.of("handle", handle));
             JsonNode responseNode = lambdaService.invokeLambda(functionName, payloadJson);
 
@@ -67,7 +67,7 @@ public class SolvedAcService {
 
     public TierDto fetchTier(String handle) {
         try {
-            String functionName = lambdaProperties.functions().get("");
+            String functionName = lambdaProperties.functions().get("solved-tier");
             String payloadJson = objectMapper.writeValueAsString(Map.of("handle", handle));
             JsonNode responseNode = lambdaService.invokeLambda(functionName, payloadJson);
 

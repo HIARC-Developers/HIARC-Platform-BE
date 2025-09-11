@@ -3,6 +3,7 @@ package com.hiarc.hiarc.domain.rating.application;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.rating.RatingUpdateWaitingQueue;
 import com.hiarc.hiarc.domain.rating.dao.RatingRepository;
+import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -93,8 +94,9 @@ public class RatingSchedulerService {
 
     @Scheduled(cron = "0 0 6 * * *")
     @Transactional
-    public void resetDailyScore() {
-        ratingRepository.resetAllDailyScore();
-        // streak 연장 필요. db에서 업데이트 vs JPA에서 업데이트
+    public void resetDailyStatus() {
+        // JPA에서 업데이트 하는 것은 엔티티 하나하나 접근하기에 비효율
+        // -> JPQL 쿼리를 통해 벌크 연산
+        ratingRepository.resetAllDailyScoreAndStreak(Rating.currentServiceDate());
     }
 }

@@ -1,8 +1,9 @@
 package com.hiarc.hiarc.domain.rating.domain.vo;
 
+import com.hiarc.hiarc.domain.rating.domain.Rating;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import java.time.LocalDate;
+import java.time.*;
 import lombok.*;
 
 @Getter
@@ -13,7 +14,7 @@ public class Streak {
     @Column(length = 365)
     private String streakData;
 
-    private LocalDate dataBasedAt; // 스트릭 데이터 기준 오늘
+    private LocalDate dataBasedAt; // 스트릭 데이터 기준 최신일자. (아직 갱신 안되었을 수 있으므로)
 
     private Integer currentStreak;
 
@@ -30,10 +31,18 @@ public class Streak {
     public static Streak createEmptyStreak() {
         return Streak.builder()
                 .streakData("0".repeat(365))
-                .dataBasedAt(LocalDate.now())
+                .dataBasedAt(Rating.currentServiceDate())
                 .currentStreak(0)
-                .startedAt(LocalDate.now())
+                .startedAt(Rating.currentServiceDate())
                 .build();
+    }
+
+    public void completeDailyStreak() {
+        //        if (!this.dataBasedAt.equals(Rating.currentServiceDate())) {
+        //            this.advanceOneDay();
+        //        }
+        currentStreak++;
+        streakData = "1" + streakData.substring(1, 365);
     }
 
     public void advanceOneDay() {
@@ -42,13 +51,13 @@ public class Streak {
         // 어제 안풀었었다면 startedAt 오늘로 갱신, currentStreak 0으로 초기화.
         if (!yesterdaySolved) {
             currentStreak = 0;
-            startedAt = LocalDate.now();
+            startedAt = Rating.currentServiceDate();
         }
 
         // streakData 오른쪽으로 쉬프트.
         streakData = "0" + streakData.substring(0, 364);
 
         // 기준일 갱신
-        dataBasedAt = LocalDate.now();
+        dataBasedAt = Rating.currentServiceDate();
     }
 }

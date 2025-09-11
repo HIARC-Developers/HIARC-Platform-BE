@@ -26,4 +26,8 @@ public class EventScore {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "rating_id")
     private Rating rating;
+
+    public void increaseScore(int scoreDiff) {
+        this.score += scoreDiff;
+    }
 }
