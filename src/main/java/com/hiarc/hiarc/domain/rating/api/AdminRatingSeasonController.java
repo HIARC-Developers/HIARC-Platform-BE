@@ -1,8 +1,8 @@
 package com.hiarc.hiarc.domain.rating.api;
 
+import com.hiarc.hiarc.domain.rating.application.AdminRatingSeasonService;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonCreateRequest;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonUpdateRequest;
-import com.hiarc.hiarc.domain.rating.dto.response.RatingEventSimpleResponse;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingSeasonSimpleResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,9 +21,12 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class AdminRatingSeasonController {
 
+    private final AdminRatingSeasonService adminRatingSeasonService;
+
     @Operation(summary = "하이팅 시즌 생성", description = "하이팅 새 시즌을 생성합니다.")
     @PostMapping
     public ResponseEntity<Void> createRatingSeason(@RequestBody @Valid RatingSeasonCreateRequest request) {
+        adminRatingSeasonService.createRatingSeason(request);
         return ResponseEntity.ok().build();
     }
 
@@ -34,13 +37,14 @@ public class AdminRatingSeasonController {
     @PatchMapping("/{seasonId}")
     public ResponseEntity<Void> updateRatingSeason(
             @PathVariable Long seasonId, @RequestBody RatingSeasonUpdateRequest request) {
+        adminRatingSeasonService.updateRatingSeason(seasonId, request);
         return ResponseEntity.ok().build();
     }
 
     @Operation(summary = "하이팅 역대 시즌 조회", description = "하이팅 역대 시즌을 조회합니다. semesterId가 있을 경우 해당 semester의 시즌만 조회합니다.")
     @GetMapping
     public ResponseEntity<List<RatingSeasonSimpleResponse>> getAllRatingSeasons(@RequestParam Long semesterId) {
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(adminRatingSeasonService.getAllRatingSeasons(semesterId));
     }
 
     @Operation(
@@ -48,14 +52,14 @@ public class AdminRatingSeasonController {
             description =
                     "하이팅 특정 시즌 정보를 조회합니다. (하이팅 역대 시즌 조회 api에서 반환하는 정보랑 동일하나, 특정 id의 정보만 반환합니다. 추가 정보가 생길수 있기에 분리했습니다.)")
     @GetMapping("/{seasonId}")
-    public ResponseEntity<RatingEventSimpleResponse> getRatingSeason(@PathVariable Long seasonId) {
-        return ResponseEntity.ok().build();
+    public ResponseEntity<RatingSeasonSimpleResponse> getRatingSeason(@PathVariable Long seasonId) {
+        return ResponseEntity.ok(adminRatingSeasonService.getRatingSeason(seasonId));
     }
 
     @Operation(summary = "하이팅 특정 시즌 랭킹 조회", description = "하이팅 특정 시즌 랭킹을 조회합니다.")
     @GetMapping("/{seasonId}/ranking")
     public ResponseEntity<Page<RatingScoreRankingResponse>> getRatingSeasonRanking(
             @PathVariable Long seasonId, Pageable pageable) {
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(adminRatingSeasonService.getRatingSeasonRanking(seasonId, pageable));
     }
 }

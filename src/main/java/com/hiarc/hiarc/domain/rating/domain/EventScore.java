@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.rating.domain;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -26,6 +27,18 @@ public class EventScore {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "rating_id")
     private Rating rating;
+
+    @Builder(access = AccessLevel.PRIVATE)
+    private EventScore(Integer score, Integer ranking, Event event, Rating rating) {
+        this.score = score;
+        this.ranking = ranking;
+        this.event = event;
+        this.rating = rating;
+    }
+
+    public static EventScore createEventScore(Event event, Rating rating) {
+        return EventScore.builder().score(0).event(event).rating(rating).build();
+    }
 
     public void increaseScore(int scoreDiff) {
         this.score += scoreDiff;

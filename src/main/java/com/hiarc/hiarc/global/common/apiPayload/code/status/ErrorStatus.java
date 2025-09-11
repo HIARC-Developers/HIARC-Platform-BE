@@ -145,7 +145,17 @@ public enum ErrorStatus implements BaseErrorCode {
     RATING_SEASON_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4002", "시즌이 존재하지 않습니다."),
     RATING_SEASON_SCORE_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4003", "시즌 점수가 존재하지 않습니다."),
     RATING_EVENT_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4004", "이벤트가 존재하지 않습니다."),
-    RATING_EVENT_SCORE_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4005", "이벤트 점수가 존재하지 않습니다.");
+    RATING_EVENT_SCORE_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4005", "이벤트 점수가 존재하지 않습니다."),
+    RATING_SEASON_START_AFTER_END(HttpStatus.BAD_REQUEST, "RATING4006", "시즌 시작일시가 종료일시 이후일 수 없습니다."),
+    RATING_SEASON_NOT_IN_SEMESTER(HttpStatus.BAD_REQUEST, "RATING4007", "시즌 기간은 요청 학기 내에 포함되어야 합니다."),
+    RATING_SEASON_OVERLAP(HttpStatus.BAD_REQUEST, "RATING4008", "시즌 기간은 다른 시즌 기간과 겹칠 수 없습니다."),
+    RATING_EVENT_START_AFTER_END(HttpStatus.BAD_REQUEST, "RATING4009", "이벤트 시작일시가 종료일시 이후일 수 없습니다."),
+    RATING_EVENT_NOT_IN_SEASON(HttpStatus.BAD_REQUEST, "RATING4010", "이벤트 기간은 요청 시즌 내에 포함되어야 합니다."),
+    RATING_EVENT_OVERLAP(HttpStatus.BAD_REQUEST, "RATING4011", "이벤트 기간은 다른 이벤트 기간과 겹칠 수 없습니다."),
+    RATING_SEASON_IN_PROGRESS_DATE_UNMODIFIABLE(HttpStatus.BAD_REQUEST, "RATING4012", "진행중인 시즌의 시작일시는 수정할 수 없습니다."),
+    RATING_SEASON_CLOSED_DATE_UNMODIFIABLE(HttpStatus.BAD_REQUEST, "RATING4013", "종료된 시즌의 일정은 수정할 수 없습니다."),
+    RATING_EVENT_IN_PROGRESS_DATE_UNMODIFIABLE(HttpStatus.BAD_REQUEST, "RATING4014", "진행중인 이벤트의 시작일시는 수정할 수 없습니다."),
+    RATING_EVENT_CLOSED_DATE_UNMODIFIABLE(HttpStatus.BAD_REQUEST, "RATING4015", "종료된 이벤트의 일정은 수정할 수 없습니다.");
 
     private final HttpStatus httpStatus;
     private final String code;

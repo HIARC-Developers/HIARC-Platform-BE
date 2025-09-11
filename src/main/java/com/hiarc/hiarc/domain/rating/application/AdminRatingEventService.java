@@ -1,0 +1,143 @@
+package com.hiarc.hiarc.domain.rating.application;
+
+import com.hiarc.hiarc.domain.common.status.ActiveStatus;
+import com.hiarc.hiarc.domain.rating.dao.EventRepository;
+import com.hiarc.hiarc.domain.rating.dao.EventScoreRepository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
+import com.hiarc.hiarc.domain.rating.domain.Event;
+import com.hiarc.hiarc.domain.rating.domain.EventScore;
+import com.hiarc.hiarc.domain.rating.domain.Season;
+import com.hiarc.hiarc.domain.rating.dto.request.RatingEventCreateRequest;
+import com.hiarc.hiarc.domain.rating.dto.request.RatingEventUpdateRequest;
+import com.hiarc.hiarc.domain.rating.dto.response.RatingEventSimpleResponse;
+import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class AdminRatingEventService {
+
+    private final SeasonRepository seasonRepository;
+    private final EventRepository eventRepository;
+    private final SemesterMemberRepository semesterMemberRepository;
+    private final EventScoreRepository eventScoreRepository;
+    private final SemesterRepository semesterRepository;
+
+    @Transactional
+    public void createRatingEvent(RatingEventCreateRequest request) {
+        Season season = seasonRepository
+                .findById(request.seasonId())
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_SEASON_NOT_FOUND));
+
+        validateEventRange(request.eventStartAt(), request.eventEndAt(), season);
+
+        if (eventRepository.existsOverlap(request.eventStartAt(), request.eventEndAt(), season)) {
+            throw new GeneralException(ErrorStatus.RATING_EVENT_OVERLAP);
+        }
+
+        Event event = Event.createEvent(
+                request.description(), request.scoreMultiplier(), request.eventStartAt(), request.eventEndAt(), season);
+        eventRepository.save(event);
+
+        List<EventScore> eventScores = semesterMemberRepository.findRatingsBySemester(season.getSemester()).stream()
+                .map(rating -> EventScore.createEventScore(event, rating))
+                .toList();
+
+        eventScoreRepository.saveAll(eventScores);
+    }
+
+    @Transactional
+    public void updateRatingEvent(Long eventId, RatingEventUpdateRequest request) {
+        Event event = eventRepository
+                .findById(eventId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_EVENT_NOT_FOUND));
+
+        validateEventUpdateRequest(request.eventStartAt(), request.eventEndAt(), event);
+
+        LocalDateTime eventStartAt = request.eventStartAt() != null
+                ? request.eventStartAt()
+                : event.getDateTimeRange().getStartDateTime();
+        LocalDateTime eventEndAt = request.eventEndAt() != null
+                ? request.eventEndAt()
+                : event.getDateTimeRange().getEndDateTime();
+
+        validateEventRange(eventStartAt, eventEndAt, event.getSeason());
+
+        if (eventRepository.existsOverlapExcludeSelf(eventStartAt, eventEndAt, event.getSeason(), event)) {
+            throw new GeneralException(ErrorStatus.RATING_EVENT_OVERLAP);
+        }
+
+        event.updateEvent(request.description(), request.scoreMultiplier(), eventStartAt, eventEndAt);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RatingEventSimpleResponse> getAllRatingEvents(Long semesterId, Long seasonId) {
+        if (seasonId != null) {
+            Season season = seasonRepository
+                    .findById(seasonId)
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_SEASON_NOT_FOUND));
+
+            return eventRepository.findAllBySeason(season).stream()
+                    .map(RatingEventSimpleResponse::from)
+                    .toList();
+        }
+
+        Semester semester = Optional.ofNullable(semesterId)
+                .map(id -> semesterRepository
+                        .findById(id)
+                        .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND)))
+                .orElse(null);
+
+        return eventRepository.findAllBySemester(semester).stream()
+                .map(RatingEventSimpleResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public RatingEventSimpleResponse getRatingEvent(Long eventId) {
+        return eventRepository
+                .findById(eventId)
+                .map(RatingEventSimpleResponse::from)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_EVENT_NOT_FOUND));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<RatingScoreRankingResponse> getRatingEventRanking(Long eventId, Pageable pageable) {
+        Event event = eventRepository
+                .findById(eventId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_EVENT_NOT_FOUND));
+
+        return eventScoreRepository.findRankingByEvent(event, pageable);
+    }
+
+    private void validateEventRange(LocalDateTime eventStartAt, LocalDateTime eventEndAt, Season season) {
+        if (eventStartAt.isAfter(eventEndAt)) {
+            throw new GeneralException(ErrorStatus.RATING_EVENT_START_AFTER_END);
+        }
+        if (eventStartAt.isBefore(season.getDateTimeRange().getStartDateTime())
+                || eventEndAt.isAfter(season.getDateTimeRange().getEndDateTime())) {
+            throw new GeneralException(ErrorStatus.RATING_EVENT_NOT_IN_SEASON);
+        }
+    }
+
+    private void validateEventUpdateRequest(LocalDateTime requestStartAt, LocalDateTime requestEndAt, Event event) {
+        if (event.getEventStatus() == ActiveStatus.IN_PROGRESS && requestStartAt != null) {
+            throw new GeneralException(ErrorStatus.RATING_EVENT_IN_PROGRESS_DATE_UNMODIFIABLE);
+        }
+        if (event.getEventStatus() == ActiveStatus.CLOSED && (requestStartAt != null || requestEndAt != null)) {
+            throw new GeneralException(ErrorStatus.RATING_EVENT_CLOSED_DATE_UNMODIFIABLE);
+        }
+    }
+}
