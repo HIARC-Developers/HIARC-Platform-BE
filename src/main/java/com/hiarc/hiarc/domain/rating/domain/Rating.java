@@ -78,6 +78,12 @@ public class Rating {
         return LocalDateTime.now().minusHours(6).toLocalDate();
     }
 
+    public static LocalDate calculateServiceDate(LocalDateTime dateTime) {
+        // 서울 (UTC +09:00) 기준, 06:00 서비스 초기화.
+        // 06:00 까지 이전일로 간주.
+        return dateTime.minusHours(6).toLocalDate();
+    }
+
     public void increaseScore(int scoreDiff) {
         this.dailyScore += scoreDiff;
         this.totalScore += scoreDiff;

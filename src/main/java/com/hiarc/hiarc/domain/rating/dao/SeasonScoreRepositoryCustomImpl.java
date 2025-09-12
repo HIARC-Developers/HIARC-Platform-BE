@@ -4,6 +4,7 @@ import static com.hiarc.hiarc.domain.member.domain.QMember.member;
 import static com.hiarc.hiarc.domain.rating.domain.QRating.rating;
 import static com.hiarc.hiarc.domain.rating.domain.QSeasonScore.seasonScore;
 
+import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.RatingScoreRankingDto;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
@@ -39,6 +40,63 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
                 .join(member)
                 .on(member.rating.eq(rating))
                 .where(seasonScore.season.eq(season))
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
+                .orderBy(seasonScore.score.desc())
+                .fetch();
+
+        List<RatingScoreRankingResponse> content =
+                dtos.stream().map(RatingScoreRankingResponse::from).toList();
+
+        JPAQuery<Long> countQuery =
+                queryFactory.select(seasonScore.count()).from(seasonScore).where(seasonScore.season.eq(season));
+
+        return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
+    }
+
+    @Override
+    public List<RatingScoreRankingResponse> findDivisionRankingBySeason(Division division, Season season) {
+        List<RatingScoreRankingDto> dtos = queryFactory
+                .select(Projections.constructor(
+                        RatingScoreRankingDto.class,
+                        member.id,
+                        member.name,
+                        member.bojHandle,
+                        rating.tier,
+                        rating.totalScore,
+                        rating.dailyScore,
+                        seasonScore.score,
+                        null))
+                .from(seasonScore)
+                .join(seasonScore.rating, rating)
+                .join(member)
+                .on(member.rating.eq(rating))
+                .where(seasonScore.season.eq(season), seasonScore.division.eq(division))
+                .orderBy(seasonScore.score.desc())
+                .fetch();
+
+        return dtos.stream().map(RatingScoreRankingResponse::from).toList();
+    }
+
+    @Override
+    public Page<RatingScoreRankingResponse> findDivisionRankingBySeason(
+            Division division, Season season, Pageable pageable) {
+        List<RatingScoreRankingDto> dtos = queryFactory
+                .select(Projections.constructor(
+                        RatingScoreRankingDto.class,
+                        member.id,
+                        member.name,
+                        member.bojHandle,
+                        rating.tier,
+                        rating.totalScore,
+                        rating.dailyScore,
+                        seasonScore.score,
+                        null))
+                .from(seasonScore)
+                .join(seasonScore.rating, rating)
+                .join(member)
+                .on(member.rating.eq(rating))
+                .where(seasonScore.season.eq(season), seasonScore.division.eq(division))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .orderBy(seasonScore.score.desc())

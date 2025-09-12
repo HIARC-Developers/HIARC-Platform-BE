@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.semester.dao;
 
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
@@ -44,4 +45,16 @@ public interface SemesterMemberRepository extends JpaRepository<SemesterMember, 
             WHERE sm.semester = :semester
             """)
     List<Rating> findRatingsBySemester(@Param("semester") Semester semester);
+
+    @Query(
+            """
+            SELECT r
+            FROM SemesterMember sm
+            JOIN sm.member m
+            JOIN m.rating r
+            WHERE sm.semester = :semester
+                AND r.division = :division
+            """)
+    List<Rating> findRatingsBySemesterAndDivision(
+            @Param("semester") Semester semester, @Param("division") Division division);
 }

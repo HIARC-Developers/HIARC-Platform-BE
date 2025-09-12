@@ -45,6 +45,10 @@ public class Streak {
         streakData = "1" + streakData.substring(1, 365);
     }
 
+    public boolean isSolvedToday() {
+        return streakData.charAt(0) == '1';
+    }
+
     public void advanceOneDay() {
         boolean yesterdaySolved = streakData.charAt(0) == '1';
 
