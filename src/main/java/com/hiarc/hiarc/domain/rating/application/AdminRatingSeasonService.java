@@ -1,0 +1,131 @@
+package com.hiarc.hiarc.domain.rating.application;
+
+import com.hiarc.hiarc.domain.common.status.ActiveStatus;
+import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
+import com.hiarc.hiarc.domain.rating.domain.Season;
+import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
+import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonCreateRequest;
+import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonUpdateRequest;
+import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
+import com.hiarc.hiarc.domain.rating.dto.response.RatingSeasonSimpleResponse;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class AdminRatingSeasonService {
+
+    private final SemesterRepository semesterRepository;
+    private final SeasonRepository seasonRepository;
+    private final SemesterMemberRepository semesterMemberRepository;
+    private final SeasonScoreRepository seasonScoreRepository;
+
+    @Transactional
+    public void createRatingSeason(RatingSeasonCreateRequest request) {
+        Semester semester = semesterRepository
+                .findById(request.semesterId())
+                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
+
+        validateSeasonRange(request.seasonStartAt(), request.seasonEndAt(), semester);
+
+        if (seasonRepository.existsOverlap(request.seasonStartAt(), request.seasonEndAt(), semester)) {
+            throw new GeneralException(ErrorStatus.RATING_SEASON_OVERLAP);
+        }
+
+        Season season =
+                Season.createSeason(request.description(), request.seasonStartAt(), request.seasonEndAt(), semester);
+        seasonRepository.save(season);
+
+        List<SeasonScore> seasonScores = semesterMemberRepository.findRatingsBySemester(semester).stream()
+                .map(rating -> SeasonScore.createSeasonScore(season, rating))
+                .toList();
+
+        seasonScoreRepository.saveAll(seasonScores);
+    }
+
+    @Transactional
+    public void updateRatingSeason(Long seasonId, RatingSeasonUpdateRequest request) {
+        Season season = seasonRepository
+                .findById(seasonId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_SEASON_NOT_FOUND));
+
+        validateSeasonUpdateRequest(request.seasonStartAt(), request.seasonEndAt(), season);
+
+        LocalDateTime seasonStartAt = request.seasonStartAt() != null
+                ? request.seasonStartAt()
+                : season.getDateTimeRange().getStartDateTime();
+        LocalDateTime seasonEndAt = request.seasonEndAt() != null
+                ? request.seasonEndAt()
+                : season.getDateTimeRange().getEndDateTime();
+
+        validateSeasonRange(seasonStartAt, seasonEndAt, season.getSemester());
+
+        if (seasonRepository.existsOverlapExcludeSelf(seasonStartAt, seasonEndAt, season.getSemester(), season)) {
+            throw new GeneralException(ErrorStatus.RATING_SEASON_OVERLAP);
+        }
+
+        season.updateSeason(request.description(), seasonStartAt, seasonEndAt);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RatingSeasonSimpleResponse> getAllRatingSeasons(Long semesterId) {
+        Semester semester = Optional.ofNullable(semesterId)
+                .map(id -> semesterRepository
+                        .findById(id)
+                        .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND)))
+                .orElse(null);
+
+        return seasonRepository.findAllBySemester(semester).stream()
+                .map(RatingSeasonSimpleResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public RatingSeasonSimpleResponse getRatingSeason(Long seasonId) {
+        return seasonRepository
+                .findById(seasonId)
+                .map(RatingSeasonSimpleResponse::from)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_SEASON_NOT_FOUND));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<RatingScoreRankingResponse> getRatingSeasonRanking(Long seasonId, Pageable pageable) {
+        Season season = seasonRepository
+                .findById(seasonId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_SEASON_NOT_FOUND));
+
+        return seasonScoreRepository.findRankingBySeason(season, pageable);
+    }
+
+    private void validateSeasonRange(LocalDateTime seasonStartAt, LocalDateTime seasonEndAt, Semester semester) {
+        if (seasonStartAt.isAfter(seasonEndAt)) {
+            throw new GeneralException(ErrorStatus.RATING_SEASON_START_AFTER_END);
+        }
+        if (seasonStartAt.isBefore(semester.getStartDate().atTime(LocalTime.MIN))
+                || seasonEndAt.isAfter(semester.getEndDate().atTime(LocalTime.MAX))) {
+            throw new GeneralException(ErrorStatus.RATING_SEASON_NOT_IN_SEMESTER);
+        }
+    }
+
+    private void validateSeasonUpdateRequest(LocalDateTime requestStartAt, LocalDateTime requestEndAt, Season season) {
+        if (season.getSeasonStatus() == ActiveStatus.IN_PROGRESS && requestStartAt != null) {
+            throw new GeneralException(ErrorStatus.RATING_SEASON_IN_PROGRESS_DATE_UNMODIFIABLE);
+        }
+        if (season.getSeasonStatus() == ActiveStatus.CLOSED && (requestStartAt != null || requestEndAt != null)) {
+            throw new GeneralException(ErrorStatus.RATING_SEASON_CLOSED_DATE_UNMODIFIABLE);
+        }
+    }
+}

@@ -218,11 +218,11 @@ public class MemberService {
             return member.getRating() != null
                     ? member.getRating().getSeasonScores().stream()
                             .filter(seasonScore -> seasonScore.getRanking() != null && seasonScore.getRanking() <= 10)
-                            .map(ExcellentSeasonResponse::of)
+                            .map(ExcellentSeasonResponse::from)
                             .sorted((s1, s2) -> s2.getSeasonName().compareTo(s1.getSeasonName())) // 최신 시즌부터 정렬 (예시: 시즌명으로)
                             .limit(10) // 최대 10개
                             .collect(Collectors.toList())
-                    : List.of();
+                    : List.from();
         }
     */
 
