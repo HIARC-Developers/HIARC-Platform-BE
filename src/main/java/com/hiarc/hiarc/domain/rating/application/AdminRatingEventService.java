@@ -119,7 +119,7 @@ public class AdminRatingEventService {
                 .findById(eventId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_EVENT_NOT_FOUND));
 
-        return eventScoreRepository.findRankingByEvent(event, pageable);
+        return eventScoreRepository.findRankingByEvent(event.getSeason(), event, pageable);
     }
 
     private void validateEventRange(LocalDateTime eventStartAt, LocalDateTime eventEndAt, Season season) {

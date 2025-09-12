@@ -34,7 +34,7 @@ public class RatingSchedulerService {
     private final RatingRepository ratingRepository;
 
     // Todo: 학기 전환 기간때는 기존, 신규 학회원들 모두 fill 해야 함. 그래야 스트릭 안끊김.
-    @Scheduled(cron = "0 30 * * * *")
+    @Scheduled(cron = "0 0/10 * * * *")
     @Transactional(readOnly = true)
     public void fillProblemUpdateQueue() {
         Semester semester = semesterUtil
@@ -57,7 +57,7 @@ public class RatingSchedulerService {
                 queue.sizeOfProblemQueue());
     }
 
-    @Scheduled(cron = "0 30 * * * *")
+    @Scheduled(cron = "0 0/10 * * * *")
     @Transactional(readOnly = true)
     public void fillTierUpdateQueue() {
         Semester semester = semesterUtil

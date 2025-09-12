@@ -10,7 +10,7 @@ import org.springframework.data.domain.Pageable;
 
 public interface EventScoreRepositoryCustom {
 
-    Page<RatingScoreRankingResponse> findRankingByEvent(Event event, Pageable pageable);
+    Page<RatingScoreRankingResponse> findRankingByEvent(Season season, Event event, Pageable pageable);
 
     List<RatingScoreRankingResponse> findDivisionRankingBySeasonAndEvent(Division division, Season season, Event event);
 

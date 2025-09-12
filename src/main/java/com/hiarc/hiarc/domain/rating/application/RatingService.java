@@ -120,7 +120,7 @@ public class RatingService {
                             Division.DIV_3, currentEvent.getSeason(), currentEvent, PageRequest.of(0, 5))
                     .getContent();
             eventRanking = eventScoreRepository
-                    .findRankingByEvent(currentEvent, PageRequest.of(0, 8))
+                    .findRankingByEvent(currentSeason, currentEvent, PageRequest.of(0, 8))
                     .getContent();
         } else if (currentSeason != null) {
             div1Ranking = seasonScoreRepository

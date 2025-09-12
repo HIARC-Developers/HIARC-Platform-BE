@@ -36,9 +36,7 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                         member.bojHandle,
                         rating.tier,
                         rating.totalScore,
-                        rating.dailyScore,
-                        null,
-                        null))
+                        rating.dailyScore))
                 .from(semesterMember)
                 .join(semesterMember.member, member)
                 .join(member.rating, rating)
@@ -60,9 +58,7 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                         member.bojHandle,
                         rating.tier,
                         rating.totalScore,
-                        rating.dailyScore,
-                        null,
-                        null))
+                        rating.dailyScore))
                 .from(semesterMember)
                 .join(semesterMember.member, member)
                 .join(member.rating, rating)

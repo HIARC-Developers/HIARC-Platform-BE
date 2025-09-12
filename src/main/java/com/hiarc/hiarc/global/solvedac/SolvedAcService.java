@@ -55,7 +55,7 @@ public class SolvedAcService {
             String payloadJson = objectMapper.writeValueAsString(Map.of("handle", handle));
             JsonNode responseNode = lambdaService.invokeLambda(functionName, payloadJson);
 
-            return objectMapper.treeToValue(responseNode.get("body"), SolvedProblemDto.class);
+            return objectMapper.treeToValue(responseNode, SolvedProblemDto.class);
 
         } catch (IOException e) { // 직렬화 실패
             log.error("Failed to process Lambda response for problem stats", e);
@@ -71,7 +71,7 @@ public class SolvedAcService {
             String payloadJson = objectMapper.writeValueAsString(Map.of("handle", handle));
             JsonNode responseNode = lambdaService.invokeLambda(functionName, payloadJson);
 
-            return objectMapper.treeToValue(responseNode.get("body"), TierDto.class);
+            return objectMapper.treeToValue(responseNode, TierDto.class);
 
         } catch (IOException e) { // 직렬화 실패
             log.error("Failed to process Lambda response for problem stats", e);

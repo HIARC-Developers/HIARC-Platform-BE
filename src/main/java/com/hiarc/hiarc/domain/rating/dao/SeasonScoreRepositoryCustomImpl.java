@@ -6,7 +6,7 @@ import static com.hiarc.hiarc.domain.rating.domain.QSeasonScore.seasonScore;
 
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
-import com.hiarc.hiarc.domain.rating.dto.RatingScoreRankingDto;
+import com.hiarc.hiarc.domain.rating.dto.RatingSeasonScoreRankingDto;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
 import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQuery;
@@ -24,17 +24,16 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
 
     @Override
     public Page<RatingScoreRankingResponse> findRankingBySeason(Season season, Pageable pageable) {
-        List<RatingScoreRankingDto> dtos = queryFactory
+        List<RatingSeasonScoreRankingDto> dtos = queryFactory
                 .select(Projections.constructor(
-                        RatingScoreRankingDto.class,
+                        RatingSeasonScoreRankingDto.class,
                         member.id,
                         member.name,
                         member.bojHandle,
                         rating.tier,
                         rating.totalScore,
                         rating.dailyScore,
-                        seasonScore.score,
-                        null))
+                        seasonScore.score))
                 .from(seasonScore)
                 .join(seasonScore.rating, rating)
                 .join(member)
@@ -56,17 +55,16 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
 
     @Override
     public List<RatingScoreRankingResponse> findDivisionRankingBySeason(Division division, Season season) {
-        List<RatingScoreRankingDto> dtos = queryFactory
+        List<RatingSeasonScoreRankingDto> dtos = queryFactory
                 .select(Projections.constructor(
-                        RatingScoreRankingDto.class,
+                        RatingSeasonScoreRankingDto.class,
                         member.id,
                         member.name,
                         member.bojHandle,
                         rating.tier,
                         rating.totalScore,
                         rating.dailyScore,
-                        seasonScore.score,
-                        null))
+                        seasonScore.score))
                 .from(seasonScore)
                 .join(seasonScore.rating, rating)
                 .join(member)
@@ -81,17 +79,16 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
     @Override
     public Page<RatingScoreRankingResponse> findDivisionRankingBySeason(
             Division division, Season season, Pageable pageable) {
-        List<RatingScoreRankingDto> dtos = queryFactory
+        List<RatingSeasonScoreRankingDto> dtos = queryFactory
                 .select(Projections.constructor(
-                        RatingScoreRankingDto.class,
+                        RatingSeasonScoreRankingDto.class,
                         member.id,
                         member.name,
                         member.bojHandle,
                         rating.tier,
                         rating.totalScore,
                         rating.dailyScore,
-                        seasonScore.score,
-                        null))
+                        seasonScore.score))
                 .from(seasonScore)
                 .join(seasonScore.rating, rating)
                 .join(member)

@@ -8,7 +8,7 @@ import static com.hiarc.hiarc.domain.rating.domain.QSeasonScore.seasonScore;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.Season;
-import com.hiarc.hiarc.domain.rating.dto.RatingScoreRankingDto;
+import com.hiarc.hiarc.domain.rating.dto.RatingEventScoreRankingDto;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
 import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQuery;
@@ -25,23 +25,26 @@ public class EventScoreRepositoryCustomImpl implements EventScoreRepositoryCusto
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public Page<RatingScoreRankingResponse> findRankingByEvent(Event event, Pageable pageable) {
-        List<RatingScoreRankingDto> dtos = queryFactory
+    public Page<RatingScoreRankingResponse> findRankingByEvent(Season season, Event event, Pageable pageable) {
+        List<RatingEventScoreRankingDto> dtos = queryFactory
                 .select(Projections.constructor(
-                        RatingScoreRankingDto.class,
+                        RatingEventScoreRankingDto.class,
                         member.id,
                         member.name,
                         member.bojHandle,
                         rating.tier,
                         rating.totalScore,
                         rating.dailyScore,
-                        null,
+                        seasonScore.score,
                         eventScore.score))
-                .from(eventScore)
-                .join(eventScore.rating, rating)
+                .from(rating)
+                .join(seasonScore)
+                .on(seasonScore.rating.eq(rating).and(seasonScore.season.eq(season)))
+                .join(eventScore)
+                .on(eventScore.rating.eq(rating).and(eventScore.event.eq(event)))
                 .join(member)
                 .on(member.rating.eq(rating))
-                .where(eventScore.event.eq(event))
+                .where(seasonScore.season.eq(season).and(eventScore.event.eq(event)))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .orderBy(eventScore.score.desc())
@@ -59,9 +62,9 @@ public class EventScoreRepositoryCustomImpl implements EventScoreRepositoryCusto
     @Override
     public List<RatingScoreRankingResponse> findDivisionRankingBySeasonAndEvent(
             Division division, Season season, Event event) {
-        List<RatingScoreRankingDto> dtos = queryFactory
+        List<RatingEventScoreRankingDto> dtos = queryFactory
                 .select(Projections.constructor(
-                        RatingScoreRankingDto.class,
+                        RatingEventScoreRankingDto.class,
                         member.id,
                         member.name,
                         member.bojHandle,
@@ -70,13 +73,18 @@ public class EventScoreRepositoryCustomImpl implements EventScoreRepositoryCusto
                         rating.dailyScore,
                         seasonScore.score,
                         eventScore.score))
-                .from(seasonScore)
-                .join(seasonScore.rating, rating)
+                .from(rating)
+                .join(seasonScore)
+                .on(seasonScore.rating.eq(rating).and(seasonScore.season.eq(season)))
+                .join(eventScore)
+                .on(eventScore.rating.eq(rating).and(eventScore.event.eq(event)))
                 .join(member)
                 .on(member.rating.eq(rating))
-                .join(eventScore)
-                .on(eventScore.rating.eq(rating))
-                .where(seasonScore.season.eq(season), eventScore.event.eq(event), seasonScore.division.eq(division))
+                .where(seasonScore
+                        .season
+                        .eq(season)
+                        .and(eventScore.event.eq(event))
+                        .and(seasonScore.division.eq(division)))
                 .orderBy(seasonScore.score.desc())
                 .fetch();
 
@@ -86,9 +94,9 @@ public class EventScoreRepositoryCustomImpl implements EventScoreRepositoryCusto
     @Override
     public Page<RatingScoreRankingResponse> findDivisionRankingBySeasonAndEvent(
             Division division, Season season, Event event, Pageable pageable) {
-        List<RatingScoreRankingDto> dtos = queryFactory
+        List<RatingEventScoreRankingDto> dtos = queryFactory
                 .select(Projections.constructor(
-                        RatingScoreRankingDto.class,
+                        RatingEventScoreRankingDto.class,
                         member.id,
                         member.name,
                         member.bojHandle,
@@ -97,13 +105,18 @@ public class EventScoreRepositoryCustomImpl implements EventScoreRepositoryCusto
                         rating.dailyScore,
                         seasonScore.score,
                         eventScore.score))
-                .from(seasonScore)
-                .join(seasonScore.rating, rating)
+                .from(rating)
+                .join(seasonScore)
+                .on(seasonScore.rating.eq(rating).and(seasonScore.season.eq(season)))
+                .join(eventScore)
+                .on(eventScore.rating.eq(rating).and(eventScore.event.eq(event)))
                 .join(member)
                 .on(member.rating.eq(rating))
-                .join(eventScore)
-                .on(eventScore.rating.eq(rating))
-                .where(seasonScore.season.eq(season), eventScore.event.eq(event), seasonScore.division.eq(division))
+                .where(seasonScore
+                        .season
+                        .eq(season)
+                        .and(eventScore.event.eq(event))
+                        .and(seasonScore.division.eq(division)))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .orderBy(seasonScore.score.desc())
