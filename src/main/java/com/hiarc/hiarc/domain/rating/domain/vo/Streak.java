@@ -41,6 +41,9 @@ public class Streak {
         //        if (!this.dataBasedAt.equals(Rating.currentServiceDate())) {
         //            this.advanceOneDay();
         //        }
+        if (isSolvedToday()) {
+            return;
+        }
         currentStreak++;
         streakData = "1" + streakData.substring(1, 365);
     }
