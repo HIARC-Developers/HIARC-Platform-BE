@@ -60,4 +60,8 @@ public class SeasonScore {
     public void increaseScore(int scoreDiff) {
         this.score += scoreDiff;
     }
+
+    public void updateRanking(Integer ranking) {
+        this.ranking = ranking;
+    }
 }

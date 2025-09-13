@@ -18,6 +18,7 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
+import com.hiarc.hiarc.global.util.RatingUtil;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class MemberService {
     private final SemesterMemberRepository semesterMemberRepository;
     private final AwardRepository awardRepository;
     private final MemberUtil memberUtil;
+    private final RatingUtil ratingUtil;
 
     @Transactional
     public Member fetchOrCreateFromOAuth(OAuth2User oAuth2User) {
@@ -41,7 +43,7 @@ public class MemberService {
                 .orElseGet(() -> memberRepository.save(Member.createGuestOf(oAuth2User)));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public MemberProfileResponse getMyProfile() {
         Long memberId =
                 memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
@@ -56,7 +58,7 @@ public class MemberService {
         return MySignupInfoResponse.from(member);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public MemberProfileResponse getMemberProfile(Long memberId) {
         Member member = findMemberById(memberId);
 
@@ -65,8 +67,8 @@ public class MemberService {
         }
 
         // Rating과 Streak는 현재 구현되지 않았으므로 null로 설정
-        MemberRatingDto rating = null;
-        StreakInfoDto streak = null;
+        MemberRatingDto rating = ratingUtil.getMemberRatingDto(member.getRating());
+        StreakInfoDto streak = ratingUtil.getStreakInfoDto(member.getRating());
 
         // Award 정보 수집 - Member를 참조하는 Award 엔티티에서 데이터를 가져와서 매핑
         List<Award> memberAwards = awardRepository.findByMemberId(memberId);
@@ -117,114 +119,6 @@ public class MemberService {
             throw new GeneralException(ErrorStatus.INVALID_MEMBER_INFO);
         }
     }
-
-    /*
-        @Transactional(readOnly = true)
-        public HitingScoreResponse getHitingScore(Long memberId) {
-            Member member = findMemberById(memberId);
-            Season currentSeason = seasonRepository
-                    .findCurrentSeason(LocalDateTime.now())
-                    .orElseThrow(() -> new GeneralException(ErrorStatus.SEASON_NOT_FOUND));
-
-            Integer seasonScore = member.getScoreForSeason(currentSeason);
-
-            return new HitingScoreResponse(
-                    seasonScore,
-                    member.getRating() != null ? member.getRating().getTotalScore() : 0,
-                    member.getRating() != null ? member.getRating().getDailyScore() : 0);
-        }
-
-        @Transactional(readOnly = true)
-        public StreakInfoResponse getStreakInfo(Long memberId) {
-            Member member = findMemberById(memberId);
-            Optional<Season> currentSeasonOpt = seasonRepository.findCurrentSeason(LocalDateTime.now());
-
-            if (currentSeasonOpt.isEmpty()) {
-                throw new GeneralException(ErrorStatus.SEASON_NOT_FOUND);
-            }
-
-            Season currentSeason = currentSeasonOpt.get();
-            LocalDate seasonStartDate =
-                    currentSeason.getDateTimeRange().getStartDateTime().toLocalDate();
-            LocalDate seasonEndDate =
-                    currentSeason.getDateTimeRange().getEndDateTime().toLocalDate();
-
-            String bitStream =
-                    member.getRating() != null ? member.getRating().getStreak().getBitStream() : null;
-            int seasonStreakDays = 0;
-            if (bitStream != null && !bitStream.isEmpty()) {
-                LocalDate today = LocalDate.now();
-                for (LocalDate date = seasonStartDate; !date.isAfter(seasonEndDate); date = date.plusDays(1)) {
-                    int dayIndex = (int) java.time.temporal.ChronoUnit.DAYS.between(date, today);
-                    if (dayIndex >= 0 && dayIndex < bitStream.length() && bitStream.charAt(dayIndex) == '1') {
-                        seasonStreakDays++;
-                    }
-                }
-            }
-
-            return new StreakInfoResponse(
-                    member.getRating() != null
-                            ? member.getRating().getStreak().getCurrentStreak()
-                            : 0,
-                    member.getRating() != null
-                            ? member.getRating().getStreak().getStartedAt()
-                            : null,
-                    seasonStreakDays,
-                    (int) java.time.temporal.ChronoUnit.DAYS.between(seasonStartDate, seasonEndDate) + 1);
-        }
-
-        @Transactional(readOnly = true)
-        public List<CurrentStudyParticipantResponse> getCurrentStudies() {
-            Long memberId = memberUtil.getCurrentMemberId()
-                    .orElseThrow(() -> new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            List<Student> students = studentRepository.findByMemberId(memberId);
-            return students.stream()
-                    .filter(sm -> sm.getStudy().getStudyStatus() == ActiveStatus.IN_PROGRESS)
-                    .map(sm -> new CurrentStudyParticipantResponse(
-                            sm.getStudy().getName(),
-                            sm.getAttendance(),
-                            sm.getAssignment()))
-                    .collect(Collectors.toList());
-        }
-
-        @Transactional(readOnly = true)
-        public Map<Object, List<PastStudyListResponse>> getPastStudies() {
-            Long memberId = memberUtil.getCurrentMemberId()
-                    .orElseThrow(() -> new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            List<Student> students = studentRepository.findByMemberId(memberId);
-            return students.stream()
-                    .filter(sm -> sm.getStudy().getStudyStatus() != ActiveStatus.IN_PROGRESS)
-                    .map(sm -> new PastStudyListResponse(
-                            sm.getStudy().getSemester(),
-                            sm.getStudy().getName(),
-                            sm.getAttendance(),
-                            sm.getAssignment()))
-                    .collect(Collectors.groupingBy(
-                            PastStudyListResponse::semester,
-                            Collectors.toList()));
-        }
-
-        @Transactional(readOnly = true)
-        public StreakHeatmapResponse getStreakHeatmap(Long memberId) {
-            Member member = findMemberById(memberId);
-            return streakService.calculateStreakHeatmap(member);
-        }
-
-        @Transactional(readOnly = true)
-        public List<ExcellentSeasonResponse> getExcellentSeasons(Long memberId) {
-            Member member = findMemberById(memberId);
-            return member.getRating() != null
-                    ? member.getRating().getSeasonScores().stream()
-                            .filter(seasonScore -> seasonScore.getRanking() != null && seasonScore.getRanking() <= 10)
-                            .map(ExcellentSeasonResponse::from)
-                            .sorted((s1, s2) -> s2.getSeasonName().compareTo(s1.getSeasonName())) // 최신 시즌부터 정렬 (예시: 시즌명으로)
-                            .limit(10) // 최대 10개
-                            .collect(Collectors.toList())
-                    : List.from();
-        }
-    */
 
     @Transactional(readOnly = true)
     public List<MemberDto> findMembersBySemester(Long semesterId) {
