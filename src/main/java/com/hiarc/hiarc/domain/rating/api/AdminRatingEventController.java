@@ -47,7 +47,7 @@ public class AdminRatingEventController {
                     "하이팅 역대 시즌을 조회합니다. semesterId가 있을 경우 해당 semester의 이벤트만, seasonId가 있을 경우 해당 season의 이벤트만 조회합니다. 둘 다 있다면 semesterId는 무시하고 seasonId 기준으로 동작합니다.")
     @GetMapping
     public ResponseEntity<List<RatingEventSimpleResponse>> getAllRatingEvents(
-            @RequestParam Long semesterId, @RequestParam Long seasonId) {
+            @RequestParam(required = false) Long semesterId, @RequestParam(required = false) Long seasonId) {
         return ResponseEntity.ok(adminRatingEventService.getAllRatingEvents(semesterId, seasonId));
     }
 

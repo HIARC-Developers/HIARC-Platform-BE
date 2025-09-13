@@ -43,7 +43,8 @@ public class AdminRatingSeasonController {
 
     @Operation(summary = "하이팅 역대 시즌 조회", description = "하이팅 역대 시즌을 조회합니다. semesterId가 있을 경우 해당 semester의 시즌만 조회합니다.")
     @GetMapping
-    public ResponseEntity<List<RatingSeasonSimpleResponse>> getAllRatingSeasons(@RequestParam Long semesterId) {
+    public ResponseEntity<List<RatingSeasonSimpleResponse>> getAllRatingSeasons(
+            @RequestParam(required = false) Long semesterId) {
         return ResponseEntity.ok(adminRatingSeasonService.getAllRatingSeasons(semesterId));
     }
 
