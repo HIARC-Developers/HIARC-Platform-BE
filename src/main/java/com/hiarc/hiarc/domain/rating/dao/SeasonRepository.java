@@ -2,7 +2,6 @@ package com.hiarc.hiarc.domain.rating.dao;
 
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -63,5 +62,5 @@ public interface SeasonRepository extends JpaRepository<Season, Long> {
             WHERE (s.dateTimeRange.startDateTime BETWEEN :start AND :end)
                 OR (s.dateTimeRange.endDateTime BETWEEN :start AND :end)
             """)
-    List<Season> findAllSeasonBetween(@Param("start") LocalDate start, @Param("end") LocalDate end);
+    List<Season> findAllSeasonBetween(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 }

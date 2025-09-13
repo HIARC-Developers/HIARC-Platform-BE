@@ -50,7 +50,7 @@ public class ScheduleService {
         }
 
         // Todo: Rating 로직은 schedules 필드에 병합한다.
-        for (Season season : seasonRepository.findAllSeasonBetween(startDate, endDate)) {
+        for (Season season : seasonRepository.findAllSeasonBetween(startDateTime, endDateTime)) {
             LocalDate seasonStart = season.getDateTimeRange().getStartDateTime().toLocalDate();
             LocalDate seasonEnd = season.getDateTimeRange().getEndDateTime().toLocalDate();
 
@@ -60,7 +60,7 @@ public class ScheduleService {
             }
         }
 
-        for (Event event : eventRepository.findAllEventBetween(startDate, endDate)) {
+        for (Event event : eventRepository.findAllEventBetween(startDateTime, endDateTime)) {
             LocalDate eventStart = event.getDateTimeRange().getStartDateTime().toLocalDate();
             LocalDate eventEnd = event.getDateTimeRange().getEndDateTime().toLocalDate();
 
