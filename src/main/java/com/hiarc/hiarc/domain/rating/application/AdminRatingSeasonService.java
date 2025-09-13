@@ -15,6 +15,7 @@ import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
@@ -33,12 +34,17 @@ public class AdminRatingSeasonService {
     private final SeasonRepository seasonRepository;
     private final SemesterMemberRepository semesterMemberRepository;
     private final SeasonScoreRepository seasonScoreRepository;
+    private final SemesterUtil semesterUtil;
 
     @Transactional
     public void createRatingSeason(RatingSeasonCreateRequest request) {
-        Semester semester = semesterRepository
-                .findById(request.semesterId())
-                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
+        Semester semester = Optional.ofNullable(request.semesterId())
+                .map(semesterId -> semesterRepository
+                        .findById(semesterId)
+                        .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND)))
+                .orElse(semesterUtil
+                        .getCurrentSemester()
+                        .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND)));
 
         validateSeasonRange(request.seasonStartAt(), request.seasonEndAt(), semester);
 
