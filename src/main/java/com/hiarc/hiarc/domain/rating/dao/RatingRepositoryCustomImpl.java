@@ -95,6 +95,8 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                 .join(semesterMember.member, member)
                 .join(member.rating, rating)
                 .where(semesterMember.semester.eq(semester))
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
                 .orderBy(rating.streak.currentStreak.desc())
                 .fetch();
 

@@ -48,6 +48,7 @@ public class RatingService {
         return RatingInfoResponse.from();
     }
 
+    @Transactional(readOnly = true)
     public RatingDivisionRankingResponse getDivisionRanking(Integer division) {
         Semester semester = semesterUtil
                 .getCurrentSemester()
@@ -82,6 +83,7 @@ public class RatingService {
                 streakRatio, ratingRepository.findDivisionRankingBySemester(Division.getDivision(division), semester));
     }
 
+    @Transactional(readOnly = true)
     public Page<RatingStreakRankingResponse> getStreakRanking(Pageable pageable) {
         Semester currentSemester = semesterUtil
                 .getCurrentSemester()
@@ -92,6 +94,7 @@ public class RatingService {
                 currentSemester, pageable, Rating.currentServiceDate(), currentSeason);
     }
 
+    @Transactional(readOnly = true)
     public RatingOverviewResponse getRatingOverview() {
         List<RatingScoreRankingResponse> div1Ranking;
         List<RatingScoreRankingResponse> div2Ranking;
