@@ -3,6 +3,7 @@ package com.hiarc.hiarc.domain.rating.application;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
+import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonCreateRequest;
@@ -103,12 +104,14 @@ public class AdminRatingSeasonService {
     }
 
     @Transactional(readOnly = true)
-    public Page<RatingScoreRankingResponse> getRatingSeasonRanking(Long seasonId, Pageable pageable) {
+    public Page<RatingScoreRankingResponse> getRatingSeasonRanking(Long seasonId, Integer division, Pageable pageable) {
         Season season = seasonRepository
                 .findById(seasonId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_SEASON_NOT_FOUND));
 
-        return seasonScoreRepository.findRankingBySeason(season, pageable);
+        Division div = Optional.ofNullable(division).map(Division::getDivision).orElse(null);
+
+        return seasonScoreRepository.findRankingBySeason(season, div, pageable);
     }
 
     private void validateSeasonRange(LocalDateTime seasonStartAt, LocalDateTime seasonEndAt, Semester semester) {

@@ -57,10 +57,10 @@ public class AdminRatingSeasonController {
         return ResponseEntity.ok(adminRatingSeasonService.getRatingSeason(seasonId));
     }
 
-    @Operation(summary = "하이팅 특정 시즌 랭킹 조회", description = "하이팅 특정 시즌 랭킹을 조회합니다.")
+    @Operation(summary = "하이팅 특정 시즌 랭킹 조회", description = "하이팅 특정 시즌 랭킹을 조회합니다. division 파라미터를 통해 특정 디비전만 조회 가능합니다.")
     @GetMapping("/{seasonId}/ranking")
     public ResponseEntity<Page<RatingScoreRankingResponse>> getRatingSeasonRanking(
-            @PathVariable Long seasonId, Pageable pageable) {
-        return ResponseEntity.ok(adminRatingSeasonService.getRatingSeasonRanking(seasonId, pageable));
+            @PathVariable Long seasonId, @RequestParam(required = false) Integer division, Pageable pageable) {
+        return ResponseEntity.ok(adminRatingSeasonService.getRatingSeasonRanking(seasonId, division, pageable));
     }
 }
