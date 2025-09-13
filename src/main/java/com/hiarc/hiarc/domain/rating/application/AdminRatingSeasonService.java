@@ -79,7 +79,11 @@ public class AdminRatingSeasonService {
                 ? request.seasonEndAt()
                 : season.getDateTimeRange().getEndDateTime();
 
-        validateSeasonRange(seasonStartAt, seasonEndAt, season.getSemester());
+        if (season.getSeasonStatus() == ActiveStatus.PREPARING) {
+            validateSeasonRange(seasonStartAt, seasonEndAt, season.getSemester());
+        } else if (season.getSeasonStatus() == ActiveStatus.IN_PROGRESS) {
+            validateInProgressSeasonRange(seasonStartAt, seasonEndAt, season.getSemester());
+        }
 
         if (seasonRepository.existsOverlapExcludeSelf(seasonStartAt, seasonEndAt, season.getSemester(), season)) {
             throw new GeneralException(ErrorStatus.RATING_SEASON_OVERLAP);
@@ -126,6 +130,17 @@ public class AdminRatingSeasonService {
         }
         if (seasonStartAt.isBefore(LocalDateTime.now())) {
             throw new GeneralException(ErrorStatus.RATING_SEASON_START_BEFORE_NOW);
+        }
+        if (seasonStartAt.isBefore(semester.getStartDate().atTime(LocalTime.MIN))
+                || seasonEndAt.isAfter(semester.getEndDate().atTime(LocalTime.MAX))) {
+            throw new GeneralException(ErrorStatus.RATING_SEASON_NOT_IN_SEMESTER);
+        }
+    }
+
+    private void validateInProgressSeasonRange(
+            LocalDateTime seasonStartAt, LocalDateTime seasonEndAt, Semester semester) {
+        if (seasonStartAt.isAfter(seasonEndAt)) {
+            throw new GeneralException(ErrorStatus.RATING_SEASON_START_AFTER_END);
         }
         if (seasonStartAt.isBefore(semester.getStartDate().atTime(LocalTime.MIN))
                 || seasonEndAt.isAfter(semester.getEndDate().atTime(LocalTime.MAX))) {

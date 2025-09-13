@@ -73,7 +73,11 @@ public class AdminRatingEventService {
                 ? request.eventEndAt()
                 : event.getDateTimeRange().getEndDateTime();
 
-        validateEventRange(eventStartAt, eventEndAt, event.getSeason());
+        if (event.getEventStatus() == ActiveStatus.PREPARING) {
+            validateEventRange(eventStartAt, eventEndAt, event.getSeason());
+        } else if (event.getEventStatus() == ActiveStatus.IN_PROGRESS) {
+            validateInProgressEventRange(eventStartAt, eventEndAt, event.getSeason());
+        }
 
         if (eventRepository.existsOverlapExcludeSelf(eventStartAt, eventEndAt, event.getSeason(), event)) {
             throw new GeneralException(ErrorStatus.RATING_EVENT_OVERLAP);
@@ -128,6 +132,16 @@ public class AdminRatingEventService {
         }
         if (eventStartAt.isBefore(LocalDateTime.now())) {
             throw new GeneralException(ErrorStatus.RATING_EVENT_START_BEFORE_NOW);
+        }
+        if (eventStartAt.isBefore(season.getDateTimeRange().getStartDateTime())
+                || eventEndAt.isAfter(season.getDateTimeRange().getEndDateTime())) {
+            throw new GeneralException(ErrorStatus.RATING_EVENT_NOT_IN_SEASON);
+        }
+    }
+
+    private void validateInProgressEventRange(LocalDateTime eventStartAt, LocalDateTime eventEndAt, Season season) {
+        if (eventStartAt.isAfter(eventEndAt)) {
+            throw new GeneralException(ErrorStatus.RATING_EVENT_START_AFTER_END);
         }
         if (eventStartAt.isBefore(season.getDateTimeRange().getStartDateTime())
                 || eventEndAt.isAfter(season.getDateTimeRange().getEndDateTime())) {
