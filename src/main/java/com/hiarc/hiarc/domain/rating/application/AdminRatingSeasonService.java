@@ -3,6 +3,7 @@ package com.hiarc.hiarc.domain.rating.application;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
+import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonCreateRequest;
@@ -14,6 +15,7 @@ import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
@@ -32,12 +34,17 @@ public class AdminRatingSeasonService {
     private final SeasonRepository seasonRepository;
     private final SemesterMemberRepository semesterMemberRepository;
     private final SeasonScoreRepository seasonScoreRepository;
+    private final SemesterUtil semesterUtil;
 
     @Transactional
     public void createRatingSeason(RatingSeasonCreateRequest request) {
-        Semester semester = semesterRepository
-                .findById(request.semesterId())
-                .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
+        Semester semester = Optional.ofNullable(request.semesterId())
+                .map(semesterId -> semesterRepository
+                        .findById(semesterId)
+                        .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND)))
+                .orElse(semesterUtil
+                        .getCurrentSemester()
+                        .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND)));
 
         validateSeasonRange(request.seasonStartAt(), request.seasonEndAt(), semester);
 
@@ -103,17 +110,22 @@ public class AdminRatingSeasonService {
     }
 
     @Transactional(readOnly = true)
-    public Page<RatingScoreRankingResponse> getRatingSeasonRanking(Long seasonId, Pageable pageable) {
+    public Page<RatingScoreRankingResponse> getRatingSeasonRanking(Long seasonId, Integer division, Pageable pageable) {
         Season season = seasonRepository
                 .findById(seasonId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_SEASON_NOT_FOUND));
 
-        return seasonScoreRepository.findRankingBySeason(season, pageable);
+        Division div = Optional.ofNullable(division).map(Division::getDivision).orElse(null);
+
+        return seasonScoreRepository.findRankingBySeason(season, div, pageable);
     }
 
     private void validateSeasonRange(LocalDateTime seasonStartAt, LocalDateTime seasonEndAt, Semester semester) {
         if (seasonStartAt.isAfter(seasonEndAt)) {
             throw new GeneralException(ErrorStatus.RATING_SEASON_START_AFTER_END);
+        }
+        if (seasonStartAt.isBefore(LocalDateTime.now())) {
+            throw new GeneralException(ErrorStatus.RATING_SEASON_START_BEFORE_NOW);
         }
         if (seasonStartAt.isBefore(semester.getStartDate().atTime(LocalTime.MIN))
                 || seasonEndAt.isAfter(semester.getEndDate().atTime(LocalTime.MAX))) {

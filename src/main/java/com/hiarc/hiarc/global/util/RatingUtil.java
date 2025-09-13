@@ -84,7 +84,11 @@ public class RatingUtil {
             scoreDiff *= currentEvent.getScoreMultiplier(); // 이벤트 배율 적용
             EventScore eventScore = eventScoreRepository
                     .findByRatingAndEvent(rating, currentEvent)
-                    .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_EVENT_SCORE_NOT_FOUND));
+                    .orElse(null);
+            if (eventScore == null) { // eventScore 레코드 존재하지 않을 경우 생성
+                eventScore = EventScore.createEventScore(currentEvent, rating);
+                eventScoreRepository.save(eventScore);
+            }
             eventScore.increaseScore(scoreDiff);
         }
 
@@ -92,7 +96,11 @@ public class RatingUtil {
         if (currentSeason != null) {
             SeasonScore seasonScore = seasonScoreRepository
                     .findByRatingAndSeason(rating, currentSeason)
-                    .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_SEASON_SCORE_NOT_FOUND));
+                    .orElse(null);
+            if (seasonScore == null) {
+                seasonScore = SeasonScore.createSeasonScore(currentSeason, rating);
+                seasonScoreRepository.save(seasonScore);
+            }
             seasonScore.increaseScore(scoreDiff);
         }
 
@@ -113,7 +121,11 @@ public class RatingUtil {
             if (currentSeason != null) {
                 SeasonScore seasonScore = seasonScoreRepository
                         .findByRatingAndSeason(rating, currentSeason)
-                        .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_SEASON_SCORE_NOT_FOUND));
+                        .orElse(null);
+                if (seasonScore == null) {
+                    seasonScore = SeasonScore.createSeasonScore(currentSeason, rating);
+                    seasonScoreRepository.save(seasonScore);
+                }
                 seasonScore.updateDivision(tier);
             }
             rating.activateTierUpdate();

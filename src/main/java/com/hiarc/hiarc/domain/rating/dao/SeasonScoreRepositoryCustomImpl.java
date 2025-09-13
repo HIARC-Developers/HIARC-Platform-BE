@@ -9,6 +9,7 @@ import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.RatingSeasonScoreRankingDto;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
 import com.querydsl.core.types.Projections;
+import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
@@ -23,7 +24,7 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public Page<RatingScoreRankingResponse> findRankingBySeason(Season season, Pageable pageable) {
+    public Page<RatingScoreRankingResponse> findRankingBySeason(Season season, Division division, Pageable pageable) {
         List<RatingSeasonScoreRankingDto> dtos = queryFactory
                 .select(Projections.constructor(
                         RatingSeasonScoreRankingDto.class,
@@ -38,7 +39,7 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
                 .join(seasonScore.rating, rating)
                 .join(member)
                 .on(member.rating.eq(rating))
-                .where(seasonScore.season.eq(season))
+                .where(seasonScore.season.eq(season), eqDivision(division))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .orderBy(seasonScore.score.desc())
@@ -106,5 +107,9 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
                 queryFactory.select(seasonScore.count()).from(seasonScore).where(seasonScore.season.eq(season));
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
+    }
+
+    private BooleanExpression eqDivision(Division division) {
+        return division != null ? seasonScore.division.eq(division) : null;
     }
 }

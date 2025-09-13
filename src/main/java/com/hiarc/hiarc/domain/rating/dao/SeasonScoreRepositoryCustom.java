@@ -9,7 +9,7 @@ import org.springframework.data.domain.Pageable;
 
 public interface SeasonScoreRepositoryCustom {
 
-    Page<RatingScoreRankingResponse> findRankingBySeason(Season season, Pageable pageable);
+    Page<RatingScoreRankingResponse> findRankingBySeason(Season season, Division division, Pageable pageable);
 
     List<RatingScoreRankingResponse> findDivisionRankingBySeason(Division division, Season season);
 
