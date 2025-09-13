@@ -4,10 +4,16 @@ import static com.hiarc.hiarc.domain.announcement.domain.AnnouncementType.*;
 
 import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.announcement.domain.Announcement;
+import com.hiarc.hiarc.domain.rating.dao.EventRepository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
+import com.hiarc.hiarc.domain.rating.domain.Event;
+import com.hiarc.hiarc.domain.rating.domain.Season;
+import com.hiarc.hiarc.domain.schedule.dto.RatingScheduleDto;
 import com.hiarc.hiarc.domain.schedule.dto.ScheduleDto;
 import com.hiarc.hiarc.domain.schedule.dto.request.ScheduleRequestParam;
 import com.hiarc.hiarc.domain.schedule.dto.response.DayScheduleResponse;
 import com.hiarc.hiarc.domain.schedule.dto.response.UpcomingScheduleResponse;
+import com.hiarc.hiarc.global.util.RatingUtil;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -23,6 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class ScheduleService {
 
     private final AnnouncementRepository announcementRepository;
+    private final RatingUtil ratingUtil;
+    private final SeasonRepository seasonRepository;
+    private final EventRepository eventRepository;
 
     @Transactional(readOnly = true)
     public List<DayScheduleResponse> getSchedule(ScheduleRequestParam request) {
@@ -41,6 +50,25 @@ public class ScheduleService {
         }
 
         // Todo: Rating 로직은 schedules 필드에 병합한다.
+        for (Season season : seasonRepository.findAllSeasonBetween(startDate, endDate)) {
+            LocalDate seasonStart = season.getDateTimeRange().getStartDateTime().toLocalDate();
+            LocalDate seasonEnd = season.getDateTimeRange().getEndDateTime().toLocalDate();
+
+            for (LocalDate date = seasonStart; !date.isAfter(seasonEnd); date = date.plusDays(1)) {
+                DayScheduleResponse response = scheduleMap.get(date);
+                response.schedules().add(ScheduleDto.fromSeason(season));
+            }
+        }
+
+        for (Event event : eventRepository.findAllEventBetween(startDate, endDate)) {
+            LocalDate eventStart = event.getDateTimeRange().getStartDateTime().toLocalDate();
+            LocalDate eventEnd = event.getDateTimeRange().getEndDateTime().toLocalDate();
+
+            for (LocalDate date = eventStart; !date.isAfter(eventEnd); date = date.plusDays(1)) {
+                DayScheduleResponse response = scheduleMap.get(date);
+                response.schedules().add(ScheduleDto.fromEvent(event));
+            }
+        }
 
         // Schedule Form & Not Schedule Form 한번에 조회
         List<Announcement> announcements =
@@ -68,6 +96,9 @@ public class ScheduleService {
         LocalDateTime now = LocalDateTime.now();
 
         // Todo: Rating 로직
+        RatingScheduleDto rating = RatingScheduleDto.of(
+                ratingUtil.getCurrentSeason().orElse(null),
+                ratingUtil.getCurrentEvent().orElse(null));
 
         List<Announcement> futureSchedules =
                 announcementRepository.findPublicScheduleAtFutureExclude(now, EXTERNAL, PageRequest.of(0, 10));
@@ -79,7 +110,7 @@ public class ScheduleService {
         List<Announcement> pastSchedules =
                 announcementRepository.findPublicScheduleAtPastExclude(now, EXTERNAL, PageRequest.of(0, remainCount));
 
-        return UpcomingScheduleResponse.of(null, futureSchedules, pastSchedules);
+        return UpcomingScheduleResponse.of(rating, futureSchedules, pastSchedules);
     }
 
     @Transactional(readOnly = true)
