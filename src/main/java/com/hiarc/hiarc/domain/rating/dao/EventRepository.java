@@ -3,6 +3,7 @@ package com.hiarc.hiarc.domain.rating.dao;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -67,4 +68,13 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             ORDER BY e.dateTimeRange.startDateTime ASC
             """)
     List<Event> findAllBySemester(@Param("semester") Semester semester);
+
+    @Query(
+            """
+            SELECT e
+            FROM Event e
+            WHERE (e.dateTimeRange.startDateTime BETWEEN :start AND :end)
+                OR (e.dateTimeRange.endDateTime BETWEEN :start AND :end)
+            """)
+    List<Event> findAllEventBetween(@Param("start") LocalDate start, @Param("end") LocalDate end);
 }

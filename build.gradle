@@ -83,7 +83,7 @@ sourceSets {
 
 // compileJava 설정
 compileJava {
-	options.annotationProcessorGeneratedSourcesDirectory = file(generated)
+	options.generatedSourceOutputDirectory = file(generated)
 }
 
 // clean 시 generated 폴더 삭제

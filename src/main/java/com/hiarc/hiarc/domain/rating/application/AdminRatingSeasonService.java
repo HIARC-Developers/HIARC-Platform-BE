@@ -49,6 +49,7 @@ public class AdminRatingSeasonService {
                 Season.createSeason(request.description(), request.seasonStartAt(), request.seasonEndAt(), semester);
         seasonRepository.save(season);
 
+        // Todo: 큐에서 업데이트 할때, seasonScores 존재하지 않을 경우 생성 필요.
         List<SeasonScore> seasonScores = semesterMemberRepository.findRatingsBySemester(semester).stream()
                 .map(rating -> SeasonScore.createSeasonScore(season, rating))
                 .toList();

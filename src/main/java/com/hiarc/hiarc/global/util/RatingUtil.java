@@ -1,17 +1,23 @@
 package com.hiarc.hiarc.global.util;
 
+import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dto.MemberRatingDto;
+import com.hiarc.hiarc.domain.member.dto.MemberRatingRecordDto;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.EventScoreRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
 import com.hiarc.hiarc.domain.rating.domain.*;
 import com.hiarc.hiarc.domain.rating.domain.vo.Solved;
+import com.hiarc.hiarc.domain.rating.dto.StreakInfoDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import com.hiarc.hiarc.global.solvedac.dto.SolvedProblemDto;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -115,5 +121,60 @@ public class RatingUtil {
 
         // 티어 갱신 및 디비전 갱신 (시즌 디비전은 유지)
         rating.updateTierAndDivision(tier);
+    }
+
+    @Transactional
+    public MemberRatingDto getMemberRatingDto(Rating rating) {
+        Integer currentSeasonScore = getCurrentSeason()
+                .flatMap(season -> seasonScoreRepository.findByRatingAndSeason(rating, season))
+                .map(SeasonScore::getScore)
+                .orElse(null); // null 대신 기본값(예: 0) 가능
+
+        List<SeasonScore> seasonScores = seasonScoreRepository.findAllByRating(rating).stream()
+                .filter(seasonScore -> seasonScore.getSeason().getSeasonStatus() == ActiveStatus.CLOSED)
+                .toList();
+
+        List<MemberRatingRecordDto> ratingRecords = getMemberRatingRecordDtoList(seasonScores);
+
+        return new MemberRatingDto(currentSeasonScore, rating.getTotalScore(), rating.getDailyScore(), ratingRecords);
+    }
+
+    @Transactional
+    protected List<MemberRatingRecordDto> getMemberRatingRecordDtoList(List<SeasonScore> seasonScores) {
+        List<MemberRatingRecordDto> memberRatingRecordDtoList = new ArrayList<>();
+        for (SeasonScore seasonScore : seasonScores) {
+            if (seasonScore.getRanking() == null) {
+                updateSeasonRanking(seasonScore.getSeason(), seasonScore.getDivision());
+            }
+            memberRatingRecordDtoList.add(MemberRatingRecordDto.from(seasonScore));
+        }
+        return memberRatingRecordDtoList;
+    }
+
+    @Transactional
+    protected void updateSeasonRanking(Season season, Division division) {
+        List<SeasonScore> seasonScores =
+                seasonScoreRepository.findAllBySeasonAndDivisionOrderByScoreDesc(season, division);
+
+        int ranking = 1;
+        int prevScore = Integer.MIN_VALUE; // 존재할 수 없는 점수 값
+        int count = 0;
+
+        for (SeasonScore seasonScore : seasonScores) {
+            count++;
+            if (seasonScore.getScore() != prevScore) {
+                ranking = count;
+                prevScore = seasonScore.getScore();
+            }
+            seasonScore.updateRanking(ranking);
+        }
+    }
+
+    @Transactional
+    public StreakInfoDto getStreakInfoDto(Rating rating) {
+        return StreakInfoDto.of(
+                rating.getStreak(),
+                Rating.currentServiceDate(),
+                getCurrentSeason().orElse(null));
     }
 }
