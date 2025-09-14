@@ -146,21 +146,23 @@ public class RatingUtil {
                 .filter(seasonScore -> seasonScore.getSeason().getSeasonStatus() == ActiveStatus.CLOSED)
                 .toList();
 
-        List<MemberRatingRecordDto> ratingRecords = getMemberRatingRecordDtoList(seasonScores);
+        List<MemberRatingRecordDto> ratingRecords = getMemberTop10RatingRecords(seasonScores);
 
         return new MemberRatingDto(currentSeasonScore, rating.getTotalScore(), rating.getDailyScore(), ratingRecords);
     }
 
     @Transactional
-    protected List<MemberRatingRecordDto> getMemberRatingRecordDtoList(List<SeasonScore> seasonScores) {
-        List<MemberRatingRecordDto> memberRatingRecordDtoList = new ArrayList<>();
+    protected List<MemberRatingRecordDto> getMemberTop10RatingRecords(List<SeasonScore> seasonScores) {
+        List<MemberRatingRecordDto> memberTop10RatingRecords = new ArrayList<>();
         for (SeasonScore seasonScore : seasonScores) {
             if (seasonScore.getRanking() == null) {
                 updateSeasonRanking(seasonScore.getSeason(), seasonScore.getDivision());
             }
-            memberRatingRecordDtoList.add(MemberRatingRecordDto.from(seasonScore));
+            if (seasonScore.getRanking() <= 10) {
+                memberTop10RatingRecords.add(MemberRatingRecordDto.from(seasonScore));
+            }
         }
-        return memberRatingRecordDtoList;
+        return memberTop10RatingRecords;
     }
 
     @Transactional
