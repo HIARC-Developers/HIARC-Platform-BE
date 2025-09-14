@@ -42,7 +42,7 @@ public class ScheduleService {
         LocalDate endDate = median.plusDays(range / 2);
 
         LocalDateTime startDateTime = median.minusDays(range / 2).atTime(LocalTime.MIN);
-        LocalDateTime endDateTime = median.plusDays(range / 2).atTime(LocalTime.MAX);
+        LocalDateTime endDateTime = median.plusDays(range / 2).atTime(LocalTime.of(23, 59, 59, 999_999_000));
 
         Map<LocalDate, DayScheduleResponse> scheduleMap = new HashMap<>();
         for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
