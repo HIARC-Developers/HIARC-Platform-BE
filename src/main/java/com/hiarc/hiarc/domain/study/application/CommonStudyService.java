@@ -97,12 +97,14 @@ public class CommonStudyService {
         if (isCurrent == null || isCurrent) {
             return studySet.stream()
                     .filter(s -> s.getSemester().equals(currentSemester))
+                    .filter(s -> s.getStudyStatus() != ActiveStatus.PREPARING)
                     .sorted(Comparator.comparing(Study::getId))
                     .map(s -> MyStudyResponse.from(s, currentMember))
                     .toList();
         }
         return studySet.stream()
                 .filter(s -> !s.getSemester().equals(currentSemester))
+                .filter(s -> s.getStudyStatus() != ActiveStatus.PREPARING)
                 .sorted(Comparator.comparing(Study::getId))
                 .map(s -> MyStudyResponse.from(s, currentMember))
                 .toList();
@@ -115,8 +117,11 @@ public class CommonStudyService {
 
         Member currentMember = memberUtil.getCurrentMember().orElse(null);
 
-        // 수강생 아님
+        // 로그인 안함
         if (currentMember == null) {
+            if (study.getStudyStatus() == ActiveStatus.PREPARING) {
+                throw new GeneralException(ErrorStatus.FORBIDDEN);
+            }
             return StudyDetailResponse.from(study, false, false);
         }
 
@@ -126,6 +131,9 @@ public class CommonStudyService {
 
         // 강사임
         if (study.getInstructor().equals(currentMember)) {
+            if (study.getStudyStatus() == ActiveStatus.PREPARING && currentMember.getMemberRole() != MemberRole.ADMIN) {
+                throw new GeneralException(ErrorStatus.FORBIDDEN);
+            }
             if (study.getSemester().equals(currentSemester)) {
                 return StudyDetailResponse.from(study, true, false);
             } else { // 강사 학기가 끝난 경우 학생 뷰와 동일하게 보여져야 함.
@@ -135,10 +143,16 @@ public class CommonStudyService {
 
         // 수강생 아님
         if (studentRepository.findByMemberAndStudy(currentMember, study).isEmpty()) {
+            if (study.getStudyStatus() == ActiveStatus.PREPARING && currentMember.getMemberRole() != MemberRole.ADMIN) {
+                throw new GeneralException(ErrorStatus.FORBIDDEN);
+            }
             return StudyDetailResponse.from(study, false, false);
         }
 
         // 수강생임
+        if (study.getStudyStatus() == ActiveStatus.PREPARING && currentMember.getMemberRole() != MemberRole.ADMIN) {
+            throw new GeneralException(ErrorStatus.FORBIDDEN);
+        }
         return StudyDetailResponse.from(study, false, true);
     }
 

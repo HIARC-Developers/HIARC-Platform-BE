@@ -78,7 +78,7 @@ public enum ErrorStatus implements BaseErrorCode {
     STUDY_RECRUIT_START_AFTER_END(HttpStatus.BAD_REQUEST, "STUDY4021", "스터디 모집 시작일이 모집 종료일 이후일 수 없습니다."),
     STUDY_RECRUIT_END_AFTER_STUDY_END(HttpStatus.BAD_REQUEST, "STUDY4022", "스터디 모집 종료일이 스터디 종료일 이후일 수 없습니다"),
     STUDY_NOT_IN_SEMESTER(HttpStatus.BAD_REQUEST, "STUDY4023", "스터디 진행 기간이 입력한 학기와 일치하지 않습니다."),
-    NOT_APPLIED_STUDY(HttpStatus.BAD_REQUEST, "STUDY4024", "이 스터디의 수강생이 아니므로 접근 불가합니다."),
+    NOT_APPLIED_STUDY(HttpStatus.FORBIDDEN, "STUDY4024", "이 스터디의 수강생이 아니므로 접근 불가합니다."),
     NOT_GROUP_STUDY(HttpStatus.BAD_REQUEST, "STUDY4025", "스터디가 조 형식을 지원하지 않습니다."),
     STUDY_GROUP_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4026", "스터디 조를 찾을 수 없습니다."),
     HAS_STUDY_GROUP_ALREADY(HttpStatus.BAD_REQUEST, "STUDY4027", "이미 스터디 조가 배정되어 있습니다."),
@@ -158,7 +158,9 @@ public enum ErrorStatus implements BaseErrorCode {
     RATING_EVENT_IN_PROGRESS_DATE_UNMODIFIABLE(HttpStatus.BAD_REQUEST, "RATING4014", "진행중인 이벤트의 시작일시는 수정할 수 없습니다."),
     RATING_EVENT_CLOSED_DATE_UNMODIFIABLE(HttpStatus.BAD_REQUEST, "RATING4015", "종료된 이벤트의 일정은 수정할 수 없습니다."),
     RATING_SEASON_START_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4016", "시즌 시작일시가 현재 이전일 수 없습니다."),
-    RATING_EVENT_START_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4017", "이벤트 시작일시가 현재 이전일 수 없습니다.");
+    RATING_EVENT_START_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4017", "이벤트 시작일시가 현재 이전일 수 없습니다."),
+    RATING_SEASON_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4018", "시즌 종료일시가 현재 이전일 수 없습니다."),
+    RATING_EVENT_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4019", "이벤트 종료일시가 현재 이전일 수 없습니다.");
 
     private final HttpStatus httpStatus;
     private final String code;

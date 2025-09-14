@@ -141,6 +141,9 @@ public class AdminRatingEventService {
         if (eventStartAt.isAfter(eventEndAt)) {
             throw new GeneralException(ErrorStatus.RATING_EVENT_START_AFTER_END);
         }
+        if (eventEndAt.isBefore(LocalDateTime.now())) {
+            throw new GeneralException(ErrorStatus.RATING_EVENT_END_BEFORE_NOW);
+        }
         if (eventStartAt.isBefore(season.getDateTimeRange().getStartDateTime())
                 || eventEndAt.isAfter(season.getDateTimeRange().getEndDateTime())) {
             throw new GeneralException(ErrorStatus.RATING_EVENT_NOT_IN_SEASON);

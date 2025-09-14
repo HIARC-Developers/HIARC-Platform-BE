@@ -140,6 +140,9 @@ public class AdminRatingSeasonService {
         if (seasonStartAt.isAfter(seasonEndAt)) {
             throw new GeneralException(ErrorStatus.RATING_SEASON_START_AFTER_END);
         }
+        if (seasonEndAt.isBefore(LocalDateTime.now())) {
+            throw new GeneralException(ErrorStatus.RATING_SEASON_END_BEFORE_NOW);
+        }
         if (seasonStartAt.isBefore(semester.getStartDate().atTime(LocalTime.MIN))
                 || seasonEndAt.isAfter(semester.getEndDate().atTime(LocalTime.MAX))) {
             throw new GeneralException(ErrorStatus.RATING_SEASON_NOT_IN_SEMESTER);
