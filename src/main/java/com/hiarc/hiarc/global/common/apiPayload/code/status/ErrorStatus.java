@@ -158,7 +158,9 @@ public enum ErrorStatus implements BaseErrorCode {
     RATING_EVENT_IN_PROGRESS_DATE_UNMODIFIABLE(HttpStatus.BAD_REQUEST, "RATING4014", "진행중인 이벤트의 시작일시는 수정할 수 없습니다."),
     RATING_EVENT_CLOSED_DATE_UNMODIFIABLE(HttpStatus.BAD_REQUEST, "RATING4015", "종료된 이벤트의 일정은 수정할 수 없습니다."),
     RATING_SEASON_START_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4016", "시즌 시작일시가 현재 이전일 수 없습니다."),
-    RATING_EVENT_START_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4017", "이벤트 시작일시가 현재 이전일 수 없습니다.");
+    RATING_EVENT_START_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4017", "이벤트 시작일시가 현재 이전일 수 없습니다."),
+    RATING_SEASON_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4018", "시즌 종료일시가 현재 이전일 수 없습니다."),
+    RATING_EVENT_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4019", "이벤트 종료일시가 현재 이전일 수 없습니다.");
 
     private final HttpStatus httpStatus;
     private final String code;
