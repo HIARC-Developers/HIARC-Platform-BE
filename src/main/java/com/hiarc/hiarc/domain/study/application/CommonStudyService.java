@@ -97,12 +97,14 @@ public class CommonStudyService {
         if (isCurrent == null || isCurrent) {
             return studySet.stream()
                     .filter(s -> s.getSemester().equals(currentSemester))
+                    .filter(s -> s.getStudyStatus() != ActiveStatus.PREPARING)
                     .sorted(Comparator.comparing(Study::getId))
                     .map(s -> MyStudyResponse.from(s, currentMember))
                     .toList();
         }
         return studySet.stream()
                 .filter(s -> !s.getSemester().equals(currentSemester))
+                .filter(s -> s.getStudyStatus() != ActiveStatus.PREPARING)
                 .sorted(Comparator.comparing(Study::getId))
                 .map(s -> MyStudyResponse.from(s, currentMember))
                 .toList();
