@@ -55,6 +55,9 @@ public class ScheduleService {
             LocalDate seasonEnd = season.getDateTimeRange().getEndDateTime().toLocalDate();
 
             for (LocalDate date = seasonStart; !date.isAfter(seasonEnd); date = date.plusDays(1)) {
+                if (date.isBefore(startDate) || date.isAfter(endDate)) {
+                    continue;
+                }
                 DayScheduleResponse response = scheduleMap.get(date);
                 response.schedules().add(ScheduleDto.fromSeason(season));
             }
@@ -65,6 +68,9 @@ public class ScheduleService {
             LocalDate eventEnd = event.getDateTimeRange().getEndDateTime().toLocalDate();
 
             for (LocalDate date = eventStart; !date.isAfter(eventEnd); date = date.plusDays(1)) {
+                if (date.isBefore(startDate) || date.isAfter(endDate)) {
+                    continue;
+                }
                 DayScheduleResponse response = scheduleMap.get(date);
                 response.schedules().add(ScheduleDto.fromEvent(event));
             }
