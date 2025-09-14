@@ -11,6 +11,8 @@ public interface SeasonScoreRepositoryCustom {
 
     Page<RatingScoreRankingResponse> findRankingBySeason(Season season, Division division, Pageable pageable);
 
+    List<RatingScoreRankingResponse> findRankingBySeason(Season season, Division division);
+
     List<RatingScoreRankingResponse> findDivisionRankingBySeason(Division division, Season season);
 
     Page<RatingScoreRankingResponse> findDivisionRankingBySeason(Division division, Season season, Pageable pageable);

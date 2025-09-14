@@ -12,6 +12,8 @@ public interface EventScoreRepositoryCustom {
 
     Page<RatingScoreRankingResponse> findRankingByEvent(Season season, Event event, Pageable pageable);
 
+    List<RatingScoreRankingResponse> findRankingByEvent(Season season, Event event);
+
     List<RatingScoreRankingResponse> findDivisionRankingBySeasonAndEvent(Division division, Season season, Event event);
 
     Page<RatingScoreRankingResponse> findDivisionRankingBySeasonAndEvent(

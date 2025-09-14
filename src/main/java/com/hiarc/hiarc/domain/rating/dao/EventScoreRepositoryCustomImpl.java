@@ -60,6 +60,33 @@ public class EventScoreRepositoryCustomImpl implements EventScoreRepositoryCusto
     }
 
     @Override
+    public List<RatingScoreRankingResponse> findRankingByEvent(Season season, Event event) {
+        List<RatingEventScoreRankingDto> dtos = queryFactory
+                .select(Projections.constructor(
+                        RatingEventScoreRankingDto.class,
+                        member.id,
+                        member.name,
+                        member.bojHandle,
+                        rating.tier,
+                        rating.totalScore,
+                        rating.dailyScore,
+                        seasonScore.score,
+                        eventScore.score))
+                .from(rating)
+                .join(seasonScore)
+                .on(seasonScore.rating.eq(rating).and(seasonScore.season.eq(season)))
+                .join(eventScore)
+                .on(eventScore.rating.eq(rating).and(eventScore.event.eq(event)))
+                .join(member)
+                .on(member.rating.eq(rating))
+                .where(seasonScore.season.eq(season).and(eventScore.event.eq(event)))
+                .orderBy(eventScore.score.desc())
+                .fetch();
+
+        return dtos.stream().map(RatingScoreRankingResponse::from).toList();
+    }
+
+    @Override
     public List<RatingScoreRankingResponse> findDivisionRankingBySeasonAndEvent(
             Division division, Season season, Event event) {
         List<RatingEventScoreRankingDto> dtos = queryFactory

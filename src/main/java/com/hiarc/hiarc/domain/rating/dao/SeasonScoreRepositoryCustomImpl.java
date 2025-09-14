@@ -55,6 +55,29 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
     }
 
     @Override
+    public List<RatingScoreRankingResponse> findRankingBySeason(Season season, Division division) {
+        List<RatingSeasonScoreRankingDto> dtos = queryFactory
+                .select(Projections.constructor(
+                        RatingSeasonScoreRankingDto.class,
+                        member.id,
+                        member.name,
+                        member.bojHandle,
+                        rating.tier,
+                        rating.totalScore,
+                        rating.dailyScore,
+                        seasonScore.score))
+                .from(seasonScore)
+                .join(seasonScore.rating, rating)
+                .join(member)
+                .on(member.rating.eq(rating))
+                .where(seasonScore.season.eq(season), eqDivision(division))
+                .orderBy(seasonScore.score.desc())
+                .fetch();
+
+        return dtos.stream().map(RatingScoreRankingResponse::from).toList();
+    }
+
+    @Override
     public List<RatingScoreRankingResponse> findDivisionRankingBySeason(Division division, Season season) {
         List<RatingSeasonScoreRankingDto> dtos = queryFactory
                 .select(Projections.constructor(

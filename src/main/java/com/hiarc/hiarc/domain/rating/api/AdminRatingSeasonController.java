@@ -10,8 +10,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -59,8 +57,8 @@ public class AdminRatingSeasonController {
 
     @Operation(summary = "하이팅 특정 시즌 랭킹 조회", description = "하이팅 특정 시즌 랭킹을 조회합니다. division 파라미터를 통해 특정 디비전만 조회 가능합니다.")
     @GetMapping("/{seasonId}/ranking")
-    public ResponseEntity<Page<RatingScoreRankingResponse>> getRatingSeasonRanking(
-            @PathVariable Long seasonId, @RequestParam(required = false) Integer division, Pageable pageable) {
-        return ResponseEntity.ok(adminRatingSeasonService.getRatingSeasonRanking(seasonId, division, pageable));
+    public ResponseEntity<List<RatingScoreRankingResponse>> getRatingSeasonRanking(
+            @PathVariable Long seasonId, @RequestParam(required = false) Integer division) {
+        return ResponseEntity.ok(adminRatingSeasonService.getRatingSeasonRanking(seasonId, division));
     }
 }

@@ -20,8 +20,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -118,12 +116,12 @@ public class AdminRatingEventService {
     }
 
     @Transactional(readOnly = true)
-    public Page<RatingScoreRankingResponse> getRatingEventRanking(Long eventId, Pageable pageable) {
+    public List<RatingScoreRankingResponse> getRatingEventRanking(Long eventId) {
         Event event = eventRepository
                 .findById(eventId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_EVENT_NOT_FOUND));
 
-        return eventScoreRepository.findRankingByEvent(event.getSeason(), event, pageable);
+        return eventScoreRepository.findRankingByEvent(event.getSeason(), event);
     }
 
     private void validateEventRange(LocalDateTime eventStartAt, LocalDateTime eventEndAt, Season season) {

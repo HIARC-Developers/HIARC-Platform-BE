@@ -10,8 +10,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -62,8 +60,7 @@ public class AdminRatingEventController {
 
     @Operation(summary = "하이팅 특정 이벤트 랭킹 조회", description = "하이팅 특정 이벤트 랭킹을 조회합니다.")
     @GetMapping("/{eventId}/ranking")
-    public ResponseEntity<Page<RatingScoreRankingResponse>> getRatingEventRanking(
-            @PathVariable Long eventId, Pageable pageable) {
-        return ResponseEntity.ok(adminRatingEventService.getRatingEventRanking(eventId, pageable));
+    public ResponseEntity<List<RatingScoreRankingResponse>> getRatingEventRanking(@PathVariable Long eventId) {
+        return ResponseEntity.ok(adminRatingEventService.getRatingEventRanking(eventId));
     }
 }

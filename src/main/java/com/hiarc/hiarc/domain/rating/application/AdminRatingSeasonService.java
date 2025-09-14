@@ -21,8 +21,6 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -114,14 +112,14 @@ public class AdminRatingSeasonService {
     }
 
     @Transactional(readOnly = true)
-    public Page<RatingScoreRankingResponse> getRatingSeasonRanking(Long seasonId, Integer division, Pageable pageable) {
+    public List<RatingScoreRankingResponse> getRatingSeasonRanking(Long seasonId, Integer division) {
         Season season = seasonRepository
                 .findById(seasonId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_SEASON_NOT_FOUND));
 
         Division div = Optional.ofNullable(division).map(Division::getDivision).orElse(null);
 
-        return seasonScoreRepository.findRankingBySeason(season, div, pageable);
+        return seasonScoreRepository.findRankingBySeason(season, div);
     }
 
     private void validateSeasonRange(LocalDateTime seasonStartAt, LocalDateTime seasonEndAt, Semester semester) {
