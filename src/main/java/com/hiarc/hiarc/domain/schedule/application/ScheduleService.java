@@ -6,8 +6,6 @@ import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.announcement.domain.Announcement;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
-import com.hiarc.hiarc.domain.rating.domain.Event;
-import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.schedule.dto.RatingScheduleDto;
 import com.hiarc.hiarc.domain.schedule.dto.ScheduleDto;
 import com.hiarc.hiarc.domain.schedule.dto.request.ScheduleRequestParam;
@@ -49,33 +47,6 @@ public class ScheduleService {
             scheduleMap.put(date, new DayScheduleResponse(date, new ArrayList<>()));
         }
 
-        // Todo: Rating 로직은 schedules 필드에 병합한다.
-        for (Season season : seasonRepository.findAllSeasonBetween(startDateTime, endDateTime)) {
-            LocalDate seasonStart = season.getDateTimeRange().getStartDateTime().toLocalDate();
-            LocalDate seasonEnd = season.getDateTimeRange().getEndDateTime().toLocalDate();
-
-            for (LocalDate date = seasonStart; !date.isAfter(seasonEnd); date = date.plusDays(1)) {
-                if (date.isBefore(startDate) || date.isAfter(endDate)) {
-                    continue;
-                }
-                DayScheduleResponse response = scheduleMap.get(date);
-                response.schedules().add(ScheduleDto.fromSeason(season));
-            }
-        }
-
-        for (Event event : eventRepository.findAllEventBetween(startDateTime, endDateTime)) {
-            LocalDate eventStart = event.getDateTimeRange().getStartDateTime().toLocalDate();
-            LocalDate eventEnd = event.getDateTimeRange().getEndDateTime().toLocalDate();
-
-            for (LocalDate date = eventStart; !date.isAfter(eventEnd); date = date.plusDays(1)) {
-                if (date.isBefore(startDate) || date.isAfter(endDate)) {
-                    continue;
-                }
-                DayScheduleResponse response = scheduleMap.get(date);
-                response.schedules().add(ScheduleDto.fromEvent(event));
-            }
-        }
-
         // Schedule Form & Not Schedule Form 한번에 조회
         List<Announcement> announcements =
                 announcementRepository.findPublicScheduleByDateTimeBetween(startDateTime, endDateTime);
@@ -101,7 +72,6 @@ public class ScheduleService {
     public UpcomingScheduleResponse getUpcomingSchedule() {
         LocalDateTime now = LocalDateTime.now();
 
-        // Todo: Rating 로직
         RatingScheduleDto rating = RatingScheduleDto.of(
                 ratingUtil.getCurrentSeason().orElse(null),
                 ratingUtil.getCurrentEvent().orElse(null));

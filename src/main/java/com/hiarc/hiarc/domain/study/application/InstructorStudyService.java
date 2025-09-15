@@ -178,8 +178,6 @@ public class InstructorStudyService {
         // 2. 해당 스터디와 승인된 학생들을 조회합니다.
         List<Student> students = studentRepository.findStudentsByStudyId(studyId);
 
-        // Todo: totalRound쪽 수정 필요
-
         return students.stream()
                 .map(student -> {
                     Member member = student.getMember();
