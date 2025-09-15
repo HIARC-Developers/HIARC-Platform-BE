@@ -47,7 +47,24 @@ public class MemberService {
     public MemberProfileResponse getMyProfile() {
         Long memberId =
                 memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-        return getMemberProfile(memberId);
+
+        Member member = findMemberById(memberId);
+
+        MemberRatingDto rating = ratingUtil.getMemberRatingDto(member.getRating());
+        StreakInfoDto streak = ratingUtil.getStreakInfoDto(member.getRating());
+
+        // Award 정보 수집 - Member를 참조하는 Award 엔티티에서 데이터를 가져와서 매핑
+        List<Award> memberAwards = awardRepository.findByMemberId(memberId);
+        List<MemberAwardDto> awards = memberAwards.stream()
+                .map(award -> new MemberAwardDto(
+                        award.getId(),
+                        award.getAwardDate(),
+                        award.getOrganization(),
+                        award.getName(),
+                        award.getAwardDetail()))
+                .collect(Collectors.toList());
+
+        return MemberProfileResponse.of(member, rating, streak, awards);
     }
 
     @Transactional(readOnly = true)
@@ -66,7 +83,6 @@ public class MemberService {
             throw new GeneralException(ErrorStatus.MEMBER_NOT_REGULAR);
         }
 
-        // Rating과 Streak는 현재 구현되지 않았으므로 null로 설정
         MemberRatingDto rating = ratingUtil.getMemberRatingDto(member.getRating());
         StreakInfoDto streak = ratingUtil.getStreakInfoDto(member.getRating());
 
