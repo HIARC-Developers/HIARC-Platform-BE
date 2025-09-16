@@ -130,7 +130,7 @@ public class StudentStudyService {
             throw new GeneralException(ErrorStatus.NO_CURRENT_LECTURE_FOR_ATTENDANCE);
         }
 
-        // attendanceDeadline이 가장 최근인 강의를 첫 번째로 반환 (이미 쿼리에서 DESC로 정렬됨)
+        // attendanceDeadline이 가장 최근인 강의를 첫 번째로 반환 (이미 쿼리에서 ASC로 정렬됨)
         Lecture currentLecture = availableLectures.get(0);
         Study study = currentLecture.getStudy();
 

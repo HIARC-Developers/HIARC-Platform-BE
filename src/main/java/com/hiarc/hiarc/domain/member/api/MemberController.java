@@ -53,48 +53,4 @@ public class MemberController {
         memberService.updateIntroduction(requestDto);
         return ResponseEntity.ok().build();
     }
-
-    /*
-        @Operation(summary = "하이팅 점수 조회", description = "하이팅 점수를 조회합니다.")
-        @GetMapping("/{memberId}/hiting-score")
-        public ResponseEntity<HitingScoreResponse> getHitingScore(@PathVariable Long memberId) {
-            return ResponseEntity.ok(memberService.getHitingScore(memberId));
-        }
-
-        @Operation(summary = "스트릭 정보 조회", description = "스트릭 정보를 조회합니다.")
-        @GetMapping("/{memberId}/streak-info")
-        public ResponseEntity<StreakInfoResponse> getStreakInfo(@PathVariable Long memberId) {
-            return ResponseEntity.ok(memberService.getStreakInfo(memberId));
-        }
-
-        @Operation(summary = "하이팅 우수 시즌 목록 조회", description = "하이팅 우수 시즌 목록을 조회합니다.")
-        @GetMapping("/{memberId}/excellent-seasons")
-        public ResponseEntity<List<ExcellentSeasonResponse>> getExcellentSeasons(@PathVariable Long memberId) {
-            return ResponseEntity.ok(memberService.getExcellentSeasons(memberId));
-        }
-
-        @Operation(summary = "스트릭 히트맵 조회", description = "스트릭 히트맵을 조회합니다.")
-        @GetMapping("/{memberId}/streak-heatmap")
-        public ResponseEntity<StreakHeatmapResponse> getStreakHeatmap(@PathVariable Long memberId) {
-            return ResponseEntity.ok(memberService.getStreakHeatmap(memberId));
-        }
-
-        @Operation(summary = "현재 참여중인 스터디 목록 조회", description = "현재 참여중인 스터디 목록을 조회합니다.")
-        @GetMapping("/me/studies/current")
-        public ResponseEntity<List<CurrentStudyParticipantResponse>> getCurrentStudies() {
-            return ResponseEntity.ok(memberService.getCurrentStudies());
-        }
-
-        @Operation(summary = "지난 스터디 목록 조회", description = "지난 스터디 목록을 조회합니다.")
-        @GetMapping("/me/studies/past")
-        public ResponseEntity<Map<Object, List<PastStudyListResponse>>> getPastStudies() {
-            return ResponseEntity.ok(memberService.getPastStudies());
-        }
-
-        @Operation(summary = "회원 대회 참여/수상 목록 조회", description = "회원의 대회 참여/수상 목록을 조회합니다.")
-        @GetMapping("/{memberId}/awards")
-        public ResponseEntity<List<AwardResponse>> getMemberAwards(@PathVariable Long memberId) {
-            return ResponseEntity.ok(awardService.getAwardsByMemberId(memberId));
-        }
-    */
 }

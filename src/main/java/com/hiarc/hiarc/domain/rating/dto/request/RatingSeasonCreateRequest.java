@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 public record RatingSeasonCreateRequest(
-        @NotNull Long semesterId,
+        Long semesterId,
         @NotBlank String description,
         @NotNull LocalDateTime seasonStartAt,
         @NotNull LocalDateTime seasonEndAt) {}

@@ -3,8 +3,6 @@ package com.hiarc.hiarc.domain.member.domain;
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
-import com.hiarc.hiarc.domain.rating.domain.Season;
-import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import jakarta.persistence.*;
 import java.util.ArrayList;
@@ -107,41 +105,6 @@ public class Member {
         return getMotivationsList().contains(motivation);
     }
 
-    // streak 계산 메서드 (기존과 동일)
-    public com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse calculateStreakHeatmap() {
-        String bitStream = this.getRating().getStreak().getBitStream();
-
-        if (bitStream == null || bitStream.isEmpty()) {
-            return new com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse(0, 0, 0, java.util.List.of());
-        }
-
-        java.time.LocalDate today = java.time.LocalDate.now();
-        java.util.List<String> solvedDates = new java.util.ArrayList<>();
-        int totalActiveDays = 0;
-        int longestStreak = 0;
-        int currentStreak = 0;
-
-        for (int i = 0; i < bitStream.length(); i++) {
-            if (bitStream.charAt(i) == '1') {
-                java.time.LocalDate date = today.minusDays(i);
-                solvedDates.add(date.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE));
-                totalActiveDays++;
-                currentStreak++;
-            } else {
-                if (currentStreak > longestStreak) {
-                    longestStreak = currentStreak;
-                }
-                currentStreak = 0;
-            }
-        }
-        if (currentStreak > longestStreak) {
-            longestStreak = currentStreak;
-        }
-
-        return new com.hiarc.hiarc.domain.member.dto.response.StreakHeatmapResponse(
-                totalActiveDays, this.getRating().getStreak().getCurrentStreak(), longestStreak, solvedDates);
-    }
-
     // 수정된 생성자
     @Builder(access = AccessLevel.PRIVATE)
     private Member(
@@ -241,17 +204,6 @@ public class Member {
 
     public void updateAdminRole(AdminRole adminRole) {
         this.adminRole = adminRole;
-    }
-
-    public Integer getScoreForSeason(Season season) {
-        if (this.rating == null || season == null) {
-            return 0;
-        }
-        return rating.getSeasonScores().stream()
-                .filter(ss -> ss.getSeason().equals(season))
-                .map(SeasonScore::getScore)
-                .findFirst()
-                .orElse(0);
     }
 
     @Builder.Default

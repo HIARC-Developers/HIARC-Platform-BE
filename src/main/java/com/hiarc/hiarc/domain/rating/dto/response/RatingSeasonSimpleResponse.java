@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 public record RatingSeasonSimpleResponse(
         Long seasonId, String description, LocalDateTime seasonStartAt, LocalDateTime seasonEndAt) {
 
-    public static RatingSeasonSimpleResponse of(Season season) {
+    public static RatingSeasonSimpleResponse from(Season season) {
         return new RatingSeasonSimpleResponse(
                 season.getId(),
                 season.getDescription(),

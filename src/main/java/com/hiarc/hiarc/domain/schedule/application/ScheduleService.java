@@ -4,10 +4,14 @@ import static com.hiarc.hiarc.domain.announcement.domain.AnnouncementType.*;
 
 import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.announcement.domain.Announcement;
+import com.hiarc.hiarc.domain.rating.dao.EventRepository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
+import com.hiarc.hiarc.domain.schedule.dto.RatingScheduleDto;
 import com.hiarc.hiarc.domain.schedule.dto.ScheduleDto;
 import com.hiarc.hiarc.domain.schedule.dto.request.ScheduleRequestParam;
 import com.hiarc.hiarc.domain.schedule.dto.response.DayScheduleResponse;
 import com.hiarc.hiarc.domain.schedule.dto.response.UpcomingScheduleResponse;
+import com.hiarc.hiarc.global.util.RatingUtil;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -23,6 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class ScheduleService {
 
     private final AnnouncementRepository announcementRepository;
+    private final RatingUtil ratingUtil;
+    private final SeasonRepository seasonRepository;
+    private final EventRepository eventRepository;
 
     @Transactional(readOnly = true)
     public List<DayScheduleResponse> getSchedule(ScheduleRequestParam request) {
@@ -33,14 +40,12 @@ public class ScheduleService {
         LocalDate endDate = median.plusDays(range / 2);
 
         LocalDateTime startDateTime = median.minusDays(range / 2).atTime(LocalTime.MIN);
-        LocalDateTime endDateTime = median.plusDays(range / 2).atTime(LocalTime.MAX);
+        LocalDateTime endDateTime = median.plusDays(range / 2).atTime(LocalTime.of(23, 59, 59, 999_999_000));
 
         Map<LocalDate, DayScheduleResponse> scheduleMap = new HashMap<>();
         for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
             scheduleMap.put(date, new DayScheduleResponse(date, new ArrayList<>()));
         }
-
-        // Todo: Rating 로직은 schedules 필드에 병합한다.
 
         // Schedule Form & Not Schedule Form 한번에 조회
         List<Announcement> announcements =
@@ -67,7 +72,9 @@ public class ScheduleService {
     public UpcomingScheduleResponse getUpcomingSchedule() {
         LocalDateTime now = LocalDateTime.now();
 
-        // Todo: Rating 로직
+        RatingScheduleDto rating = RatingScheduleDto.of(
+                ratingUtil.getCurrentSeason().orElse(null),
+                ratingUtil.getCurrentEvent().orElse(null));
 
         List<Announcement> futureSchedules =
                 announcementRepository.findPublicScheduleAtFutureExclude(now, EXTERNAL, PageRequest.of(0, 10));
@@ -79,7 +86,7 @@ public class ScheduleService {
         List<Announcement> pastSchedules =
                 announcementRepository.findPublicScheduleAtPastExclude(now, EXTERNAL, PageRequest.of(0, remainCount));
 
-        return UpcomingScheduleResponse.of(null, futureSchedules, pastSchedules);
+        return UpcomingScheduleResponse.of(rating, futureSchedules, pastSchedules);
     }
 
     @Transactional(readOnly = true)

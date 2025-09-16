@@ -10,10 +10,10 @@ public record RatingInfoResponse(RatingSeasonSimpleResponse currentSeason, Ratin
     }
 
     public static RatingInfoResponse from(Season season) {
-        return new RatingInfoResponse(RatingSeasonSimpleResponse.of(season), null);
+        return new RatingInfoResponse(RatingSeasonSimpleResponse.from(season), null);
     }
 
     public static RatingInfoResponse from(Season season, Event event) {
-        return new RatingInfoResponse(RatingSeasonSimpleResponse.of(season), RatingEventSimpleResponse.of(event));
+        return new RatingInfoResponse(RatingSeasonSimpleResponse.from(season), RatingEventSimpleResponse.from(event));
     }
 }

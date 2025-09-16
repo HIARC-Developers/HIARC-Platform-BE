@@ -44,8 +44,7 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
                 .where(
                         organizationContains(request.organization()),
                         awardNameContains(request.awardName()),
-                        studentNameContains(request.memberName()),
-                        handleContains(request.bojHandle()),
+                        memberNameOrHandleContains(request.memberNameHandle()),
                         awardYearEq(request.awardYear()),
                         isOfficialEq(request.isOfficial()))
                 .offset(pageable.getOffset())
@@ -61,8 +60,7 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
                 .where(
                         organizationContains(request.organization()),
                         awardNameContains(request.awardName()),
-                        studentNameContains(request.memberName()),
-                        handleContains(request.bojHandle()),
+                        memberNameOrHandleContains(request.memberNameHandle()),
                         awardYearEq(request.awardYear()),
                         isOfficialEq(request.isOfficial()));
 
@@ -75,6 +73,15 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
 
     private BooleanExpression awardNameContains(String awardName) {
         return StringUtils.hasText(awardName) ? award.name.contains(awardName) : null;
+    }
+
+    private BooleanExpression memberNameOrHandleContains(String memberNameHandle) {
+        BooleanExpression studentExpr = studentNameContains(memberNameHandle);
+        BooleanExpression handleExpr = handleContains(memberNameHandle);
+
+        if (studentExpr == null) return handleExpr;
+        if (handleExpr == null) return studentExpr;
+        return studentExpr.or(handleExpr);
     }
 
     private BooleanExpression studentNameContains(String name) {
