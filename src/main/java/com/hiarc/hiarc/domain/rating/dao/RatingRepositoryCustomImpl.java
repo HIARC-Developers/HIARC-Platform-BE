@@ -4,6 +4,7 @@ import static com.hiarc.hiarc.domain.member.domain.QMember.member;
 import static com.hiarc.hiarc.domain.rating.domain.QRating.rating;
 import static com.hiarc.hiarc.domain.semester.domain.QSemesterMember.semesterMember;
 
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.RatingScoreRankingDto;
@@ -40,7 +41,10 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                 .from(semesterMember)
                 .join(semesterMember.member, member)
                 .join(member.rating, rating)
-                .where(semesterMember.semester.eq(semester), rating.division.eq(division))
+                .where(
+                        semesterMember.semester.eq(semester),
+                        semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED),
+                        rating.division.eq(division))
                 .orderBy(rating.totalScore.desc())
                 .fetch();
 
@@ -62,7 +66,10 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                 .from(semesterMember)
                 .join(semesterMember.member, member)
                 .join(member.rating, rating)
-                .where(semesterMember.semester.eq(semester), rating.division.eq(division))
+                .where(
+                        semesterMember.semester.eq(semester),
+                        semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED),
+                        rating.division.eq(division))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .orderBy(rating.totalScore.desc())
@@ -94,7 +101,9 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                 .from(semesterMember)
                 .join(semesterMember.member, member)
                 .join(member.rating, rating)
-                .where(semesterMember.semester.eq(semester))
+                .where(
+                        semesterMember.semester.eq(semester),
+                        semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .orderBy(rating.streak.currentStreak.desc())
@@ -107,7 +116,9 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
         JPAQuery<Long> countQuery = queryFactory
                 .select(semesterMember.count())
                 .from(semesterMember)
-                .where(semesterMember.semester.eq(semester));
+                .where(
+                        semesterMember.semester.eq(semester),
+                        semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED));
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
     }

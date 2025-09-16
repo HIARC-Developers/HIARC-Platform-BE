@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.rating.application;
 
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.rating.RatingUpdateWaitingQueue;
 import com.hiarc.hiarc.domain.rating.dao.RatingRepository;
@@ -7,7 +8,6 @@ import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
@@ -40,13 +40,11 @@ public class RatingSchedulerService {
         Semester semester = semesterUtil
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
-        // Todo: fetch join 필요
-        List<Member> members = semesterMemberRepository.findBySemesterOrderById(semester).stream()
-                .map(SemesterMember::getMember)
-                .toList();
-        int totalCount = members.size();
+        List<Member> approvedMembers =
+                semesterMemberRepository.findAllMemberBySemesterOrderById(semester, ApplicationStatus.APPROVED);
+        int totalCount = approvedMembers.size();
         int addedCount = 0;
-        for (Member member : members) {
+        for (Member member : approvedMembers) {
             if (queue.offerToProblemQueue(member.getBojHandle())) addedCount++;
             else log.warn("문제 수 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
         }
@@ -63,13 +61,11 @@ public class RatingSchedulerService {
         Semester semester = semesterUtil
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
-        // Todo: fetch join 필요
-        List<Member> members = semesterMemberRepository.findBySemesterOrderById(semester).stream()
-                .map(SemesterMember::getMember)
-                .toList();
-        int totalCount = members.size();
+        List<Member> approvedMembers =
+                semesterMemberRepository.findAllMemberBySemesterOrderById(semester, ApplicationStatus.APPROVED);
+        int totalCount = approvedMembers.size();
         int addedCount = 0;
-        for (Member member : members) {
+        for (Member member : approvedMembers) {
             if (queue.offerToTierQueue(member.getBojHandle())) addedCount++;
             else log.warn("티어 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
         }

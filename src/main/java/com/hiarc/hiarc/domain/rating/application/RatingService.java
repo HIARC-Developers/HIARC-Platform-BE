@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.rating.application;
 
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.EventScoreRepository;
 import com.hiarc.hiarc.domain.rating.dao.RatingRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
@@ -54,8 +55,8 @@ public class RatingService {
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        List<Rating> ratings =
-                semesterMemberRepository.findRatingsBySemesterAndDivision(semester, Division.getDivision(division));
+        List<Rating> ratings = semesterMemberRepository.findRatingsBySemesterAndDivision(
+                semester, Division.getDivision(division), ApplicationStatus.APPROVED);
         int streakRatio = ratings.isEmpty()
                 ? 0
                 : (int) (ratings.stream()
