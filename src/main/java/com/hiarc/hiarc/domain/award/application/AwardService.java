@@ -7,11 +7,14 @@ import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,10 +29,16 @@ public class AwardService {
     private final MemberUtil memberUtil;
     private final MemberRepository memberRepository;
     private final SemesterUtil semesterUtil;
+    private final SemesterRepository semesterRepository;
 
     @Transactional(readOnly = true)
     public Page<AwardResponse> searchAwards(AwardSearchRequest request, Pageable pageable) {
-        return awardRepository.search(request, pageable);
+        Semester semester = Optional.ofNullable(request.semesterId())
+                .map(semesterId -> semesterRepository
+                        .findById(semesterId)
+                        .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND)))
+                .orElse(null);
+        return awardRepository.search(request, pageable, semester);
     }
 
     @Transactional
