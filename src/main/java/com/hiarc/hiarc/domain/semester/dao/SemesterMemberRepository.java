@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.semester.dao;
 
+import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.rating.domain.Division;
@@ -26,9 +27,12 @@ public interface SemesterMemberRepository extends JpaRepository<SemesterMember, 
             JOIN sm.member m
             WHERE sm.semester = :semester
                 AND sm.applicationStatus = :applicationStatus
+                AND m.memberRole IN :roles
             """)
     List<Member> findAllMemberBySemesterOrderById(
-            @Param("semester") Semester semester, @Param("applicationStatus") ApplicationStatus applicationStatus);
+            @Param("semester") Semester semester,
+            @Param("applicationStatus") ApplicationStatus applicationStatus,
+            @Param("roles") List<MemberRole> roles);
 
     List<SemesterMember> findBySemesterAndApplicationStatusOrderById(
             Semester semester, ApplicationStatus applicationStatus);

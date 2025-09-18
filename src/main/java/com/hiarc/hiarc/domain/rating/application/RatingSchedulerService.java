@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.rating.application;
 
+import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.rating.RatingUpdateWaitingQueue;
@@ -40,8 +41,8 @@ public class RatingSchedulerService {
         Semester semester = semesterUtil
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
-        List<Member> approvedMembers =
-                semesterMemberRepository.findAllMemberBySemesterOrderById(semester, ApplicationStatus.APPROVED);
+        List<Member> approvedMembers = semesterMemberRepository.findAllMemberBySemesterOrderById(
+                semester, ApplicationStatus.APPROVED, List.of(MemberRole.REGULAR, MemberRole.ADMIN));
         int totalCount = approvedMembers.size();
         int addedCount = 0;
         for (Member member : approvedMembers) {
@@ -61,8 +62,8 @@ public class RatingSchedulerService {
         Semester semester = semesterUtil
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
-        List<Member> approvedMembers =
-                semesterMemberRepository.findAllMemberBySemesterOrderById(semester, ApplicationStatus.APPROVED);
+        List<Member> approvedMembers = semesterMemberRepository.findAllMemberBySemesterOrderById(
+                semester, ApplicationStatus.APPROVED, List.of(MemberRole.REGULAR, MemberRole.ADMIN));
         int totalCount = approvedMembers.size();
         int addedCount = 0;
         for (Member member : approvedMembers) {

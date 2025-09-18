@@ -4,6 +4,7 @@ import static com.hiarc.hiarc.domain.member.domain.QMember.member;
 import static com.hiarc.hiarc.domain.rating.domain.QRating.rating;
 import static com.hiarc.hiarc.domain.semester.domain.QSemesterMember.semesterMember;
 
+import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
@@ -42,6 +43,7 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                 .join(semesterMember.member, member)
                 .join(member.rating, rating)
                 .where(
+                        member.memberRole.in(MemberRole.REGULAR, MemberRole.ADMIN),
                         semesterMember.semester.eq(semester),
                         semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED),
                         eqDivision(division))
@@ -67,6 +69,7 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                 .join(semesterMember.member, member)
                 .join(member.rating, rating)
                 .where(
+                        member.memberRole.in(MemberRole.REGULAR, MemberRole.ADMIN),
                         semesterMember.semester.eq(semester),
                         semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED),
                         eqDivision(division))
@@ -84,6 +87,7 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                 .join(semesterMember.member, member)
                 .join(member.rating, rating)
                 .where(
+                        member.memberRole.in(MemberRole.REGULAR, MemberRole.ADMIN),
                         semesterMember.semester.eq(semester),
                         semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED),
                         eqDivision(division));
@@ -107,6 +111,7 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                 .join(semesterMember.member, member)
                 .join(member.rating, rating)
                 .where(
+                        member.memberRole.in(MemberRole.REGULAR, MemberRole.ADMIN),
                         semesterMember.semester.eq(semester),
                         semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED))
                 .offset(pageable.getOffset())
@@ -121,7 +126,9 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
         JPAQuery<Long> countQuery = queryFactory
                 .select(semesterMember.count())
                 .from(semesterMember)
+                .join(semesterMember.member, member)
                 .where(
+                        member.memberRole.in(MemberRole.REGULAR, MemberRole.ADMIN),
                         semesterMember.semester.eq(semester),
                         semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED));
 

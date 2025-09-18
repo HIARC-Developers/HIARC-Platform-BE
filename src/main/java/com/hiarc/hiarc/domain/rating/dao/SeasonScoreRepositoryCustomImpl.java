@@ -5,6 +5,7 @@ import static com.hiarc.hiarc.domain.rating.domain.QRating.rating;
 import static com.hiarc.hiarc.domain.rating.domain.QSeasonScore.seasonScore;
 import static com.hiarc.hiarc.domain.semester.domain.QSemesterMember.semesterMember;
 
+import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
@@ -43,6 +44,7 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
                 .on(member.rating.eq(rating))
                 .join(semesterMember)
                 .on(
+                        member.memberRole.in(MemberRole.REGULAR, MemberRole.ADMIN),
                         semesterMember.member.eq(member),
                         semesterMember.semester.eq(season.getSemester()),
                         semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED))
@@ -72,6 +74,7 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
                 .on(member.rating.eq(rating))
                 .join(semesterMember)
                 .on(
+                        member.memberRole.in(MemberRole.REGULAR, MemberRole.ADMIN),
                         semesterMember.member.eq(member),
                         semesterMember.semester.eq(season.getSemester()),
                         semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED))
@@ -92,6 +95,7 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
                 .on(member.rating.eq(rating))
                 .join(semesterMember)
                 .on(
+                        member.memberRole.in(MemberRole.REGULAR, MemberRole.ADMIN),
                         semesterMember.member.eq(member),
                         semesterMember.semester.eq(season.getSemester()),
                         semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED))
