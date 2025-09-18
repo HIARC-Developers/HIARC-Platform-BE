@@ -6,11 +6,8 @@ import static com.hiarc.hiarc.domain.member.domain.QMember.member;
 import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.querydsl.core.types.Order;
-import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
-import com.querydsl.core.types.dsl.PathBuilder;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
@@ -102,15 +99,5 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
 
     private BooleanExpression isOfficialEq(Boolean isOfficial) {
         return isOfficial != null ? award.isOfficial.eq(isOfficial) : null;
-    }
-
-    private OrderSpecifier<?>[] toOrderSpecifiers(Pageable pageable) {
-        return pageable.getSort().stream()
-                .map(order -> {
-                    PathBuilder<?> path = new PathBuilder<>(award.getType(), award.getMetadata());
-                    return new OrderSpecifier(
-                            order.isAscending() ? Order.ASC : Order.DESC, path.get(order.getProperty()));
-                })
-                .toArray(OrderSpecifier[]::new);
     }
 }

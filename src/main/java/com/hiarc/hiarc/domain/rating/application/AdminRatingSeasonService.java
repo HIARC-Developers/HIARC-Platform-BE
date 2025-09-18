@@ -120,7 +120,7 @@ public class AdminRatingSeasonService {
 
         Division div = Optional.ofNullable(division).map(Division::getDivision).orElse(null);
 
-        return seasonScoreRepository.findRankingBySeason(season, div);
+        return seasonScoreRepository.findDivisionRankingBySeason(div, season);
     }
 
     private void validateSeasonRange(LocalDateTime seasonStartAt, LocalDateTime seasonEndAt, Semester semester) {

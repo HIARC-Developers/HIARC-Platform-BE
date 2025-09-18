@@ -13,6 +13,7 @@ import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingStreakRankingResponse;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.querydsl.core.types.Projections;
+import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
@@ -43,7 +44,7 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                 .where(
                         semesterMember.semester.eq(semester),
                         semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED),
-                        rating.division.eq(division))
+                        eqDivision(division))
                 .orderBy(rating.totalScore.desc())
                 .fetch();
 
@@ -68,7 +69,7 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                 .where(
                         semesterMember.semester.eq(semester),
                         semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED),
-                        rating.division.eq(division))
+                        eqDivision(division))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .orderBy(rating.totalScore.desc())
@@ -80,7 +81,12 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
         JPAQuery<Long> countQuery = queryFactory
                 .select(semesterMember.count())
                 .from(semesterMember)
-                .where(semesterMember.semester.eq(semester));
+                .join(semesterMember.member, member)
+                .join(member.rating, rating)
+                .where(
+                        semesterMember.semester.eq(semester),
+                        semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED),
+                        eqDivision(division));
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
     }
@@ -120,5 +126,9 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                         semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED));
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
+    }
+
+    private BooleanExpression eqDivision(Division division) {
+        return division != null ? rating.division.eq(division) : null;
     }
 }
