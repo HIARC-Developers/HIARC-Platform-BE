@@ -91,8 +91,7 @@ public class RatingService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
         Season currentSeason = ratingUtil.getCurrentSeason().orElse(null);
 
-        return ratingRepository.findStreakRankingBySemester(
-                currentSemester, pageable, Rating.currentServiceDate(), currentSeason);
+        return ratingRepository.findStreakRankingBySemester(currentSemester, pageable, currentSeason);
     }
 
     @Transactional(readOnly = true)
@@ -149,8 +148,7 @@ public class RatingService {
         }
 
         streakRanking = ratingRepository
-                .findStreakRankingBySemester(
-                        currentSemester, PageRequest.of(0, 6), Rating.currentServiceDate(), currentSeason)
+                .findStreakRankingBySemester(currentSemester, PageRequest.of(0, 6), currentSeason)
                 .getContent();
 
         return new RatingOverviewResponse(div1Ranking, div2Ranking, div3Ranking, eventRanking, streakRanking);

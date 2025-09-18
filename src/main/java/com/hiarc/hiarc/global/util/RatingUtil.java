@@ -186,9 +186,6 @@ public class RatingUtil {
 
     @Transactional
     public StreakInfoDto getStreakInfoDto(Rating rating) {
-        return StreakInfoDto.of(
-                rating.getStreak(),
-                Rating.currentServiceDate(),
-                getCurrentSeason().orElse(null));
+        return StreakInfoDto.of(rating.getStreak(), getCurrentSeason().orElse(null));
     }
 }

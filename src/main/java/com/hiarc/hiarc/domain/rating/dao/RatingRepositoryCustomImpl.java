@@ -15,7 +15,6 @@ import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -88,7 +87,7 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
 
     @Override
     public Page<RatingStreakRankingResponse> findStreakRankingBySemester(
-            Semester semester, Pageable pageable, LocalDate today, Season season) {
+            Semester semester, Pageable pageable, Season season) {
         List<RatingStreakRankingDto> dtos = queryFactory
                 .select(Projections.constructor(
                         RatingStreakRankingDto.class,
@@ -110,7 +109,7 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                 .fetch();
 
         List<RatingStreakRankingResponse> content = dtos.stream()
-                .map(dto -> RatingStreakRankingResponse.of(dto, today, season))
+                .map(dto -> RatingStreakRankingResponse.of(dto, season))
                 .toList();
 
         JPAQuery<Long> countQuery = queryFactory
