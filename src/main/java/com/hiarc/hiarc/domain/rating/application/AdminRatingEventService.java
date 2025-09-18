@@ -1,6 +1,7 @@
 package com.hiarc.hiarc.domain.rating.application;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.EventScoreRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
@@ -49,9 +50,12 @@ public class AdminRatingEventService {
                 request.description(), request.scoreMultiplier(), request.eventStartAt(), request.eventEndAt(), season);
         eventRepository.save(event);
 
-        List<EventScore> eventScores = semesterMemberRepository.findRatingsBySemester(season.getSemester()).stream()
-                .map(rating -> EventScore.createEventScore(event, rating))
-                .toList();
+        List<EventScore> eventScores =
+                semesterMemberRepository
+                        .findRatingsBySemester(season.getSemester(), ApplicationStatus.APPROVED)
+                        .stream()
+                        .map(rating -> EventScore.createEventScore(event, rating))
+                        .toList();
 
         eventScoreRepository.saveAll(eventScores);
     }

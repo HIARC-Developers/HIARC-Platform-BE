@@ -15,7 +15,8 @@ public record StreakInfoDto(
         Integer currentTotalStreak,
         Integer currentSeasonStreak) {
 
-    public static StreakInfoDto of(Streak streak, LocalDate today, Season season) {
+    public static StreakInfoDto of(Streak streak, Season season) {
+        LocalDate currentServiceDate = Rating.currentServiceDate();
         LocalDate streakStartAt = streak.getStartedAt();
         LocalDate seasonStartAt = season == null
                 ? null
@@ -25,13 +26,15 @@ public record StreakInfoDto(
         if (season == null) {
             currentSeasonStreak = null;
         } else {
-            if (streakStartAt.isBefore(seasonStartAt)) {
+            if (!streakStartAt.isBefore(seasonStartAt)) {
                 currentSeasonStreak = currentTotalStreak;
             } else {
                 if (streak.isSolvedToday())
-                    currentSeasonStreak = Period.between(seasonStartAt, today).getDays() + 1;
+                    currentSeasonStreak =
+                            Period.between(seasonStartAt, currentServiceDate).getDays() + 1;
                 else {
-                    currentSeasonStreak = Period.between(seasonStartAt, today).getDays();
+                    currentSeasonStreak =
+                            Period.between(seasonStartAt, currentServiceDate).getDays();
                 }
             }
         }
@@ -39,10 +42,11 @@ public record StreakInfoDto(
         List<StreakDataDto> streakData = new ArrayList<>();
         for (int i = 0; i < streak.getStreakData().length(); i++) {
             if (streak.getStreakData().charAt(i) == '1') {
-                streakData.add(new StreakDataDto(today.minusDays(i), true));
+                streakData.add(new StreakDataDto(currentServiceDate.minusDays(i), true));
             }
         }
 
-        return new StreakInfoDto(today, streakData, streakStartAt, currentTotalStreak, currentSeasonStreak);
+        return new StreakInfoDto(
+                currentServiceDate, streakData, streakStartAt, currentTotalStreak, currentSeasonStreak);
     }
 }

@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.rating.application;
 
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.EventScoreRepository;
 import com.hiarc.hiarc.domain.rating.dao.RatingRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
@@ -54,8 +55,8 @@ public class RatingService {
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        List<Rating> ratings =
-                semesterMemberRepository.findRatingsBySemesterAndDivision(semester, Division.getDivision(division));
+        List<Rating> ratings = semesterMemberRepository.findRatingsBySemesterAndDivision(
+                semester, Division.getDivision(division), ApplicationStatus.APPROVED);
         int streakRatio = ratings.isEmpty()
                 ? 0
                 : (int) (ratings.stream()
@@ -90,8 +91,7 @@ public class RatingService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
         Season currentSeason = ratingUtil.getCurrentSeason().orElse(null);
 
-        return ratingRepository.findStreakRankingBySemester(
-                currentSemester, pageable, Rating.currentServiceDate(), currentSeason);
+        return ratingRepository.findStreakRankingBySemester(currentSemester, pageable, currentSeason);
     }
 
     @Transactional(readOnly = true)
@@ -148,8 +148,7 @@ public class RatingService {
         }
 
         streakRanking = ratingRepository
-                .findStreakRankingBySemester(
-                        currentSemester, PageRequest.of(0, 6), Rating.currentServiceDate(), currentSeason)
+                .findStreakRankingBySemester(currentSemester, PageRequest.of(0, 6), currentSeason)
                 .getContent();
 
         return new RatingOverviewResponse(div1Ranking, div2Ranking, div3Ranking, eventRanking, streakRanking);

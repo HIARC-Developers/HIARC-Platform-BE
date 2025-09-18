@@ -5,11 +5,9 @@ import static com.hiarc.hiarc.domain.member.domain.QMember.member;
 
 import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
-import com.querydsl.core.types.Order;
-import com.querydsl.core.types.OrderSpecifier;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
-import com.querydsl.core.types.dsl.PathBuilder;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
@@ -25,7 +23,7 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public Page<AwardResponse> search(AwardSearchRequest request, Pageable pageable) {
+    public Page<AwardResponse> search(AwardSearchRequest request, Pageable pageable, Semester semester) {
         // content 조회
         List<AwardResponse> content = queryFactory
                 .select(Projections.constructor(
@@ -45,11 +43,11 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
                         organizationContains(request.organization()),
                         awardNameContains(request.awardName()),
                         memberNameOrHandleContains(request.memberNameHandle()),
-                        awardYearEq(request.awardYear()),
+                        awardDateInSemester(semester),
                         isOfficialEq(request.isOfficial()))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
-                .orderBy(toOrderSpecifiers(pageable))
+                .orderBy(award.awardDate.asc())
                 .fetch();
 
         // count 쿼리도 동일하게 수정합니다.
@@ -61,7 +59,7 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
                         organizationContains(request.organization()),
                         awardNameContains(request.awardName()),
                         memberNameOrHandleContains(request.memberNameHandle()),
-                        awardYearEq(request.awardYear()),
+                        awardDateInSemester(semester),
                         isOfficialEq(request.isOfficial()));
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
@@ -92,21 +90,14 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
         return StringUtils.hasText(handle) ? member.bojHandle.contains(handle) : null;
     }
 
-    private BooleanExpression awardYearEq(Integer awardYear) {
-        return awardYear != null ? award.awardDate.year().eq(awardYear) : null;
+    private BooleanExpression awardDateInSemester(Semester semester) {
+        if (semester == null) {
+            return null;
+        }
+        return award.awardDate.between(semester.getStartDate(), semester.getEndDate());
     }
 
     private BooleanExpression isOfficialEq(Boolean isOfficial) {
         return isOfficial != null ? award.isOfficial.eq(isOfficial) : null;
-    }
-
-    private OrderSpecifier<?>[] toOrderSpecifiers(Pageable pageable) {
-        return pageable.getSort().stream()
-                .map(order -> {
-                    PathBuilder<?> path = new PathBuilder<>(award.getType(), award.getMetadata());
-                    return new OrderSpecifier(
-                            order.isAscending() ? Order.ASC : Order.DESC, path.get(order.getProperty()));
-                })
-                .toArray(OrderSpecifier[]::new);
     }
 }

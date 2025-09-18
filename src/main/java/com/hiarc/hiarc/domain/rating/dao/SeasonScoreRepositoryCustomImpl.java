@@ -3,7 +3,10 @@ package com.hiarc.hiarc.domain.rating.dao;
 import static com.hiarc.hiarc.domain.member.domain.QMember.member;
 import static com.hiarc.hiarc.domain.rating.domain.QRating.rating;
 import static com.hiarc.hiarc.domain.rating.domain.QSeasonScore.seasonScore;
+import static com.hiarc.hiarc.domain.semester.domain.QSemesterMember.semesterMember;
 
+import com.hiarc.hiarc.domain.common.role.MemberRole;
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.RatingSeasonScoreRankingDto;
@@ -24,60 +27,6 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public Page<RatingScoreRankingResponse> findRankingBySeason(Season season, Division division, Pageable pageable) {
-        List<RatingSeasonScoreRankingDto> dtos = queryFactory
-                .select(Projections.constructor(
-                        RatingSeasonScoreRankingDto.class,
-                        member.id,
-                        member.name,
-                        member.bojHandle,
-                        rating.tier,
-                        rating.totalScore,
-                        rating.dailyScore,
-                        seasonScore.score))
-                .from(seasonScore)
-                .join(seasonScore.rating, rating)
-                .join(member)
-                .on(member.rating.eq(rating))
-                .where(seasonScore.season.eq(season), eqDivision(division))
-                .offset(pageable.getOffset())
-                .limit(pageable.getPageSize())
-                .orderBy(seasonScore.score.desc())
-                .fetch();
-
-        List<RatingScoreRankingResponse> content =
-                dtos.stream().map(RatingScoreRankingResponse::from).toList();
-
-        JPAQuery<Long> countQuery =
-                queryFactory.select(seasonScore.count()).from(seasonScore).where(seasonScore.season.eq(season));
-
-        return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
-    }
-
-    @Override
-    public List<RatingScoreRankingResponse> findRankingBySeason(Season season, Division division) {
-        List<RatingSeasonScoreRankingDto> dtos = queryFactory
-                .select(Projections.constructor(
-                        RatingSeasonScoreRankingDto.class,
-                        member.id,
-                        member.name,
-                        member.bojHandle,
-                        rating.tier,
-                        rating.totalScore,
-                        rating.dailyScore,
-                        seasonScore.score))
-                .from(seasonScore)
-                .join(seasonScore.rating, rating)
-                .join(member)
-                .on(member.rating.eq(rating))
-                .where(seasonScore.season.eq(season), eqDivision(division))
-                .orderBy(seasonScore.score.desc())
-                .fetch();
-
-        return dtos.stream().map(RatingScoreRankingResponse::from).toList();
-    }
-
-    @Override
     public List<RatingScoreRankingResponse> findDivisionRankingBySeason(Division division, Season season) {
         List<RatingSeasonScoreRankingDto> dtos = queryFactory
                 .select(Projections.constructor(
@@ -93,7 +42,13 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
                 .join(seasonScore.rating, rating)
                 .join(member)
                 .on(member.rating.eq(rating))
-                .where(seasonScore.season.eq(season), seasonScore.division.eq(division))
+                .join(semesterMember)
+                .on(
+                        member.memberRole.in(MemberRole.REGULAR, MemberRole.ADMIN),
+                        semesterMember.member.eq(member),
+                        semesterMember.semester.eq(season.getSemester()),
+                        semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED))
+                .where(seasonScore.season.eq(season), eqDivision(division))
                 .orderBy(seasonScore.score.desc())
                 .fetch();
 
@@ -117,7 +72,13 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
                 .join(seasonScore.rating, rating)
                 .join(member)
                 .on(member.rating.eq(rating))
-                .where(seasonScore.season.eq(season), seasonScore.division.eq(division))
+                .join(semesterMember)
+                .on(
+                        member.memberRole.in(MemberRole.REGULAR, MemberRole.ADMIN),
+                        semesterMember.member.eq(member),
+                        semesterMember.semester.eq(season.getSemester()),
+                        semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED))
+                .where(seasonScore.season.eq(season), eqDivision(division))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .orderBy(seasonScore.score.desc())
@@ -126,8 +87,19 @@ public class SeasonScoreRepositoryCustomImpl implements SeasonScoreRepositoryCus
         List<RatingScoreRankingResponse> content =
                 dtos.stream().map(RatingScoreRankingResponse::from).toList();
 
-        JPAQuery<Long> countQuery =
-                queryFactory.select(seasonScore.count()).from(seasonScore).where(seasonScore.season.eq(season));
+        JPAQuery<Long> countQuery = queryFactory
+                .select(seasonScore.count())
+                .from(seasonScore)
+                .join(seasonScore.rating, rating)
+                .join(member)
+                .on(member.rating.eq(rating))
+                .join(semesterMember)
+                .on(
+                        member.memberRole.in(MemberRole.REGULAR, MemberRole.ADMIN),
+                        semesterMember.member.eq(member),
+                        semesterMember.semester.eq(season.getSemester()),
+                        semesterMember.applicationStatus.eq(ApplicationStatus.APPROVED))
+                .where(seasonScore.season.eq(season), eqDivision(division));
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
     }

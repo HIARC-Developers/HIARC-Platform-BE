@@ -1,6 +1,7 @@
 package com.hiarc.hiarc.domain.rating.application;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
 import com.hiarc.hiarc.domain.rating.domain.Division;
@@ -54,9 +55,10 @@ public class AdminRatingSeasonService {
                 Season.createSeason(request.description(), request.seasonStartAt(), request.seasonEndAt(), semester);
         seasonRepository.save(season);
 
-        List<SeasonScore> seasonScores = semesterMemberRepository.findRatingsBySemester(semester).stream()
-                .map(rating -> SeasonScore.createSeasonScore(season, rating))
-                .toList();
+        List<SeasonScore> seasonScores =
+                semesterMemberRepository.findRatingsBySemester(semester, ApplicationStatus.APPROVED).stream()
+                        .map(rating -> SeasonScore.createSeasonScore(season, rating))
+                        .toList();
 
         seasonScoreRepository.saveAll(seasonScores);
     }
@@ -118,7 +120,7 @@ public class AdminRatingSeasonService {
 
         Division div = Optional.ofNullable(division).map(Division::getDivision).orElse(null);
 
-        return seasonScoreRepository.findRankingBySeason(season, div);
+        return seasonScoreRepository.findDivisionRankingBySeason(div, season);
     }
 
     private void validateSeasonRange(LocalDateTime seasonStartAt, LocalDateTime seasonEndAt, Semester semester) {

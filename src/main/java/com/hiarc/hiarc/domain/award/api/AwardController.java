@@ -6,6 +6,7 @@ import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -31,7 +32,7 @@ public class AwardController {
     // REGULAR
     @Operation(summary = "내 수상 생성", description = "내 수상을 생성합니다.")
     @PostMapping("/me")
-    public ResponseEntity<Void> createMyAward(@RequestBody AwardCreateUpdateRequest request) {
+    public ResponseEntity<Void> createMyAward(@RequestBody @Valid AwardCreateUpdateRequest request) {
         awardService.createPersonalAward(request);
         return ResponseEntity.ok().build();
     }
