@@ -1,0 +1,81 @@
+name: PR Auto Fill
+
+on:
+  pull_request:
+    types: [opened, reopened]
+    branches: ["develop"]
+
+jobs:
+  set-pr-title-and-body:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: write
+    steps:
+      - name: Set PR Title and Body
+        uses: actions/github-script@v9
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            // 브랜치명 가져오기
+            const branchName = context.payload.pull_request.head.ref;
+            console.log(`Branch name: ${branchName}`);
+
+            // 브랜치명 컨벤션 일치 여부 확인하기: type/이슈번호-슬러그
+            const branchPattern = new RegExp(
+              `^(feat|feature|fix|docs|refactor|chore|test|style|perf|build|ci)/(\\d+)-.*$`
+            );
+            const branchMatch = branchName.match(branchPattern);
+            if (!branchMatch) {
+              console.log('브랜치명이 컨벤션 형식과 일치하지 않아 건너뜁니다.');
+              return;
+            }
+
+            // 브랜치명에서 type과 GitHub 이슈 번호 추출하기
+            const [, typeName, issueNumber] = branchMatch;
+            const newTypeName = typeName === 'feature' ? 'feat' : typeName;
+            console.log(`Type: ${newTypeName}, Issue Number: ${issueNumber}`);
+
+            try {
+              // GitHub 이슈 title 조회하기
+              const { data: issue } = await github.rest.issues.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: Number(issueNumber),
+              });
+
+              // 이슈 제목 앞의 gitmoji 제거하기
+              const issueTitle = (issue.title || '').replace(/^([^\s]+)\s+/, '').trim();
+              console.log(`GitHub issue title: ${issueTitle}`);
+
+              // PR 제목: <type>: <이슈 제목>
+              const prTitle = `${newTypeName}: ${issueTitle}`;
+              console.log(`New PR title: ${prTitle}`);
+
+              // PR 본문: placeholder -> 이슈 close 문구
+              const { data: pr } = await github.rest.pulls.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: context.payload.pull_request.number,
+              });
+              let prBody = pr.body || '';
+              const closeStatement = `close #${issueNumber}`;
+              if (prBody.includes('{github-issue-placeholder-do-not-modify}')) {
+                prBody = prBody.replaceAll('{github-issue-placeholder-do-not-modify}', closeStatement);
+                console.log('본문 placeholder를 이슈 close 문구로 치환했습니다.');
+              } else {
+                console.log('본문에 GitHub 이슈 placeholder가 없습니다.');
+              }
+
+              await github.rest.pulls.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: context.payload.pull_request.number,
+                title: prTitle,
+                body: prBody,
+              });
+              console.log('PR 제목/본문 업데이트 완료');
+            } catch (error) {
+              console.error(`Error: ${error.message}`);
+            }
