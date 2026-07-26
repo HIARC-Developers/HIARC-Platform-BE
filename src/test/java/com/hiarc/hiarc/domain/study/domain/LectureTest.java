@@ -165,7 +165,7 @@ class LectureTest {
         @DisplayName("소속 스터디를 설정할 수 있다")
         void sets() {
             Lecture lecture = newLecture();
-            Study study = Study.builder().name("스터디").build();
+            Study study = Study.createStudy("스터디", null, null, null, null, null, null, null, null, null, null, null);
 
             lecture.setStudy(study);
 

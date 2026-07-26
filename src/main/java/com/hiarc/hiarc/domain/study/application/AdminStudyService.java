@@ -80,21 +80,19 @@ public class AdminStudyService {
             semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, instructor));
         }
 
-        Study study = Study.builder()
-                .name(request.name())
-                .instructor(instructor)
-                .isGroupStudy(request.isGroupStudy())
-                .semester(semester)
-                .dateRange(new DateRange(request.startDate(), request.endDate()))
-                .scheduledDay(ScheduledDay.from(request.scheduledDays()))
-                .startTime(request.startTime())
-                .isOnline(request.isOnline())
-                .lang(request.lang())
-                .introduction(request.introduction())
-                .recruitment(new StudyRecruitment(
-                        request.precaution(), request.recruitmentStartAt(), request.recruitmentEndAt()))
-                .isPublic(request.isPublic())
-                .build();
+        Study study = Study.createStudy(
+                request.name(),
+                instructor,
+                request.isGroupStudy(),
+                semester,
+                new DateRange(request.startDate(), request.endDate()),
+                ScheduledDay.from(request.scheduledDays()),
+                request.startTime(),
+                request.isOnline(),
+                request.lang(),
+                request.introduction(),
+                new StudyRecruitment(request.precaution(), request.recruitmentStartAt(), request.recruitmentEndAt()),
+                request.isPublic());
 
         studyRepository.save(study);
     }

@@ -48,17 +48,20 @@ class StudyRepositoryImplTest {
     }
 
     private Study persistStudy(String name, Semester semester, boolean isPublic) {
-        Study study = Study.builder()
-                .name(name)
-                .instructor(persistInstructor(name + "_강사"))
-                .semester(semester)
-                .isGroupStudy(false)
-                .isPublic(isPublic)
-                .dateRange(new DateRange(
-                        LocalDate.now().minusDays(2), LocalDate.now().plusDays(30)))
-                .recruitment(new StudyRecruitment(
-                        "주의", LocalDate.now().minusDays(10), LocalDate.now().minusDays(3)))
-                .build();
+        Study study = Study.createStudy(
+                name,
+                persistInstructor(name + "_강사"),
+                false,
+                semester,
+                new DateRange(LocalDate.now().minusDays(2), LocalDate.now().plusDays(30)),
+                null,
+                null,
+                null,
+                null,
+                null,
+                new StudyRecruitment(
+                        "주의", LocalDate.now().minusDays(10), LocalDate.now().minusDays(3)),
+                isPublic);
         return em.persistAndFlush(study);
     }
 

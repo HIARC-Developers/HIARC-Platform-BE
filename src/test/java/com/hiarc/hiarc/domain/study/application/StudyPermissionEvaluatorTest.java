@@ -15,6 +15,7 @@ import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.global.util.SemesterUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
+import com.hiarc.hiarc.support.fixture.StudyFixture;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -85,8 +86,7 @@ class StudyPermissionEvaluatorTest {
         @DisplayName("강사가 아니면 false")
         void notInstructor_false() {
             Member member = MemberFixture.regular(1L);
-            Study study =
-                    Study.builder().instructor(MemberFixture.instructor(2L)).build();
+            Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
 
@@ -97,10 +97,8 @@ class StudyPermissionEvaluatorTest {
         @DisplayName("강사인데 현재 학기가 없으면 SEMESTER_NOT_FOUND")
         void semesterNotFound_throws() {
             Member instructor = MemberFixture.instructor(1L);
-            Study study = Study.builder()
-                    .instructor(instructor)
-                    .semester(Semester.createSemester(2025, SemesterType.FIRST))
-                    .build();
+            Study study = StudyFixture.withInstructorAndSemester(
+                    instructor, Semester.createSemester(2025, SemesterType.FIRST));
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(instructor));
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(semesterUtil.getCurrentSemester()).thenReturn(Optional.empty());
@@ -116,8 +114,7 @@ class StudyPermissionEvaluatorTest {
         void instructorInCurrentSemester_true() {
             Member instructor = MemberFixture.instructor(1L);
             Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
-            Study study =
-                    Study.builder().instructor(instructor).semester(semester).build();
+            Study study = StudyFixture.withInstructorAndSemester(instructor, semester);
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(instructor));
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(semester));
@@ -129,10 +126,8 @@ class StudyPermissionEvaluatorTest {
         @DisplayName("강사이지만 현재 학기가 스터디 학기와 다르면 false")
         void instructorDifferentSemester_false() {
             Member instructor = MemberFixture.instructor(1L);
-            Study study = Study.builder()
-                    .instructor(instructor)
-                    .semester(Semester.createSemester(2025, SemesterType.FIRST))
-                    .build();
+            Study study = StudyFixture.withInstructorAndSemester(
+                    instructor, Semester.createSemester(2025, SemesterType.FIRST));
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(instructor));
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(semesterUtil.getCurrentSemester())

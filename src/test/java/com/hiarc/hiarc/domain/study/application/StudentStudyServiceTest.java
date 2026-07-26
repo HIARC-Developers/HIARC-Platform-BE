@@ -292,7 +292,7 @@ class StudentStudyServiceTest {
         @DisplayName("강사인데 강의가 없으면 STUDY_LECTURE_NOT_FOUND")
         void instructorLectureNotFound() {
             Member instructor = MemberFixture.instructor(1L);
-            Study study = Study.builder().instructor(instructor).build();
+            Study study = StudyFixture.withInstructor(instructor);
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(instructor));
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(lectureRepository.findByStudyAndRound(study, ROUND)).thenReturn(Optional.empty());
@@ -307,7 +307,7 @@ class StudentStudyServiceTest {
         @DisplayName("과제가 없으면 STUDY_LECTURE_ASSIGNMENT_NOT_FOUND")
         void assignmentNotFound() {
             Member instructor = MemberFixture.instructor(1L);
-            Study study = Study.builder().instructor(instructor).build();
+            Study study = StudyFixture.withInstructor(instructor);
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(instructor));
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(lectureRepository.findByStudyAndRound(study, ROUND)).thenReturn(Optional.of(freshLecture()));

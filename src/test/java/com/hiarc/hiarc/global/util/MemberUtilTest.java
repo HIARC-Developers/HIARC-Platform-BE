@@ -13,6 +13,7 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
+import com.hiarc.hiarc.support.fixture.StudyFixture;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
@@ -111,8 +112,7 @@ class MemberUtilTest {
         @Test
         @DisplayName("회원이 null이면 NOT_APPLIED_STUDY")
         void nullMember_denied() {
-            Study study =
-                    Study.builder().instructor(MemberFixture.instructor(1L)).build();
+            Study study = StudyFixture.withInstructor(MemberFixture.instructor(1L));
 
             assertThatThrownBy(() -> memberUtil.validateLectureAccess(null, study))
                     .isInstanceOf(GeneralException.class)
@@ -124,8 +124,7 @@ class MemberUtilTest {
         @DisplayName("ADMIN이면 통과")
         void admin_allowed() {
             Member admin = MemberFixture.admin(1L);
-            Study study =
-                    Study.builder().instructor(MemberFixture.instructor(2L)).build();
+            Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
 
             assertThatCode(() -> memberUtil.validateLectureAccess(admin, study)).doesNotThrowAnyException();
         }
@@ -134,7 +133,7 @@ class MemberUtilTest {
         @DisplayName("강사 본인이면 통과")
         void instructor_allowed() {
             Member instructor = MemberFixture.instructor(1L);
-            Study study = Study.builder().instructor(instructor).build();
+            Study study = StudyFixture.withInstructor(instructor);
 
             assertThatCode(() -> memberUtil.validateLectureAccess(instructor, study))
                     .doesNotThrowAnyException();
@@ -144,8 +143,7 @@ class MemberUtilTest {
         @DisplayName("수강생이면 통과")
         void student_allowed() {
             Member member = MemberFixture.regular(1L);
-            Study study =
-                    Study.builder().instructor(MemberFixture.instructor(2L)).build();
+            Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
             when(studentRepository.findByMemberAndStudy(member, study))
                     .thenReturn(Optional.of(Student.createStudent(member, study)));
 
@@ -157,8 +155,7 @@ class MemberUtilTest {
         @DisplayName("강사도 수강생도 아니면 NOT_APPLIED_STUDY")
         void others_denied() {
             Member member = MemberFixture.regular(1L);
-            Study study =
-                    Study.builder().instructor(MemberFixture.instructor(2L)).build();
+            Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
             when(studentRepository.findByMemberAndStudy(member, study)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> memberUtil.validateLectureAccess(member, study))
@@ -175,8 +172,7 @@ class MemberUtilTest {
         @Test
         @DisplayName("회원이 null이면 ACCESS_DENIED")
         void nullMember_denied() {
-            Study study =
-                    Study.builder().instructor(MemberFixture.instructor(1L)).build();
+            Study study = StudyFixture.withInstructor(MemberFixture.instructor(1L));
 
             assertThatThrownBy(() -> memberUtil.validateStudyAdmin(null, study))
                     .isInstanceOf(GeneralException.class)
@@ -188,8 +184,7 @@ class MemberUtilTest {
         @DisplayName("ADMIN이면 통과")
         void admin_allowed() {
             Member admin = MemberFixture.admin(1L);
-            Study study =
-                    Study.builder().instructor(MemberFixture.instructor(2L)).build();
+            Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
 
             assertThatCode(() -> memberUtil.validateStudyAdmin(admin, study)).doesNotThrowAnyException();
         }
@@ -198,7 +193,7 @@ class MemberUtilTest {
         @DisplayName("REGULAR 강사 본인이면 통과")
         void regularInstructor_allowed() {
             Member instructor = MemberFixture.instructor(1L);
-            Study study = Study.builder().instructor(instructor).build();
+            Study study = StudyFixture.withInstructor(instructor);
 
             assertThatCode(() -> memberUtil.validateStudyAdmin(instructor, study))
                     .doesNotThrowAnyException();
@@ -208,8 +203,7 @@ class MemberUtilTest {
         @DisplayName("REGULAR이지만 강사가 아니면 ACCESS_DENIED")
         void regularNotInstructor_denied() {
             Member member = MemberFixture.regular(1L);
-            Study study =
-                    Study.builder().instructor(MemberFixture.instructor(2L)).build();
+            Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
 
             assertThatThrownBy(() -> memberUtil.validateStudyAdmin(member, study))
                     .isInstanceOf(GeneralException.class)
@@ -221,8 +215,7 @@ class MemberUtilTest {
         @DisplayName("ADMIN도 REGULAR도 아니면 ACCESS_DENIED")
         void associate_denied() {
             Member associate = MemberFixture.guest(1L); // GUEST (ADMIN/REGULAR 아님)
-            Study study =
-                    Study.builder().instructor(MemberFixture.instructor(2L)).build();
+            Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
 
             assertThatThrownBy(() -> memberUtil.validateStudyAdmin(associate, study))
                     .isInstanceOf(GeneralException.class)

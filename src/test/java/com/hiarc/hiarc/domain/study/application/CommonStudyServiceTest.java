@@ -341,7 +341,7 @@ class CommonStudyServiceTest {
             Announcement announcement = mock(Announcement.class);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(StudyFixture.recruiting()));
             when(announcementRepository.findById(ANNOUNCEMENT_ID)).thenReturn(Optional.of(announcement));
-            when(announcement.getStudy()).thenReturn(Study.builder().id(999L).build());
+            when(announcement.getStudy()).thenReturn(StudyFixture.withId(999L));
 
             assertThatThrownBy(() -> commonStudyService.getStudyAnnouncementDetail(STUDY_ID, ANNOUNCEMENT_ID))
                     .isInstanceOf(GeneralException.class)
@@ -355,8 +355,7 @@ class CommonStudyServiceTest {
             Announcement announcement = mock(Announcement.class);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(StudyFixture.recruiting()));
             when(announcementRepository.findById(ANNOUNCEMENT_ID)).thenReturn(Optional.of(announcement));
-            when(announcement.getStudy())
-                    .thenReturn(Study.builder().id(STUDY_ID).build());
+            when(announcement.getStudy()).thenReturn(StudyFixture.withId(STUDY_ID));
             when(announcement.getAnnouncementType()).thenReturn(AnnouncementType.GENERAL);
 
             assertThatThrownBy(() -> commonStudyService.getStudyAnnouncementDetail(STUDY_ID, ANNOUNCEMENT_ID))
