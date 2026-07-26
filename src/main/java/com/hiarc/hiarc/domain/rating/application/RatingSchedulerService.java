@@ -3,7 +3,7 @@ package com.hiarc.hiarc.domain.rating.application;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.rating.RatingUpdateWaitingQueue;
+import com.hiarc.hiarc.domain.rating.application.support.RatingUpdateWaitingQueue;
 import com.hiarc.hiarc.domain.rating.dao.RatingRepository;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
@@ -46,7 +46,7 @@ public class RatingSchedulerService {
         int addedCount = 0;
         for (Member member : approvedMembers) {
             if (queue.offerToProblemQueue(member.getBojHandle())) addedCount++;
-            else log.warn("문제 수 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
+            else log.error("문제 수 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
         }
         log.info(
                 "총 {} 멤버 중, {}명 멤버를 큐에 추가 완료. 현재 문제 수 업데이트 큐 사이즈: {}",
@@ -67,7 +67,7 @@ public class RatingSchedulerService {
         int addedCount = 0;
         for (Member member : approvedMembers) {
             if (queue.offerToTierQueue(member.getBojHandle())) addedCount++;
-            else log.warn("티어 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
+            else log.error("티어 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
         }
         log.info("총 {} 멤버 중, {}명 멤버를 큐에 추가 완료. 현재 티어 업데이트 큐 사이즈: {}", totalCount, addedCount, queue.sizeOfTierQueue());
     }

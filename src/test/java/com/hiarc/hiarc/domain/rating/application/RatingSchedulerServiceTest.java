@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.rating.RatingUpdateWaitingQueue;
+import com.hiarc.hiarc.domain.rating.application.support.RatingUpdateWaitingQueue;
 import com.hiarc.hiarc.domain.rating.dao.RatingRepository;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
