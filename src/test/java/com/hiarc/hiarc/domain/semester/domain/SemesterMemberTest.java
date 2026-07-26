@@ -24,11 +24,9 @@ class SemesterMemberTest {
     private Semester semesterWithRecruitmentEnd(LocalDate recruitmentEnd) {
         SemesterRecruitment recruitment = SemesterRecruitment.createSemesterRecruitment(
                 new DateRange(recruitmentEnd.minusDays(7), recruitmentEnd));
-        return Semester.builder()
-                .semesterYear(2025)
-                .semesterType(SemesterType.FIRST)
-                .recruitment(recruitment)
-                .build();
+        Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
+        semester.updateRecruitment(recruitment);
+        return semester;
     }
 
     @Nested
@@ -111,11 +109,7 @@ class SemesterMemberTest {
         @DisplayName("모집 정보가 없으면 알림이 사라진다")
         void noRecruitment_clearsNotification() {
             Member member = MemberFixture.regular(1L);
-            Semester semester = Semester.builder()
-                    .semesterYear(2025)
-                    .semesterType(SemesterType.FIRST)
-                    .recruitment(null)
-                    .build();
+            Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
             SemesterMember semesterMember = SemesterMember.createApprovedSemesterMember(semester, member);
 
             semesterMember.readApprovedNotification();

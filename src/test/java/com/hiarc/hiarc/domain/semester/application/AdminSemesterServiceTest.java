@@ -3,6 +3,7 @@ package com.hiarc.hiarc.domain.semester.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
@@ -13,10 +14,12 @@ import com.hiarc.hiarc.domain.semester.dto.request.SemesterCreateRequest;
 import com.hiarc.hiarc.domain.semester.dto.response.SemesterCreateResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.support.fixture.SemesterFixture;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -49,19 +52,16 @@ class AdminSemesterServiceTest {
     @Test
     @DisplayName("createSemester - 과거 학기 생성 시 CLOSED 상태로 저장하고 id를 반환한다")
     void createSemester_pastBecomesClosed() {
-        Semester saved = Semester.builder()
-                .id(10L)
-                .semesterYear(2020)
-                .semesterType(SemesterType.FIRST)
-                .build();
         when(semesterRepository.findBySemesterYearAndSemesterType(2020, SemesterType.FIRST))
                 .thenReturn(Optional.empty());
-        when(semesterRepository.save(any(Semester.class))).thenReturn(saved);
+        when(semesterRepository.save(any(Semester.class))).thenReturn(SemesterFixture.closed(10L));
 
         SemesterCreateResponse response =
                 adminSemesterService.createSemester(new SemesterCreateRequest(2020, SemesterType.FIRST));
 
         assertThat(response.semesterId()).isEqualTo(10L);
-        assertThat(saved.getSemesterStatus()).isEqualTo(ActiveStatus.CLOSED);
+        ArgumentCaptor<Semester> captor = ArgumentCaptor.forClass(Semester.class);
+        verify(semesterRepository).save(captor.capture());
+        assertThat(captor.getValue().getSemesterStatus()).isEqualTo(ActiveStatus.CLOSED);
     }
 }

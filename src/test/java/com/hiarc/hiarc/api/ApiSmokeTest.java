@@ -61,12 +61,9 @@ class ApiSmokeTest extends IntegrationTestSupport {
     }
 
     private Semester seedCurrentSemester() {
-        Semester semester = Semester.builder()
-                .semesterYear(2026)
-                .semesterType(SemesterType.FIRST)
-                .semesterStatus(ActiveStatus.IN_PROGRESS)
-                .recruitment(SemesterRecruitment.createEmptySemesterRecruitment())
-                .build();
+        Semester semester = Semester.createSemester(2026, SemesterType.FIRST);
+        semester.update(2026, SemesterType.FIRST, ActiveStatus.IN_PROGRESS);
+        semester.updateRecruitment(SemesterRecruitment.createEmptySemesterRecruitment());
         return semesterRepository.save(semester);
     }
 

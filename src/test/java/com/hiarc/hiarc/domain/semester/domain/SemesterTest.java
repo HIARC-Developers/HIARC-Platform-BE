@@ -131,7 +131,7 @@ class SemesterTest {
         @Test
         @DisplayName("연도/유형이 없으면 unknown")
         void unknownWhenMissing() {
-            assertThat(Semester.builder().build().getName()).isEqualTo("unknown");
+            assertThat(Semester.createSemester(null, null).getName()).isEqualTo("unknown");
         }
     }
 }
