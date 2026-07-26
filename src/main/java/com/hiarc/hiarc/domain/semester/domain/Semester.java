@@ -3,6 +3,7 @@ package com.hiarc.hiarc.domain.semester.domain;
 import static com.hiarc.hiarc.domain.semester.domain.SemesterType.FIRST;
 import static com.hiarc.hiarc.domain.semester.domain.SemesterType.SECOND;
 
+import com.hiarc.hiarc.domain.common.BaseEntity;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import jakarta.persistence.*;
 import java.time.LocalDate;
@@ -12,7 +13,7 @@ import lombok.*;
 @Getter
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA를 위해 기본 생성자는 열어두되, 무분별한 생성을 막기 위해 protected로 설정
-public class Semester {
+public class Semester extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

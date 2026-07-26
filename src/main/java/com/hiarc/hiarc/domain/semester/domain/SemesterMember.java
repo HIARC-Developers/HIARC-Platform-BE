@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.semester.domain;
 
 import static com.hiarc.hiarc.domain.common.status.ApplicationStatus.*;
 
+import com.hiarc.hiarc.domain.common.BaseEntity;
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
@@ -18,7 +19,7 @@ import lombok.NoArgsConstructor;
 @Getter
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class SemesterMember {
+public class SemesterMember extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
