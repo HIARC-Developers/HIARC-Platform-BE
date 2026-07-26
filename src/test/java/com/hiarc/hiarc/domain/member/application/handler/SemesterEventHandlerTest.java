@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
@@ -122,5 +123,56 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
         assertThat(memberRepository.findById(untouched.getId()).orElseThrow().getMemberRole())
                 .isEqualTo(MemberRole.REGULAR);
         assertThat(completedPublicationCount()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("승인 상태 변경 시 registerEvent+명시적 save로 이벤트가 발행되고 핸들러가 등급을 파생한다")
+    void semesterMemberStatusChanged_derivesRole() {
+        Semester semester = semesterRepository.save(SemesterFixture.recruitingNow());
+        Member applicant = memberRepository.save(MemberFixture.regularNamed("applicant"));
+        applicant.updateMemberRole(MemberRole.ASSOCIATE);
+        SemesterMember semesterMember =
+                semesterMemberRepository.save(SemesterMember.createPendingSemesterMember(semester, applicant));
+
+        semesterMember.updateApplicationStatusWithMemberRole(ApplicationStatus.APPROVED);
+        semesterMemberRepository.save(semesterMember); // registerEvent는 명시적 save 시에만 발행된다
+        commitAndFireListeners();
+
+        assertThat(memberRepository.findById(applicant.getId()).orElseThrow().getMemberRole())
+                .isEqualTo(MemberRole.REGULAR);
+        assertThat(completedPublicationCount()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("거절 상태 변경도 동일 경로로 ASSOCIATE를 파생한다")
+    void semesterMemberRejected_derivesAssociate() {
+        Semester semester = semesterRepository.save(SemesterFixture.recruitingNow());
+        Member applicant = memberRepository.save(MemberFixture.regularNamed("rejected"));
+        SemesterMember semesterMember =
+                semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, applicant));
+
+        semesterMember.updateApplicationStatusWithMemberRole(ApplicationStatus.REJECTED);
+        semesterMemberRepository.save(semesterMember);
+        commitAndFireListeners();
+
+        assertThat(memberRepository.findById(applicant.getId()).orElseThrow().getMemberRole())
+                .isEqualTo(MemberRole.ASSOCIATE);
+        assertThat(completedPublicationCount()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("명시적 save 없이 dirty checking만으로는 이벤트가 발행되지 않는다 (함정 고정)")
+    void dirtyCheckingOnly_doesNotPublish() {
+        Semester semester = semesterRepository.save(SemesterFixture.recruitingNow());
+        Member applicant = memberRepository.save(MemberFixture.regularNamed("dirty"));
+        SemesterMember semesterMember =
+                semesterMemberRepository.save(SemesterMember.createPendingSemesterMember(semester, applicant));
+        jdbcTemplate.update("DELETE FROM event_publication"); // save(신규 영속화)까지의 발행 이력 제거
+
+        semesterMember.updateApplicationStatusWithMemberRole(ApplicationStatus.APPROVED);
+        commitAndFireListeners(); // save 없이 커밋 — 상태는 dirty checking으로 반영되지만 이벤트는 유실
+
+        Integer total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM event_publication", Integer.class);
+        assertThat(total).isZero();
     }
 }

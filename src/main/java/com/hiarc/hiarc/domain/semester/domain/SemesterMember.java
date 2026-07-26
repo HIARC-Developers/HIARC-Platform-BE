@@ -9,6 +9,7 @@ import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Grade;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberStatusChangedEvent;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import lombok.AccessLevel;
@@ -145,6 +146,9 @@ public class SemesterMember extends BaseEntity {
             this.member.updateMemberRole(MemberRole.REGULAR);
             this.hasApprovedNotification = true;
         }
+        // 이벤트는 호출부의 명시적 repository.save() 시점에 발행된다 — dirty checking만으로는 발행되지 않음.
+        // M3-B1 공존 단계: 위 직접 변이와 핸들러가 같은 결과를 계산하며, M3-B2에서 직접 변이를 절단한다.
+        registerEvent(new SemesterMemberStatusChangedEvent(this.id, this.member.getId(), applicationStatus));
     }
 
     public void updateApplicationStatusOnly(ApplicationStatus applicationStatus) {

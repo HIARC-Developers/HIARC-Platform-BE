@@ -150,6 +150,7 @@ public class AdminRecruitmentService {
                 semesterMember.updateApplicationStatusOnly(request.applicationStatus());
             } else { // 요청 학기가 현재 학기일 경우
                 semesterMember.updateApplicationStatusWithMemberRole(request.applicationStatus());
+                semesterMemberRepository.save(semesterMember); // registerEvent 발행은 명시적 save 시점에만 일어난다
             }
         } else { // 요청 학기가 모집중인 학기가 아닌 경우 || 모집중인 학기가 없는 경우
             if (semester.getEndDate().isBefore(LocalDate.now())) { // 요청 학기가 과거 학기일 경우
@@ -158,6 +159,7 @@ public class AdminRecruitmentService {
                 semesterMember.updateApplicationStatusOnly(request.applicationStatus());
             } else { // 요청 학기가 현재 학기일 경우
                 semesterMember.updateApplicationStatusWithMemberRole(request.applicationStatus());
+                semesterMemberRepository.save(semesterMember); // registerEvent 발행은 명시적 save 시점에만 일어난다
             }
         }
     }
