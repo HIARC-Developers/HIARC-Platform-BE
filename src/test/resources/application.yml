@@ -1,0 +1,47 @@
+spring:
+  profiles:
+    active: local # 필수: LocalWebSecurityConfig(permitAll) 활성화
+  security:
+    # 더미 OAuth2 등록 — CustomOAuth2AuthorizationRequestResolver(@Component, 프로필 무관)가
+    # ClientRegistrationRepository 를 주입받으므로 빈 생성용 최소 값만 제공한다.
+    # (security 프로필을 include 하면 빈 placeholder 가 위 jwt 더미를 덮어쓰므로 프로필 대신 여기서 직접 선언)
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: test-client-id
+            client-secret: test-client-secret
+            scope:
+              - email
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:mem:hiarc;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+  data:
+    redis:
+      repositories:
+        enabled: false
+
+jwt:
+  # 테스트 전용 더미 — Base64 디코딩 시 32바이트 이상 (HS256 WeakKeyException 방지). 운영 값과 무관.
+  secret-key: dGhpcy1pcy1hLWR1bW15LXNlY3JldC1rZXktZm9yLXRlc3Rpbmctb25seS0zMmJ5dGVzISE=
+  access-token-exp-seconds: 3600
+  refresh-token-exp-seconds: 604800
+cookie:
+  domain: localhost
+aws:
+  s3:
+    bucket: test-bucket
+  lambda:
+    functions:
+      scraper: dummy-scraper
+      solved-tier: dummy-solved-tier
+      solved-problem-stats: dummy-solved-problem-stats
+boj:
+  username: dummy
+  password: dummy

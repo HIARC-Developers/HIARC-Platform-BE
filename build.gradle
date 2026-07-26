@@ -1,5 +1,6 @@
 plugins {
 	id 'java'
+	id 'jacoco'
 	id 'org.springframework.boot' version '3.2.2'
 	id 'io.spring.dependency-management' version '1.1.7'
 	id("com.diffplug.spotless") version "7.0.3"
@@ -91,16 +92,35 @@ clean {
 	delete file(generated)
 }
 
-tasks.named('test') {
-	useJUnitPlatform()
-}
-
 jar {
 	enabled = false
 }
 
+jacoco {
+	toolVersion = "0.8.12"
+}
+
 test {
 	useJUnitPlatform()
+	finalizedBy jacocoTestReport
+}
+
+jacocoTestReport {
+	dependsOn test
+	reports {
+		xml.required = true
+		html.required = true
+	}
+	afterEvaluate {
+		classDirectories.setFrom(files(classDirectories.files.collect {
+			fileTree(dir: it, exclude: [
+				'com/hiarc/hiarc/**/Q*.class', // QueryDSL 생성물 (src/main/generated) — 미제외 시 수치 왜곡
+				'com/hiarc/hiarc/**/dto/**',
+				'com/hiarc/hiarc/global/config/**',
+				'com/hiarc/hiarc/HiarcApplication.class'
+			])
+		}))
+	}
 }
 
 spotless {
