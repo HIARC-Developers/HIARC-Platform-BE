@@ -9,7 +9,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
-import com.hiarc.hiarc.domain.member.application.MemberSchedulerService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterClosedEvent;
@@ -27,7 +26,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
-/** {@link SemesterRolloverScheduler} 단위 테스트 — 상태 전이·이벤트 발행·과도기 동기 호출을 검증한다. */
+/** {@link SemesterRolloverScheduler} 단위 테스트 — 상태 전이·이벤트 발행을 검증한다. */
 @ExtendWith(MockitoExtension.class)
 class SemesterRolloverSchedulerTest {
 
@@ -39,9 +38,6 @@ class SemesterRolloverSchedulerTest {
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
-
-    @Mock
-    private MemberSchedulerService memberSchedulerService;
 
     @InjectMocks
     private SemesterRolloverScheduler scheduler;
@@ -56,7 +52,7 @@ class SemesterRolloverSchedulerTest {
 
         scheduler.rolloverSemester();
 
-        verifyNoInteractions(eventPublisher, memberSchedulerService, semesterRepository);
+        verifyNoInteractions(eventPublisher, semesterRepository);
     }
 
     @Test
@@ -75,7 +71,6 @@ class SemesterRolloverSchedulerTest {
         List<Object> events = eventCaptor.getAllValues();
         assertThat(events.get(0)).isEqualTo(new SemesterClosedEvent(1L));
         assertThat(events.get(1)).isEqualTo(new SemesterStartedEvent(2L));
-        verify(memberSchedulerService).updateMemberRoles();
     }
 
     @Test
@@ -109,6 +104,5 @@ class SemesterRolloverSchedulerTest {
         verify(eventPublisher, times(1)).publishEvent(eventCaptor.capture());
         assertThat(eventCaptor.getValue()).isEqualTo(new SemesterClosedEvent(1L));
         verify(eventPublisher, never()).publishEvent(any(SemesterStartedEvent.class));
-        verify(memberSchedulerService).updateMemberRoles();
     }
 }

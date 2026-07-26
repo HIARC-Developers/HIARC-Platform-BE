@@ -1,7 +1,6 @@
 package com.hiarc.hiarc.domain.semester.application;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
-import com.hiarc.hiarc.domain.member.application.MemberSchedulerService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterClosedEvent;
@@ -28,8 +27,6 @@ public class SemesterRolloverScheduler {
     private final SemesterRepository semesterRepository;
     private final SemesterQueryService semesterQueryService;
     private final ApplicationEventPublisher eventPublisher;
-    // 과도기: 등급 재산정 동기 호출 유지 — M3-A2에서 이벤트 핸들러로 이관 후 M3-A3에서 제거
-    private final MemberSchedulerService memberSchedulerService;
 
     @Scheduled(cron = "0 0 0 1 3,9 *")
     @Transactional
@@ -61,8 +58,5 @@ public class SemesterRolloverScheduler {
                     next.getSemesterType(),
                     next.getSemesterStatus());
         }
-
-        // 과도기: 회원 등급 재산정은 기존 동기 경로 유지 (M3-A3에서 제거)
-        memberSchedulerService.updateMemberRoles();
     }
 }
