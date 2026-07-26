@@ -14,8 +14,6 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 @Getter
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor(access = AccessLevel.PROTECTED)
-@Builder
 public class Member {
 
     @Id
@@ -77,7 +75,7 @@ public class Member {
                 .toList();
     }
 
-    public void setLanguagesList(List<String> languagesList) {
+    private void setLanguagesList(List<String> languagesList) {
         this.languages = languagesList != null && !languagesList.isEmpty() ? String.join(", ", languagesList) : "";
     }
 
@@ -96,7 +94,7 @@ public class Member {
                 .toList();
     }
 
-    public void setMotivationsList(List<String> motivationsList) {
+    private void setMotivationsList(List<String> motivationsList) {
         this.motivations =
                 motivationsList != null && !motivationsList.isEmpty() ? String.join(", ", motivationsList) : "";
     }
@@ -186,12 +184,16 @@ public class Member {
         this.grade = grade;
         this.absenceStatus = absenceStatus;
         this.bojHandle = bojHandle;
+        updateSurvey(languagesList, languageLevel, motivationsList, expectedActivity);
+    }
 
-        // 다중 선택 항목만 콤마 구분 문자열로 변환
-        this.setLanguagesList(languagesList);
-        this.languageLevel = languageLevel; // 단일 선택은 그대로 저장
-        this.setMotivationsList(motivationsList);
-        this.expectedActivity = expectedActivity; // 단일 응답은 그대로 저장
+    /** 설문 응답을 갱신한다 — 다중 선택(languages/motivations)은 콤마 구분 문자열로 저장된다. */
+    public void updateSurvey(
+            List<String> languagesList, String languageLevel, List<String> motivationsList, String expectedActivity) {
+        setLanguagesList(languagesList);
+        this.languageLevel = languageLevel;
+        setMotivationsList(motivationsList);
+        this.expectedActivity = expectedActivity;
     }
 
     public void completeSignup() {
@@ -206,7 +208,6 @@ public class Member {
         this.adminRole = adminRole;
     }
 
-    @Builder.Default
     @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SemesterMember> semesterMembers = new ArrayList<>();
 }

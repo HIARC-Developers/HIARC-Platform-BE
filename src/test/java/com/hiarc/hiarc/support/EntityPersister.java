@@ -1,7 +1,5 @@
 package com.hiarc.hiarc.support;
 
-import com.hiarc.hiarc.domain.common.role.AdminRole;
-import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.EventScore;
@@ -12,6 +10,7 @@ import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
+import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.time.LocalDateTime;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 
@@ -25,20 +24,12 @@ public final class EntityPersister {
 
     /** 주어진 티어(→디비전)와 총점을 가진 REGULAR 회원 + Rating(cascade)을 영속화한다. */
     public static Member member(TestEntityManager em, String name, Tier tier, int totalScore) {
-        Rating rating = Rating.createEmptyRating();
+        Member member = MemberFixture.regularNamed(name);
+        Rating rating = member.getRating();
         rating.updateTierAndDivision(tier);
         if (totalScore > 0) {
             rating.increaseScore(totalScore);
         }
-        Member member = Member.builder()
-                .name(name)
-                .bojHandle(name + "_handle")
-                .email(name + "@hiarc.test")
-                .memberRole(MemberRole.REGULAR)
-                .adminRole(AdminRole.NONE)
-                .isDoubleMajor(false)
-                .rating(rating)
-                .build();
         return em.persistAndFlush(member);
     }
 

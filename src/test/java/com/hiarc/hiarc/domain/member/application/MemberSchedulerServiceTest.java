@@ -93,12 +93,7 @@ class MemberSchedulerServiceTest {
     @DisplayName("REGULAR/ADMIN 회원은 ASSOCIATE로 강등하되 공식 계정은 제외한다")
     void demotesRegularsExceptOfficial() {
         Member normal = MemberFixture.regular(1L); // email member1@hiarc.test
-        Member official = Member.builder()
-                .id(2L)
-                .memberRole(MemberRole.ADMIN)
-                .adminRole(AdminRole.PRESIDENT)
-                .email("hiarc.official@gmail.com")
-                .build();
+        Member official = MemberFixture.officialAdmin(2L);
         when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(current));
         when(semesterUtil.findNextSemester(current)).thenReturn(Optional.of(SemesterFixture.preparing(2L)));
         when(memberRepository.findByMemberRoleOrMemberRole(MemberRole.REGULAR, MemberRole.ADMIN))
@@ -117,11 +112,7 @@ class MemberSchedulerServiceTest {
     @Test
     @DisplayName("현재 학기 ADMIN SemesterMember의 회원을 ADMIN으로 재승격한다")
     void repromotesAdmins() {
-        Member member = Member.builder()
-                .id(3L)
-                .memberRole(MemberRole.ASSOCIATE)
-                .adminRole(AdminRole.NONE)
-                .build();
+        Member member = MemberFixture.associate(3L);
         SemesterMember adminSm = SemesterMember.createAdminSemesterMember(current, member, AdminRole.SECRETARY);
         when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(current));
         when(semesterUtil.findNextSemester(current)).thenReturn(Optional.of(SemesterFixture.preparing(2L)));
@@ -140,11 +131,7 @@ class MemberSchedulerServiceTest {
     @Test
     @DisplayName("APPROVED 상태의 비-관리자 SemesterMember 회원을 REGULAR로 재승격한다")
     void repromotesApprovedToRegular() {
-        Member member = Member.builder()
-                .id(4L)
-                .memberRole(MemberRole.ASSOCIATE)
-                .adminRole(AdminRole.NONE)
-                .build();
+        Member member = MemberFixture.associate(4L);
         SemesterMember approvedSm = SemesterMember.createApprovedSemesterMember(current, member);
         when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(current));
         when(semesterUtil.findNextSemester(current)).thenReturn(Optional.of(SemesterFixture.preparing(2L)));

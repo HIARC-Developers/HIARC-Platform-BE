@@ -4,13 +4,10 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.hiarc.hiarc.domain.common.role.AdminRole;
-import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
@@ -19,6 +16,7 @@ import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.domain.StudyRecruitment;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
+import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -70,16 +68,7 @@ class ApiSmokeTest extends IntegrationTestSupport {
     }
 
     private Member seedMember() {
-        Member member = Member.builder()
-                .name("스모크")
-                .bojHandle("smoke_handle")
-                .email("smoke@hiarc.test")
-                .memberRole(MemberRole.REGULAR)
-                .adminRole(AdminRole.NONE)
-                .isDoubleMajor(false)
-                .rating(Rating.createEmptyRating())
-                .build();
-        return memberRepository.save(member);
+        return memberRepository.save(MemberFixture.regularNamed("smoke"));
     }
 
     @Nested

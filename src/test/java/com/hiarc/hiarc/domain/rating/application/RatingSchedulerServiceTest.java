@@ -19,6 +19,7 @@ import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import com.hiarc.hiarc.global.util.RatingUtil;
 import com.hiarc.hiarc.global.util.SemesterUtil;
+import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -62,7 +63,7 @@ class RatingSchedulerServiceTest {
     private final Semester semester = Semester.createSemester(2026, SemesterType.FIRST);
 
     private Member memberWithHandle(Long id, String handle) {
-        return Member.builder().id(id).bojHandle(handle).build();
+        return MemberFixture.regular(id, handle);
     }
 
     @Nested
