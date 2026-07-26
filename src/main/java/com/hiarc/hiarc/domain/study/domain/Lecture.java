@@ -90,10 +90,6 @@ public class Lecture {
         this.assignment = null;
     }
 
-    public void setStudy(Study study) {
-        this.study = study;
-    }
-
     public void updateTitleAndDateTime(String title, LocalDateTime startAt, LocalDateTime endAt) {
         if (title != null) this.title = title;
         if (startAt != null || endAt != null) {

@@ -58,6 +58,6 @@ public class StudyUtil {
                 .findByStudyAndRound(study, round)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
 
-        lecture.getAssignment().setUpdatable(false);
+        lecture.getAssignment().lockUpdate();
     }
 }

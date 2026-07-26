@@ -251,14 +251,4 @@ public class Study {
         this.students.remove(student);
         student.assignTo(null);
     }
-
-    public void addLecture(Lecture lecture) {
-        this.lectures.add(lecture);
-        lecture.setStudy(this);
-    }
-
-    public void removeLecture(Lecture lecture) {
-        this.lectures.remove(lecture);
-        lecture.setStudy(null);
-    }
 }

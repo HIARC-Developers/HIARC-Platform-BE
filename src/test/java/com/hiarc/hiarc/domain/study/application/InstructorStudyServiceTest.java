@@ -231,7 +231,7 @@ class InstructorStudyServiceTest {
             Study study = StudyFixture.recruiting();
             Lecture lecture = lecture();
             Assignment assignment = Assignment.create("req", "prac", 3);
-            assignment.setUpdatable(false);
+            assignment.lockUpdate();
             lecture.updateAssignment(assignment);
             when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));

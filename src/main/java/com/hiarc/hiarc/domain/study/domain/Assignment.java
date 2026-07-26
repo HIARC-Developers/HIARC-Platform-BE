@@ -46,7 +46,13 @@ public class Assignment {
         return isUpdatable != null && isUpdatable;
     }
 
-    public void setUpdatable(boolean updatable) {
-        isUpdatable = updatable;
+    /** 과제 수정을 다시 허용한다. */
+    public void openForUpdate() {
+        this.isUpdatable = true;
+    }
+
+    /** 과제 수정을 잠근다 — 제출 채점 확정 등 이후 변경을 막을 때 사용. */
+    public void lockUpdate() {
+        this.isUpdatable = false;
     }
 }
