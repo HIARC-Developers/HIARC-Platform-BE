@@ -14,6 +14,7 @@ import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
 import com.hiarc.hiarc.domain.common.dao.ImageRepository;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
@@ -24,7 +25,6 @@ import com.hiarc.hiarc.global.aws.S3Service;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.SemesterFixture;
 import com.hiarc.hiarc.support.fixture.StudyFixture;
@@ -61,7 +61,7 @@ class CommonStudyServiceTest {
     private StudentRepository studentRepository;
 
     @Mock
-    private SemesterUtil semesterUtil;
+    private SemesterQueryService semesterQueryService;
 
     @Mock
     private MemberUtil memberUtil;
@@ -91,7 +91,7 @@ class CommonStudyServiceTest {
         @Test
         @DisplayName("현재 학기가 없으면 SEMESTER_NOT_FOUND")
         void noSemester_throws() {
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.empty());
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> commonStudyService.getPublicStudy())
                     .isInstanceOf(GeneralException.class)
@@ -103,7 +103,7 @@ class CommonStudyServiceTest {
         @DisplayName("공개 스터디가 없으면 빈 목록")
         void noStudies_empty() {
             Semester semester = SemesterFixture.inProgress(1L);
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(semester));
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
             when(studyRepository.findBySemester(semester)).thenReturn(List.of());
             when(memberUtil.getCurrentMember()).thenReturn(Optional.empty());
 
@@ -132,7 +132,7 @@ class CommonStudyServiceTest {
             when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
             when(studentRepository.findByMemberId(1L)).thenReturn(List.of());
             when(studyRepository.findByInstructorId(1L)).thenReturn(List.of());
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.empty());
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> commonStudyService.getMyStudyInfo(true))
                     .isInstanceOf(GeneralException.class)
@@ -173,7 +173,7 @@ class CommonStudyServiceTest {
         void loggedInNoSemester_throws() {
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(StudyFixture.recruiting()));
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(MemberFixture.regular(1L)));
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.empty());
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> commonStudyService.getStudyDetail(STUDY_ID))
                     .isInstanceOf(GeneralException.class)

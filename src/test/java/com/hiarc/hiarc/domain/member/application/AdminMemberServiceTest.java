@@ -11,6 +11,7 @@ import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.request.AdminCreateRequest;
 import com.hiarc.hiarc.domain.member.dto.request.AdminUpdateRequest;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -19,7 +20,6 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -54,7 +54,7 @@ class AdminMemberServiceTest {
     private SemesterRepository semesterRepository;
 
     @Mock
-    private SemesterUtil semesterUtil;
+    private SemesterQueryService semesterQueryService;
 
     @InjectMocks
     private AdminMemberService adminMemberService;
@@ -121,7 +121,7 @@ class AdminMemberServiceTest {
         @Test
         @DisplayName("학기 미지정이고 현재 학기도 없으면 CURRENT_SEMESTER_NOT_FOUND")
         void noCurrentSemester() {
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.empty());
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminMemberService.createAdmin(request(null, AdminRole.PRESIDENT)))
                     .isInstanceOf(GeneralException.class)
@@ -162,7 +162,7 @@ class AdminMemberServiceTest {
             when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(member));
             when(semesterMemberRepository.findBySemesterAndMember(semester, member))
                     .thenReturn(Optional.of(existing));
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.empty()); // isCurrentSemester=false
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty()); // isCurrentSemester=false
 
             assertThatThrownBy(() -> adminMemberService.createAdmin(request(SEMESTER_ID, AdminRole.PRESIDENT)))
                     .isInstanceOf(GeneralException.class)

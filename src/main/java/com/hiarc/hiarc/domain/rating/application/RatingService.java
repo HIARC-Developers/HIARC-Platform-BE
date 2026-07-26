@@ -9,12 +9,12 @@ import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.response.*;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.RatingUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -29,7 +29,7 @@ public class RatingService {
 
     private final RatingUtil ratingUtil;
     private final SemesterMemberRepository semesterMemberRepository;
-    private final SemesterUtil semesterUtil;
+    private final SemesterQueryService semesterQueryService;
     private final RatingRepository ratingRepository;
     private final EventScoreRepository eventScoreRepository;
     private final SeasonScoreRepository seasonScoreRepository;
@@ -51,7 +51,7 @@ public class RatingService {
 
     @Transactional(readOnly = true)
     public RatingDivisionRankingResponse getDivisionRanking(Integer division) {
-        Semester semester = semesterUtil
+        Semester semester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
@@ -86,7 +86,7 @@ public class RatingService {
 
     @Transactional(readOnly = true)
     public Page<RatingStreakRankingResponse> getStreakRanking(Pageable pageable) {
-        Semester currentSemester = semesterUtil
+        Semester currentSemester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
         Season currentSeason = ratingUtil.getCurrentSeason().orElse(null);
@@ -102,7 +102,7 @@ public class RatingService {
         List<RatingScoreRankingResponse> eventRanking = null;
         List<RatingStreakRankingResponse> streakRanking;
 
-        Semester currentSemester = semesterUtil
+        Semester currentSemester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 

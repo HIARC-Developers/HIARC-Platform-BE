@@ -7,7 +7,6 @@ import static org.mockito.Mockito.when;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +26,7 @@ class SemesterServiceTest {
     private SemesterRepository semesterRepository;
 
     @Mock
-    private SemesterUtil semesterUtil;
+    private SemesterQueryService semesterQueryService;
 
     @InjectMocks
     private SemesterService semesterService;
@@ -35,7 +34,7 @@ class SemesterServiceTest {
     @Test
     @DisplayName("getCurrentSemesterInfo - 현재 학기가 없으면 CURRENT_SEMESTER_NOT_FOUND")
     void currentSemesterInfo_notFound() {
-        when(semesterUtil.getCurrentSemester()).thenReturn(Optional.empty());
+        when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> semesterService.getCurrentSemesterInfo())
                 .isInstanceOf(GeneralException.class)

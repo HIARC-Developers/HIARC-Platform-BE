@@ -1,4 +1,4 @@
-package com.hiarc.hiarc.global.util;
+package com.hiarc.hiarc.domain.semester.application;
 
 import static com.hiarc.hiarc.domain.semester.domain.SemesterType.*;
 
@@ -12,12 +12,13 @@ import java.time.LocalDateTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Component
+/** 학기 조회 애플리케이션 서비스 (구 global/util/SemesterUtil — M2-1에서 semester 모듈로 이동). */
+@Service
 @RequiredArgsConstructor
-public class SemesterUtil {
+public class SemesterQueryService {
 
     private final SemesterRepository semesterRepository;
 

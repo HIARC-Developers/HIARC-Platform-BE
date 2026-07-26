@@ -9,6 +9,7 @@ import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentApplyResponse;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
@@ -19,7 +20,6 @@ import com.hiarc.hiarc.global.security.jwt.JwtProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import com.hiarc.hiarc.global.util.MemberUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Optional;
@@ -39,7 +39,7 @@ public class AuthService {
     private final CookieProvider cookieProvider;
     private final MemberRepository memberRepository;
     private final MemberUtil memberUtil;
-    private final SemesterUtil semesterUtil;
+    private final SemesterQueryService semesterQueryService;
     private final SemesterMemberRepository semesterMemberRepository;
     private final SolvedAcService solvedAcService;
 
@@ -69,7 +69,7 @@ public class AuthService {
 
     @Transactional
     public RecruitmentApplyResponse signup(SignupRequest request) {
-        Semester currentRecruitingSemester = semesterUtil
+        Semester currentRecruitingSemester = semesterQueryService
                 .getCurrentRecruitingSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS));
 
@@ -148,7 +148,7 @@ public class AuthService {
         Member currentMember =
                 memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        Semester currentSemester = semesterUtil.getCurrentSemester().orElse(null);
+        Semester currentSemester = semesterQueryService.getCurrentSemester().orElse(null);
 
         SemesterMember semesterMember = semesterMemberRepository
                 .findBySemesterAndMember(currentSemester, currentMember)

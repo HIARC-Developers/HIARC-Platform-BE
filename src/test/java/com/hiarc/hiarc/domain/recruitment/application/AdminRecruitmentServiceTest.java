@@ -9,6 +9,7 @@ import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitingMemberUpdateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentCreateRequest;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -16,7 +17,6 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.RecruitmentUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.SemesterFixture;
 import java.time.LocalDate;
@@ -48,7 +48,7 @@ class AdminRecruitmentServiceTest {
     private SemesterRepository semesterRepository;
 
     @Mock
-    private SemesterUtil semesterUtil;
+    private SemesterQueryService semesterQueryService;
 
     @Mock
     private RecruitmentUtil recruitmentUtil;
@@ -91,7 +91,7 @@ class AdminRecruitmentServiceTest {
         void anotherRecruitingExists() {
             when(semesterRepository.findById(SEMESTER_ID))
                     .thenReturn(Optional.of(SemesterFixture.inProgress(SEMESTER_ID)));
-            when(semesterUtil.getCurrentRecruitingSemester())
+            when(semesterQueryService.getCurrentRecruitingSemester())
                     .thenReturn(Optional.of(SemesterFixture.recruitingNow(2L)));
 
             assertThatThrownBy(() -> adminRecruitmentService.createRecruitment(SEMESTER_ID, request))

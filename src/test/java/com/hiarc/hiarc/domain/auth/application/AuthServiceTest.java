@@ -8,6 +8,7 @@ import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Grade;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
@@ -19,7 +20,6 @@ import com.hiarc.hiarc.global.security.jwt.JwtProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import com.hiarc.hiarc.global.util.MemberUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -56,7 +56,7 @@ class AuthServiceTest {
     private MemberUtil memberUtil;
 
     @Mock
-    private SemesterUtil semesterUtil;
+    private SemesterQueryService semesterQueryService;
 
     @Mock
     private SemesterMemberRepository semesterMemberRepository;
@@ -92,7 +92,7 @@ class AuthServiceTest {
         @Test
         @DisplayName("모집중인 학기가 없으면 RECRUITMENT_SEMESTER_NOT_IN_PROGRESS")
         void noRecruitingSemester() {
-            when(semesterUtil.getCurrentRecruitingSemester()).thenReturn(Optional.empty());
+            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> authService.signup(signupRequest()))
                     .isInstanceOf(GeneralException.class)
@@ -103,7 +103,7 @@ class AuthServiceTest {
         @Test
         @DisplayName("로그인 회원이 없으면 MEMBER_NOT_FOUND")
         void noMember() {
-            when(semesterUtil.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
+            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
             when(memberUtil.getCurrentMemberId()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> authService.signup(signupRequest()))
@@ -116,7 +116,7 @@ class AuthServiceTest {
         @DisplayName("이미 신청했으면 RECRUITMENT_ALREADY_APPLIED")
         void alreadyApplied() {
             Member currentMember = MemberFixture.regular(1L);
-            when(semesterUtil.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
+            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
             when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(recruitingSemester, currentMember))
@@ -134,7 +134,7 @@ class AuthServiceTest {
         void studentIdConflict() {
             Member currentMember = MemberFixture.regular(1L);
             Member otherMember = MemberFixture.regular(2L);
-            when(semesterUtil.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
+            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
             when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(recruitingSemester, currentMember))

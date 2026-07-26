@@ -6,11 +6,11 @@ import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +26,7 @@ public class MemberSchedulerService {
     private final MemberRepository memberRepository;
     private final SemesterMemberRepository semesterMemberRepository;
     private final SemesterRepository semesterRepository;
-    private final SemesterUtil semesterUtil;
+    private final SemesterQueryService semesterQueryService;
 
     @Scheduled(cron = "0 0 0 1 3,9 *")
     @Transactional
@@ -48,7 +48,7 @@ public class MemberSchedulerService {
     }
 
     private void updateSemesterStatus() {
-        Semester currentSemester = semesterUtil.getCurrentSemester().orElse(null);
+        Semester currentSemester = semesterQueryService.getCurrentSemester().orElse(null);
 
         if (currentSemester == null) {
             log.info("현재 진행 중인 학기가 없습니다.");
@@ -65,7 +65,8 @@ public class MemberSchedulerService {
                 currentSemester.getSemesterType());
 
         // 다음 학기 조회
-        Semester nextSemester = semesterUtil.findNextSemester(currentSemester).orElse(null);
+        Semester nextSemester =
+                semesterQueryService.findNextSemester(currentSemester).orElse(null);
         if (nextSemester == null) {
             nextSemester = semesterRepository.save(Semester.createNextSemester(currentSemester));
             nextSemester.prepare();
@@ -90,7 +91,7 @@ public class MemberSchedulerService {
     // 회원 권한을 업데이트합니다.
     private void updateMemberRoles() {
         // 현재 활성화된 학기 조회 (방금 전에 IN_PROGRESS로 변경된 학기)
-        Semester activeSemester = semesterUtil.getCurrentSemester().orElse(null);
+        Semester activeSemester = semesterQueryService.getCurrentSemester().orElse(null);
 
         if (activeSemester == null) {
             log.info("활성화된 학기가 없습니다.");

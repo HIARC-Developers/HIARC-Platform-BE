@@ -7,6 +7,7 @@ import com.hiarc.hiarc.domain.rating.RatingUpdateWaitingQueue;
 import com.hiarc.hiarc.domain.rating.dao.RatingRepository;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -14,7 +15,6 @@ import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import com.hiarc.hiarc.global.solvedac.dto.SolvedProblemDto;
 import com.hiarc.hiarc.global.util.RatingUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +30,7 @@ public class RatingSchedulerService {
     private final RatingUpdateWaitingQueue queue;
     private final SolvedAcService solvedAcService;
     private final RatingUtil ratingUtil;
-    private final SemesterUtil semesterUtil;
+    private final SemesterQueryService semesterQueryService;
     private final SemesterMemberRepository semesterMemberRepository;
     private final RatingRepository ratingRepository;
 
@@ -38,7 +38,7 @@ public class RatingSchedulerService {
     @Scheduled(cron = "0 0/30 * * * *")
     @Transactional(readOnly = true)
     public void fillProblemUpdateQueue() {
-        Semester semester = semesterUtil
+        Semester semester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
         List<Member> approvedMembers = semesterMemberRepository.findAllMemberBySemesterOrderById(
@@ -59,7 +59,7 @@ public class RatingSchedulerService {
     @Scheduled(cron = "0 0/30 * * * *")
     @Transactional(readOnly = true)
     public void fillTierUpdateQueue() {
-        Semester semester = semesterUtil
+        Semester semester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
         List<Member> approvedMembers = semesterMemberRepository.findAllMemberBySemesterOrderById(

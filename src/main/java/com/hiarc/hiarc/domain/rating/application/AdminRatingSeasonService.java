@@ -11,12 +11,12 @@ import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonCreateRequest;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonUpdateRequest;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingSeasonSimpleResponse;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
@@ -33,7 +33,7 @@ public class AdminRatingSeasonService {
     private final SeasonRepository seasonRepository;
     private final SemesterMemberRepository semesterMemberRepository;
     private final SeasonScoreRepository seasonScoreRepository;
-    private final SemesterUtil semesterUtil;
+    private final SemesterQueryService semesterQueryService;
 
     @Transactional
     public void createRatingSeason(RatingSeasonCreateRequest request) {
@@ -41,7 +41,7 @@ public class AdminRatingSeasonService {
                 .map(semesterId -> semesterRepository
                         .findById(semesterId)
                         .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND)))
-                .orElse(semesterUtil
+                .orElse(semesterQueryService
                         .getCurrentSemester()
                         .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND)));
 

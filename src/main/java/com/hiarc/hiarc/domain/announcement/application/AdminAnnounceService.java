@@ -17,6 +17,7 @@ import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
 import com.hiarc.hiarc.domain.common.dao.ImageRepository;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
@@ -27,7 +28,6 @@ import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.LectureUtil;
 import com.hiarc.hiarc.global.util.MemberUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -50,7 +50,7 @@ public class AdminAnnounceService {
     private final MemberRepository memberRepository;
     private final StudyRepository studyRepository;
     private final LectureRepository lectureRepository;
-    private final SemesterUtil semesterUtil;
+    private final SemesterQueryService semesterQueryService;
     private final LectureUtil lectureUtil;
 
     @Transactional(readOnly = true)
@@ -116,7 +116,7 @@ public class AdminAnnounceService {
         Member author = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        Semester semester = semesterUtil
+        Semester semester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
@@ -365,7 +365,7 @@ public class AdminAnnounceService {
             announcement.updateApplicationForm(
                     request.applicationUrl(), request.applicationStartAt(), request.applicationEndAt());
             // Semester 업데이트
-            Semester semester = semesterUtil
+            Semester semester = semesterQueryService
                     .findSemesterFrom(announcement.getCreatedAt())
                     .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
             announcement.updateSemester(semester);

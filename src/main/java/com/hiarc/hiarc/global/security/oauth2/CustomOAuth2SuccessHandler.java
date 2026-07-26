@@ -2,12 +2,12 @@ package com.hiarc.hiarc.global.security.oauth2;
 
 import com.hiarc.hiarc.domain.member.application.MemberService;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.properties.JwtProperties;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -31,7 +31,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     private final JwtService jwtService;
     private final CookieProvider cookieProvider;
     private final MemberService memberService;
-    private final SemesterUtil semesterUtil;
+    private final SemesterQueryService semesterQueryService;
     private final SemesterMemberRepository semesterMemberRepository;
 
     @Override
@@ -88,7 +88,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     @Transactional(readOnly = true)
     protected boolean determineNeedSignup(CustomOAuth2User oAuth2User) {
         Semester currentRecruitingSemester =
-                semesterUtil.getCurrentRecruitingSemester().orElse(null);
+                semesterQueryService.getCurrentRecruitingSemester().orElse(null);
 
         if (currentRecruitingSemester == null) {
             return false; // 모집중이 아닐경우 false

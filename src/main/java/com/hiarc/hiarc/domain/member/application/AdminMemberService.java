@@ -13,6 +13,7 @@ import com.hiarc.hiarc.domain.member.dto.request.MemberSearchRequest;
 import com.hiarc.hiarc.domain.member.dto.response.AdminListResponse;
 import com.hiarc.hiarc.domain.member.dto.response.InstructorListResponse;
 import com.hiarc.hiarc.domain.member.dto.response.MemberSearchResponse;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -20,7 +21,6 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -38,7 +38,7 @@ public class AdminMemberService {
     private final MemberRepository memberRepository;
     private final StudyRepository studyRepository;
     private final SemesterRepository semesterRepository;
-    private final SemesterUtil semesterUtil;
+    private final SemesterQueryService semesterQueryService;
 
     @Transactional(readOnly = true)
     public Page<MemberSearchResponse> searchMembers(MemberSearchRequest request, Pageable pageable) {
@@ -232,7 +232,7 @@ public class AdminMemberService {
 
     private Semester getSemester(Long semesterId) {
         if (semesterId == null) {
-            return semesterUtil
+            return semesterQueryService
                     .getCurrentSemester()
                     .orElseThrow(() -> new GeneralException(ErrorStatus.CURRENT_SEMESTER_NOT_FOUND));
         }
@@ -243,7 +243,7 @@ public class AdminMemberService {
     }
 
     private boolean isCurrentSemester(Semester semester) {
-        Optional<Semester> currentSemester = semesterUtil.getCurrentSemester();
+        Optional<Semester> currentSemester = semesterQueryService.getCurrentSemester();
         return currentSemester.isPresent() && currentSemester.get().getId().equals(semester.getId());
     }
 }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
@@ -13,7 +14,6 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.StudyFixture;
 import java.util.Optional;
@@ -45,7 +45,7 @@ class StudyPermissionEvaluatorTest {
     private StudyRepository studyRepository;
 
     @Mock
-    private SemesterUtil semesterUtil;
+    private SemesterQueryService semesterQueryService;
 
     @InjectMocks
     private StudyPermissionEvaluator evaluator;
@@ -101,7 +101,7 @@ class StudyPermissionEvaluatorTest {
                     instructor, Semester.createSemester(2025, SemesterType.FIRST));
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(instructor));
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.empty());
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> evaluator.isInstructor(STUDY_ID))
                     .isInstanceOf(GeneralException.class)
@@ -117,7 +117,7 @@ class StudyPermissionEvaluatorTest {
             Study study = StudyFixture.withInstructorAndSemester(instructor, semester);
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(instructor));
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(semester));
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
 
             assertThat(evaluator.isInstructor(STUDY_ID)).isTrue();
         }
@@ -130,7 +130,7 @@ class StudyPermissionEvaluatorTest {
                     instructor, Semester.createSemester(2025, SemesterType.FIRST));
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(instructor));
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
-            when(semesterUtil.getCurrentSemester())
+            when(semesterQueryService.getCurrentSemester())
                     .thenReturn(Optional.of(Semester.createSemester(2025, SemesterType.SECOND)));
 
             assertThat(evaluator.isInstructor(STUDY_ID)).isFalse();

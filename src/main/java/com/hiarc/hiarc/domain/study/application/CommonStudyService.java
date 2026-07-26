@@ -15,6 +15,7 @@ import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
@@ -28,7 +29,6 @@ import com.hiarc.hiarc.global.aws.S3Service;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.*;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +44,7 @@ public class CommonStudyService {
     private final MemberRepository memberRepository;
     private final StudyRepository studyRepository;
     private final StudentRepository studentRepository;
-    private final SemesterUtil semesterUtil;
+    private final SemesterQueryService semesterQueryService;
     private final MemberUtil memberUtil;
     private final LectureRepository lectureRepository;
     private final AnnouncementRepository announcementRepository;
@@ -56,7 +56,7 @@ public class CommonStudyService {
     // 로그인 한 사용자라면 수강 상태에 따라 isEnrolled 달라짐.
     @Transactional(readOnly = true)
     public List<PublicStudyResponse> getPublicStudy() {
-        Semester currentSemester = semesterUtil
+        Semester currentSemester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
@@ -89,7 +89,7 @@ public class CommonStudyService {
                 .collect(Collectors.toSet());
         studySet.addAll(studyRepository.findByInstructorId(memberId));
 
-        Semester currentSemester = semesterUtil
+        Semester currentSemester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
         Member currentMember = memberUtil.getCurrentMember().orElse(null);
@@ -125,7 +125,7 @@ public class CommonStudyService {
             return StudyDetailResponse.from(study, false, false);
         }
 
-        Semester currentSemester = semesterUtil
+        Semester currentSemester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 

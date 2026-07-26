@@ -44,7 +44,7 @@ class MemberSchedulerServiceTest {
     private SemesterRepository semesterRepository;
 
     @Mock
-    private com.hiarc.hiarc.global.util.SemesterUtil semesterUtil;
+    private com.hiarc.hiarc.domain.semester.application.SemesterQueryService semesterQueryService;
 
     @InjectMocks
     private MemberSchedulerService scheduler;
@@ -64,8 +64,8 @@ class MemberSchedulerServiceTest {
     @DisplayName("현재 학기를 CLOSED로, 다음(준비중) 학기를 IN_PROGRESS로 전환한다")
     void rolloverStartsNextSemester() {
         Semester next = SemesterFixture.preparing(2L);
-        when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(current));
-        when(semesterUtil.findNextSemester(current)).thenReturn(Optional.of(next));
+        when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
+        when(semesterQueryService.findNextSemester(current)).thenReturn(Optional.of(next));
         stubEmptyMemberQueries();
 
         scheduler.updateRegularMembersToAssociate();
@@ -78,8 +78,8 @@ class MemberSchedulerServiceTest {
     @DisplayName("다음 학기가 없으면 createNextSemester로 생성 후 IN_PROGRESS로 시작한다")
     void rolloverCreatesNextSemester() {
         Semester createdNext = Semester.createSemester(2026, current.getSemesterType());
-        when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(current));
-        when(semesterUtil.findNextSemester(current)).thenReturn(Optional.empty());
+        when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
+        when(semesterQueryService.findNextSemester(current)).thenReturn(Optional.empty());
         when(semesterRepository.save(any(Semester.class))).thenReturn(createdNext);
         stubEmptyMemberQueries();
 
@@ -94,8 +94,8 @@ class MemberSchedulerServiceTest {
     void demotesRegularsExceptOfficial() {
         Member normal = MemberFixture.regular(1L); // email member1@hiarc.test
         Member official = MemberFixture.officialAdmin(2L);
-        when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(current));
-        when(semesterUtil.findNextSemester(current)).thenReturn(Optional.of(SemesterFixture.preparing(2L)));
+        when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
+        when(semesterQueryService.findNextSemester(current)).thenReturn(Optional.of(SemesterFixture.preparing(2L)));
         when(memberRepository.findByMemberRoleOrMemberRole(MemberRole.REGULAR, MemberRole.ADMIN))
                 .thenReturn(List.of(normal, official));
         when(semesterMemberRepository.findBySemesterAndAdminRoleNotNone(current))
@@ -114,8 +114,8 @@ class MemberSchedulerServiceTest {
     void repromotesAdmins() {
         Member member = MemberFixture.associate(3L);
         SemesterMember adminSm = SemesterMember.createAdminSemesterMember(current, member, AdminRole.SECRETARY);
-        when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(current));
-        when(semesterUtil.findNextSemester(current)).thenReturn(Optional.of(SemesterFixture.preparing(2L)));
+        when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
+        when(semesterQueryService.findNextSemester(current)).thenReturn(Optional.of(SemesterFixture.preparing(2L)));
         when(memberRepository.findByMemberRoleOrMemberRole(MemberRole.REGULAR, MemberRole.ADMIN))
                 .thenReturn(List.of());
         when(semesterMemberRepository.findBySemesterAndAdminRoleNotNone(current))
@@ -133,8 +133,8 @@ class MemberSchedulerServiceTest {
     void repromotesApprovedToRegular() {
         Member member = MemberFixture.associate(4L);
         SemesterMember approvedSm = SemesterMember.createApprovedSemesterMember(current, member);
-        when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(current));
-        when(semesterUtil.findNextSemester(current)).thenReturn(Optional.of(SemesterFixture.preparing(2L)));
+        when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
+        when(semesterQueryService.findNextSemester(current)).thenReturn(Optional.of(SemesterFixture.preparing(2L)));
         when(memberRepository.findByMemberRoleOrMemberRole(MemberRole.REGULAR, MemberRole.ADMIN))
                 .thenReturn(List.of());
         when(semesterMemberRepository.findBySemesterAndAdminRoleNotNone(current))

@@ -13,13 +13,13 @@ import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonCreateRequest;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonUpdateRequest;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -57,7 +57,7 @@ class AdminRatingSeasonServiceTest {
     private SeasonScoreRepository seasonScoreRepository;
 
     @Mock
-    private SemesterUtil semesterUtil;
+    private SemesterQueryService semesterQueryService;
 
     @InjectMocks
     private AdminRatingSeasonService service;
@@ -79,7 +79,7 @@ class AdminRatingSeasonServiceTest {
      * getCurrentSemester 가 호출되므로 present 로 스터빙해 조기 예외를 막는다.
      */
     private void allowEagerCurrentSemester() {
-        when(semesterUtil.getCurrentSemester())
+        when(semesterQueryService.getCurrentSemester())
                 .thenReturn(Optional.of(Semester.createSemester(2099, SemesterType.FIRST)));
     }
 
@@ -104,7 +104,7 @@ class AdminRatingSeasonServiceTest {
         @Test
         @DisplayName("학기 미지정이고 현재 학기도 없으면 SEMESTER_NOT_FOUND")
         void noCurrentSemester() {
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.empty());
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.createRatingSeason(createRequest(
                             null,
