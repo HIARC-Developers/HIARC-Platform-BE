@@ -1,5 +1,6 @@
 plugins {
 	id 'java'
+	id 'jacoco'
 	id 'org.springframework.boot' version '3.2.2'
 	id 'io.spring.dependency-management' version '1.1.7'
 	id("com.diffplug.spotless") version "7.0.3"
@@ -91,17 +92,56 @@ clean {
 	delete file(generated)
 }
 
-tasks.named('test') {
-	useJUnitPlatform()
-}
-
 jar {
 	enabled = false
 }
 
+jacoco {
+	toolVersion = "0.8.12"
+}
+
 test {
 	useJUnitPlatform()
+	finalizedBy jacocoTestReport
 }
+
+// JaCoCo 커버리지 계측 대상에서 제외할 클래스 (리포트·게이트 공통)
+def jacocoExcludes = [
+	'com/hiarc/hiarc/**/Q*.class', // QueryDSL 생성물 (src/main/generated) — 미제외 시 수치 왜곡
+	'com/hiarc/hiarc/**/dto/**',
+	'com/hiarc/hiarc/global/config/**',
+	'com/hiarc/hiarc/HiarcApplication.class'
+]
+
+jacocoTestReport {
+	dependsOn test
+	reports {
+		xml.required = true
+		html.required = true
+	}
+	afterEvaluate {
+		classDirectories.setFrom(files(classDirectories.files.collect { fileTree(dir: it, exclude: jacocoExcludes) }))
+	}
+}
+
+// 전체 instruction 커버리지 50% floor 게이트 (제외 적용 후). check 시 검증.
+jacocoTestCoverageVerification {
+	dependsOn test
+	violationRules {
+		rule {
+			limit {
+				counter = 'INSTRUCTION'
+				value = 'COVEREDRATIO'
+				minimum = 0.50
+			}
+		}
+	}
+	afterEvaluate {
+		classDirectories.setFrom(files(classDirectories.files.collect { fileTree(dir: it, exclude: jacocoExcludes) }))
+	}
+}
+
+check.dependsOn jacocoTestCoverageVerification
 
 spotless {
 	java {

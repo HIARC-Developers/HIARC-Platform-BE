@@ -1,0 +1,195 @@
+package com.hiarc.hiarc.domain.member.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
+
+import com.hiarc.hiarc.domain.award.dao.AwardRepository;
+import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.util.MemberUtil;
+import com.hiarc.hiarc.global.util.RatingUtil;
+import com.hiarc.hiarc.support.fixture.MemberFixture;
+import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+/**
+ * {@link MemberService} 가드절 단위 테스트.
+ *
+ * <p>인증(JWT) 부재·회원 미존재·비학회원·자기소개 길이 등 가드 위주. 인증 컨텍스트는 MemberUtil 을 목킹해 대체한다.
+ */
+@ExtendWith(MockitoExtension.class)
+class MemberServiceTest {
+
+    @Mock
+    private MemberRepository memberRepository;
+
+    @Mock
+    private SemesterMemberRepository semesterMemberRepository;
+
+    @Mock
+    private AwardRepository awardRepository;
+
+    @Mock
+    private MemberUtil memberUtil;
+
+    @Mock
+    private RatingUtil ratingUtil;
+
+    @InjectMocks
+    private MemberService memberService;
+
+    @Nested
+    @DisplayName("getMyProfile() / getMySignupInfo()")
+    class MyInfo {
+
+        @Test
+        @DisplayName("getMyProfile - 인증 정보가 없으면 JWT_TOKEN_MISSING")
+        void myProfile_noAuth() {
+            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> memberService.getMyProfile())
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
+        }
+
+        @Test
+        @DisplayName("getMyProfile - 회원이 없으면 MEMBER_NOT_FOUND")
+        void myProfile_memberNotFound() {
+            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberRepository.findById(1L)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> memberService.getMyProfile())
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("getMySignupInfo - 인증 정보가 없으면 JWT_TOKEN_MISSING")
+        void signupInfo_noAuth() {
+            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> memberService.getMySignupInfo())
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
+        }
+
+        @Test
+        @DisplayName("getMySignupInfo - 회원이 없으면 MEMBER_NOT_FOUND")
+        void signupInfo_memberNotFound() {
+            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberRepository.findById(1L)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> memberService.getMySignupInfo())
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+        }
+    }
+
+    @Nested
+    @DisplayName("getMemberProfile()")
+    class GetMemberProfile {
+
+        @Test
+        @DisplayName("회원이 없으면 MEMBER_NOT_FOUND")
+        void memberNotFound() {
+            when(memberRepository.findById(1L)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> memberService.getMemberProfile(1L))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("학회원(REGULAR/ADMIN)이 아니면 MEMBER_NOT_REGULAR")
+        void notRegular() {
+            when(memberRepository.findById(1L)).thenReturn(Optional.of(MemberFixture.guest(1L)));
+
+            assertThatThrownBy(() -> memberService.getMemberProfile(1L))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.MEMBER_NOT_REGULAR);
+        }
+    }
+
+    @Nested
+    @DisplayName("updateIntroduction()")
+    class UpdateIntroduction {
+
+        @Test
+        @DisplayName("인증 정보가 없으면 JWT_TOKEN_MISSING")
+        void noAuth() {
+            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> memberService.updateIntroduction(new UpdateIntroductionRequest("소개")))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
+        }
+
+        @Test
+        @DisplayName("자기소개가 42자를 초과하면 INVALID_MEMBER_INFO")
+        void tooLong() {
+            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+
+            assertThatThrownBy(() -> memberService.updateIntroduction(new UpdateIntroductionRequest("가".repeat(43))))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.INVALID_MEMBER_INFO);
+        }
+
+        @Test
+        @DisplayName("정상 요청이면 자기소개가 갱신된다")
+        void success() {
+            Member member = MemberFixture.regular(1L);
+            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
+
+            memberService.updateIntroduction(new UpdateIntroductionRequest("반갑습니다"));
+
+            assertThat(member.getIntroduction()).isEqualTo("반갑습니다");
+        }
+    }
+
+    @Nested
+    @DisplayName("getMemberId()")
+    class GetMemberId {
+
+        @Test
+        @DisplayName("handle에 해당하는 회원이 없으면 MEMBER_NOT_FOUND")
+        void notFound() {
+            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> memberService.getMemberId("handle"))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("학회원이 아니면 MEMBER_NOT_REGULAR")
+        void notRegular() {
+            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(MemberFixture.guest(1L)));
+
+            assertThatThrownBy(() -> memberService.getMemberId("handle"))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.MEMBER_NOT_REGULAR);
+        }
+    }
+}
