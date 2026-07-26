@@ -1,0 +1,286 @@
+package com.hiarc.hiarc.domain.study.application;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
+import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
+import com.hiarc.hiarc.domain.semester.domain.Semester;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterType;
+import com.hiarc.hiarc.domain.study.dao.StudentRepository;
+import com.hiarc.hiarc.domain.study.dao.StudyRepository;
+import com.hiarc.hiarc.domain.study.domain.Study;
+import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
+import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.util.MemberUtil;
+import com.hiarc.hiarc.support.fixture.MemberFixture;
+import com.hiarc.hiarc.support.fixture.StudyFixture;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+/**
+ * {@link AdminStudyService} 가드절 단위 테스트.
+ *
+ * <p>스터디 생성/수정 시 날짜 유효성(스터디·모집 기간, 학기 포함 여부) 검증 위주. 학기는 2025-1학기(2025-03-01 ~ 2025-08-31)로 고정한다.
+ */
+@ExtendWith(MockitoExtension.class)
+class AdminStudyServiceTest {
+
+    private static final Long SEMESTER_ID = 1L;
+    private static final Long STUDY_ID = 1L;
+
+    @Mock
+    private StudyRepository studyRepository;
+
+    @Mock
+    private StudentRepository studentRepository;
+
+    @Mock
+    private MemberRepository memberRepository;
+
+    @Mock
+    private SemesterRepository semesterRepository;
+
+    @Mock
+    private MemberUtil memberUtil;
+
+    @Mock
+    private SemesterMemberRepository semesterMemberRepository;
+
+    @InjectMocks
+    private AdminStudyService adminStudyService;
+
+    private Semester semester() {
+        return Semester.createSemester(2025, SemesterType.FIRST); // 03-01 ~ 08-31
+    }
+
+    private CreateStudyRequest createRequest(
+            LocalDate startDate, LocalDate endDate, LocalDate recruitStart, LocalDate recruitEnd) {
+        return new CreateStudyRequest(
+                "스터디",
+                "handle",
+                false,
+                SEMESTER_ID,
+                startDate,
+                endDate,
+                List.of(DayOfWeek.MONDAY),
+                LocalTime.of(19, 0),
+                false,
+                "Java",
+                "소개",
+                recruitStart,
+                recruitEnd,
+                "주의",
+                true);
+    }
+
+    @Nested
+    @DisplayName("createStudy() 조회 가드")
+    class CreateStudyLookup {
+
+        @Test
+        @DisplayName("학기가 없으면 SEMESTER_NOT_FOUND")
+        void semesterNotFound() {
+            when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> adminStudyService.createStudy(createRequest(
+                            LocalDate.of(2025, 4, 1),
+                            LocalDate.of(2025, 5, 1),
+                            LocalDate.of(2025, 3, 10),
+                            LocalDate.of(2025, 3, 20))))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.SEMESTER_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("강사(bojHandle)가 없으면 MEMBER_NOT_FOUND")
+        void instructorNotFound() {
+            when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester()));
+            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> adminStudyService.createStudy(createRequest(
+                            LocalDate.of(2025, 4, 1),
+                            LocalDate.of(2025, 5, 1),
+                            LocalDate.of(2025, 3, 10),
+                            LocalDate.of(2025, 3, 20))))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+        }
+    }
+
+    @Nested
+    @DisplayName("createStudy() 날짜 검증")
+    class CreateStudyDateValidation {
+
+        private void stubSemesterAndInstructor() {
+            when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester()));
+            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(MemberFixture.instructor(2L)));
+        }
+
+        @Test
+        @DisplayName("스터디 시작일이 종료일 이후이면 STUDY_START_AFTER_END")
+        void studyStartAfterEnd() {
+            stubSemesterAndInstructor();
+
+            assertThatThrownBy(() -> adminStudyService.createStudy(createRequest(
+                            LocalDate.of(2025, 5, 1),
+                            LocalDate.of(2025, 4, 1),
+                            LocalDate.of(2025, 3, 10),
+                            LocalDate.of(2025, 3, 20))))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.STUDY_START_AFTER_END);
+        }
+
+        @Test
+        @DisplayName("모집 시작일이 모집 종료일 이후이면 STUDY_RECRUIT_START_AFTER_END")
+        void recruitStartAfterEnd() {
+            stubSemesterAndInstructor();
+
+            assertThatThrownBy(() -> adminStudyService.createStudy(createRequest(
+                            LocalDate.of(2025, 4, 1),
+                            LocalDate.of(2025, 5, 1),
+                            LocalDate.of(2025, 3, 20),
+                            LocalDate.of(2025, 3, 10))))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.STUDY_RECRUIT_START_AFTER_END);
+        }
+
+        @Test
+        @DisplayName("모집 종료일이 스터디 종료일 이후이면 STUDY_RECRUIT_END_AFTER_STUDY_END")
+        void recruitEndAfterStudyEnd() {
+            stubSemesterAndInstructor();
+
+            assertThatThrownBy(() -> adminStudyService.createStudy(createRequest(
+                            LocalDate.of(2025, 4, 1),
+                            LocalDate.of(2025, 5, 1),
+                            LocalDate.of(2025, 3, 1),
+                            LocalDate.of(2025, 6, 1))))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.STUDY_RECRUIT_END_AFTER_STUDY_END);
+        }
+
+        @Test
+        @DisplayName("스터디 기간이 학기 범위를 벗어나면 STUDY_NOT_IN_SEMESTER")
+        void studyNotInSemester() {
+            stubSemesterAndInstructor();
+
+            // 스터디 시작이 학기 시작(2025-03-01)보다 이른 2025-02-01
+            assertThatThrownBy(() -> adminStudyService.createStudy(createRequest(
+                            LocalDate.of(2025, 2, 1),
+                            LocalDate.of(2025, 5, 1),
+                            LocalDate.of(2025, 1, 15),
+                            LocalDate.of(2025, 1, 20))))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.STUDY_NOT_IN_SEMESTER);
+        }
+
+        @Test
+        @DisplayName("유효한 요청이면 스터디를 저장한다")
+        void validRequest_saves() {
+            Semester semester = semester();
+            Member instructor = MemberFixture.instructor(2L);
+            when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
+            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(instructor));
+            when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
+                    .thenReturn(Optional.of(SemesterMember.createApprovedSemesterMember(semester, instructor)));
+
+            adminStudyService.createStudy(createRequest(
+                    LocalDate.of(2025, 4, 1),
+                    LocalDate.of(2025, 5, 1),
+                    LocalDate.of(2025, 3, 10),
+                    LocalDate.of(2025, 3, 20)));
+
+            verify(studyRepository).save(any(Study.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("단순 조회 가드")
+    class SimpleGuards {
+
+        @Test
+        @DisplayName("validateInstructorHandle - 없는 handle이면 MEMBER_NOT_FOUND")
+        void validateInstructorHandle_notFound() {
+            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.empty());
+
+            assertThatThrownBy(
+                            () -> adminStudyService.validateInstructorHandle(new BojHandleValidationRequest("handle")))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("getStudyInfo - 스터디가 없으면 STUDY_NOT_FOUND")
+        void getStudyInfo_notFound() {
+            when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> adminStudyService.getStudyInfo(STUDY_ID))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.STUDY_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("updateStudyByAdmin - 스터디가 없으면 STUDY_NOT_FOUND")
+        void updateStudyByAdmin_notFound() {
+            when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> adminStudyService.updateStudyByAdmin(
+                            STUDY_ID,
+                            new UpdateStudyRequest(null, null, null, null, null, null, null, null, null, null, null)))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.STUDY_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("updateStudyByAdmin - 갱신 결과가 시작일>종료일이면 STUDY_START_AFTER_END")
+        void updateStudyByAdmin_startAfterEnd() {
+            Study study = StudyFixture.recruiting(); // 학기 2025-1학기
+            when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
+
+            UpdateStudyRequest request = new UpdateStudyRequest(
+                    LocalDate.of(2025, 5, 1),
+                    LocalDate.of(2025, 4, 1),
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null);
+
+            assertThatThrownBy(() -> adminStudyService.updateStudyByAdmin(STUDY_ID, request))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.STUDY_START_AFTER_END);
+        }
+    }
+}
