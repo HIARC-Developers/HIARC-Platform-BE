@@ -4,19 +4,15 @@
 
 ## 현황 (2026-07 기준)
 
-**테스트 스위트가 사실상 없습니다.** `src/test`에는 기본 컨텍스트 로드 테스트 1개만 존재합니다:
+테스트 스위트가 구축되어 있습니다 (#147 + refactor/148-ddd-lite):
 
-```java
-// src/test/java/com/hiarc/hiarc/HiarcApplicationTests.java
-@SpringBootTest
-class HiarcApplicationTests {
-    @Test
-    void contextLoads() {}
-}
-```
-
-- CI(`./gradlew clean build`)가 이 테스트를 실행하지만, 실질적인 테스트 게이트는 없는 상태입니다.
-- 확립된 테스트 컨벤션(네이밍, 픽스처, 계층 구분)도 아직 없습니다.
+- **도메인 단위 테스트** + **Mockito 서비스 테스트** + **@DataJpaTest 리포지토리(QueryDSL) 테스트** +
+  **`ApiSmokeTest`(전역 MockMvc 스모크)** + **이벤트 핸들러 통합 테스트**(`SemesterEventHandlerTest`).
+- `./gradlew clean build`가 Spotless 검사·전체 테스트·**JaCoCo instruction 50% 게이트**(`jacocoTestCoverageVerification`,
+  `check`에 연결)를 실행합니다. 클래스를 삭제할 때는 대체 테스트를 같은 커밋에 추가해 게이트를 지키세요.
+- 공용 지원: `support/IntegrationTestSupport`(전체 컨텍스트 + MockMvc + 외부 연동 @MockBean + 동기 실행 하네스),
+  `support/TestSyncExecutorConfig`, `support/TestAuditingConfig`, `support/EntityPersister`, `support/fixture/*Fixture`
+  (엔티티는 public 생성 경로가 없으므로 픽스처가 팩토리 + 의도 메서드 + 리플렉션 id 부여로 조립).
 
 ## 가용 도구 (build.gradle에 이미 포함)
 
@@ -40,17 +36,29 @@ Testcontainers는 **없습니다**.
 
 1. **도메인 단위 테스트** (가장 가치 높고 저렴): 엔티티/VO의 비즈니스 로직은 순수 자바라 스프링 없이 테스트 가능
    - `Study.getStudyStatus()` — 모집/진행 기간별 상태 도출
-   - `SemesterMember.updateApplicationStatusWithMemberRole()` — 승인 시 역할 전이
+   - `SemesterMember.updateApplicationStatus()` — 상태 전이·알림 갱신 (역할 파생은 이벤트 핸들러 몫)
    - `DateRange` 등 VO의 기간 판정
 2. **서비스 단위 테스트**: 리포지토리·`MemberUtil`을 Mockito로 목킹. 가드절(`GeneralException` 발생 조건) 검증에 집중
-3. **통합 테스트**: `@SpringBootTest` + `@ActiveProfiles("local")` (permitAll `LocalWebSecurityConfig` 적용) + H2 데이터소스 구성
+3. **통합 테스트**: `IntegrationTestSupport`를 상속 (test resources의 application.yml이 local 프로필 + H2를 구성)
 
 ### 주의사항
 
 - `local` 프로필은 `datasource` 그룹을 포함하지 않으므로, 통합 테스트에는 `src/test/resources`에 H2 데이터소스를 정의한 테스트 전용 설정이 필요합니다.
 - `test` 프로필은 **dev 서버 배포용**입니다 ([INFRASTRUCTURE.md](INFRASTRUCTURE.md)). 테스트 코드에서 `@ActiveProfiles("test")`를 쓰면 실제 PostgreSQL 환경변수를 요구하므로 사용하지 마세요.
 - 인증이 필요한 로직은 `SecurityContextHolder` 기반 `MemberUtil`을 목킹하거나 spring-security-test의 `@WithMockUser(username = "<memberId>")`를 사용합니다 (`MemberUtil`은 `auth.getName()`을 memberId로 파싱).
-- 스케줄러 로직(`RatingSchedulerService`, `MemberSchedulerService`)은 `@Scheduled` 트리거와 무관하게 public 메서드를 직접 호출해 테스트합니다.
+- 스케줄러 로직(`RatingSchedulerService`, `SemesterRolloverScheduler`)은 `@Scheduled` 트리거와 무관하게 public 메서드를 직접 호출해 테스트합니다.
+
+### 이벤트 핸들러 통합 테스트 (@ApplicationModuleListener)
+
+`IntegrationTestSupport`가 `app.async.enabled=false`로 운영 `AsyncConfig`를 끄고 `TestSyncExecutorConfig`
+(@EnableAsync + `SyncTaskExecutor`)를 올려, 비동기 리스너가 **커밋 직후 같은 스레드에서 동기·결정적으로** 실행됩니다.
+
+1. 리스너는 AFTER_COMMIT에 발화하므로 `@Transactional` 테스트(기본 롤백)에서는
+   `TestTransaction.flagForCommit(); TestTransaction.end();`로 커밋을 강제합니다.
+2. 커밋된 데이터는 공유 H2를 오염시키므로 `@AfterEach`에서 정리합니다 (`event_publication` → 자식 → 부모 순 DELETE).
+3. 처리 완료는 `SELECT COUNT(*) FROM event_publication WHERE completion_date IS NOT NULL`로 검증합니다.
+
+전체 예시는 `SemesterEventHandlerTest`, 배경 설명은 [EVENT.md](EVENT.md) 참조.
 
 ### 컨벤션 제안
 
@@ -71,3 +79,4 @@ Testcontainers는 **없습니다**.
 
 - [DOMAIN.md](DOMAIN.md) - 테스트 대상 도메인 로직 구조
 - [DEPLOYMENT.md](DEPLOYMENT.md) - CI 검증 단계
+- [EVENT.md](EVENT.md) - 이벤트 전략·핸들러 멱등 규칙

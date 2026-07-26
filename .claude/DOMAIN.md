@@ -46,7 +46,15 @@ domain/study/
 
 ### 도메인 간 통신
 
-**도메인 이벤트 인프라는 없습니다.** 도메인 간 로직은 서비스/리포지토리 직접 호출과 `global/util/*Util` 헬퍼 컴포넌트(`MemberUtil`, `SemesterUtil`, `StudyUtil`, `RatingUtil`, `LectureUtil`, `RecruitmentUtil`)로 처리합니다. 비동기 분리는 `@Async`(`StudyAsyncService`)가 유일합니다.
+**읽기는 직접, 쓰기는 이벤트**가 원칙입니다 ([EVENT.md](./EVENT.md) 참조):
+
+- 크로스 모듈 **조회**는 다른 모듈의 리포지토리/QueryService를 직접 호출합니다 (사유 주석 권장).
+- 크로스 모듈 **상태 전파(쓰기)**는 Spring Modulith 이벤트 레지스트리 기반 도메인 이벤트로 처리합니다 —
+  `domain/<ctx>/domain/event/`의 record 발행 → `application/handler/*EventHandler`의 `@ApplicationModuleListener`가 수신.
+- 구 `global/util` 공유 커널은 해체되어 각 모듈로 이동했습니다: `SemesterQueryService`(semester),
+  `RatingQueryService`/`RatingScoreService`(rating), `StudyAssignmentService`/`LectureCommandService`(study),
+  `RecruitmentValidator`(recruitment). **`global/util`에는 SecurityContext 현재 사용자 조회기인 `MemberUtil`만 잔류**합니다.
+- `@Async` 사용처는 `StudyAsyncService`와 `@ApplicationModuleListener` 핸들러입니다.
 
 ---
 
@@ -83,13 +91,18 @@ public class Member {
 - `@NoArgsConstructor(access = AccessLevel.PROTECTED)`로 임의 생성 차단, 생성은 정적 팩토리 메서드(`Member.createGuestOf`, `SemesterMember.createPendingSemesterMember` 등) + private `@Builder` 조합
 - **풍부한 도메인 모델**: 비즈니스 로직을 최대한 엔티티에 배치
   - `Study.getStudyStatus()` — 모집/진행 기간으로부터 `ActiveStatus` 도출
-  - `Semester.close()/start()/prepare()`, `Semester.createNextSemester()` — 상태 전이
-  - `SemesterMember.updateApplicationStatusWithMemberRole()` — 승인 시 연관 `Member`의 역할까지 변경
+  - `Semester.close()/start()/prepare()`, `Semester.createNextSemester()` — 상태 전이 (`createSemester`는 날짜로 초기 상태 파생)
+  - `SemesterMember.updateApplicationStatus()` — 상태 변경 + `registerEvent(...)` 발행. 연관 `Member`의 역할은
+    직접 변이하지 않고 이벤트 핸들러가 파생합니다 ([EVENT.md](./EVENT.md))
+- 모든 엔티티가 PROTECTED 생성자 + private `@Builder` + 정적 팩토리를 따릅니다 (public 빌더/setter 금지 —
+  `Rating`/`Member`/`Study`/`Student`/`Semester` 전부 정리 완료). 무상태 순수 정책은 `@DomainService`
+  (`domain/<ctx>/domain/service/`, 예: `MemberRolePolicy`)로 둡니다.
 - 소프트 삭제 패턴은 **사용하지 않습니다**. 삭제는 하드 삭제이며, 라이프사이클은 상태 enum(`ActiveStatus`, `ApplicationStatus`)으로 표현합니다.
 
 > **주의 (컨벤션 vs 현실)**
-> - `domain/common/BaseEntity.java`에 감사 필드(`createdAt`, `createdBy` 등)가 정의되어 있지만, `Member`, `Study`, `Semester` 등 **주요 엔티티는 이를 상속하지 않습니다**. 감사 추적이 일관되게 적용되어 있지 않으니, 새 엔티티 작성 시 감사가 필요하면 `BaseEntity` 상속을 명시적으로 결정하세요.
-> - `Study`는 예외적으로 public `@AllArgsConstructor @NoArgsConstructor @Builder`를 사용합니다. 새 코드는 `Member`/`SemesterMember` 스타일(PROTECTED 생성자 + 정적 팩토리)을 따르세요.
+> - `BaseEntity`는 감사 필드 + `AbstractAggregateRoot`(이벤트 버퍼)를 제공합니다. `Semester`/`SemesterMember`는
+>   상속하지만(M1-6, 운영 DB 감사 컬럼은 `docs/refactor/sql/M1-6-audit-columns.sql` 수동 적용), `Member`/`Study`는
+>   아직 상속하지 않습니다 — 두 엔티티에서 `registerEvent`가 필요해지면 감사 컬럼 추가와 함께 상속을 결정하세요(D3).
 
 ### 값 객체 (VO)
 

@@ -18,8 +18,9 @@ HIARC-Platform-BE 프로젝트의 Claude Code 가이드입니다.
 
 ### Tech Stack
 
-- Java 17 + Spring Boot 3.2.2 + Gradle (단일 모듈)
+- Java 17 + Spring Boot 3.4.x + Gradle (단일 모듈)
 - PostgreSQL (Supabase 호스팅) + Spring Data JPA + QueryDSL 5.1
+- Spring Modulith 1.3 (이벤트 레지스트리 전용 — 크로스 도메인 쓰기 전파, [EVENT.md](./.claude/EVENT.md))
 - Redis (Refresh Token 저장 전용)
 - Spring Security + Google OAuth2 로그인 + JWT (쿠키 기반)
 - AWS SDK v2: S3 (presigned URL), Lambda (BOJ/solved.ac 크롤링 위임)
@@ -87,6 +88,7 @@ fix/120-rating-count-query
 | 문서 | 설명 |
 |------|------|
 | [DOMAIN.md](./.claude/DOMAIN.md) | 도메인 아키텍처, 계층별 코딩 컨벤션 |
+| [EVENT.md](./.claude/EVENT.md) | 도메인 이벤트 전략, Modulith 레지스트리, 핸들러 멱등 규칙 |
 | [EXCEPTION.md](./.claude/EXCEPTION.md) | 예외 처리 전략, API 응답 규격 |
 | [TESTING.md](./.claude/TESTING.md) | 테스트 현황 및 작성 가이드 |
 
