@@ -47,6 +47,8 @@ public class CommonStudyService {
     private final SemesterQueryService semesterQueryService;
     private final MemberUtil memberUtil;
     private final LectureRepository lectureRepository;
+    // 크로스 모듈 읽기 의존(§1 허용 방향): 스터디 화면의 공지 목록·상세 조합 조회 전용.
+    // 공지 쓰기(CRUD)는 M5-1부터 announcement 모듈(InstructorAnnounceService)이 소유한다.
     private final AnnouncementRepository announcementRepository;
     private final AttachmentRepository attachmentRepository;
     private final ImageRepository imageRepository;

@@ -1,7 +1,5 @@
 package com.hiarc.hiarc.domain.study.application;
 
-import com.hiarc.hiarc.domain.announcement.application.AdminAnnounceService;
-import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
@@ -39,8 +37,6 @@ public class InstructorStudyService {
     private final SemesterRepository semesterRepository;
     private final LectureRepository lectureRepository;
     private final MemberUtil memberUtil;
-    private final AdminAnnounceService adminAnnounceService;
-    private final AnnouncementRepository announcementRepository;
     private final BojService bojService;
     private final StudyGroupRepository studyGroupRepository;
     private final StudyAsyncService studyAsyncService;

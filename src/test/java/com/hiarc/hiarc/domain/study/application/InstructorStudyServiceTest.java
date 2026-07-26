@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.announcement.application.AdminAnnounceService;
-import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
@@ -65,12 +63,6 @@ class InstructorStudyServiceTest {
 
     @Mock
     private MemberUtil memberUtil;
-
-    @Mock
-    private AdminAnnounceService adminAnnounceService;
-
-    @Mock
-    private AnnouncementRepository announcementRepository;
 
     @Mock
     private BojService bojService;
