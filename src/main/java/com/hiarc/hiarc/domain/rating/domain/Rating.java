@@ -9,9 +9,7 @@ import lombok.*;
 
 @Getter
 @Entity
-@Builder
-@AllArgsConstructor
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Rating {
 
     @Id
