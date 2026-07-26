@@ -1,0 +1,8 @@
+spring:
+  modulith:
+    events:
+      republish-outstanding-events-on-restart: false
+      completion-mode: update # 완료 행을 삭제하지 않고 유지(이력 보존)
+      jdbc:
+        schema-initialization:
+          enabled: true

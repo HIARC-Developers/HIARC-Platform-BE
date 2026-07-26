@@ -7,6 +7,7 @@ spring:
     include:
       - security
       - aws
+      - modulith
 
   servlet:
     multipart:
