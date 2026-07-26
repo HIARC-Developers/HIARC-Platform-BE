@@ -16,7 +16,6 @@ import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.RecruitmentUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.SemesterFixture;
 import java.time.LocalDate;
@@ -51,7 +50,7 @@ class AdminRecruitmentServiceTest {
     private SemesterQueryService semesterQueryService;
 
     @Mock
-    private RecruitmentUtil recruitmentUtil;
+    private RecruitmentValidator recruitmentValidator;
 
     @InjectMocks
     private AdminRecruitmentService adminRecruitmentService;

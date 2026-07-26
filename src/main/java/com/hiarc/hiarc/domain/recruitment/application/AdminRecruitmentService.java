@@ -17,7 +17,6 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.RecruitmentUtil;
 import com.opencsv.CSVWriter;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -42,7 +41,7 @@ public class AdminRecruitmentService {
     private final SemesterMemberRepository semesterMemberRepository;
     private final SemesterRepository semesterRepository;
     private final SemesterQueryService semesterQueryService;
-    private final RecruitmentUtil recruitmentUtil;
+    private final RecruitmentValidator recruitmentValidator;
 
     @Transactional
     public void createRecruitment(Long semesterId, RecruitmentCreateRequest request) {
@@ -58,7 +57,7 @@ public class AdminRecruitmentService {
             throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_EXISTS);
         }
 
-        recruitmentUtil.validateRecruitmentTime(request.startDate(), request.endDate());
+        recruitmentValidator.validateRecruitmentTime(request.startDate(), request.endDate());
 
         SemesterRecruitment recruitment =
                 SemesterRecruitment.createSemesterRecruitment(new DateRange(request.startDate(), request.endDate()));
@@ -99,7 +98,7 @@ public class AdminRecruitmentService {
         }
 
         if (request.startDate() != null && request.endDate() != null) {
-            recruitmentUtil.validateRecruitmentTime(request.startDate(), request.endDate());
+            recruitmentValidator.validateRecruitmentTime(request.startDate(), request.endDate());
             semester.getRecruitment().update(new DateRange(request.startDate(), request.endDate()));
         }
 

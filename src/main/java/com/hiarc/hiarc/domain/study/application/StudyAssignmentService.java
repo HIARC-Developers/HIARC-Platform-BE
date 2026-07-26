@@ -1,4 +1,4 @@
-package com.hiarc.hiarc.global.util;
+package com.hiarc.hiarc.domain.study.application;
 
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
@@ -13,12 +13,13 @@ import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Component
+/** BOJ 스코어보드 기반 과제 완료 반영 서비스 (구 global/util/StudyUtil — M2-4에서 study 모듈로 이동). */
+@Service
 @RequiredArgsConstructor
-public class StudyUtil {
+public class StudyAssignmentService {
 
     private final StudyRepository studyRepository;
     private final StudentRepository studentRepository;

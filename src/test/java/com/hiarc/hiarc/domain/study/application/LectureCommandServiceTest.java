@@ -1,4 +1,4 @@
-package com.hiarc.hiarc.global.util;
+package com.hiarc.hiarc.domain.study.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -25,9 +25,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/** {@link LectureUtil} 단위 테스트. */
+/** {@link LectureCommandService} 단위 테스트. */
 @ExtendWith(MockitoExtension.class)
-class LectureUtilTest {
+class LectureCommandServiceTest {
 
     @Mock
     private StudentRepository studentRepository;
@@ -36,7 +36,7 @@ class LectureUtilTest {
     private LectureRepository lectureRepository;
 
     @InjectMocks
-    private LectureUtil lectureUtil;
+    private LectureCommandService lectureCommandService;
 
     private Study study;
     private Student student;
@@ -69,7 +69,7 @@ class LectureUtilTest {
             student.updateAssignmentStatus(3, true);
             when(studentRepository.findAllByStudy(study)).thenReturn(List.of(student));
 
-            lectureUtil.deleteLecture(target);
+            lectureCommandService.deleteLecture(target);
 
             assertThat(student.getAttendance().isActive(3)).isFalse();
             assertThat(student.getAssignment().isActive(3)).isFalse();
@@ -86,7 +86,7 @@ class LectureUtilTest {
         void nullLecture_throws() {
             Lecture after = lecture(study, 5);
 
-            assertThatThrownBy(() -> lectureUtil.moveWeeklyStatus(null, after))
+            assertThatThrownBy(() -> lectureCommandService.moveWeeklyStatus(null, after))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.STUDY_LECTURE_NOT_FOUND);
@@ -98,7 +98,7 @@ class LectureUtilTest {
             Lecture before = lecture(study, 2);
             Lecture after = lecture(StudyFixture.inProgress(), 5);
 
-            assertThatThrownBy(() -> lectureUtil.moveWeeklyStatus(before, after))
+            assertThatThrownBy(() -> lectureCommandService.moveWeeklyStatus(before, after))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.STUDY_LECTURE_NOT_FOUND);
@@ -109,7 +109,7 @@ class LectureUtilTest {
         void sameLecture_throws() {
             Lecture target = lecture(study, 2);
 
-            assertThatThrownBy(() -> lectureUtil.moveWeeklyStatus(target, target))
+            assertThatThrownBy(() -> lectureCommandService.moveWeeklyStatus(target, target))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.STUDY_LECTURE_NOT_FOUND);
@@ -128,7 +128,7 @@ class LectureUtilTest {
             student.updateAssignmentStatus(2, true);
             when(studentRepository.findAllByStudy(study)).thenReturn(List.of(student));
 
-            lectureUtil.moveWeeklyStatus(before, after);
+            lectureCommandService.moveWeeklyStatus(before, after);
 
             assertThat(student.getAssignment().isActive(2)).isFalse();
             assertThat(student.getAssignment().isActive(5)).isTrue();
@@ -137,14 +137,14 @@ class LectureUtilTest {
         @Test
         @DisplayName("출석 비트는 새 회차로 이동되지 않고 소실된다 — 현재 동작 고정(M2-4 이관 시 재검토)")
         void attendanceBitIsDropped_pinnedCurrentBehavior() {
-            // LectureUtil.moveWeeklyStatus:51이 attendance 대신 assignment.isActive(before)를 참조하는데,
+            // LectureCommandService.moveWeeklyStatus:51이 attendance 대신 assignment.isActive(before)를 참조하는데,
             // 그 시점에는 과제 비트가 이미 꺼져 있어 출석 비트가 항상 false로 복사된다.
             Lecture before = lecture(study, 2);
             Lecture after = lecture(study, 5);
             student.updateAttendanceStatus(2, true);
             when(studentRepository.findAllByStudy(study)).thenReturn(List.of(student));
 
-            lectureUtil.moveWeeklyStatus(before, after);
+            lectureCommandService.moveWeeklyStatus(before, after);
 
             assertThat(student.getAttendance().isActive(2)).isFalse();
             assertThat(student.getAttendance().isActive(5)).isFalse();

@@ -19,6 +19,7 @@ import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
+import com.hiarc.hiarc.domain.study.application.LectureCommandService;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Lecture;
@@ -26,7 +27,6 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.aws.S3Service;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.LectureUtil;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.*;
 import java.util.function.Function;
@@ -51,7 +51,7 @@ public class AdminAnnounceService {
     private final StudyRepository studyRepository;
     private final LectureRepository lectureRepository;
     private final SemesterQueryService semesterQueryService;
-    private final LectureUtil lectureUtil;
+    private final LectureCommandService lectureCommandService;
 
     @Transactional(readOnly = true)
     public Page<AdminAnnouncementSimpleResponse> searchAnnouncements(
@@ -267,7 +267,7 @@ public class AdminAnnounceService {
             if (announcement.getStudy() == requestStudy) { // 동일 스터디 공지 수정인 경우
                 if (announcement.isLectureAnnouncement()) { // 원래 강의 공지였다면
                     if (request.lectureRound() == null) { // 강의 참조가 사라진다면 (스터디 일반 공지로 변경된다면)
-                        lectureUtil.deleteLecture(announcement.getLecture());
+                        lectureCommandService.deleteLecture(announcement.getLecture());
                     } else if (!request.lectureRound()
                             .equals(announcement.getLecture().getRound())) { // 강의 참조가 바뀐다면
                         if (lectureRepository
@@ -284,8 +284,8 @@ public class AdminAnnounceService {
                                 request.scheduleEndAt(),
                                 announcement.getStudy());
                         lectureRepository.save(newLecture);
-                        lectureUtil.moveWeeklyStatus(oldLecture, newLecture);
-                        lectureUtil.deleteLecture(oldLecture);
+                        lectureCommandService.moveWeeklyStatus(oldLecture, newLecture);
+                        lectureCommandService.deleteLecture(oldLecture);
                         announcement.updateLecture(newLecture);
                     }
                     // 강의 참조가 동일하다면 keep going
@@ -311,7 +311,7 @@ public class AdminAnnounceService {
             } else { // 스터디 참조가 바뀐 경우 | 스터디 공지가 아니게 되는 경우
                 announcement.updateStudy(null);
                 if (announcement.isLectureAnnouncement()) { // 원래 공지가 강의 공지였을 경우 해당 강의 출결/과제 정보 삭제
-                    lectureUtil.deleteLecture(announcement.getLecture());
+                    lectureCommandService.deleteLecture(announcement.getLecture());
                 }
                 if (requestAnnouncementType != STUDY) { // 스터디 공지가 아니게 되는 경우
                     // keep going
@@ -422,7 +422,7 @@ public class AdminAnnounceService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
 
         if (announcement.isLectureAnnouncement()) {
-            lectureUtil.deleteLecture(announcement.getLecture());
+            lectureCommandService.deleteLecture(announcement.getLecture());
         }
 
         attachmentRepository.deleteAllByAnnouncementId(announcementId);
