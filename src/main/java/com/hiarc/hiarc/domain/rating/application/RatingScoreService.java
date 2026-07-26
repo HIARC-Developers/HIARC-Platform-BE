@@ -2,9 +2,7 @@ package com.hiarc.hiarc.domain.rating.application;
 
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.EventScoreRepository;
-import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.EventScore;
@@ -27,10 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class RatingScoreService {
 
     private final MemberRepository memberRepository;
-    private final SeasonRepository seasonRepository;
     private final SeasonScoreRepository seasonScoreRepository;
-    private final EventRepository eventRepository;
     private final EventScoreRepository eventScoreRepository;
+    private final RatingQueryService ratingQueryService;
 
     @Transactional
     public void updateRatingStats(String bojHandle, SolvedProblemDto solvedProblemDto) {
@@ -123,13 +120,11 @@ public class RatingScoreService {
         rating.updateTierAndDivision(tier);
     }
 
-    // 현재 시즌/이벤트 조회 — RatingUtil을 주입하면 브릿지 위임과 순환이 생겨 한시적으로 내장.
-    // M2-3에서 RatingQueryService로 응집 시 재검토.
     private Optional<Season> getCurrentSeason() {
-        return seasonRepository.findAll().stream().filter(Season::isInProgress).findFirst();
+        return ratingQueryService.getCurrentSeason();
     }
 
     private Optional<Event> getCurrentEvent() {
-        return eventRepository.findAll().stream().filter(Event::isInProgress).findFirst();
+        return ratingQueryService.getCurrentEvent();
     }
 }

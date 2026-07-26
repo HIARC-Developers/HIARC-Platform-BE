@@ -18,7 +18,6 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
-import com.hiarc.hiarc.global.util.RatingUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.time.LocalDate;
 import java.util.List;
@@ -46,7 +45,7 @@ class RatingSchedulerServiceTest {
     private SolvedAcService solvedAcService;
 
     @Mock
-    private RatingUtil ratingUtil;
+    private RatingScoreService ratingScoreService;
 
     @Mock
     private SemesterQueryService semesterQueryService;
@@ -133,7 +132,7 @@ class RatingSchedulerServiceTest {
             scheduler.processProblemUpdateQueue();
 
             verify(solvedAcService).fetchProblemStats("h1");
-            verify(ratingUtil).updateRatingStats(eq("h1"), any());
+            verify(ratingScoreService).updateRatingStats(eq("h1"), any());
         }
 
         @Test

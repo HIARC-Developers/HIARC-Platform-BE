@@ -14,7 +14,6 @@ import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.RatingUtil;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -27,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class RatingService {
 
-    private final RatingUtil ratingUtil;
+    private final RatingQueryService ratingQueryService;
     private final SemesterMemberRepository semesterMemberRepository;
     private final SemesterQueryService semesterQueryService;
     private final RatingRepository ratingRepository;
@@ -36,12 +35,12 @@ public class RatingService {
 
     @Transactional(readOnly = true)
     public RatingInfoResponse getCurrentRatingInfo() {
-        Event currentEvent = ratingUtil.getCurrentEvent().orElse(null);
+        Event currentEvent = ratingQueryService.getCurrentEvent().orElse(null);
         if (currentEvent != null) {
             return RatingInfoResponse.from(currentEvent.getSeason(), currentEvent);
         }
 
-        Season currentSeason = ratingUtil.getCurrentSeason().orElse(null);
+        Season currentSeason = ratingQueryService.getCurrentSeason().orElse(null);
         if (currentSeason != null) {
             return RatingInfoResponse.from(currentSeason);
         }
@@ -65,7 +64,7 @@ public class RatingService {
                         * 100
                         / ratings.size());
 
-        Event currentEvent = ratingUtil.getCurrentEvent().orElse(null);
+        Event currentEvent = ratingQueryService.getCurrentEvent().orElse(null);
         if (currentEvent != null) {
             return new RatingDivisionRankingResponse(
                     streakRatio,
@@ -73,7 +72,7 @@ public class RatingService {
                             Division.getDivision(division), currentEvent.getSeason(), currentEvent));
         }
 
-        Season currentSeason = ratingUtil.getCurrentSeason().orElse(null);
+        Season currentSeason = ratingQueryService.getCurrentSeason().orElse(null);
         if (currentSeason != null) {
             return new RatingDivisionRankingResponse(
                     streakRatio,
@@ -89,7 +88,7 @@ public class RatingService {
         Semester currentSemester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
-        Season currentSeason = ratingUtil.getCurrentSeason().orElse(null);
+        Season currentSeason = ratingQueryService.getCurrentSeason().orElse(null);
 
         return ratingRepository.findStreakRankingBySemester(currentSemester, pageable, currentSeason);
     }
@@ -106,8 +105,8 @@ public class RatingService {
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        Season currentSeason = ratingUtil.getCurrentSeason().orElse(null);
-        Event currentEvent = ratingUtil.getCurrentEvent().orElse(null);
+        Season currentSeason = ratingQueryService.getCurrentSeason().orElse(null);
+        Event currentEvent = ratingQueryService.getCurrentEvent().orElse(null);
 
         if (currentSeason != null && currentEvent != null) {
             div1Ranking = eventScoreRepository

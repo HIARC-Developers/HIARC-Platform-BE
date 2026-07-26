@@ -8,7 +8,6 @@ import com.hiarc.hiarc.domain.rating.domain.*;
 import com.hiarc.hiarc.domain.rating.dto.response.MemberRatingInfoResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.RatingUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminRatingService {
 
     private final MemberRepository memberRepository;
-    private final RatingUtil ratingUtil;
+    private final RatingQueryService ratingQueryService;
     private final SeasonScoreRepository seasonScoreRepository;
     private final EventScoreRepository eventScoreRepository;
 
@@ -39,8 +38,8 @@ public class AdminRatingService {
 
         Rating rating = member.getRating();
 
-        Season currentSeason = ratingUtil.getCurrentSeason().orElse(null);
-        Event currentEvent = ratingUtil.getCurrentEvent().orElse(null);
+        Season currentSeason = ratingQueryService.getCurrentSeason().orElse(null);
+        Event currentEvent = ratingQueryService.getCurrentEvent().orElse(null);
 
         Integer seasonScore = seasonScoreRepository
                 .findByRatingAndSeason(rating, currentSeason)

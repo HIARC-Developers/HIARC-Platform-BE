@@ -18,7 +18,6 @@ import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.RatingUtil;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -40,7 +39,7 @@ import org.springframework.data.domain.Pageable;
 class RatingServiceTest {
 
     @Mock
-    private RatingUtil ratingUtil;
+    private RatingQueryService ratingQueryService;
 
     @Mock
     private SemesterMemberRepository semesterMemberRepository;
@@ -112,8 +111,8 @@ class RatingServiceTest {
         @Test
         @DisplayName("진행중 이벤트·시즌이 없으면 빈 응답을 반환한다")
         void noEventNoSeason() {
-            when(ratingUtil.getCurrentEvent()).thenReturn(Optional.empty());
-            when(ratingUtil.getCurrentSeason()).thenReturn(Optional.empty());
+            when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
+            when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.empty());
 
             assertThat(ratingService.getCurrentRatingInfo()).isNotNull();
         }
@@ -121,8 +120,8 @@ class RatingServiceTest {
         @Test
         @DisplayName("진행중 시즌만 있으면 시즌 정보를 반환한다")
         void seasonOnly() {
-            when(ratingUtil.getCurrentEvent()).thenReturn(Optional.empty());
-            when(ratingUtil.getCurrentSeason()).thenReturn(Optional.of(season()));
+            when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
+            when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.of(season()));
 
             assertThat(ratingService.getCurrentRatingInfo().currentSeason()).isNotNull();
         }
@@ -136,7 +135,7 @@ class RatingServiceTest {
                     LocalDateTime.now().minusDays(1),
                     LocalDateTime.now().plusDays(1),
                     season());
-            when(ratingUtil.getCurrentEvent()).thenReturn(Optional.of(event));
+            when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.of(event));
 
             assertThat(ratingService.getCurrentRatingInfo().currentEvent()).isNotNull();
         }
@@ -152,8 +151,8 @@ class RatingServiceTest {
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
             when(semesterMemberRepository.findRatingsBySemesterAndDivision(any(), any(), any()))
                     .thenReturn(List.of());
-            when(ratingUtil.getCurrentEvent()).thenReturn(Optional.empty());
-            when(ratingUtil.getCurrentSeason()).thenReturn(Optional.empty());
+            when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
+            when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.empty());
             when(ratingRepository.findDivisionRankingBySemester(any(), any())).thenReturn(List.of());
 
             RatingDivisionRankingResponse response = ratingService.getDivisionRanking(1);

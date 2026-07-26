@@ -4,6 +4,7 @@ import static com.hiarc.hiarc.domain.announcement.domain.AnnouncementType.*;
 
 import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.announcement.domain.Announcement;
+import com.hiarc.hiarc.domain.rating.application.RatingQueryService;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.schedule.dto.RatingScheduleDto;
@@ -11,7 +12,6 @@ import com.hiarc.hiarc.domain.schedule.dto.ScheduleDto;
 import com.hiarc.hiarc.domain.schedule.dto.request.ScheduleRequestParam;
 import com.hiarc.hiarc.domain.schedule.dto.response.DayScheduleResponse;
 import com.hiarc.hiarc.domain.schedule.dto.response.UpcomingScheduleResponse;
-import com.hiarc.hiarc.global.util.RatingUtil;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ScheduleService {
 
     private final AnnouncementRepository announcementRepository;
-    private final RatingUtil ratingUtil;
+    private final RatingQueryService ratingQueryService;
     private final SeasonRepository seasonRepository;
     private final EventRepository eventRepository;
 
@@ -73,8 +73,8 @@ public class ScheduleService {
         LocalDateTime now = LocalDateTime.now();
 
         RatingScheduleDto rating = RatingScheduleDto.of(
-                ratingUtil.getCurrentSeason().orElse(null),
-                ratingUtil.getCurrentEvent().orElse(null));
+                ratingQueryService.getCurrentSeason().orElse(null),
+                ratingQueryService.getCurrentEvent().orElse(null));
 
         List<Announcement> futureSchedules =
                 announcementRepository.findPublicScheduleAtFutureExclude(now, EXTERNAL, PageRequest.of(0, 10));

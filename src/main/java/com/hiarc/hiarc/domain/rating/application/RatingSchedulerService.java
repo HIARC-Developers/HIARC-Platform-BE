@@ -14,7 +14,6 @@ import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import com.hiarc.hiarc.global.solvedac.dto.SolvedProblemDto;
-import com.hiarc.hiarc.global.util.RatingUtil;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +28,7 @@ public class RatingSchedulerService {
 
     private final RatingUpdateWaitingQueue queue;
     private final SolvedAcService solvedAcService;
-    private final RatingUtil ratingUtil;
+    private final RatingScoreService ratingScoreService;
     private final SemesterQueryService semesterQueryService;
     private final SemesterMemberRepository semesterMemberRepository;
     private final RatingRepository ratingRepository;
@@ -78,7 +77,7 @@ public class RatingSchedulerService {
         String bojHandle = queue.pollFromProblemQueue();
         if (bojHandle == null) return;
         SolvedProblemDto solvedProblemDto = solvedAcService.fetchProblemStats(bojHandle);
-        ratingUtil.updateRatingStats(bojHandle, solvedProblemDto);
+        ratingScoreService.updateRatingStats(bojHandle, solvedProblemDto);
     }
 
     @Scheduled(fixedRate = 5000)
@@ -86,7 +85,7 @@ public class RatingSchedulerService {
         String bojHandle = queue.pollFromTierQueue();
         if (bojHandle == null) return;
         Tier tier = Tier.getTier(solvedAcService.fetchTier(bojHandle).tier());
-        ratingUtil.updateRatingTier(bojHandle, tier);
+        ratingScoreService.updateRatingTier(bojHandle, tier);
     }
 
     @Scheduled(cron = "0 0 6 * * *")
