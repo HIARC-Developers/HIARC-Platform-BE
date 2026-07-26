@@ -14,10 +14,15 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 학기 전환 시 회원 등급 재산정 (과도기).
+ *
+ * <p>M3-A1에서 자체 cron이 {@code SemesterRolloverScheduler}로 이관되어 이 클래스는 스케줄러가 동기 호출하는 등급 재산정만 남았다. M3-A2에서
+ * 이벤트 핸들러로 이관 후 M3-A3에서 삭제 예정.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -28,7 +33,6 @@ public class MemberSchedulerService {
     private final SemesterRepository semesterRepository;
     private final SemesterQueryService semesterQueryService;
 
-    @Scheduled(cron = "0 0 0 1 3,9 *")
     @Transactional
     public void updateRegularMembersToAssociate() {
         log.info("[학기 시작] 새로운 학기 시작에 따른 회원 권한 업데이트를 시작합니다.");
@@ -88,8 +92,9 @@ public class MemberSchedulerService {
         }
     }
 
-    // 회원 권한을 업데이트합니다.
-    private void updateMemberRoles() {
+    // 회원 권한을 업데이트합니다. (과도기: SemesterRolloverScheduler가 동기 호출 — M3-A3에서 제거)
+    @Transactional
+    public void updateMemberRoles() {
         // 현재 활성화된 학기 조회 (방금 전에 IN_PROGRESS로 변경된 학기)
         Semester activeSemester = semesterQueryService.getCurrentSemester().orElse(null);
 
