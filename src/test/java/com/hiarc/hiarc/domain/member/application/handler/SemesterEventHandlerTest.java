@@ -134,7 +134,7 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
         SemesterMember semesterMember =
                 semesterMemberRepository.save(SemesterMember.createPendingSemesterMember(semester, applicant));
 
-        semesterMember.updateApplicationStatusWithMemberRole(ApplicationStatus.APPROVED);
+        semesterMember.updateApplicationStatus(ApplicationStatus.APPROVED);
         semesterMemberRepository.save(semesterMember); // registerEvent는 명시적 save 시에만 발행된다
         commitAndFireListeners();
 
@@ -151,7 +151,7 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
         SemesterMember semesterMember =
                 semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, applicant));
 
-        semesterMember.updateApplicationStatusWithMemberRole(ApplicationStatus.REJECTED);
+        semesterMember.updateApplicationStatus(ApplicationStatus.REJECTED);
         semesterMemberRepository.save(semesterMember);
         commitAndFireListeners();
 
@@ -169,7 +169,7 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
                 semesterMemberRepository.save(SemesterMember.createPendingSemesterMember(semester, applicant));
         jdbcTemplate.update("DELETE FROM event_publication"); // save(신규 영속화)까지의 발행 이력 제거
 
-        semesterMember.updateApplicationStatusWithMemberRole(ApplicationStatus.APPROVED);
+        semesterMember.updateApplicationStatus(ApplicationStatus.APPROVED);
         commitAndFireListeners(); // save 없이 커밋 — 상태는 dirty checking으로 반영되지만 이벤트는 유실
 
         Integer total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM event_publication", Integer.class);

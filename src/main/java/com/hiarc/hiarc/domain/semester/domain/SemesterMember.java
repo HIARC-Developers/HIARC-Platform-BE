@@ -4,7 +4,6 @@ import static com.hiarc.hiarc.domain.common.status.ApplicationStatus.*;
 
 import com.hiarc.hiarc.domain.common.BaseEntity;
 import com.hiarc.hiarc.domain.common.role.AdminRole;
-import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Grade;
@@ -137,20 +136,16 @@ public class SemesterMember extends BaseEntity {
                 .build();
     }
 
-    public void updateApplicationStatusWithMemberRole(ApplicationStatus applicationStatus) {
-        this.applicationStatus = applicationStatus;
-        if (this.applicationStatus == PENDING_APPROVAL || this.applicationStatus == REJECTED) {
-            this.member.updateMemberRole(MemberRole.ASSOCIATE);
-            this.hasApprovedNotification = false;
-        } else if (this.applicationStatus == APPROVED) {
-            this.member.updateMemberRole(MemberRole.REGULAR);
-            this.hasApprovedNotification = true;
-        }
-        // 이벤트는 호출부의 명시적 repository.save() 시점에 발행된다 — dirty checking만으로는 발행되지 않음.
-        // M3-B1 공존 단계: 위 직접 변이와 핸들러가 같은 결과를 계산하며, M3-B2에서 직접 변이를 절단한다.
+    /**
+     * 가입 신청 상태를 변경하고 이벤트를 발행한다. 회원 등급 반영은 이벤트 핸들러가 전담한다(최종 일관성 — D2). 이벤트는 호출부의 명시적
+     * {@code repository.save()} 시점에 발행된다 — dirty checking만으로는 발행되지 않음.
+     */
+    public void updateApplicationStatus(ApplicationStatus applicationStatus) {
+        updateApplicationStatusOnly(applicationStatus);
         registerEvent(new SemesterMemberStatusChangedEvent(this.id, this.member.getId(), applicationStatus));
     }
 
+    /** 가입 신청 상태만 변경한다 (이벤트 미발행 — 과거/미래 학기 등 등급 파생이 불필요한 경로 전용). */
     public void updateApplicationStatusOnly(ApplicationStatus applicationStatus) {
         this.applicationStatus = applicationStatus;
         if (this.applicationStatus == PENDING_APPROVAL || this.applicationStatus == REJECTED) {
