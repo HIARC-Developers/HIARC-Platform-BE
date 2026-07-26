@@ -1,0 +1,234 @@
+# EVENT.md
+
+HIARC-Platform-BE의 도메인 이벤트 전략 가이드입니다. (refactor/148-ddd-lite에서 도입)
+
+---
+
+## 개요
+
+크로스 도메인 **쓰기 전파·부수효과**를 도메인 이벤트로 처리합니다:
+
+- 크로스 모듈 **읽기는 직접 리포지토리 호출을 유지**하고, **상태 전파(쓰기)만 이벤트**로 처리한다 — 이 구분이 설계의 중심.
+- 발행 트랜잭션 커밋 후 `@ApplicationModuleListener`가 별도 트랜잭션에서 비동기 처리.
+- Spring Modulith 이벤트 레지스트리(`event_publication` 테이블)로 발행 이력을 영속화하고, `EventRetryManager`로 유실을 재제출.
+- 외부 메시징 시스템(RabbitMQ/Kafka)은 사용하지 않음.
+
+### 구현 기술
+
+```gradle
+implementation platform('org.springframework.modulith:spring-modulith-bom:1.3.3')
+implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
+```
+
+- 백엔드는 **events-jpa**다 — `application-modulith.yml`의 `spring.modulith.events.jdbc.schema-initialization.enabled`는
+  JDBC 레지스트리(events-jdbc) 전용 속성으로 본 구성에서는 **무동작**이다(운영 반영 주의 참조).
+- `completion-mode: update` — 완료된 발행 행을 삭제하지 않고 `completion_date`만 기록(이력 보존).
+- `republish-outstanding-events-on-restart: false` — 재시작 republish 대신 `EventRetryManager`가 재제출을 담당.
+- ApplicationModules 검증·actuator·observability는 사용하지 않는다(아래 D5 참조).
+
+---
+
+## 이벤트 카탈로그
+
+| 이벤트 | 페이로드 (ID만) | 발행자 (전략) | 리스너 | 멱등성 근거 |
+|---|---|---|---|---|
+| `SemesterClosedEvent` | `semesterId` | `SemesterRolloverScheduler` (서비스 publishEvent) | 당장 없음 — 확장점(발행 기록만 남음) | n/a |
+| `SemesterStartedEvent` | `semesterId` | `SemesterRolloverScheduler` (서비스 publishEvent) | `member/application/handler/SemesterEventHandler` | 전량 재계산 — 재실행 안전 |
+| `SemesterMemberStatusChangedEvent` | `semesterMemberId, memberId, status` | `SemesterMember.updateApplicationStatus` (registerEvent + 호출부 명시적 save) | `SemesterEventHandler` | `role = f(adminRole, status)` 순수 파생 — 재실행 안전 |
+
+- 이벤트 record 위치: `domain/<ctx>/domain/event/`, 네이밍: `[엔티티][과거형동사]Event`.
+- **페이로드는 ID만** 담는다(엔티티 금지). 실질적 제약이기도 하다 — `event_publication.serialized_event`가
+  **varchar(255)** 로 생성되므로 큰 페이로드는 저장이 실패한다.
+- 핸들러 네이밍: 크로스 도메인 내부 핸들러는 `*EventHandler`, 외부 시스템 연동 리스너는 `*EventListener`(현재 없음).
+
+### 이벤트로 만들지 않는 것 (명시 목록 — 추가 이벤트화 금지)
+
+1. **레이팅 점수 체인** (`Rating`/`SeasonScore`/`EventScore`) — rating 모듈 내부, `RatingScoreService` 응집으로 충분.
+2. **공지 CRUD** — 같은 요청에서 응답값이 필요한 커맨드 → M5 소유권 이관으로 해결(`InstructorAnnounceService`).
+3. **조회 집계** (`ScheduleService`, `MemberService` 프로필 조합 등) — 읽기는 직접 리포지토리 호출 유지.
+4. **회원 생성 시 Rating 생성** — JPA cascade 유지.
+5. **가입 완료 시 SemesterMember 생성** (`AuthService`) — 사용자가 응답에서 즉시 결과를 봐야 하는 동기 흐름.
+6. **레이팅 갱신 큐** (`RatingUpdateWaitingQueue`) — 인메모리 유지(D4): 30분 주기 재충전으로 유실 자가치유,
+   이벤트화 시 completion-mode: update의 행 보존으로 event_publication 폭증.
+
+---
+
+## 발행 전략 (3가지)
+
+### 1. 엔티티 `registerEvent()` + 명시적 save (단일 엔티티 상태 전이)
+
+```java
+// SemesterMember.java — BaseEntity(AbstractAggregateRoot) 상속 전제
+public void updateApplicationStatus(ApplicationStatus applicationStatus) {
+    updateApplicationStatusOnly(applicationStatus);
+    registerEvent(new SemesterMemberStatusChangedEvent(this.id, this.member.getId(), applicationStatus));
+}
+```
+
+**함정: 이벤트는 명시적 `repository.save()` 시점에만 발행된다. dirty checking만으로는 발행되지 않는다.**
+호출부에 반드시 save를 추가할 것 (`AdminRecruitmentService` 참조). 이 함정은
+`SemesterEventHandlerTest.dirtyCheckingOnly_doesNotPublish`로 회귀 고정되어 있다.
+
+### 2. 서비스 레벨 `ApplicationEventPublisher.publishEvent()` (배치성 흐름)
+
+```java
+// SemesterRolloverScheduler.java — 스케줄러/배치처럼 엔티티 단위 save 시점이 없는 흐름
+eventPublisher.publishEvent(new SemesterClosedEvent(current.getId()));
+```
+
+발행 트랜잭션 안에서 호출해야 레지스트리에 영속화된다(트랜잭션 밖 발행 금지).
+
+### 3. JPA 라이프사이클 콜백 (`@PostPersist` 등 — 향후)
+
+엔티티 생성/삭제 시점 발행이 필요해지면 사용한다. 현재 사용처 없음.
+
+### 선택 기준
+
+| 상황 | 전략 |
+|---|---|
+| 의도 메서드에 의한 단일 엔티티 상태 전이 | 1. registerEvent + save |
+| 스케줄러·배치 등 여러 엔티티를 다루는 서비스 흐름 | 2. 서비스 publishEvent |
+| 엔티티 생성/삭제 자체가 트리거 | 3. 라이프사이클 콜백 |
+
+---
+
+## 이벤트 처리 (@ApplicationModuleListener)
+
+```java
+@ApplicationModuleListener
+public void handleSemesterStarted(SemesterStartedEvent event) { ... }
+```
+
+`@ApplicationModuleListener` = `@Async` + `@TransactionalEventListener(AFTER_COMMIT)` + `@Transactional(REQUIRES_NEW)`:
+
+- 발행 트랜잭션이 **커밋된 후**, 별도 스레드·별도 트랜잭션에서 실행된다.
+- 발행 시 `event_publication`에 리스너별 행이 생기고, 처리 성공 시 `completion_date`가 기록된다.
+- 실패(예외) 시 행이 미완료로 남아 `EventRetryManager`가 재제출한다.
+
+### 핸들러 멱등 규칙 (필수)
+
+레지스트리 재시도·재제출로 **핸들러는 중복 호출될 수 있다**. 모든 핸들러는:
+
+1. **현재 DB 상태로부터 순수 파생 또는 전량 재계산**으로 작성한다 — 이벤트 페이로드의 스냅샷 값에 의존하지 않는다.
+   (예: `SemesterEventHandler`는 event.status가 아닌 semesterMember의 현재 상태로 등급을 파생)
+2. 대상이 없는 등 재실행이 무의미하면 **예외를 던지지 말고 warn 로깅 후 조용히 반환**한다(재제출 루프 방지).
+3. **이벤트 순서는 보장되지 않는다** — 순서에 무관하게 최종 상태로 수렴하도록 작성한다.
+   (현재 핸들러는 모두 "현재 상태로부터 재계산"이라 순서 무관 수렴)
+
+### 비동기 컨텍스트 감사(Auditing)
+
+`JpaConfig.AuditorAwareImpl`은 미인증 시 `Optional.empty()`를 반환한다 — 핸들러·스케줄러가 감사자 없이
+엔티티를 저장할 수 있다(created_by/modified_by는 null로 남음).
+
+---
+
+## 재시도 전략 (EventRetryManager)
+
+`global/modulith/EventRetryManager.java` — gdsc 패턴:
+
+| 동작 | 주기 | 대상 |
+|---|---|---|
+| 재제출 (`resubmitIncompletePublications`) | 5초 (fixedDelay) | 발행 후 **10~30초** 경과한 미완료 이벤트 |
+| DLQ warn 로깅 (재제출 안 함) | 60분 (fixedDelay) | 발행 후 **30초 초과** 미완료 이벤트 |
+
+- 짧은 시간(수 초) 내 처리되는 핸들러를 상정한다. 장기 실행 작업을 핸들러에 넣지 말 것.
+- 데드 레터는 별도 저장소로 이동하지 않는다 — `completion_date IS NULL` 행으로 추적하고 필요 시 수동 개입.
+
+---
+
+## event_publication 운영 가이드
+
+### 운영(prod) 테이블 수동 생성 — 배포 전 필수
+
+prod는 `ddl-auto: none`이고 events-jpa 백엔드는 스키마 자동 초기화를 제공하지 않으므로(위 개요 참조),
+아래 DDL을 운영 DB(PostgreSQL)에 수동 적용해야 한다. 개발 서버(profile test, `ddl-auto: update`)와
+테스트(H2 create-drop)는 자동 생성된다. (컬럼 정의는 테스트 환경에서 Hibernate 생성 스키마를 실측한 값)
+
+```sql
+CREATE TABLE IF NOT EXISTS event_publication (
+    id               UUID NOT NULL,
+    publication_date TIMESTAMP(6) WITH TIME ZONE,
+    completion_date  TIMESTAMP(6) WITH TIME ZONE,
+    event_type       VARCHAR(255),
+    listener_id      VARCHAR(255),
+    serialized_event VARCHAR(255),
+    PRIMARY KEY (id)
+);
+```
+
+### 조회 SQL 예시
+
+```sql
+-- 미완료(처리 실패·지연) 이벤트
+SELECT id, event_type, listener_id, publication_date
+FROM event_publication
+WHERE completion_date IS NULL
+ORDER BY publication_date;
+
+-- 최근 완료 이력 (completion-mode: update라 행이 보존됨)
+SELECT event_type, listener_id, publication_date, completion_date
+FROM event_publication
+WHERE completion_date IS NOT NULL
+ORDER BY completion_date DESC
+LIMIT 50;
+```
+
+- `completion-mode: update`는 행을 삭제하지 않으므로 **테이블이 계속 자란다**. 이력이 부담되면 완료 행을
+  주기적으로 아카이브/삭제하는 배치를 별도로 두면 된다(현재 이벤트 볼륨에서는 불필요).
+
+---
+
+## 테스트 방법
+
+통합 테스트에서 비동기 리스너를 결정적으로 검증하는 하네스 (M0-5):
+
+1. `IntegrationTestSupport`가 `app.async.enabled=false`로 운영 `AsyncConfig`를 끄고
+   `TestSyncExecutorConfig`(@EnableAsync + `SyncTaskExecutor`)를 올린다 → 리스너가 커밋 직후 같은 스레드에서 동기 실행.
+2. `@ApplicationModuleListener`는 AFTER_COMMIT에 발화하므로 `@Transactional` 테스트(기본 롤백)에서는
+   **`TestTransaction.flagForCommit(); TestTransaction.end();`로 커밋을 강제**해야 한다.
+3. 커밋된 데이터는 공유 H2를 오염시키므로 `@AfterEach`에서 정리한다
+   (`event_publication` → 자식 테이블 → 부모 테이블 순 DELETE).
+4. 검증: 상태 반영 + `SELECT COUNT(*) FROM event_publication WHERE completion_date IS NOT NULL`.
+
+전체 예시는 `SemesterEventHandlerTest` 참조.
+
+---
+
+## 모듈 의존 컨벤션과 ApplicationModules 검증 생략 (D5)
+
+### ApplicationModules verify()를 사용하지 않는 이유
+
+member↔rating(`Member`→`Rating` 연관 + rating→member 리포지토리 사용) 등 **엔티티 레벨 순환**이 존재한다.
+Modulith의 `ApplicationModules.verify()`는 순환을 허용하지 않으므로 FK→ID 대전환(범위 외) 전에는 통과가
+불가능하다. gdsc도 동일하게 생략한다. 모듈 경계는 이 문서의 컨벤션과 코드 리뷰로 관리한다.
+
+### 모듈 의존 규칙
+
+- **읽기는 직접**: 다른 모듈의 리포지토리/QueryService 호출 허용. 사유를 주석으로 남긴다
+  (예: `CommonStudyService`의 `AnnouncementRepository` — 조회 조합 전용).
+- **쓰기는 이벤트**: 다른 모듈의 상태를 바꿔야 하면 이벤트를 발행하고 그 모듈의 핸들러가 처리한다.
+  다른 애그리거트를 엔티티 내부에서 직접 변이하지 않는다(M3-B2에서 절단된 패턴).
+- **크로스 컨텍스트 JPA 연관은 단방향이면 허용** (예: `Announcement`→`Study`, `SemesterMember`→`Member`).
+
+### 허용 의존 방향 (주요 쌍)
+
+| 방향 | 성격 | 비고 |
+|---|---|---|
+| announcement → study | 읽기(권한 검사·조회) + 쓰기(LectureCommandService 호출) | 공지가 스터디에 종속되는 도메인 관계 |
+| study → announcement | **읽기만** (공지 목록·상세 조합) | 쓰기는 M5에서 announcement로 이관 완료 |
+| member ← semester | 이벤트 (SemesterStartedEvent/SemesterMemberStatusChangedEvent) | 등급 파생은 member 모듈 핸들러가 소유 |
+| rating ↔ member | 엔티티 연관 + 읽기 | FK→ID 전환 전 잔여 순환 — 신규 쓰기 결합 추가 금지 |
+
+### 선택 과제 (기록)
+
+- `Member`/`Study`의 BaseEntity 상속(D3에서 범위 제외) — 두 엔티티에서 `registerEvent`가 필요해지면
+  감사 4컬럼 additive 추가와 함께 수행한다(`docs/refactor/sql/M1-6-audit-columns.sql` 참조).
+
+---
+
+## 참고
+
+- 스케줄러·비동기 처리: [SCHEDULER.md](./SCHEDULER.md)
+- 도메인 컨벤션: [DOMAIN.md](./DOMAIN.md)
+- 테스트 가이드: [TESTING.md](./TESTING.md)
+- gdsc 참조 원본: `GDGoC Hongik/gdsc-server`의 `.claude/EVENT.md`, `global/modulith/EventRetryManager.java`
