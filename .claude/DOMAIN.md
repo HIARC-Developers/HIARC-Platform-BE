@@ -101,7 +101,7 @@ public class Member {
 
 > **주의 (컨벤션 vs 현실)**
 > - `BaseEntity`는 감사 필드 + `AbstractAggregateRoot`(이벤트 버퍼)를 제공합니다. `Semester`/`SemesterMember`는
->   상속하지만(M1-6, 운영 DB 감사 컬럼은 `docs/refactor/sql/M1-6-audit-columns.sql` 수동 적용), `Member`/`Study`는
+>   상속하지만(M1-6, 운영 DB 감사 컬럼은 [EVENT.md](./EVENT.md)의 「운영 반영 가이드」 DDL 수동 적용), `Member`/`Study`는
 >   아직 상속하지 않습니다 — 두 엔티티에서 `registerEvent`가 필요해지면 감사 컬럼 추가와 함께 상속을 결정하세요(D3).
 
 ### 값 객체 (VO)

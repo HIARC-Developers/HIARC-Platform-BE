@@ -136,13 +136,15 @@ public void handleSemesterStarted(SemesterStartedEvent event) { ... }
 
 ---
 
-## event_publication 운영 가이드
+## 운영 반영 가이드 (배포 전 수동 DDL)
 
-### 운영(prod) 테이블 수동 생성 — 배포 전 필수
+prod는 `ddl-auto: none`이라 아래 DDL 2건을 **배포 전 운영 DB(PostgreSQL)에 수동 적용**해야 한다.
+개발 서버(profile test, `ddl-auto: update`)와 테스트(H2 create-drop)는 자동 반영된다.
 
-prod는 `ddl-auto: none`이고 events-jpa 백엔드는 스키마 자동 초기화를 제공하지 않으므로(위 개요 참조),
-아래 DDL을 운영 DB(PostgreSQL)에 수동 적용해야 한다. 개발 서버(profile test, `ddl-auto: update`)와
-테스트(H2 create-drop)는 자동 생성된다. (컬럼 정의는 테스트 환경에서 Hibernate 생성 스키마를 실측한 값)
+### 1. event_publication 테이블 생성 — 배포 전 필수
+
+events-jpa 백엔드는 스키마 자동 초기화를 제공하지 않으므로(위 개요 참조) 아래 DDL이 필요하다.
+(컬럼 정의는 테스트 환경에서 Hibernate 생성 스키마를 실측한 값)
 
 ```sql
 CREATE TABLE IF NOT EXISTS event_publication (
@@ -154,6 +156,33 @@ CREATE TABLE IF NOT EXISTS event_publication (
     serialized_event VARCHAR(255),
     PRIMARY KEY (id)
 );
+```
+
+### 2. semester·semester_member 감사 컬럼 추가 — 배포 전 필수
+
+M1-6에서 두 엔티티가 `BaseEntity`를 상속하면서 감사 4컬럼이 additive로 추가되었다. 컬럼명은 `BaseEntity`의
+실제 물리명 기준이다(`created_member_id`/`modified_member_id`는 `@JoinColumn` 명시값 — Member FK).
+
+```sql
+ALTER TABLE semester
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMP(6),
+    ADD COLUMN IF NOT EXISTS last_modified_at TIMESTAMP(6),
+    ADD COLUMN IF NOT EXISTS created_member_id BIGINT,
+    ADD COLUMN IF NOT EXISTS modified_member_id BIGINT;
+
+ALTER TABLE semester
+    ADD CONSTRAINT fk_semester_created_member FOREIGN KEY (created_member_id) REFERENCES member (member_id),
+    ADD CONSTRAINT fk_semester_modified_member FOREIGN KEY (modified_member_id) REFERENCES member (member_id);
+
+ALTER TABLE semester_member
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMP(6),
+    ADD COLUMN IF NOT EXISTS last_modified_at TIMESTAMP(6),
+    ADD COLUMN IF NOT EXISTS created_member_id BIGINT,
+    ADD COLUMN IF NOT EXISTS modified_member_id BIGINT;
+
+ALTER TABLE semester_member
+    ADD CONSTRAINT fk_semester_member_created_member FOREIGN KEY (created_member_id) REFERENCES member (member_id),
+    ADD CONSTRAINT fk_semester_member_modified_member FOREIGN KEY (modified_member_id) REFERENCES member (member_id);
 ```
 
 ### 조회 SQL 예시
@@ -222,7 +251,7 @@ Modulith의 `ApplicationModules.verify()`는 순환을 허용하지 않으므로
 ### 선택 과제 (기록)
 
 - `Member`/`Study`의 BaseEntity 상속(D3에서 범위 제외) — 두 엔티티에서 `registerEvent`가 필요해지면
-  감사 4컬럼 additive 추가와 함께 수행한다(`docs/refactor/sql/M1-6-audit-columns.sql` 참조).
+  감사 4컬럼 additive 추가와 함께 수행한다(DDL 형태는 위 「운영 반영 가이드」의 2번 항목 참조).
 
 ---
 
