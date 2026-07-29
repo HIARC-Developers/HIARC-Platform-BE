@@ -8,6 +8,7 @@ import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,10 +21,14 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>주의: {@code @ActiveProfiles} 를 지정하지 않는다 — {@code test}/{@code prod} 프로필은 배포용이며 datasource 그룹과 묶여
  * {@code POSTGRESQL_*} 환경변수를 요구해 컨텍스트 로드가 즉시 실패한다.
+ *
+ * <p>비동기 실행은 {@code app.async.enabled=false} + {@link TestSyncExecutorConfig} 조합으로 동기 치환된다 —
+ * {@code @ApplicationModuleListener} 핸들러가 결정적으로 실행된다.
  */
-@SpringBootTest
+@SpringBootTest(properties = "app.async.enabled=false")
 @AutoConfigureMockMvc
 @Transactional
+@Import(TestSyncExecutorConfig.class)
 public abstract class IntegrationTestSupport {
 
     @org.springframework.beans.factory.annotation.Autowired

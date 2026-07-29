@@ -1,48 +1,33 @@
-package com.hiarc.hiarc.global.util;
+package com.hiarc.hiarc.domain.rating.application;
 
-import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.member.dto.MemberRatingDto;
-import com.hiarc.hiarc.domain.member.dto.MemberRatingRecordDto;
-import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.EventScoreRepository;
-import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
-import com.hiarc.hiarc.domain.rating.domain.*;
+import com.hiarc.hiarc.domain.rating.domain.Event;
+import com.hiarc.hiarc.domain.rating.domain.EventScore;
+import com.hiarc.hiarc.domain.rating.domain.Rating;
+import com.hiarc.hiarc.domain.rating.domain.Season;
+import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
+import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.rating.domain.vo.Solved;
-import com.hiarc.hiarc.domain.rating.dto.StreakInfoDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import com.hiarc.hiarc.global.solvedac.dto.SolvedProblemDto;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Component
+/** 레이팅 점수 갱신 애플리케이션 서비스 (구 global/util/RatingUtil 점수 갱신 계열 — M2-2에서 이동). */
+@Service
 @RequiredArgsConstructor
-public class RatingUtil {
+public class RatingScoreService {
 
-    private final SolvedAcService solvedAcService;
     private final MemberRepository memberRepository;
-    private final SeasonRepository seasonRepository;
     private final SeasonScoreRepository seasonScoreRepository;
-    private final EventRepository eventRepository;
     private final EventScoreRepository eventScoreRepository;
-
-    @Transactional(readOnly = true)
-    public Optional<Season> getCurrentSeason() {
-        return seasonRepository.findAll().stream().filter(Season::isInProgress).findFirst();
-    }
-
-    @Transactional(readOnly = true)
-    public Optional<Event> getCurrentEvent() {
-        return eventRepository.findAll().stream().filter(Event::isInProgress).findFirst();
-    }
+    private final RatingQueryService ratingQueryService;
 
     @Transactional
     public void updateRatingStats(String bojHandle, SolvedProblemDto solvedProblemDto) {
@@ -135,57 +120,11 @@ public class RatingUtil {
         rating.updateTierAndDivision(tier);
     }
 
-    @Transactional
-    public MemberRatingDto getMemberRatingDto(Rating rating) {
-        Integer currentSeasonScore = getCurrentSeason()
-                .flatMap(season -> seasonScoreRepository.findByRatingAndSeason(rating, season))
-                .map(SeasonScore::getScore)
-                .orElse(null); // null 대신 기본값(예: 0) 가능
-
-        List<SeasonScore> seasonScores = seasonScoreRepository.findAllByRating(rating).stream()
-                .filter(seasonScore -> seasonScore.getSeason().getSeasonStatus() == ActiveStatus.CLOSED)
-                .toList();
-
-        List<MemberRatingRecordDto> ratingRecords = getMemberTop10RatingRecords(seasonScores);
-
-        return new MemberRatingDto(currentSeasonScore, rating.getTotalScore(), rating.getDailyScore(), ratingRecords);
+    private Optional<Season> getCurrentSeason() {
+        return ratingQueryService.getCurrentSeason();
     }
 
-    @Transactional
-    protected List<MemberRatingRecordDto> getMemberTop10RatingRecords(List<SeasonScore> seasonScores) {
-        List<MemberRatingRecordDto> memberTop10RatingRecords = new ArrayList<>();
-        for (SeasonScore seasonScore : seasonScores) {
-            if (seasonScore.getRanking() == null) {
-                updateSeasonRanking(seasonScore.getSeason(), seasonScore.getDivision());
-            }
-            if (seasonScore.getRanking() <= 10) {
-                memberTop10RatingRecords.add(MemberRatingRecordDto.from(seasonScore));
-            }
-        }
-        return memberTop10RatingRecords;
-    }
-
-    @Transactional
-    protected void updateSeasonRanking(Season season, Division division) {
-        List<SeasonScore> seasonScores =
-                seasonScoreRepository.findAllBySeasonAndDivisionOrderByScoreDesc(season, division);
-
-        int ranking = 1;
-        int prevScore = Integer.MIN_VALUE; // 존재할 수 없는 점수 값
-        int count = 0;
-
-        for (SeasonScore seasonScore : seasonScores) {
-            count++;
-            if (seasonScore.getScore() != prevScore) {
-                ranking = count;
-                prevScore = seasonScore.getScore();
-            }
-            seasonScore.updateRanking(ranking);
-        }
-    }
-
-    @Transactional
-    public StreakInfoDto getStreakInfoDto(Rating rating) {
-        return StreakInfoDto.of(rating.getStreak(), getCurrentSeason().orElse(null));
+    private Optional<Event> getCurrentEvent() {
+        return ratingQueryService.getCurrentEvent();
     }
 }

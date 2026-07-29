@@ -2,16 +2,14 @@ package com.hiarc.hiarc.domain.semester.dao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hiarc.hiarc.domain.common.role.AdminRole;
-import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.request.MemberSearchRequest;
 import com.hiarc.hiarc.domain.member.dto.response.MemberSearchResponse;
-import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.config.QueryDslConfig;
+import com.hiarc.hiarc.support.fixture.MemberFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,16 +37,7 @@ class SemesterMemberRepositoryImplTest {
     private SemesterMemberRepository semesterMemberRepository;
 
     private Member persistMember(String name) {
-        Member member = Member.builder()
-                .name(name)
-                .bojHandle(name + "_handle")
-                .email(name + "@hiarc.test")
-                .memberRole(MemberRole.REGULAR)
-                .adminRole(AdminRole.NONE)
-                .isDoubleMajor(false)
-                .rating(Rating.createEmptyRating())
-                .build();
-        return em.persistAndFlush(member);
+        return em.persistAndFlush(MemberFixture.regularNamed(name));
     }
 
     private Semester persistSemester(int year) {

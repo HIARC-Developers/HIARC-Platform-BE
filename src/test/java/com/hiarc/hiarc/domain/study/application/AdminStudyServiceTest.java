@@ -2,17 +2,21 @@ package com.hiarc.hiarc.domain.study.application;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
+import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberStatusChangedEvent;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
@@ -35,6 +39,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * {@link AdminStudyService} 가드절 단위 테스트.
@@ -65,11 +71,24 @@ class AdminStudyServiceTest {
     @Mock
     private SemesterMemberRepository semesterMemberRepository;
 
+    @Mock
+    private SemesterQueryService semesterQueryService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     @InjectMocks
     private AdminStudyService adminStudyService;
 
     private Semester semester() {
         return Semester.createSemester(2025, SemesterType.FIRST); // 03-01 ~ 08-31
+    }
+
+    /** id 가 있는 학기 — {@code isCurrentSemester} 가 id 비교를 하므로 리플렉션 id 가 필요하다. */
+    private Semester semesterWithId() {
+        Semester semester = semester();
+        ReflectionTestUtils.setField(semester, "id", SEMESTER_ID);
+        return semester;
     }
 
     private CreateStudyRequest createRequest(
@@ -215,6 +234,58 @@ class AdminStudyServiceTest {
                     LocalDate.of(2025, 3, 20)));
 
             verify(studyRepository).save(any(Study.class));
+        }
+
+        @Test
+        @DisplayName("현재 학기 스터디장은 SemesterMember 생성 후 등급 파생 이벤트를 발행한다")
+        void newInstructorSemesterMember_currentSemester_publishes() {
+            Semester semester = semesterWithId();
+            Member instructor = MemberFixture.instructor(2L);
+            when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
+            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(instructor));
+            when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
+                    .thenReturn(Optional.empty());
+            when(semesterMemberRepository.save(any(SemesterMember.class))).thenAnswer(invocation -> {
+                SemesterMember saved = invocation.getArgument(0, SemesterMember.class);
+                ReflectionTestUtils.setField(saved, "id", 9L);
+                return saved;
+            });
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
+
+            adminStudyService.createStudy(createRequest(
+                    LocalDate.of(2025, 4, 1),
+                    LocalDate.of(2025, 5, 1),
+                    LocalDate.of(2025, 3, 10),
+                    LocalDate.of(2025, 3, 20)));
+
+            verify(eventPublisher)
+                    .publishEvent(new SemesterMemberStatusChangedEvent(9L, 2L, ApplicationStatus.APPROVED));
+        }
+
+        @Test
+        @DisplayName("현재 학기가 아니면 스터디장 등급 파생 이벤트를 발행하지 않는다")
+        void newInstructorSemesterMember_notCurrentSemester_doesNotPublish() {
+            Semester semester = semesterWithId();
+            Member instructor = MemberFixture.instructor(2L);
+            when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
+            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(instructor));
+            when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
+                    .thenReturn(Optional.empty());
+            when(semesterMemberRepository.save(any(SemesterMember.class))).thenAnswer(invocation -> {
+                SemesterMember saved = invocation.getArgument(0, SemesterMember.class);
+                ReflectionTestUtils.setField(saved, "id", 9L);
+                return saved;
+            });
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
+
+            adminStudyService.createStudy(createRequest(
+                    LocalDate.of(2025, 4, 1),
+                    LocalDate.of(2025, 5, 1),
+                    LocalDate.of(2025, 3, 10),
+                    LocalDate.of(2025, 3, 20)));
+
+            verify(studyRepository).save(any(Study.class));
+            verify(eventPublisher, never()).publishEvent(any(Object.class));
         }
     }
 

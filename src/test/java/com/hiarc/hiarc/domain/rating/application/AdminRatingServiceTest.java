@@ -13,7 +13,6 @@ import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
 import com.hiarc.hiarc.domain.rating.dto.response.MemberRatingInfoResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.RatingUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +33,7 @@ class AdminRatingServiceTest {
     private MemberRepository memberRepository;
 
     @Mock
-    private RatingUtil ratingUtil;
+    private RatingQueryService ratingQueryService;
 
     @Mock
     private SeasonScoreRepository seasonScoreRepository;
@@ -90,8 +89,8 @@ class AdminRatingServiceTest {
         void delegatesScoreLookup() {
             Member member = MemberFixture.regular(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
-            when(ratingUtil.getCurrentSeason()).thenReturn(Optional.empty());
-            when(ratingUtil.getCurrentEvent()).thenReturn(Optional.empty());
+            when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.empty());
+            when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
             when(seasonScoreRepository.findByRatingAndSeason(any(), any())).thenReturn(Optional.empty());
             when(eventScoreRepository.findByRatingAndEvent(any(), any())).thenReturn(Optional.empty());
 

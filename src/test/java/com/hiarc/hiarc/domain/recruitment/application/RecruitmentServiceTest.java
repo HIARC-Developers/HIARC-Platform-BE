@@ -5,6 +5,7 @@ import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -13,7 +14,6 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -36,7 +36,7 @@ class RecruitmentServiceTest {
     private MemberUtil memberUtil;
 
     @Mock
-    private SemesterUtil semesterUtil;
+    private SemesterQueryService semesterQueryService;
 
     @Mock
     private MemberRepository memberRepository;
@@ -59,7 +59,7 @@ class RecruitmentServiceTest {
         @Test
         @DisplayName("모집중인 학기가 없으면 RECRUITMENT_SEMESTER_NOT_IN_PROGRESS")
         void noRecruitingSemester() {
-            when(semesterUtil.getCurrentRecruitingSemester()).thenReturn(Optional.empty());
+            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> recruitmentService.getApplicationInfo())
                     .isInstanceOf(GeneralException.class)
@@ -70,7 +70,7 @@ class RecruitmentServiceTest {
         @Test
         @DisplayName("로그인 회원이 없으면 MEMBER_NOT_FOUND")
         void noMember() {
-            when(semesterUtil.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
+            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
             when(memberUtil.getCurrentMemberId()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> recruitmentService.getApplicationInfo())

@@ -94,14 +94,25 @@ class LectureTest {
         }
 
         @Test
-        @DisplayName("과제가 존재하고 updatable=false면 수정 불가하다")
+        @DisplayName("과제가 존재하고 lockUpdate()되면 수정 불가하다")
         void nonUpdatableAssignment() {
             Lecture lecture = newLecture();
             Assignment assignment = Assignment.create("req", "prac", 3);
-            assignment.setUpdatable(false);
+            assignment.lockUpdate();
             lecture.updateAssignment(assignment);
 
             assertThat(lecture.isAssignmentUpdatable()).isFalse();
+        }
+
+        @Test
+        @DisplayName("잠긴 과제를 openForUpdate()하면 다시 수정 가능하다")
+        void reopenAssignment() {
+            Assignment assignment = Assignment.create("req", "prac", 3);
+            assignment.lockUpdate();
+
+            assignment.openForUpdate();
+
+            assertThat(assignment.isUpdatable()).isTrue();
         }
 
         @Test
@@ -158,16 +169,15 @@ class LectureTest {
     }
 
     @Nested
-    @DisplayName("setStudy()")
-    class SetStudy {
+    @DisplayName("study 연관")
+    class StudyAssociation {
 
         @Test
-        @DisplayName("소속 스터디를 설정할 수 있다")
-        void sets() {
-            Lecture lecture = newLecture();
-            Study study = Study.builder().name("스터디").build();
+        @DisplayName("생성 시점에 소속 스터디가 확정된다")
+        void studyFixedAtCreation() {
+            Study study = Study.createStudy("스터디", null, null, null, null, null, null, null, null, null, null, null);
 
-            lecture.setStudy(study);
+            Lecture lecture = Lecture.create(1, true, "1회차", START, END, study);
 
             assertThat(lecture.getStudy()).isSameAs(study);
         }

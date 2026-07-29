@@ -5,10 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.common.role.AdminRole;
-import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.global.properties.JwtProperties;
+import com.hiarc.hiarc.support.fixture.MemberFixture;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,12 +30,7 @@ class JwtProviderTest {
     private final JwtProvider jwtProvider = new JwtProvider(PROPERTIES);
 
     private Member member() {
-        return Member.builder()
-                .id(1L)
-                .bojHandle("tourist")
-                .memberRole(MemberRole.REGULAR)
-                .adminRole(AdminRole.NONE)
-                .build();
+        return MemberFixture.regular(1L, "tourist");
     }
 
     @Nested

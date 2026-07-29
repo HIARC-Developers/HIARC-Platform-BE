@@ -6,7 +6,6 @@ import com.hiarc.hiarc.domain.semester.dto.request.SemesterCreateRequest;
 import com.hiarc.hiarc.domain.semester.dto.response.SemesterCreateResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,14 +26,6 @@ public class AdminSemesterService {
 
         Semester newSemester =
                 semesterRepository.save(Semester.createSemester(request.semesterYear(), request.semesterType()));
-
-        if (newSemester.getEndDate().isBefore(LocalDate.now())) { // 과거 학기
-            newSemester.close();
-        } else if (newSemester.getStartDate().isAfter(LocalDate.now())) { // 미래 학기
-            newSemester.prepare();
-        } else { // 현재 학기. 서비스 초기에만 사용되는 조건문.
-            newSemester.start();
-        }
 
         return new SemesterCreateResponse(newSemester.getId());
     }

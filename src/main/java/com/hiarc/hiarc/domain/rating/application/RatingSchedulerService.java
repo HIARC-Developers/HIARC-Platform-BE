@@ -3,18 +3,17 @@ package com.hiarc.hiarc.domain.rating.application;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.rating.RatingUpdateWaitingQueue;
+import com.hiarc.hiarc.domain.rating.application.support.RatingUpdateWaitingQueue;
 import com.hiarc.hiarc.domain.rating.dao.RatingRepository;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import com.hiarc.hiarc.global.solvedac.dto.SolvedProblemDto;
-import com.hiarc.hiarc.global.util.RatingUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,8 +28,8 @@ public class RatingSchedulerService {
 
     private final RatingUpdateWaitingQueue queue;
     private final SolvedAcService solvedAcService;
-    private final RatingUtil ratingUtil;
-    private final SemesterUtil semesterUtil;
+    private final RatingScoreService ratingScoreService;
+    private final SemesterQueryService semesterQueryService;
     private final SemesterMemberRepository semesterMemberRepository;
     private final RatingRepository ratingRepository;
 
@@ -38,7 +37,7 @@ public class RatingSchedulerService {
     @Scheduled(cron = "0 0/30 * * * *")
     @Transactional(readOnly = true)
     public void fillProblemUpdateQueue() {
-        Semester semester = semesterUtil
+        Semester semester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
         List<Member> approvedMembers = semesterMemberRepository.findAllMemberBySemesterOrderById(
@@ -47,7 +46,7 @@ public class RatingSchedulerService {
         int addedCount = 0;
         for (Member member : approvedMembers) {
             if (queue.offerToProblemQueue(member.getBojHandle())) addedCount++;
-            else log.warn("문제 수 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
+            else log.error("문제 수 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
         }
         log.info(
                 "총 {} 멤버 중, {}명 멤버를 큐에 추가 완료. 현재 문제 수 업데이트 큐 사이즈: {}",
@@ -59,7 +58,7 @@ public class RatingSchedulerService {
     @Scheduled(cron = "0 0/30 * * * *")
     @Transactional(readOnly = true)
     public void fillTierUpdateQueue() {
-        Semester semester = semesterUtil
+        Semester semester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
         List<Member> approvedMembers = semesterMemberRepository.findAllMemberBySemesterOrderById(
@@ -68,7 +67,7 @@ public class RatingSchedulerService {
         int addedCount = 0;
         for (Member member : approvedMembers) {
             if (queue.offerToTierQueue(member.getBojHandle())) addedCount++;
-            else log.warn("티어 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
+            else log.error("티어 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
         }
         log.info("총 {} 멤버 중, {}명 멤버를 큐에 추가 완료. 현재 티어 업데이트 큐 사이즈: {}", totalCount, addedCount, queue.sizeOfTierQueue());
     }
@@ -78,7 +77,7 @@ public class RatingSchedulerService {
         String bojHandle = queue.pollFromProblemQueue();
         if (bojHandle == null) return;
         SolvedProblemDto solvedProblemDto = solvedAcService.fetchProblemStats(bojHandle);
-        ratingUtil.updateRatingStats(bojHandle, solvedProblemDto);
+        ratingScoreService.updateRatingStats(bojHandle, solvedProblemDto);
     }
 
     @Scheduled(fixedRate = 5000)
@@ -86,7 +85,7 @@ public class RatingSchedulerService {
         String bojHandle = queue.pollFromTierQueue();
         if (bojHandle == null) return;
         Tier tier = Tier.getTier(solvedAcService.fetchTier(bojHandle).tier());
-        ratingUtil.updateRatingTier(bojHandle, tier);
+        ratingScoreService.updateRatingTier(bojHandle, tier);
     }
 
     @Scheduled(cron = "0 0 6 * * *")

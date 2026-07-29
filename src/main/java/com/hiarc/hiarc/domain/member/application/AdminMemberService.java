@@ -13,23 +13,32 @@ import com.hiarc.hiarc.domain.member.dto.request.MemberSearchRequest;
 import com.hiarc.hiarc.domain.member.dto.response.AdminListResponse;
 import com.hiarc.hiarc.domain.member.dto.response.InstructorListResponse;
 import com.hiarc.hiarc.domain.member.dto.response.MemberSearchResponse;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberAdminRoleChangedEvent;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 관리자용 회원·운영진 관리 서비스.
+ *
+ * <p>운영진 직책 변경은 {@code SemesterMember}에만 기록하고, 연관 {@code Member}의 등급·직책은 {@link
+ * SemesterMemberAdminRoleChangedEvent}를 발행해 member 모듈 핸들러가 {@code MemberRolePolicy}로 파생한다(최종 일관성). 발행은 대상
+ * 학기가 <b>현재 학기</b>일 때만 한다 — 회원 등급은 현재 학기 기록에서만 파생되기 때문.
+ */
 @Service
 @RequiredArgsConstructor
 public class AdminMemberService {
@@ -38,7 +47,8 @@ public class AdminMemberService {
     private final MemberRepository memberRepository;
     private final StudyRepository studyRepository;
     private final SemesterRepository semesterRepository;
-    private final SemesterUtil semesterUtil;
+    private final SemesterQueryService semesterQueryService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public Page<MemberSearchResponse> searchMembers(MemberSearchRequest request, Pageable pageable) {
@@ -57,6 +67,8 @@ public class AdminMemberService {
         }
 
         // memberRole을 ASSOCIATE로 변경 (준회원으로 전환)
+        // MemberRolePolicy를 적용하지 않는다 — 탈퇴는 SemesterMember(APPROVED 유지)와 의도적으로 어긋나는 명령이므로,
+        // 파생 규칙을 적용하면 REGULAR로 되돌아가 탈퇴가 무효화된다.
         member.updateMemberRole(MemberRole.ASSOCIATE);
 
         // semesterMember는 그대로 유지 (삭제하지 않음)
@@ -114,16 +126,14 @@ public class AdminMemberService {
                 semesterMember.updateApplicationStatusOnly(ApplicationStatus.APPROVED);
                 semesterMember.updateAdminRole(request.adminRole());
 
-                // 해당 Member 갱신
-                member.updateMemberRole(MemberRole.ADMIN);
-                member.updateAdminRole(request.adminRole());
+                // 해당 Member의 등급·직책은 핸들러가 MemberRolePolicy로 파생한다
+                publishAdminRoleChanged(semesterMember, member);
 
             } else { // SemesterMember가 존재하지 않을 경우
-                semesterMemberRepository.save(
+                SemesterMember created = semesterMemberRepository.save(
                         SemesterMember.createAdminSemesterMember(semester, member, request.adminRole()));
 
-                member.updateMemberRole(MemberRole.ADMIN);
-                member.updateAdminRole(request.adminRole());
+                publishAdminRoleChanged(created, member);
             }
         } else { // 요청 학기가 미래 학기, 또는 과거 학기일 경우
             if (semesterMemberOpt.isPresent()) {
@@ -176,9 +186,9 @@ public class AdminMemberService {
         // SemesterMember 업데이트
         semesterMember.updateAdminRole(request.adminRole());
 
-        // 현재 학기인 경우 Member도 업데이트
+        // 현재 학기인 경우 Member 등급·직책 파생을 이벤트로 위임
         if (isCurrentSemester(semester)) {
-            member.updateAdminRole(request.adminRole());
+            publishAdminRoleChanged(semesterMember, member);
         }
     }
 
@@ -200,10 +210,10 @@ public class AdminMemberService {
         // SemesterMember 업데이트
         semesterMember.updateAdminRole(AdminRole.NONE);
 
-        // 현재 학기인 경우 Member도 업데이트
+        // 현재 학기인 경우 Member 등급·직책 파생을 이벤트로 위임
+        // (기존에는 REGULAR를 하드코딩했으나, 정책은 APPROVED가 아닌 신청 상태에 대해 ASSOCIATE를 반환한다)
         if (isCurrentSemester(semester)) {
-            member.updateMemberRole(MemberRole.REGULAR);
-            member.updateAdminRole(AdminRole.NONE);
+            publishAdminRoleChanged(semesterMember, member);
         }
     }
 
@@ -232,7 +242,7 @@ public class AdminMemberService {
 
     private Semester getSemester(Long semesterId) {
         if (semesterId == null) {
-            return semesterUtil
+            return semesterQueryService
                     .getCurrentSemester()
                     .orElseThrow(() -> new GeneralException(ErrorStatus.CURRENT_SEMESTER_NOT_FOUND));
         }
@@ -242,8 +252,18 @@ public class AdminMemberService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
     }
 
+    /**
+     * 운영진 직책 변경 사실을 발행한다 — 연관 {@code Member}의 등급·직책은 핸들러가 파생한다.
+     *
+     * <p>발행 트랜잭션 안에서 호출해야 레지스트리에 영속화된다. 호출부에서 dirty checking으로만 갱신한 {@code SemesterMember}도 핸들러는 커밋
+     * 이후 별도 트랜잭션에서 재조회하므로 최신 값을 읽는다.
+     */
+    private void publishAdminRoleChanged(SemesterMember semesterMember, Member member) {
+        eventPublisher.publishEvent(new SemesterMemberAdminRoleChangedEvent(semesterMember.getId(), member.getId()));
+    }
+
     private boolean isCurrentSemester(Semester semester) {
-        Optional<Semester> currentSemester = semesterUtil.getCurrentSemester();
+        Optional<Semester> currentSemester = semesterQueryService.getCurrentSemester();
         return currentSemester.isPresent() && currentSemester.get().getId().equals(semester.getId());
     }
 }

@@ -116,8 +116,30 @@ CORS: `localhost:3000/5173`, `https://hiarc-official.com`, `https://*.hiarc-offi
    - 학번/핸들 중복 검사 후 회원 정보 저장, `completeSignup()`
    - `SemesterMember` 생성: 일반 지원자는 `PENDING_APPROVAL`, **군휴학(`MILITARY_LEAVE`)은 자동 승인** + 즉시 `REGULAR`
 3. **관리자 승인** (`domain/recruitment/application/AdminRecruitmentService`):
-   - `SemesterMember.updateApplicationStatusWithMemberRole(APPROVED)` → 연관 `Member`가 `REGULAR`로 승격
+   - `SemesterMember.updateApplicationStatus(APPROVED)` + 명시적 save → 이벤트 발행 → `SemesterEventHandler`가 `REGULAR`를 파생
 4. **학기 전환** 시 스케줄러가 전원 강등 후 해당 학기 `SemesterMember` 기록 기준으로 재승격 ([SCHEDULER.md](SCHEDULER.md))
+
+### 등급은 항상 파생값입니다
+
+`MemberRole`은 어디서도 직접 지정하지 않고 `MemberRolePolicy.derive(adminRole, applicationStatus)` 한 곳에서만
+계산됩니다 (`domain/member/domain/service/`):
+
+| adminRole | applicationStatus | 결과 |
+|---|---|---|
+| NONE 아님 | (무관) | `ADMIN` |
+| NONE | `APPROVED` | `REGULAR` |
+| NONE | 그 외 | `ASSOCIATE` |
+
+등급을 바꾸는 4개 경로 — **관리자 임명/변경/해제**(`AdminMemberService`), **가입 승인**(`AdminRecruitmentService`),
+**학기 롤오버**(`SemesterRolloverScheduler`), **스터디장 자동 승급**(`AdminStudyService`) — 는 모두
+`SemesterMember`만 기록하고 도메인 이벤트를 발행하며, `Member` 반영은 `SemesterEventHandler`가 전담합니다.
+따라서 **API 응답 직후가 아니라 수 초 내에 반영되는 최종 일관성**입니다 ([EVENT.md](EVENT.md)).
+
+예외 2가지:
+- **군휴학 자동 승인**(`AuthService.signup`) — 사용자가 응답에서 즉시 결과를 봐야 하는 동기 흐름이라 이벤트를
+  타지 않되, 등급 계산은 동일하게 `MemberRolePolicy`를 거칩니다.
+- **회원 탈퇴**(`AdminMemberService.withdrawMember`) — `SemesterMember`(APPROVED 유지)와 **의도적으로 어긋나는**
+  명령이므로 정책을 적용하지 않고 `ASSOCIATE`로 직접 강등합니다.
 
 `hiarc.official@gmail.com` 공식 계정은 needSignup 판정과 학기 롤오버 강등에서 하드코딩으로 제외됩니다.
 

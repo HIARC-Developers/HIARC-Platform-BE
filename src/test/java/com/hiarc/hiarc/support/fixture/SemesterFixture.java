@@ -6,12 +6,14 @@ import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import java.time.LocalDate;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Semester 테스트 픽스처.
  *
- * <p>Semester 는 클래스 레벨 public {@code @Builder}(id 포함)를 노출한다. 모집 기간이 필요한 픽스처는 {@code LocalDate.now()} 상대값으로
- * 생성한다(픽스처 계약).
+ * <p>Semester 는 public 생성 경로가 없으므로 {@link Semester#createSemester} + 의도 메서드(update/updateRecruitment)로
+ * 조립하고, DB 생성 값인 id 만 리플렉션으로 부여한다(픽스처 계약). 상태는 날짜 파생값 대신 항상 명시적으로 지정해 시간 독립적으로 만든다. 모집 기간이 필요한
+ * 픽스처는 {@code LocalDate.now()} 상대값으로 생성한다.
  */
 public final class SemesterFixture {
 
@@ -23,7 +25,7 @@ public final class SemesterFixture {
     }
 
     public static Semester inProgress(Long id) {
-        return baseBuilder(id, ActiveStatus.IN_PROGRESS).build();
+        return base(id, ActiveStatus.IN_PROGRESS, SemesterRecruitment.createEmptySemesterRecruitment());
     }
 
     /** 준비중 학기. */
@@ -32,7 +34,7 @@ public final class SemesterFixture {
     }
 
     public static Semester preparing(Long id) {
-        return baseBuilder(id, ActiveStatus.PREPARING).build();
+        return base(id, ActiveStatus.PREPARING, SemesterRecruitment.createEmptySemesterRecruitment());
     }
 
     /** 종료된 학기. */
@@ -41,7 +43,7 @@ public final class SemesterFixture {
     }
 
     public static Semester closed(Long id) {
-        return baseBuilder(id, ActiveStatus.CLOSED).build();
+        return base(id, ActiveStatus.CLOSED, SemesterRecruitment.createEmptySemesterRecruitment());
     }
 
     /** 현재 모집중인 학기 (모집 기간 = 어제~일주일 뒤). */
@@ -52,16 +54,16 @@ public final class SemesterFixture {
     public static Semester recruitingNow(Long id) {
         DateRange recruitingRange =
                 new DateRange(LocalDate.now().minusDays(1), LocalDate.now().plusDays(7));
-        SemesterRecruitment recruitment = SemesterRecruitment.createSemesterRecruitment(recruitingRange);
-        return baseBuilder(id, ActiveStatus.RECRUITING).recruitment(recruitment).build();
+        return base(id, ActiveStatus.RECRUITING, SemesterRecruitment.createSemesterRecruitment(recruitingRange));
     }
 
-    private static Semester.SemesterBuilder baseBuilder(Long id, ActiveStatus status) {
-        return Semester.builder()
-                .id(id)
-                .semesterYear(2025)
-                .semesterType(SemesterType.FIRST)
-                .semesterStatus(status)
-                .recruitment(SemesterRecruitment.createEmptySemesterRecruitment());
+    private static Semester base(Long id, ActiveStatus status, SemesterRecruitment recruitment) {
+        Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
+        semester.update(2025, SemesterType.FIRST, status);
+        semester.updateRecruitment(recruitment);
+        if (id != null) {
+            ReflectionTestUtils.setField(semester, "id", id);
+        }
+        return semester;
     }
 }

@@ -18,9 +18,7 @@ import lombok.*;
 
 @Getter
 @Entity
-@Builder
-@AllArgsConstructor
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Study {
 
     @Id
@@ -67,13 +65,68 @@ public class Study {
     })
     private StudyRecruitment recruitment;
 
-    @Builder.Default
     @OneToMany(mappedBy = "study", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Student> students = new ArrayList<>();
 
-    @Builder.Default
     @OneToMany(mappedBy = "study", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Lecture> lectures = new ArrayList<>();
+
+    @Builder(access = AccessLevel.PRIVATE)
+    private Study(
+            String name,
+            Member instructor,
+            Boolean isGroupStudy,
+            Semester semester,
+            DateRange dateRange,
+            ScheduledDay scheduledDay,
+            LocalTime startTime,
+            Boolean isOnline,
+            String lang,
+            String introduction,
+            StudyRecruitment recruitment,
+            Boolean isPublic) {
+        this.name = name;
+        this.instructor = instructor;
+        this.isGroupStudy = isGroupStudy;
+        this.semester = semester;
+        this.dateRange = dateRange;
+        this.scheduledDay = scheduledDay;
+        this.startTime = startTime;
+        this.isOnline = isOnline;
+        this.lang = lang;
+        this.introduction = introduction;
+        this.recruitment = recruitment;
+        this.isPublic = isPublic;
+    }
+
+    public static Study createStudy(
+            String name,
+            Member instructor,
+            Boolean isGroupStudy,
+            Semester semester,
+            DateRange dateRange,
+            ScheduledDay scheduledDay,
+            LocalTime startTime,
+            Boolean isOnline,
+            String lang,
+            String introduction,
+            StudyRecruitment recruitment,
+            Boolean isPublic) {
+        return Study.builder()
+                .name(name)
+                .instructor(instructor)
+                .isGroupStudy(isGroupStudy)
+                .semester(semester)
+                .dateRange(dateRange)
+                .scheduledDay(scheduledDay)
+                .startTime(startTime)
+                .isOnline(isOnline)
+                .lang(lang)
+                .introduction(introduction)
+                .recruitment(recruitment)
+                .isPublic(isPublic)
+                .build();
+    }
 
     public ActiveStatus getStudyStatus() {
         if (isPublic == null || !isPublic) {
@@ -191,21 +244,11 @@ public class Study {
 
     public void addMember(Student student) {
         this.students.add(student);
-        student.setStudy(this);
+        student.assignTo(this);
     }
 
     public void removeMember(Student student) {
         this.students.remove(student);
-        student.setStudy(null);
-    }
-
-    public void addLecture(Lecture lecture) {
-        this.lectures.add(lecture);
-        lecture.setStudy(this);
-    }
-
-    public void removeLecture(Lecture lecture) {
-        this.lectures.remove(lecture);
-        lecture.setStudy(null);
+        student.assignTo(null);
     }
 }

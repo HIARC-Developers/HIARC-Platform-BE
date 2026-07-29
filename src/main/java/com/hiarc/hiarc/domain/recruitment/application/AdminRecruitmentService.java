@@ -9,6 +9,7 @@ import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentCreateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentUpdateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.response.AdminRecruitmentDetailResponse;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitingMemberResponse;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -16,8 +17,6 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.RecruitmentUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import com.opencsv.CSVWriter;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -41,8 +40,8 @@ public class AdminRecruitmentService {
     private final MemberRepository memberRepository;
     private final SemesterMemberRepository semesterMemberRepository;
     private final SemesterRepository semesterRepository;
-    private final SemesterUtil semesterUtil;
-    private final RecruitmentUtil recruitmentUtil;
+    private final SemesterQueryService semesterQueryService;
+    private final RecruitmentValidator recruitmentValidator;
 
     @Transactional
     public void createRecruitment(Long semesterId, RecruitmentCreateRequest request) {
@@ -54,11 +53,11 @@ public class AdminRecruitmentService {
             throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_IN_PROGRESS);
         }
 
-        if (semesterUtil.getCurrentRecruitingSemester().isPresent()) {
+        if (semesterQueryService.getCurrentRecruitingSemester().isPresent()) {
             throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_EXISTS);
         }
 
-        recruitmentUtil.validateRecruitmentTime(request.startDate(), request.endDate());
+        recruitmentValidator.validateRecruitmentTime(request.startDate(), request.endDate());
 
         SemesterRecruitment recruitment =
                 SemesterRecruitment.createSemesterRecruitment(new DateRange(request.startDate(), request.endDate()));
@@ -69,7 +68,7 @@ public class AdminRecruitmentService {
     @Transactional(readOnly = true)
     public AdminRecruitmentDetailResponse getRecruitmentDetail(Long semesterId) {
         if (semesterId == null) {
-            semesterId = semesterUtil
+            semesterId = semesterQueryService
                     .getCurrentSemester()
                     .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND))
                     .getId();
@@ -93,13 +92,13 @@ public class AdminRecruitmentService {
         }
 
         // 지금 리크루팅 중인 "다른" 학기가 존재할 경우 에러
-        if (semesterUtil.getCurrentRecruitingSemester().isPresent()
-                && !semesterUtil.getCurrentRecruitingSemester().get().equals(semester)) {
+        if (semesterQueryService.getCurrentRecruitingSemester().isPresent()
+                && !semesterQueryService.getCurrentRecruitingSemester().get().equals(semester)) {
             throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_EXISTS);
         }
 
         if (request.startDate() != null && request.endDate() != null) {
-            recruitmentUtil.validateRecruitmentTime(request.startDate(), request.endDate());
+            recruitmentValidator.validateRecruitmentTime(request.startDate(), request.endDate());
             semester.getRecruitment().update(new DateRange(request.startDate(), request.endDate()));
         }
 
@@ -141,7 +140,7 @@ public class AdminRecruitmentService {
         }
 
         Semester currentRecruitingSemester =
-                semesterUtil.getCurrentRecruitingSemester().orElse(null);
+                semesterQueryService.getCurrentRecruitingSemester().orElse(null);
 
         // 요청 학기가 모집중인 학기일 경우
         if (semester.equals(currentRecruitingSemester)) {
@@ -150,7 +149,8 @@ public class AdminRecruitmentService {
             } else if (semester.getStartDate().isAfter(LocalDate.now())) { // 요청 학기가 미래 학기일 경우
                 semesterMember.updateApplicationStatusOnly(request.applicationStatus());
             } else { // 요청 학기가 현재 학기일 경우
-                semesterMember.updateApplicationStatusWithMemberRole(request.applicationStatus());
+                semesterMember.updateApplicationStatus(request.applicationStatus());
+                semesterMemberRepository.save(semesterMember); // registerEvent 발행은 명시적 save 시점에만 일어난다
             }
         } else { // 요청 학기가 모집중인 학기가 아닌 경우 || 모집중인 학기가 없는 경우
             if (semester.getEndDate().isBefore(LocalDate.now())) { // 요청 학기가 과거 학기일 경우
@@ -158,7 +158,8 @@ public class AdminRecruitmentService {
             } else if (semester.getStartDate().isAfter(LocalDate.now())) { // 요청 학기가 미래 학기일 경우
                 semesterMember.updateApplicationStatusOnly(request.applicationStatus());
             } else { // 요청 학기가 현재 학기일 경우
-                semesterMember.updateApplicationStatusWithMemberRole(request.applicationStatus());
+                semesterMember.updateApplicationStatus(request.applicationStatus());
+                semesterMemberRepository.save(semesterMember); // registerEvent 발행은 명시적 save 시점에만 일어난다
             }
         }
     }

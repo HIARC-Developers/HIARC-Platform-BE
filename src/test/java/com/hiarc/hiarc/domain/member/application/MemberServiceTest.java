@@ -8,11 +8,11 @@ import com.hiarc.hiarc.domain.award.dao.AwardRepository;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
+import com.hiarc.hiarc.domain.rating.application.RatingQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
-import com.hiarc.hiarc.global.util.RatingUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -44,7 +44,7 @@ class MemberServiceTest {
     private MemberUtil memberUtil;
 
     @Mock
-    private RatingUtil ratingUtil;
+    private RatingQueryService ratingQueryService;
 
     @InjectMocks
     private MemberService memberService;

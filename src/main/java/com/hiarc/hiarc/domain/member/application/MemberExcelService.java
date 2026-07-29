@@ -3,6 +3,7 @@ package com.hiarc.hiarc.domain.member.application;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.MemberExcelDto;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -10,7 +11,6 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import com.opencsv.CSVWriter;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -30,7 +30,7 @@ public class MemberExcelService {
     private final SemesterMemberRepository semesterMemberRepository;
     private final StudentRepository studentRepository;
     private final SemesterRepository semesterRepository;
-    private final SemesterUtil semesterUtil;
+    private final SemesterQueryService semesterQueryService;
 
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
@@ -115,7 +115,7 @@ public class MemberExcelService {
 
                     // 4. 현재 상태 조회 (MemberRole 기준)
                     String currentStatus;
-                    Semester currentSemester = semesterUtil
+                    Semester currentSemester = semesterQueryService
                             .getCurrentSemester()
                             .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
                     if (semester == currentSemester) {

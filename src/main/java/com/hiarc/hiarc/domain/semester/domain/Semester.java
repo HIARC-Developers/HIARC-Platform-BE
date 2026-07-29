@@ -3,6 +3,7 @@ package com.hiarc.hiarc.domain.semester.domain;
 import static com.hiarc.hiarc.domain.semester.domain.SemesterType.FIRST;
 import static com.hiarc.hiarc.domain.semester.domain.SemesterType.SECOND;
 
+import com.hiarc.hiarc.domain.common.BaseEntity;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import jakarta.persistence.*;
 import java.time.LocalDate;
@@ -11,10 +12,8 @@ import lombok.*;
 
 @Getter
 @Entity
-@Builder
-@AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA를 위해 기본 생성자는 열어두되, 무분별한 생성을 막기 위해 protected로 설정
-public class Semester {
+public class Semester extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -32,11 +31,33 @@ public class Semester {
     @Embedded
     private SemesterRecruitment recruitment;
 
+    @Builder(access = AccessLevel.PRIVATE)
+    private Semester(Integer semesterYear, SemesterType semesterType) {
+        this.semesterYear = semesterYear;
+        this.semesterType = semesterType;
+    }
+
     public static Semester createSemester(Integer semesterYear, SemesterType semesterType) {
-        return Semester.builder()
+        Semester semester = Semester.builder()
                 .semesterYear(semesterYear)
                 .semesterType(semesterType)
                 .build();
+        semester.initializeStatusByDate();
+        return semester;
+    }
+
+    /** 학기 기간과 오늘 날짜로 초기 상태를 결정한다 — 과거: CLOSED, 미래: PREPARING, 현재: IN_PROGRESS. */
+    private void initializeStatusByDate() {
+        if (semesterYear == null || semesterType == null) {
+            return;
+        }
+        if (getEndDate().isBefore(LocalDate.now())) {
+            close();
+        } else if (getStartDate().isAfter(LocalDate.now())) {
+            prepare();
+        } else {
+            start();
+        }
     }
 
     public static Semester createNextSemester(Semester semester) {

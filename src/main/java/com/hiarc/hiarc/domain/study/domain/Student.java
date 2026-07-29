@@ -7,9 +7,7 @@ import lombok.*;
 
 @Getter
 @Entity
-@Builder
-@AllArgsConstructor
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Student {
 
     @Id
@@ -29,8 +27,6 @@ public class Student {
     @JoinColumn(name = "member_id")
     private Member member;
 
-    @Setter
-    @Getter
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "study_id")
     private Study study;
@@ -53,6 +49,11 @@ public class Student {
 
     public void updateStudentGroup(StudyGroup studyGroup) {
         this.studyGroup = studyGroup;
+    }
+
+    /** 소속 스터디를 배정/해제한다 — {@link Study#addMember}/{@link Study#removeMember}에서만 호출된다. */
+    void assignTo(Study study) {
+        this.study = study;
     }
 
     @Builder(access = AccessLevel.PRIVATE)

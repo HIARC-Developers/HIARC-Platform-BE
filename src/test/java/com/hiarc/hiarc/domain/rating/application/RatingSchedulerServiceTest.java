@@ -9,16 +9,16 @@ import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.rating.RatingUpdateWaitingQueue;
+import com.hiarc.hiarc.domain.rating.application.support.RatingUpdateWaitingQueue;
 import com.hiarc.hiarc.domain.rating.dao.RatingRepository;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
-import com.hiarc.hiarc.global.util.RatingUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
+import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -45,10 +45,10 @@ class RatingSchedulerServiceTest {
     private SolvedAcService solvedAcService;
 
     @Mock
-    private RatingUtil ratingUtil;
+    private RatingScoreService ratingScoreService;
 
     @Mock
-    private SemesterUtil semesterUtil;
+    private SemesterQueryService semesterQueryService;
 
     @Mock
     private SemesterMemberRepository semesterMemberRepository;
@@ -62,7 +62,7 @@ class RatingSchedulerServiceTest {
     private final Semester semester = Semester.createSemester(2026, SemesterType.FIRST);
 
     private Member memberWithHandle(Long id, String handle) {
-        return Member.builder().id(id).bojHandle(handle).build();
+        return MemberFixture.regular(id, handle);
     }
 
     @Nested
@@ -72,7 +72,7 @@ class RatingSchedulerServiceTest {
         @Test
         @DisplayName("현재 학기가 없으면 SEMESTER_NOT_FOUND")
         void noSemester() {
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.empty());
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> scheduler.fillProblemUpdateQueue())
                     .isInstanceOf(GeneralException.class)
@@ -83,7 +83,7 @@ class RatingSchedulerServiceTest {
         @Test
         @DisplayName("승인 회원들의 handle을 문제 수 업데이트 큐에 넣는다")
         void fillsProblemQueue() {
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(semester));
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
             when(semesterMemberRepository.findAllMemberBySemesterOrderById(
                             eq(semester), eq(ApplicationStatus.APPROVED), any()))
                     .thenReturn(List.of(memberWithHandle(1L, "h1"), memberWithHandle(2L, "h2")));
@@ -98,7 +98,7 @@ class RatingSchedulerServiceTest {
         @Test
         @DisplayName("승인 회원들의 handle을 티어 업데이트 큐에 넣는다")
         void fillsTierQueue() {
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(semester));
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
             when(semesterMemberRepository.findAllMemberBySemesterOrderById(
                             eq(semester), eq(ApplicationStatus.APPROVED), any()))
                     .thenReturn(List.of(memberWithHandle(1L, "h1")));
@@ -132,7 +132,7 @@ class RatingSchedulerServiceTest {
             scheduler.processProblemUpdateQueue();
 
             verify(solvedAcService).fetchProblemStats("h1");
-            verify(ratingUtil).updateRatingStats(eq("h1"), any());
+            verify(ratingScoreService).updateRatingStats(eq("h1"), any());
         }
 
         @Test

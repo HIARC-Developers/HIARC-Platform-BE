@@ -7,12 +7,14 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.domain.StudyRecruitment;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Study 테스트 픽스처.
  *
- * <p>Study 는 클래스 레벨 public {@code @Builder}(id 포함)를 노출한다. {@code getStudyStatus()} 5분기를 상대 날짜로 재현하기 위해
- * 모집·스터디 기간을 전부 {@code LocalDate.now()} 기준 상대값으로 생성한다(픽스처 계약).
+ * <p>Study 는 public 생성 경로가 없으므로 {@link Study#createStudy} 팩토리로 생성하고, DB 생성 값인 id 가 필요한 경우에만 리플렉션으로
+ * 부여한다(픽스처 계약). {@code getStudyStatus()} 5분기를 상대 날짜로 재현하기 위해 모집·스터디 기간을 전부 {@code LocalDate.now()} 기준
+ * 상대값으로 생성한다.
  *
  * <ul>
  *   <li>PREPARING: {@code isPublic == false}
@@ -28,65 +30,76 @@ public final class StudyFixture {
 
     /** PREPARING — 비공개. */
     public static Study preparing() {
-        return baseBuilder(null).isPublic(false).build();
+        return base(false, null, null);
     }
 
     /** PRE_OPEN — 공개, 모집 시작 전. */
     public static Study preOpen() {
-        return baseBuilder(null)
-                .isPublic(true)
-                .recruitment(new StudyRecruitment(
-                        "주의사항", LocalDate.now().plusDays(7), LocalDate.now().plusDays(14)))
-                .dateRange(new DateRange(
-                        LocalDate.now().plusDays(21), LocalDate.now().plusDays(60)))
-                .build();
+        return base(
+                true,
+                new StudyRecruitment(
+                        "주의사항", LocalDate.now().plusDays(7), LocalDate.now().plusDays(14)),
+                new DateRange(LocalDate.now().plusDays(21), LocalDate.now().plusDays(60)));
     }
 
     /** RECRUITING — 공개, 모집 진행중. */
     public static Study recruiting() {
-        return baseBuilder(null)
-                .isPublic(true)
-                .recruitment(new StudyRecruitment(
-                        "주의사항", LocalDate.now().minusDays(1), LocalDate.now().plusDays(7)))
-                .dateRange(new DateRange(
-                        LocalDate.now().plusDays(8), LocalDate.now().plusDays(60)))
-                .build();
+        return base(
+                true,
+                new StudyRecruitment(
+                        "주의사항", LocalDate.now().minusDays(1), LocalDate.now().plusDays(7)),
+                new DateRange(LocalDate.now().plusDays(8), LocalDate.now().plusDays(60)));
     }
 
     /** IN_PROGRESS — 공개, 모집 종료, 스터디 진행중. */
     public static Study inProgress() {
-        return baseBuilder(null)
-                .isPublic(true)
-                .recruitment(new StudyRecruitment(
-                        "주의사항", LocalDate.now().minusDays(14), LocalDate.now().minusDays(3)))
-                .dateRange(new DateRange(
-                        LocalDate.now().minusDays(2), LocalDate.now().plusDays(30)))
-                .build();
+        return base(
+                true,
+                new StudyRecruitment(
+                        "주의사항", LocalDate.now().minusDays(14), LocalDate.now().minusDays(3)),
+                new DateRange(LocalDate.now().minusDays(2), LocalDate.now().plusDays(30)));
     }
 
     /** CLOSED — 공개, 모집 종료, 스터디 종료. */
     public static Study closed() {
-        return baseBuilder(null)
-                .isPublic(true)
-                .recruitment(new StudyRecruitment(
-                        "주의사항", LocalDate.now().minusDays(30), LocalDate.now().minusDays(20)))
-                .dateRange(new DateRange(
-                        LocalDate.now().minusDays(15), LocalDate.now().minusDays(1)))
-                .build();
+        return base(
+                true,
+                new StudyRecruitment(
+                        "주의사항", LocalDate.now().minusDays(30), LocalDate.now().minusDays(20)),
+                new DateRange(LocalDate.now().minusDays(15), LocalDate.now().minusDays(1)));
     }
 
-    private static Study.StudyBuilder baseBuilder(Long id) {
-        Member instructor = MemberFixture.instructor();
-        Semester semester = SemesterFixture.inProgress();
-        return Study.builder()
-                .id(id)
-                .name("테스트 스터디")
-                .instructor(instructor)
-                .isGroupStudy(false)
-                .semester(semester)
-                .startTime(LocalTime.of(19, 0))
-                .isOnline(false)
-                .lang("Java")
-                .introduction("소개");
+    /** 지정 강사의 최소 구성 스터디. */
+    public static Study withInstructor(Member instructor) {
+        return Study.createStudy("테스트 스터디", instructor, false, null, null, null, null, null, null, null, null, null);
+    }
+
+    /** 지정 강사·학기의 최소 구성 스터디. */
+    public static Study withInstructorAndSemester(Member instructor, Semester semester) {
+        return Study.createStudy(
+                "테스트 스터디", instructor, false, semester, null, null, null, null, null, null, null, null);
+    }
+
+    /** 지정 id의 최소 구성 스터디 (id는 리플렉션 부여). */
+    public static Study withId(Long id) {
+        Study study = withInstructor(MemberFixture.instructor());
+        ReflectionTestUtils.setField(study, "id", id);
+        return study;
+    }
+
+    private static Study base(Boolean isPublic, StudyRecruitment recruitment, DateRange dateRange) {
+        return Study.createStudy(
+                "테스트 스터디",
+                MemberFixture.instructor(),
+                false,
+                SemesterFixture.inProgress(),
+                dateRange,
+                null,
+                LocalTime.of(19, 0),
+                false,
+                "Java",
+                "소개",
+                recruitment,
+                isPublic);
     }
 }

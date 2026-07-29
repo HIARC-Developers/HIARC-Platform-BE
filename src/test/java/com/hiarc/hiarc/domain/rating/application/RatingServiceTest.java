@@ -12,13 +12,12 @@ import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingDivisionRankingResponse;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.RatingUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -40,13 +39,13 @@ import org.springframework.data.domain.Pageable;
 class RatingServiceTest {
 
     @Mock
-    private RatingUtil ratingUtil;
+    private RatingQueryService ratingQueryService;
 
     @Mock
     private SemesterMemberRepository semesterMemberRepository;
 
     @Mock
-    private SemesterUtil semesterUtil;
+    private SemesterQueryService semesterQueryService;
 
     @Mock
     private RatingRepository ratingRepository;
@@ -74,7 +73,7 @@ class RatingServiceTest {
         @Test
         @DisplayName("getDivisionRanking - 현재 학기가 없으면 SEMESTER_NOT_FOUND")
         void divisionRanking_noSemester() {
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.empty());
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> ratingService.getDivisionRanking(1))
                     .isInstanceOf(GeneralException.class)
@@ -85,7 +84,7 @@ class RatingServiceTest {
         @Test
         @DisplayName("getStreakRanking - 현재 학기가 없으면 SEMESTER_NOT_FOUND")
         void streakRanking_noSemester() {
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.empty());
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> ratingService.getStreakRanking(Pageable.unpaged()))
                     .isInstanceOf(GeneralException.class)
@@ -96,7 +95,7 @@ class RatingServiceTest {
         @Test
         @DisplayName("getRatingOverview - 현재 학기가 없으면 SEMESTER_NOT_FOUND")
         void overview_noSemester() {
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.empty());
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> ratingService.getRatingOverview())
                     .isInstanceOf(GeneralException.class)
@@ -112,8 +111,8 @@ class RatingServiceTest {
         @Test
         @DisplayName("진행중 이벤트·시즌이 없으면 빈 응답을 반환한다")
         void noEventNoSeason() {
-            when(ratingUtil.getCurrentEvent()).thenReturn(Optional.empty());
-            when(ratingUtil.getCurrentSeason()).thenReturn(Optional.empty());
+            when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
+            when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.empty());
 
             assertThat(ratingService.getCurrentRatingInfo()).isNotNull();
         }
@@ -121,8 +120,8 @@ class RatingServiceTest {
         @Test
         @DisplayName("진행중 시즌만 있으면 시즌 정보를 반환한다")
         void seasonOnly() {
-            when(ratingUtil.getCurrentEvent()).thenReturn(Optional.empty());
-            when(ratingUtil.getCurrentSeason()).thenReturn(Optional.of(season()));
+            when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
+            when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.of(season()));
 
             assertThat(ratingService.getCurrentRatingInfo().currentSeason()).isNotNull();
         }
@@ -136,7 +135,7 @@ class RatingServiceTest {
                     LocalDateTime.now().minusDays(1),
                     LocalDateTime.now().plusDays(1),
                     season());
-            when(ratingUtil.getCurrentEvent()).thenReturn(Optional.of(event));
+            when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.of(event));
 
             assertThat(ratingService.getCurrentRatingInfo().currentEvent()).isNotNull();
         }
@@ -149,11 +148,11 @@ class RatingServiceTest {
         @Test
         @DisplayName("이벤트·시즌이 없으면 학기 기준 랭킹 조회로 위임한다")
         void delegatesToSemesterRanking() {
-            when(semesterUtil.getCurrentSemester()).thenReturn(Optional.of(semester));
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
             when(semesterMemberRepository.findRatingsBySemesterAndDivision(any(), any(), any()))
                     .thenReturn(List.of());
-            when(ratingUtil.getCurrentEvent()).thenReturn(Optional.empty());
-            when(ratingUtil.getCurrentSeason()).thenReturn(Optional.empty());
+            when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
+            when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.empty());
             when(ratingRepository.findDivisionRankingBySemester(any(), any())).thenReturn(List.of());
 
             RatingDivisionRankingResponse response = ratingService.getDivisionRanking(1);

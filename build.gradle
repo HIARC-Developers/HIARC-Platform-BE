@@ -1,7 +1,7 @@
 plugins {
 	id 'java'
 	id 'jacoco'
-	id 'org.springframework.boot' version '3.2.2'
+	id 'org.springframework.boot' version '3.4.7'
 	id 'io.spring.dependency-management' version '1.1.7'
 	id("com.diffplug.spotless") version "7.0.3"
 }
@@ -65,8 +65,12 @@ dependencies {
 	testImplementation("org.assertj:assertj-core:3.25.3")
 	testImplementation("org.springframework.security:spring-security-test")
 
+	// --- Spring Modulith (이벤트 레지스트리 전용 — ApplicationModules 검증·actuator 미사용) ---
+	implementation platform('org.springframework.modulith:spring-modulith-bom:1.3.3')
+	implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
+
 	// --- API 문서 (Swagger) ---
-	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.2.0'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.7.0'
 
 	// --- AWS S3 ---
 	implementation platform('software.amazon.awssdk:bom:2.32.14') // AWS SDK 버전 관리를 위한 BOM

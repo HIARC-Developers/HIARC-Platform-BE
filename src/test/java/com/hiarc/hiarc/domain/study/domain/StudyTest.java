@@ -20,11 +20,18 @@ import org.junit.jupiter.api.Test;
  * {@link Study} 엔티티 단위 테스트.
  *
  * <p>상태·기간 판단이 내부 {@code LocalDate.now()} 에 의존하므로 상대 날짜로 구성한다. 픽스처는 canonical 5분기를 검증하고, null·경계
- * 케이스는 builder 로 직접 구성한다.
+ * 케이스는 최소 구성 팩토리로 직접 구성한다.
  */
 class StudyTest {
 
     private static final LocalDate TODAY = LocalDate.now();
+
+    /** null·경계 케이스 검증용 최소 구성 스터디. */
+    private static Study minimal(
+            Boolean isGroupStudy, ScheduledDay scheduledDay, StudyRecruitment recruitment, Boolean isPublic) {
+        return Study.createStudy(
+                "스터디", null, isGroupStudy, null, null, scheduledDay, null, null, null, null, recruitment, isPublic);
+    }
 
     @Nested
     @DisplayName("getStudyStatus() 5분기")
@@ -39,7 +46,7 @@ class StudyTest {
         @Test
         @DisplayName("isPublic이 null이면 PREPARING")
         void publicNull_preparing() {
-            Study study = Study.builder().isPublic(null).build();
+            Study study = minimal(null, null, null, null);
 
             assertThat(study.getStudyStatus()).isEqualTo(ActiveStatus.PREPARING);
         }
@@ -53,7 +60,7 @@ class StudyTest {
         @Test
         @DisplayName("공개 + 모집 정보 자체가 없으면 PRE_OPEN(모집 전으로 간주)")
         void recruitmentNull_preOpen() {
-            Study study = Study.builder().isPublic(true).recruitment(null).build();
+            Study study = minimal(null, null, null, true);
 
             assertThat(study.getStudyStatus()).isEqualTo(ActiveStatus.PRE_OPEN);
         }
@@ -82,17 +89,19 @@ class StudyTest {
     class UpdateInfo {
 
         private Study baseStudy() {
-            return Study.builder()
-                    .name("원본")
-                    .isPublic(true)
-                    .isOnline(false)
-                    .lang("Java")
-                    .introduction("원본 소개")
-                    .startTime(LocalTime.of(19, 0))
-                    .dateRange(new DateRange(TODAY, TODAY.plusDays(30)))
-                    .recruitment(new StudyRecruitment("원본 주의사항", TODAY.minusDays(3), TODAY.minusDays(1)))
-                    .scheduledDay(ScheduledDay.from(List.of(DayOfWeek.MONDAY)))
-                    .build();
+            return Study.createStudy(
+                    "원본",
+                    null,
+                    false,
+                    null,
+                    new DateRange(TODAY, TODAY.plusDays(30)),
+                    ScheduledDay.from(List.of(DayOfWeek.MONDAY)),
+                    LocalTime.of(19, 0),
+                    false,
+                    "Java",
+                    "원본 소개",
+                    new StudyRecruitment("원본 주의사항", TODAY.minusDays(3), TODAY.minusDays(1)),
+                    true);
         }
 
         @Test
@@ -183,28 +192,25 @@ class StudyTest {
         @Test
         @DisplayName("isGroupStudy 필드가 null이면 false")
         void groupStudyNull_false() {
-            assertThat(Study.builder().isGroupStudy(null).build().isGroupStudy())
-                    .isFalse();
+            assertThat(minimal(null, null, null, null).isGroupStudy()).isFalse();
         }
 
         @Test
         @DisplayName("isGroupStudy 필드가 true이면 true")
         void groupStudyTrue_true() {
-            assertThat(Study.builder().isGroupStudy(true).build().isGroupStudy())
-                    .isTrue();
+            assertThat(minimal(true, null, null, null).isGroupStudy()).isTrue();
         }
 
         @Test
         @DisplayName("isGroupStudy 필드가 false이면 false")
         void groupStudyFalse_false() {
-            assertThat(Study.builder().isGroupStudy(false).build().isGroupStudy())
-                    .isFalse();
+            assertThat(minimal(false, null, null, null).isGroupStudy()).isFalse();
         }
 
         @Test
         @DisplayName("scheduledDay가 null이면 스케줄 요일은 빈 목록이고 어떤 요일도 스케줄되지 않는다")
         void scheduledDayNull_empty() {
-            Study study = Study.builder().scheduledDay(null).build();
+            Study study = minimal(null, null, null, null);
 
             assertThat(study.getScheduledDays()).isEmpty();
             assertThat(study.isScheduledAt(DayOfWeek.MONDAY)).isFalse();

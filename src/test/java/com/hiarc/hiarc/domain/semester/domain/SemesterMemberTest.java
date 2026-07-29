@@ -24,56 +24,54 @@ class SemesterMemberTest {
     private Semester semesterWithRecruitmentEnd(LocalDate recruitmentEnd) {
         SemesterRecruitment recruitment = SemesterRecruitment.createSemesterRecruitment(
                 new DateRange(recruitmentEnd.minusDays(7), recruitmentEnd));
-        return Semester.builder()
-                .semesterYear(2025)
-                .semesterType(SemesterType.FIRST)
-                .recruitment(recruitment)
-                .build();
+        Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
+        semester.updateRecruitment(recruitment);
+        return semester;
     }
 
     @Nested
-    @DisplayName("updateApplicationStatusWithMemberRole() 상태×역할 전이")
-    class UpdateApplicationStatusWithMemberRole {
+    @DisplayName("updateApplicationStatus() 상태 전이 — 등급 반영은 이벤트 핸들러 전담(M3-B2 절단)")
+    class UpdateApplicationStatus {
 
         @Test
-        @DisplayName("APPROVED로 바꾸면 회원 역할이 REGULAR가 되고 승인 알림이 켜진다")
-        void approved_makesRegular() {
+        @DisplayName("APPROVED로 바꾸면 승인 알림이 켜지고 회원 역할은 직접 변경하지 않는다")
+        void approved_turnsOnNotificationWithoutTouchingRole() {
             Member member = MemberFixture.guest(1L);
             Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
             SemesterMember semesterMember = SemesterMember.createPendingSemesterMember(semester, member);
 
-            semesterMember.updateApplicationStatusWithMemberRole(ApplicationStatus.APPROVED);
+            semesterMember.updateApplicationStatus(ApplicationStatus.APPROVED);
 
             assertThat(semesterMember.getApplicationStatus()).isEqualTo(ApplicationStatus.APPROVED);
-            assertThat(member.getMemberRole()).isEqualTo(MemberRole.REGULAR);
             assertThat(semesterMember.getHasApprovedNotification()).isTrue();
+            assertThat(member.getMemberRole()).isEqualTo(MemberRole.GUEST); // 타 애그리거트 직접 변이 없음
         }
 
         @Test
-        @DisplayName("REJECTED로 바꾸면 회원 역할이 ASSOCIATE가 되고 승인 알림이 꺼진다")
-        void rejected_makesAssociate() {
+        @DisplayName("REJECTED로 바꾸면 승인 알림이 꺼지고 회원 역할은 직접 변경하지 않는다")
+        void rejected_turnsOffNotificationWithoutTouchingRole() {
             Member member = MemberFixture.regular(1L);
             Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
             SemesterMember semesterMember = SemesterMember.createApprovedSemesterMember(semester, member);
 
-            semesterMember.updateApplicationStatusWithMemberRole(ApplicationStatus.REJECTED);
+            semesterMember.updateApplicationStatus(ApplicationStatus.REJECTED);
 
             assertThat(semesterMember.getApplicationStatus()).isEqualTo(ApplicationStatus.REJECTED);
-            assertThat(member.getMemberRole()).isEqualTo(MemberRole.ASSOCIATE);
             assertThat(semesterMember.getHasApprovedNotification()).isFalse();
+            assertThat(member.getMemberRole()).isEqualTo(MemberRole.REGULAR); // 타 애그리거트 직접 변이 없음
         }
 
         @Test
-        @DisplayName("PENDING_APPROVAL로 바꾸면 회원 역할이 ASSOCIATE가 된다")
-        void pending_makesAssociate() {
+        @DisplayName("PENDING_APPROVAL로 바꾸면 승인 알림이 꺼진다")
+        void pending_turnsOffNotification() {
             Member member = MemberFixture.regular(1L);
             Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
             SemesterMember semesterMember = SemesterMember.createApprovedSemesterMember(semester, member);
 
-            semesterMember.updateApplicationStatusWithMemberRole(ApplicationStatus.PENDING_APPROVAL);
+            semesterMember.updateApplicationStatus(ApplicationStatus.PENDING_APPROVAL);
 
-            assertThat(member.getMemberRole()).isEqualTo(MemberRole.ASSOCIATE);
             assertThat(semesterMember.getHasApprovedNotification()).isFalse();
+            assertThat(member.getMemberRole()).isEqualTo(MemberRole.REGULAR);
         }
     }
 
@@ -111,11 +109,7 @@ class SemesterMemberTest {
         @DisplayName("모집 정보가 없으면 알림이 사라진다")
         void noRecruitment_clearsNotification() {
             Member member = MemberFixture.regular(1L);
-            Semester semester = Semester.builder()
-                    .semesterYear(2025)
-                    .semesterType(SemesterType.FIRST)
-                    .recruitment(null)
-                    .build();
+            Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
             SemesterMember semesterMember = SemesterMember.createApprovedSemesterMember(semester, member);
 
             semesterMember.readApprovedNotification();

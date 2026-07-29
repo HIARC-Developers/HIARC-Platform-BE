@@ -1,13 +1,16 @@
 package com.hiarc.hiarc.domain.study.application;
 
 import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberStatusChangedEvent;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Student;
@@ -26,6 +29,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -42,6 +46,8 @@ public class AdminStudyService {
     private final SemesterRepository semesterRepository;
     private final MemberUtil memberUtil;
     private final SemesterMemberRepository semesterMemberRepository;
+    private final SemesterQueryService semesterQueryService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public Page<AllStudyResponse> getAllStudies(Long semesterId, Pageable pageable) {
@@ -74,27 +80,32 @@ public class AdminStudyService {
                 semester);
 
         // 해당 학기 스터디장은 학회원 자동 승급
+        // Member 등급은 직접 쓰지 않고 이벤트로 위임한다 — member 모듈 핸들러가 MemberRolePolicy로 파생(최종 일관성).
+        // 발행은 대상 학기가 현재 학기일 때만 한다: 회원 등급은 현재 학기 SemesterMember 기록에서만 파생되기 때문.
         if (semesterMemberRepository
                 .findBySemesterAndMember(semester, instructor)
                 .isEmpty()) {
-            semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, instructor));
+            SemesterMember created =
+                    semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, instructor));
+            if (isCurrentSemester(semester)) {
+                eventPublisher.publishEvent(new SemesterMemberStatusChangedEvent(
+                        created.getId(), instructor.getId(), ApplicationStatus.APPROVED));
+            }
         }
 
-        Study study = Study.builder()
-                .name(request.name())
-                .instructor(instructor)
-                .isGroupStudy(request.isGroupStudy())
-                .semester(semester)
-                .dateRange(new DateRange(request.startDate(), request.endDate()))
-                .scheduledDay(ScheduledDay.from(request.scheduledDays()))
-                .startTime(request.startTime())
-                .isOnline(request.isOnline())
-                .lang(request.lang())
-                .introduction(request.introduction())
-                .recruitment(new StudyRecruitment(
-                        request.precaution(), request.recruitmentStartAt(), request.recruitmentEndAt()))
-                .isPublic(request.isPublic())
-                .build();
+        Study study = Study.createStudy(
+                request.name(),
+                instructor,
+                request.isGroupStudy(),
+                semester,
+                new DateRange(request.startDate(), request.endDate()),
+                ScheduledDay.from(request.scheduledDays()),
+                request.startTime(),
+                request.isOnline(),
+                request.lang(),
+                request.introduction(),
+                new StudyRecruitment(request.precaution(), request.recruitmentStartAt(), request.recruitmentEndAt()),
+                request.isPublic());
 
         studyRepository.save(study);
     }
@@ -173,5 +184,13 @@ public class AdminStudyService {
                 && (studyStartDate.isBefore(semester.getStartDate()) || studyEndDate.isAfter(semester.getEndDate()))) {
             throw new GeneralException(ErrorStatus.STUDY_NOT_IN_SEMESTER);
         }
+    }
+
+    /** 크로스 모듈 조회 — 등급 파생 이벤트를 현재 학기로 한정하기 위한 읽기 전용 호출. */
+    private boolean isCurrentSemester(Semester semester) {
+        return semesterQueryService
+                .getCurrentSemester()
+                .filter(current -> current.getId().equals(semester.getId()))
+                .isPresent();
     }
 }

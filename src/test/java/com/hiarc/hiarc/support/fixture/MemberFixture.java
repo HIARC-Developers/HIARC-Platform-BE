@@ -4,13 +4,18 @@ import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.domain.Grade;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.rating.domain.Rating;
+import java.util.List;
+import java.util.Map;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Member 테스트 픽스처.
  *
- * <p>Member 는 클래스 레벨 public {@code @Builder}(id 포함)를 노출하므로 builder 로 직접 생성한다. 날짜/시간 상대값이 필요 없는 순수 엔티티라
- * 고정 더미 값을 사용한다.
+ * <p>Member 는 public 생성 경로가 없으므로(빌더 private) 실제 생성 흐름과 동일하게
+ * {@link Member#createGuestOf(OAuth2User)} + 의도 메서드로 조립하고, DB 생성 값인 id 만 리플렉션으로 부여한다(픽스처 계약).
  */
 public final class MemberFixture {
 
@@ -22,9 +27,7 @@ public final class MemberFixture {
     }
 
     public static Member guest(Long id) {
-        return baseBuilder(id, MemberRole.GUEST, AdminRole.NONE)
-                .isSignupCompleted(false)
-                .build();
+        return create(id, "테스트회원", MemberRole.GUEST, AdminRole.NONE, false, null);
     }
 
     /** 정회원 (학회 가입 완료). */
@@ -33,9 +36,17 @@ public final class MemberFixture {
     }
 
     public static Member regular(Long id) {
-        return baseBuilder(id, MemberRole.REGULAR, AdminRole.NONE)
-                .isSignupCompleted(true)
-                .build();
+        return create(id, "테스트회원", MemberRole.REGULAR, AdminRole.NONE, true, null);
+    }
+
+    /** 지정 BOJ 핸들을 가진 정회원. */
+    public static Member regular(Long id, String bojHandle) {
+        return create(id, "테스트회원", MemberRole.REGULAR, AdminRole.NONE, true, bojHandle);
+    }
+
+    /** 준회원 (활동 학기 아님). */
+    public static Member associate(Long id) {
+        return create(id, "테스트회원", MemberRole.ASSOCIATE, AdminRole.NONE, true, null);
     }
 
     /** 관리자. */
@@ -44,9 +55,20 @@ public final class MemberFixture {
     }
 
     public static Member admin(Long id) {
-        return baseBuilder(id, MemberRole.ADMIN, AdminRole.PRESIDENT)
-                .isSignupCompleted(true)
-                .build();
+        return create(id, "테스트회원", MemberRole.ADMIN, AdminRole.PRESIDENT, true, null);
+    }
+
+    /** 학기 전환 강등에서 제외되는 공식 계정 (hiarc.official@gmail.com). */
+    public static Member officialAdmin(Long id) {
+        return createBase(
+                id,
+                "공식계정",
+                "hiarc.official@gmail.com",
+                "oauth-official",
+                MemberRole.ADMIN,
+                AdminRole.PRESIDENT,
+                true,
+                null);
     }
 
     /** 스터디 강사로 사용할 정회원. */
@@ -55,25 +77,76 @@ public final class MemberFixture {
     }
 
     public static Member instructor(Long id) {
-        return baseBuilder(id, MemberRole.REGULAR, AdminRole.NONE)
-                .name("강사")
-                .isSignupCompleted(true)
-                .build();
+        return create(id, "강사", MemberRole.REGULAR, AdminRole.NONE, true, null);
     }
 
-    private static Member.MemberBuilder baseBuilder(Long id, MemberRole memberRole, AdminRole adminRole) {
-        return Member.builder()
-                .id(id)
-                .name("테스트회원")
-                .email("member" + (id == null ? "" : id) + "@hiarc.test")
-                .phoneAddress("010-0000-0000")
-                .studentId("C0" + (id == null ? "00000" : String.format("%05d", id)))
-                .grade(Grade.FRESHMAN)
-                .oauthId("oauth-" + (id == null ? "x" : id))
-                .memberRole(memberRole)
-                .adminRole(adminRole)
-                .department("컴퓨터공학과")
-                .isDoubleMajor(false)
-                .rating(Rating.createEmptyRating());
+    /**
+     * 리포지토리 테스트 영속화용 이름 기반 정회원 — id 는 DB 가 생성. bojHandle = {@code name_handle}, email =
+     * {@code name@hiarc.test}.
+     */
+    public static Member regularNamed(String name) {
+        return createBase(
+                null,
+                name,
+                name + "@hiarc.test",
+                "oauth-" + name,
+                MemberRole.REGULAR,
+                AdminRole.NONE,
+                true,
+                name + "_handle");
+    }
+
+    private static Member create(
+            Long id,
+            String name,
+            MemberRole memberRole,
+            AdminRole adminRole,
+            boolean signupCompleted,
+            String bojHandle) {
+        return createBase(
+                id,
+                name,
+                "member" + (id == null ? "" : id) + "@hiarc.test",
+                "oauth-" + (id == null ? "x" : id),
+                memberRole,
+                adminRole,
+                signupCompleted,
+                bojHandle);
+    }
+
+    private static Member createBase(
+            Long id,
+            String name,
+            String email,
+            String oauthId,
+            MemberRole memberRole,
+            AdminRole adminRole,
+            boolean signupCompleted,
+            String bojHandle) {
+        OAuth2User oAuth2User = new DefaultOAuth2User(
+                List.of(new SimpleGrantedAuthority("ROLE_USER")), Map.of("sub", oauthId, "email", email), "sub");
+        Member member = Member.createGuestOf(oAuth2User);
+        member.updateMemberInfo(
+                name,
+                "010-0000-0000",
+                "C0" + (id == null ? "00000" : String.format("%05d", id)),
+                "컴퓨터공학과",
+                false,
+                Grade.FRESHMAN,
+                null,
+                bojHandle,
+                List.of(),
+                null,
+                List.of(),
+                null);
+        member.updateMemberRole(memberRole);
+        member.updateAdminRole(adminRole);
+        if (signupCompleted) {
+            member.completeSignup();
+        }
+        if (id != null) {
+            ReflectionTestUtils.setField(member, "id", id);
+        }
+        return member;
     }
 }

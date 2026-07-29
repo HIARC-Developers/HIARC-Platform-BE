@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * {@link Member} 엔티티 단위 테스트.
@@ -47,10 +48,26 @@ class MemberTest {
     @DisplayName("languages / motivations CSV 처리")
     class CsvFields {
 
+        /** public 생성 경로가 없으므로 게스트 생성 흐름으로 빈 회원을 만든다. */
+        private Member emptyMember() {
+            OAuth2User oAuth2User = new DefaultOAuth2User(
+                    List.of(new SimpleGrantedAuthority("ROLE_USER")),
+                    Map.of("sub", "oauth-csv", "email", "csv@hiarc.test"),
+                    "sub");
+            return Member.createGuestOf(oAuth2User);
+        }
+
+        /** DB에 저장된 레거시 원시 CSV 값을 시뮬레이션한다 (public 주입 경로 없음). */
+        private Member memberWithRawLanguages(String raw) {
+            Member member = emptyMember();
+            ReflectionTestUtils.setField(member, "languages", raw);
+            return member;
+        }
+
         @Test
         @DisplayName("콤마 문자열을 리스트로 파싱한다")
         void parsesCsvToList() {
-            Member member = Member.builder().languages("Java, Python, C").build();
+            Member member = memberWithRawLanguages("Java, Python, C");
 
             assertThat(member.getLanguagesList()).containsExactly("Java", "Python", "C");
         }
@@ -58,7 +75,7 @@ class MemberTest {
         @Test
         @DisplayName("각 항목의 앞뒤 공백을 제거하고 빈 항목은 제외한다")
         void trimsAndDropsBlanks() {
-            Member member = Member.builder().languages("Java,  Python ,, C ,").build();
+            Member member = memberWithRawLanguages("Java,  Python ,, C ,");
 
             assertThat(member.getLanguagesList()).containsExactly("Java", "Python", "C");
         }
@@ -66,18 +83,16 @@ class MemberTest {
         @Test
         @DisplayName("null 또는 공백 문자열이면 빈 리스트를 반환한다")
         void nullOrBlankReturnsEmpty() {
-            assertThat(Member.builder().languages(null).build().getLanguagesList())
-                    .isEmpty();
-            assertThat(Member.builder().languages("   ").build().getLanguagesList())
-                    .isEmpty();
+            assertThat(memberWithRawLanguages(null).getLanguagesList()).isEmpty();
+            assertThat(memberWithRawLanguages("   ").getLanguagesList()).isEmpty();
         }
 
         @Test
-        @DisplayName("setLanguagesList → getLanguagesList 왕복이 보존된다")
+        @DisplayName("updateSurvey → getLanguagesList 왕복이 보존된다")
         void listRoundTrip() {
-            Member member = Member.builder().build();
+            Member member = emptyMember();
 
-            member.setLanguagesList(List.of("Java", "Kotlin"));
+            member.updateSurvey(List.of("Java", "Kotlin"), null, List.of(), null);
 
             assertThat(member.getLanguages()).isEqualTo("Java, Kotlin");
             assertThat(member.getLanguagesList()).containsExactly("Java", "Kotlin");
@@ -88,21 +103,22 @@ class MemberTest {
         @Test
         @DisplayName("동기(motivations)도 동일하게 CSV 왕복된다")
         void motivationsRoundTrip() {
-            Member member = Member.builder().motivations("성장, 친목").build();
+            Member member = emptyMember();
+            ReflectionTestUtils.setField(member, "motivations", "성장, 친목");
 
             assertThat(member.getMotivationsList()).containsExactly("성장", "친목");
             assertThat(member.hasMotivation("성장")).isTrue();
 
-            member.setMotivationsList(List.of("취업"));
+            member.updateSurvey(List.of(), null, List.of("취업"), null);
             assertThat(member.getMotivations()).isEqualTo("취업");
         }
 
         @Test
         @DisplayName("빈 리스트를 지정하면 빈 문자열로 저장된다")
         void emptyListStoresEmptyString() {
-            Member member = Member.builder().build();
+            Member member = emptyMember();
 
-            member.setLanguagesList(List.of());
+            member.updateSurvey(List.of(), null, List.of(), null);
 
             assertThat(member.getLanguages()).isEmpty();
             assertThat(member.getLanguagesList()).isEmpty();
