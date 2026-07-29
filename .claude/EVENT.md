@@ -34,7 +34,8 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
 |---|---|---|---|---|
 | `SemesterClosedEvent` | `semesterId` | `SemesterRolloverScheduler` (서비스 publishEvent) | 당장 없음 — 확장점(발행 기록만 남음) | n/a |
 | `SemesterStartedEvent` | `semesterId` | `SemesterRolloverScheduler` (서비스 publishEvent) | `member/application/handler/SemesterEventHandler` | 전량 재계산 — 재실행 안전 |
-| `SemesterMemberStatusChangedEvent` | `semesterMemberId, memberId, status` | `SemesterMember.updateApplicationStatus` (registerEvent + 호출부 명시적 save) | `SemesterEventHandler` | `role = f(adminRole, status)` 순수 파생 — 재실행 안전 |
+| `SemesterMemberStatusChangedEvent` | `semesterMemberId, memberId, status` | `SemesterMember.updateApplicationStatus` (registerEvent + 호출부 명시적 save)<br>`AdminStudyService.createStudy` (서비스 publishEvent — 스터디장 자동 승급) | `SemesterEventHandler` | `role = f(adminRole, status)` 순수 파생 — 재실행 안전 |
+| `SemesterMemberAdminRoleChangedEvent` | `semesterMemberId, memberId` | `AdminMemberService.createAdmin/updateAdmin/deleteAdmin` (서비스 publishEvent) | `SemesterEventHandler` | 동일 순수 파생 + 직책 복사 — 재실행 안전 |
 
 - 이벤트 record 위치: `domain/<ctx>/domain/event/`, 네이밍: `[엔티티][과거형동사]Event`.
 - **페이로드는 ID만** 담는다(엔티티 금지). 실질적 제약이기도 하다 — `event_publication.serialized_event`가
@@ -88,7 +89,25 @@ eventPublisher.publishEvent(new SemesterClosedEvent(current.getId()));
 |---|---|
 | 의도 메서드에 의한 단일 엔티티 상태 전이 | 1. registerEvent + save |
 | 스케줄러·배치 등 여러 엔티티를 다루는 서비스 흐름 | 2. 서비스 publishEvent |
+| **타 애그리거트 반영이 조건부**인 흐름 (예: 현재 학기일 때만) | 2. 서비스 publishEvent + 명시 가드 |
 | 엔티티 생성/삭제 자체가 트리거 | 3. 라이프사이클 콜백 |
+
+### 현재 학기 가드 (SemesterMember 계열 이벤트 공통 규칙)
+
+**회원 등급은 "현재 학기의 `SemesterMember` 기록"에서만 파생된다.** 따라서 `SemesterMember` 상태를 바꾸더라도
+그 학기가 현재 학기가 아니면 이벤트를 발행하지 않는다 — 과거/미래 학기 기록으로 `Member`를 오염시키지 않기 위함이다.
+
+| 발행자 | 가드 |
+|---|---|
+| `AdminRecruitmentService.updateRecruitingMember` | 학기 날짜 비교 → 현재 학기면 `updateApplicationStatus`(발행), 아니면 `updateApplicationStatusOnly`(미발행) |
+| `AdminMemberService` (create/update/deleteAdmin) | `isCurrentSemester(semester)` |
+| `AdminStudyService.createStudy` | `isCurrentSemester(semester)` |
+
+엔티티 `registerEvent`(전략 1)로는 이 가드를 표현하기 어렵다(팩토리 생성 경로가 이벤트를 등록하지 않고, 발행이
+호출부의 save 유무에 암묵적으로 좌우된다). 조건부 반영에는 **서비스 레벨 발행 + 명시 if**를 쓴다.
+
+> 호출부에서 dirty checking으로만 갱신한 엔티티라도 핸들러는 커밋 후 별도 트랜잭션에서 **DB를 재조회**하므로
+> 최신 값을 읽는다 — 서비스 레벨 발행 시에는 명시적 save가 필요 없다.
 
 ---
 
@@ -111,6 +130,8 @@ public void handleSemesterStarted(SemesterStartedEvent event) { ... }
 
 1. **현재 DB 상태로부터 순수 파생 또는 전량 재계산**으로 작성한다 — 이벤트 페이로드의 스냅샷 값에 의존하지 않는다.
    (예: `SemesterEventHandler`는 event.status가 아닌 semesterMember의 현재 상태로 등급을 파생)
+   파생 규칙은 `MemberRolePolicy` 한 곳에만 둔다 — 서비스 계층에 `MemberRole.ADMIN`/`REGULAR` 같은 리터럴을
+   직접 쓰지 않는다(P1에서 제거된 안티패턴).
 2. 대상이 없는 등 재실행이 무의미하면 **예외를 던지지 말고 warn 로깅 후 조용히 반환**한다(재제출 루프 방지).
 3. **이벤트 순서는 보장되지 않는다** — 순서에 무관하게 최종 상태로 수렴하도록 작성한다.
    (현재 핸들러는 모두 "현재 상태로부터 재계산"이라 순서 무관 수렴)
@@ -245,8 +266,13 @@ Modulith의 `ApplicationModules.verify()`는 순환을 허용하지 않으므로
 |---|---|---|
 | announcement → study | 읽기(권한 검사·조회) + 쓰기(LectureCommandService 호출) | 공지가 스터디에 종속되는 도메인 관계 |
 | study → announcement | **읽기만** (공지 목록·상세 조합) | 쓰기는 M5에서 announcement로 이관 완료 |
-| member ← semester | 이벤트 (SemesterStartedEvent/SemesterMemberStatusChangedEvent) | 등급 파생은 member 모듈 핸들러가 소유 |
+| member ← semester | 이벤트 (Semester*Event 3종) | 등급 파생은 member 모듈 핸들러가 소유 |
+| member → semester | `SemesterMember` 직접 쓰기 + semester 컨텍스트 이벤트 **발행** | `AdminMemberService`가 학기별 운영진 직책을 기록하고, `Member` 반영은 이벤트로 위임 |
+| study → semester | `SemesterMember` 생성 + 이벤트 **발행** | 스터디장 자동 승급 (`AdminStudyService`) |
 | rating ↔ member | 엔티티 연관 + 읽기 | FK→ID 전환 전 잔여 순환 — 신규 쓰기 결합 추가 금지 |
+
+> member/study 모듈이 semester 컨텍스트의 이벤트 record를 발행하는 것은, 이미 그 모듈들이 `SemesterMember`를
+> 직접 쓰고 있기 때문이다(발행자 = 사실을 만든 주체). `Member` 등급 쓰기는 **반드시** member 모듈 핸들러가 소유한다.
 
 ### 선택 과제 (기록)
 

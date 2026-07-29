@@ -94,6 +94,11 @@ public class Member {
   - `Semester.close()/start()/prepare()`, `Semester.createNextSemester()` — 상태 전이 (`createSemester`는 날짜로 초기 상태 파생)
   - `SemesterMember.updateApplicationStatus()` — 상태 변경 + `registerEvent(...)` 발행. 연관 `Member`의 역할은
     직접 변이하지 않고 이벤트 핸들러가 파생합니다 ([EVENT.md](./EVENT.md))
+  - `SemesterMember.updateAdminRole()` — 학기별 운영진 직책만 기록합니다. `Member`의 등급·직책 반영은 호출
+    서비스가 `SemesterMemberAdminRoleChangedEvent`를 발행하고 핸들러가 파생합니다 (현재 학기일 때만 발행)
+- **등급 리터럴 금지**: `MemberRole.ADMIN`/`REGULAR`/`ASSOCIATE`를 서비스 계층에서 직접 지정하지 않습니다.
+  파생은 `MemberRolePolicy.derive(adminRole, applicationStatus)` 하나로 수렴합니다 (예외는
+  [SECURITY.md](SECURITY.md)의 「등급은 항상 파생값입니다」 참고)
 - 모든 엔티티가 PROTECTED 생성자 + private `@Builder` + 정적 팩토리를 따릅니다 (public 빌더/setter 금지 —
   `Rating`/`Member`/`Study`/`Student`/`Semester` 전부 정리 완료). 무상태 순수 정책은 `@DomainService`
   (`domain/<ctx>/domain/service/`, 예: `MemberRolePolicy`)로 둡니다.
