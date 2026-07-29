@@ -4,10 +4,10 @@ import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
 import com.hiarc.hiarc.domain.auth.dto.response.BojHandleValidationResponse;
 import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
-import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.service.MemberRolePolicy;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentApplyResponse;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
@@ -42,6 +42,7 @@ public class AuthService {
     private final SemesterQueryService semesterQueryService;
     private final SemesterMemberRepository semesterMemberRepository;
     private final SolvedAcService solvedAcService;
+    private final MemberRolePolicy memberRolePolicy;
 
     @Transactional(readOnly = true)
     public BojHandleValidationResponse validateHandle(BojHandleValidationRequest request) {
@@ -127,8 +128,11 @@ public class AuthService {
 
         SemesterMember semesterMember;
         if (currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE) {
+            // 군휴학은 자동 승인 — 사용자가 응답에서 즉시 결과를 봐야 하는 동기 흐름이라 이벤트화하지 않되(EVENT.md 예외 5),
+            // 등급 파생 규칙만은 MemberRolePolicy 경유로 통일한다.
             semesterMember = SemesterMember.createApprovedSemesterMember(currentRecruitingSemester, currentMember);
-            currentMember.updateMemberRole(MemberRole.REGULAR);
+            currentMember.updateMemberRole(
+                    memberRolePolicy.derive(semesterMember.getAdminRole(), semesterMember.getApplicationStatus()));
         } else {
             semesterMember = SemesterMember.createPendingSemesterMember(currentRecruitingSemester, currentMember);
         }

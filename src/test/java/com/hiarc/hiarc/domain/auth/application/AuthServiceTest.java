@@ -1,13 +1,16 @@
 package com.hiarc.hiarc.domain.auth.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
+import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Grade;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.service.MemberRolePolicy;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -21,6 +24,7 @@ import com.hiarc.hiarc.global.security.jwt.JwtService;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
+import com.hiarc.hiarc.support.fixture.SemesterFixture;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
@@ -64,12 +69,20 @@ class AuthServiceTest {
     @Mock
     private SolvedAcService solvedAcService;
 
+    /** 순수 정책이므로 목킹하지 않고 실제 규칙을 주입한다 — 등급 파생이 정책과 일치하는지 함께 검증하기 위함. */
+    @Spy
+    private MemberRolePolicy memberRolePolicy = new MemberRolePolicy();
+
     @InjectMocks
     private AuthService authService;
 
     private final Semester recruitingSemester = Semester.createSemester(2026, SemesterType.FIRST);
 
     private SignupRequest signupRequest() {
+        return signupRequest(AbsenceStatus.ENROLLED);
+    }
+
+    private SignupRequest signupRequest(AbsenceStatus absenceStatus) {
         return new SignupRequest(
                 "이름",
                 "010-1234-5678",
@@ -77,7 +90,7 @@ class AuthServiceTest {
                 "컴퓨터공학과",
                 false,
                 Grade.FRESHMAN,
-                AbsenceStatus.ENROLLED,
+                absenceStatus,
                 "tourist",
                 List.of(),
                 null,
@@ -145,6 +158,43 @@ class AuthServiceTest {
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.STUDENTID_CONFLICT);
+        }
+
+        @Test
+        @DisplayName("군휴학은 자동 승인되며 등급은 MemberRolePolicy 결과(REGULAR)와 일치한다")
+        void militaryLeave_autoApprovedAsRegular() {
+            Semester semester = SemesterFixture.recruitingNow(1L);
+            Member currentMember = MemberFixture.guest(1L);
+            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
+            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
+            when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
+                    .thenReturn(Optional.empty());
+            when(memberRepository.findByStudentId("C123456")).thenReturn(Optional.empty());
+            when(memberRepository.findByBojHandle("tourist")).thenReturn(Optional.empty());
+
+            authService.signup(signupRequest(AbsenceStatus.MILITARY_LEAVE));
+
+            assertThat(currentMember.getMemberRole()).isEqualTo(MemberRole.REGULAR);
+            assertThat(currentMember.getIsSignupCompleted()).isTrue();
+        }
+
+        @Test
+        @DisplayName("일반 지원자는 PENDING_APPROVAL로 남고 등급을 승격하지 않는다")
+        void generalApplicant_staysUnpromoted() {
+            Semester semester = SemesterFixture.recruitingNow(1L);
+            Member currentMember = MemberFixture.guest(1L);
+            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
+            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
+            when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
+                    .thenReturn(Optional.empty());
+            when(memberRepository.findByStudentId("C123456")).thenReturn(Optional.empty());
+            when(memberRepository.findByBojHandle("tourist")).thenReturn(Optional.empty());
+
+            authService.signup(signupRequest());
+
+            assertThat(currentMember.getMemberRole()).isEqualTo(MemberRole.GUEST);
         }
     }
 
