@@ -9,6 +9,7 @@ import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberAdminRoleChangedEvent;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberStatusChangedEvent;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterStartedEvent;
 import java.util.List;
@@ -20,8 +21,11 @@ import org.springframework.stereotype.Component;
 /**
  * semester 컨텍스트 이벤트를 수신해 회원 등급을 파생하는 핸들러.
  *
- * <p>멱등성: 현재 상태로부터 전체 회원 등급을 전량 재계산하므로 레지스트리 재시도·재제출로 중복 실행돼도 같은 결과로 수렴한다. 대상 학기가 없으면 예외 없이 조용히
- * 반환한다.
+ * <p>멱등성: 이벤트 페이로드의 스냅샷이 아니라 현재 DB 상태로부터 재계산(전량 또는 단건 순수 파생)하므로 레지스트리 재시도·재제출로 중복 실행돼도 같은 결과로
+ * 수렴한다. 대상이 없으면 예외 없이 조용히 반환한다.
+ *
+ * <p>등급 파생 규칙은 {@link MemberRolePolicy} 하나에만 존재한다 — 관리자 임명/해제, 가입 승인, 학기 롤오버, 스터디장 자동 승급 4개 경로가 모두 이
+ * 핸들러를 거쳐 같은 결과로 수렴한다.
  */
 @Slf4j
 @Component
@@ -76,6 +80,33 @@ public class SemesterEventHandler {
                 member.getId(),
                 derived,
                 semesterMember.getApplicationStatus());
+    }
+
+    /**
+     * 운영진 직책 변경 → 회원 등급·직책 파생. 현재 DB 상태로부터 순수 파생({@code role = f(adminRole, status)})하므로 재실행·순서 역전에도 같은
+     * 결과로 수렴한다. 대상이 없으면 조용히 반환한다.
+     *
+     * <p>발행은 현재 학기 SemesterMember에 대해서만 일어난다 — 회원 등급은 현재 학기 기록에서만 파생되기 때문(발행 측 가드).
+     */
+    @ApplicationModuleListener
+    public void handleSemesterMemberAdminRoleChanged(SemesterMemberAdminRoleChangedEvent event) {
+        SemesterMember semesterMember =
+                semesterMemberRepository.findById(event.semesterMemberId()).orElse(null);
+        if (semesterMember == null) {
+            log.warn("[SemesterEventHandler] SemesterMember {}를 찾을 수 없어 직책 파생을 건너뜁니다.", event.semesterMemberId());
+            return;
+        }
+
+        Member member = semesterMember.getMember();
+        MemberRole derived =
+                memberRolePolicy.derive(semesterMember.getAdminRole(), semesterMember.getApplicationStatus());
+        member.updateMemberRole(derived);
+        member.updateAdminRole(semesterMember.getAdminRole());
+        log.info(
+                "[SemesterEventHandler] 회원 {} 등급을 {}로, 직책을 {}로 파생했습니다.",
+                member.getId(),
+                derived,
+                semesterMember.getAdminRole());
     }
 
     /** REGULAR/ADMIN 전원을 ASSOCIATE로 강등한다 (공식 계정 제외). */
