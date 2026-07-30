@@ -6,6 +6,7 @@ import com.hiarc.hiarc.global.common.apiPayload.code.BaseErrorCode;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFilter;
 import com.hiarc.hiarc.global.security.jwt.JwtExceptionFilter;
+import com.hiarc.hiarc.global.security.oauth2.CookieOAuth2AuthorizationRequestRepository;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2AuthorizationRequestResolver;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2SuccessHandler;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2UserService;
@@ -52,6 +53,7 @@ public class WebSecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final ObjectMapper objectMapper;
     private final ClientRegistrationRepository clientRegistrationRepository;
+    private final CookieOAuth2AuthorizationRequestRepository cookieAuthorizationRequestRepository;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -63,8 +65,11 @@ public class WebSecurityConfig {
                 .oauth2Login(
                         oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.userService(customOAuth2UserService))
                                 .successHandler(customOAuthSuccessHandler)
-                                .authorizationEndpoint(authorization -> authorization.authorizationRequestResolver(
-                                        customOAuth2AuthorizationRequestResolver(clientRegistrationRepository))))
+                                .authorizationEndpoint(authorization -> authorization
+                                        .authorizationRequestResolver(
+                                                customOAuth2AuthorizationRequestResolver(clientRegistrationRepository))
+                                        // STATELESS 세션이라 기본 세션 저장소를 쓸 수 없다 — PKCE code_verifier·state 를 쿠키로 보존한다.
+                                        .authorizationRequestRepository(cookieAuthorizationRequestRepository)))
                 .authorizeHttpRequests(authorize -> authorize
                         // OPTIONS 요청 명시적 허용 (CORS preflight)
                         .requestMatchers(HttpMethod.OPTIONS, "/**")
