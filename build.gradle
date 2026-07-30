@@ -43,6 +43,9 @@ dependencies {
 	// --- Redis 및 캐시 ---
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 
+	// --- 메일 (홍익대 이메일 인증 코드 발송) ---
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
+
 	// --- 유틸리티 및 기타 ---
 	implementation 'org.apache.poi:poi-ooxml:5.4.0'
 	implementation 'com.opencsv:opencsv:5.7.1'

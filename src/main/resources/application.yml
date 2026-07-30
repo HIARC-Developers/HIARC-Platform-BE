@@ -8,6 +8,7 @@ spring:
       - security
       - aws
       - modulith
+      - mail
 
   servlet:
     multipart:

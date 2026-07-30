@@ -1,0 +1,33 @@
+spring:
+  config:
+    activate:
+      on-profile: mail
+
+  mail:
+    # 자격증명 미수령 상태에서도 컨텍스트가 기동해야 하므로 전부 빈 기본값을 허용한다.
+    # (host 가 비어 있으면 실제 발송 시점에 실패하며, MailSender 어댑터가 EMAIL_SEND_FAILED 로 감싼다)
+    host: ${MAIL_SMTP_HOST:}
+    port: ${MAIL_SMTP_PORT:587}
+    username: ${MAIL_SMTP_USERNAME:}
+    password: ${MAIL_SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          # 동기 발송이므로 요청 스레드가 물리지 않도록 5초 상한 (PLAN §3.4)
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+email-verification:
+  code-ttl-seconds: 300
+  cooldown-seconds: 60
+  max-attempts: 5
+  daily-limit: 10
+  from: ${MAIL_FROM:}
+  # 와일드카드·서브도메인 없이 이 두 도메인과 완전 일치할 때만 허용한다.
+  allowed-domains:
+    - mail.hongik.ac.kr
+    - g.hongik.ac.kr

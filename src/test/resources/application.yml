@@ -13,6 +13,22 @@ spring:
             client-secret: test-client-secret
             scope:
               - email
+  # 더미 SMTP — mail 프로필을 include 하지 않으므로 여기서 직접 선언한다.
+  # 실제 발송은 IntegrationTestSupport 의 MailSender @MockBean 이 차단한다.
+  mail:
+    host: localhost
+    port: 3025
+    username: dummy
+    password: dummy
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
   datasource:
     driver-class-name: org.h2.Driver
     url: jdbc:h2:mem:hiarc;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
@@ -45,3 +61,12 @@ aws:
 boj:
   username: dummy
   password: dummy
+email-verification:
+  code-ttl-seconds: 300
+  cooldown-seconds: 60
+  max-attempts: 5
+  daily-limit: 10
+  from: no-reply@hiarc.test
+  allowed-domains:
+    - mail.hongik.ac.kr
+    - g.hongik.ac.kr
