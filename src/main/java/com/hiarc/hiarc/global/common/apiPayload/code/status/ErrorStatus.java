@@ -111,6 +111,19 @@ public enum ErrorStatus implements BaseErrorCode {
 
     // 인증 관련 추가
     ALREADY_SERVICE_MEMBER(HttpStatus.CONFLICT, "AUTH4010", "이미 서비스 회원입니다."),
+    EMAIL_DOMAIN_NOT_ALLOWED(
+            HttpStatus.BAD_REQUEST, "AUTH4011", "홍익대학교 이메일(mail.hongik.ac.kr, g.hongik.ac.kr)만 사용할 수 있습니다."),
+    EMAIL_VERIFICATION_CODE_NOT_FOUND(HttpStatus.BAD_REQUEST, "AUTH4012", "인증 코드가 존재하지 않거나 만료되었습니다."),
+    EMAIL_VERIFICATION_CODE_MISMATCH(HttpStatus.BAD_REQUEST, "AUTH4013", "인증 코드가 일치하지 않습니다."),
+    EMAIL_VERIFICATION_ATTEMPT_EXCEEDED(HttpStatus.BAD_REQUEST, "AUTH4014", "인증 시도 횟수를 초과했습니다. 코드를 다시 발급받아 주세요."),
+    EMAIL_VERIFICATION_COOLDOWN(HttpStatus.TOO_MANY_REQUESTS, "AUTH4015", "잠시 후 다시 시도해 주세요."),
+    EMAIL_VERIFICATION_DAILY_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "AUTH4016", "하루 인증 메일 발송 한도를 초과했습니다."),
+    EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT, "AUTH4017", "이미 다른 계정에서 사용 중인 이메일입니다."),
+    EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "AUTH4018", "이메일 인증을 먼저 완료해 주세요."),
+    EMAIL_SEND_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "AUTH5001", "인증 메일 발송에 실패했습니다."),
+    OIDC_HANDLE_CLAIM_MISSING(HttpStatus.UNAUTHORIZED, "AUTH4019", "인증 서버에서 핸들 정보를 받지 못했습니다."),
+    HANDLE_ALREADY_LINKED(HttpStatus.CONFLICT, "AUTH4020", "이미 다른 계정에 연결된 핸들입니다."),
+    INVALID_TARGET_URL(HttpStatus.BAD_REQUEST, "AUTH4021", "허용되지 않은 리다이렉트 주소입니다."),
 
     // 관리자 관련
     ADMIN_ALREADY_EXISTS(HttpStatus.CONFLICT, "ADMIN4001", "이미 관리자인 회원입니다."),
