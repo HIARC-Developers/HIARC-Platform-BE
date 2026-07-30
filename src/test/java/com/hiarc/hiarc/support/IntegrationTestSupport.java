@@ -3,6 +3,7 @@ package com.hiarc.hiarc.support;
 import com.hiarc.hiarc.global.aws.LambdaService;
 import com.hiarc.hiarc.global.aws.S3Service;
 import com.hiarc.hiarc.global.boj.BojService;
+import com.hiarc.hiarc.global.mail.MailSender;
 import com.hiarc.hiarc.global.redis.RefreshTokenRedisService;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -17,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>{@code test} resources 의 {@code application.yml} 이 {@code spring.profiles.active: local} 을 강제하므로
  * {@link com.hiarc.hiarc.global.config.LocalWebSecurityConfig} (permitAll) 가 활성화되고 H2 인메모리 DB 가 사용된다.
- * 외부 연동(AWS Lambda/S3, BOJ, solved.ac 크롤링, Redis)은 실제 호출을 막기 위해 일괄 {@code @MockBean} 으로 대체한다.
+ * 외부 연동(AWS Lambda/S3, BOJ, solved.ac 크롤링, Redis, SMTP)은 실제 호출을 막기 위해 일괄 {@code @MockBean} 으로 대체한다.
  *
  * <p>주의: {@code @ActiveProfiles} 를 지정하지 않는다 — {@code test}/{@code prod} 프로필은 배포용이며 datasource 그룹과 묶여
  * {@code POSTGRESQL_*} 환경변수를 요구해 컨텍스트 로드가 즉시 실패한다.
@@ -48,4 +49,7 @@ public abstract class IntegrationTestSupport {
 
     @MockBean
     protected RefreshTokenRedisService refreshTokenRedisService;
+
+    @MockBean
+    protected MailSender mailSender;
 }
