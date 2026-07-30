@@ -1,0 +1,89 @@
+package com.hiarc.hiarc.domain.member.dao;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.OauthProvider;
+import com.hiarc.hiarc.global.config.QueryDslConfig;
+import com.hiarc.hiarc.support.fixture.MemberFixture;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.util.ReflectionTestUtils;
+
+/**
+ * {@link MemberRepository} 파생 쿼리 통합 테스트.
+ *
+ * <p>OIDC 계정 매핑(§3.3)이 의존하는 세 조회 — (provider, sub) 복합 조회, 대소문자 무관 핸들 조회, 이메일 조회 — 를 H2 로 고정한다.
+ */
+// MemberRepository 자체는 QueryDSL 을 쓰지 않지만, @DataJpaTest 가 같은 컨텍스트에 올리는
+// 다른 리포지토리의 커스텀 프래그먼트가 JPAQueryFactory 를 요구하므로 함께 import 한다.
+@DataJpaTest
+@Import(QueryDslConfig.class)
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+class MemberRepositoryTest {
+
+    @Autowired
+    private TestEntityManager em;
+
+    @Autowired
+    private MemberRepository memberRepository;
+
+    /** 픽스처는 LINEARSOLVE 로 생성되므로, 레거시 계정은 provider 를 직접 되돌려 만든다. */
+    private Member persistGoogleMember(String name) {
+        Member member = MemberFixture.regularNamed(name);
+        ReflectionTestUtils.setField(member, "oauthProvider", OauthProvider.GOOGLE);
+        return em.persistAndFlush(member);
+    }
+
+    private Member persistLinearSolveMember(String name) {
+        return em.persistAndFlush(MemberFixture.regularNamed(name));
+    }
+
+    @Test
+    @DisplayName("provider와 sub가 모두 일치해야 조회된다")
+    void findByOauthProviderAndOauthId_matchesBoth() {
+        persistLinearSolveMember("linear");
+        em.clear();
+
+        assertThat(memberRepository.findByOauthProviderAndOauthId(OauthProvider.LINEARSOLVE, "oauth-linear"))
+                .isPresent();
+    }
+
+    @Test
+    @DisplayName("sub가 같아도 provider가 다르면 조회되지 않는다")
+    void findByOauthProviderAndOauthId_providerMismatch() {
+        persistGoogleMember("legacy");
+        em.clear();
+
+        assertThat(memberRepository.findByOauthProviderAndOauthId(OauthProvider.LINEARSOLVE, "oauth-legacy"))
+                .isEmpty();
+        assertThat(memberRepository.findByOauthProviderAndOauthId(OauthProvider.GOOGLE, "oauth-legacy"))
+                .isPresent();
+    }
+
+    @Test
+    @DisplayName("핸들은 대소문자를 무시하고 조회된다")
+    void findByBojHandleIgnoreCase() {
+        persistLinearSolveMember("hong");
+        em.clear();
+
+        assertThat(memberRepository.findByBojHandleIgnoreCase("HONG_HANDLE")).isPresent();
+        assertThat(memberRepository.findByBojHandleIgnoreCase("hong_handle")).isPresent();
+        assertThat(memberRepository.findByBojHandleIgnoreCase("other_handle")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("이메일로 회원을 조회한다")
+    void findByEmail() {
+        persistLinearSolveMember("mail");
+        em.clear();
+
+        assertThat(memberRepository.findByEmail("mail@hiarc.test")).isPresent();
+        assertThat(memberRepository.findByEmail("absent@hiarc.test")).isEmpty();
+    }
+}
