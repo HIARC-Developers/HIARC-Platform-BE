@@ -4,7 +4,8 @@
 
 ## 개요
 
-- **로그인**: Google OAuth2 (유일한 프로바이더, scope는 `email`만)
+- **로그인**: LinearSolve **OIDC** (유일한 프로바이더, scope `openid profile`, PKCE S256 필수)
+- **이메일**: provider가 주지 않으므로 **홍익대 이메일 인증**으로 별도 확보 (소속 검증도 겸함)
 - **세션**: 자체 발급 JWT를 **쿠키**로 전달 (Authorization 헤더 아님), stateless
 - **Refresh Token**: Redis 저장 + RTR(회전) 방식
 - **인가**: URL 레벨(`WebSecurityConfig`) + 메서드 레벨(`@PreAuthorize`)
@@ -15,30 +16,71 @@
 global/security/
 ├── UserPrincipal.java                    # UserDetails 구현
 ├── jwt/    JwtProvider, JwtService, JwtAuthenticationFilter, JwtExceptionFilter
-├── oauth2/ CustomOAuth2UserService, CustomOAuth2User,
-│           CustomOAuth2SuccessHandler, CustomOAuth2AuthorizationRequestResolver
+├── oauth2/ MemberPrincipal, CustomOidcUser, CustomOidcUserService, OidcMemberInfo,
+│           CustomOAuth2SuccessHandler, CustomOAuth2AuthorizationRequestResolver,
+│           CookieOAuth2AuthorizationRequestRepository
 └── cookie/ CookieProvider
+domain/auth/domain/service/HongikEmailPolicy.java   # 허용 도메인 정책
+domain/auth/application/EmailVerificationService.java
+global/mail/     MailSender, JavaMailSenderAdapter, EmailVerificationMailFactory
+global/redis/    RefreshTokenRedisService, EmailVerificationRedisService
 global/config/WebSecurityConfig.java      # @Profile("!local")
 global/config/LocalWebSecurityConfig.java # @Profile("local") — 전부 permitAll
-global/redis/RefreshTokenRedisService.java
-global/properties/JwtProperties.java, CookieProperties.java
+global/properties/JwtProperties.java, CookieProperties.java,
+                  EmailVerificationProperties.java, OfficialAccountProperties.java
 ```
 
-> **OIDC 참고**: 외부 OIDC 프로바이더 연동은 설계 문서만 존재하며 **코드에는 구현되어 있지 않습니다**. 현재는 Google OAuth2 userinfo 흐름뿐입니다 (`application-security.yml`에 provider/issuer-uri 블록 없음).
+> **OIDC 설정 원칙**: 개별 endpoint(authorization/token/jwks)를 **하드코딩하지 않습니다**. `issuer-uri` + discovery로만 해결하며, issuer는 루트가 아니라 `https://<host>/api/o` 형태입니다. `redirect_uri`는 LinearSolve에 등록된 값과 **문자 단위 완전 일치**해야 하므로 쿼리 파라미터를 덧붙이지 마세요.
+>
+> ⚠️ `LINEARSOLVE_OIDC_ISSUER_URI`가 비어 있으면 `issuer cannot be empty`로 **애플리케이션이 기동하지 않습니다**. 배포·로컬 실행 전 반드시 주입하세요.
 
 ---
 
-## OAuth2 로그인 흐름
+## OIDC 로그인 흐름
 
-1. 프론트가 `/oauth2/authorization/google?target_url={frontend-domain}`으로 진입
-2. `CustomOAuth2AuthorizationRequestResolver`가 `target_url` 파라미터를 OAuth `redirect_uri`에 부착해 왕복시킴
-3. 로그인 성공 시 `CustomOAuth2UserService`(`extends DefaultOAuth2UserService`) →
-   `MemberService.fetchOrCreateFromOAuth(oAuth2User)`:
-   - `memberRepository.findByOauthId(sub)` 조회, 없으면 `Member.createGuestOf(...)` 생성 — 신규 회원은 **GUEST** 역할 + 빈 `Rating` 부여
+1. 프론트가 `/oauth2/authorization/linearsolve?target_url={frontend-origin}`으로 진입
+2. `CustomOAuth2AuthorizationRequestResolver`가 PKCE(S256)를 붙여 인가 요청을 만들고,
+   `CookieOAuth2AuthorizationRequestRepository`가 authorization request를 `oauth2_auth_request` 쿠키에,
+   복귀 주소를 `oauth2_target_url` 쿠키에 **분리 저장**합니다 (세션이 STATELESS이므로 쿠키를 씀).
+   `redirect_uri`는 **가공하지 않습니다** — 완전 일치 요구 때문입니다.
+3. 로그인 성공 시 `CustomOidcUserService`(`extends OidcUserService`)가 id_token에서 `sub`와
+   `handle`(없으면 `preferred_username`) 클레임을 뽑아 `MemberService.fetchOrCreateFromOidc(...)` 호출.
+   `profile` 스코프 덕에 클레임이 id_token에 담기므로 **userinfo 왕복이 없습니다**.
+   handle이 없으면 `OIDC_HANDLE_CLAIM_MISSING`으로 로그인을 중단합니다.
 4. `CustomOAuth2SuccessHandler.onAuthenticationSuccess`:
    - 자체 AT/RT 발급, 쿠키 2개를 Set-Cookie로 내려줌
-   - `https://{target_url}/oauth/callback?needSignup={bool}`로 리다이렉트
-   - `needSignup` = 현재 모집 중인 학기가 있고 아직 그 학기에 지원하지 않았을 때 true (`hiarc.official@gmail.com` 계정은 항상 false)
+   - `oauth2_target_url` 쿠키를 읽어 **CORS와 동일한 오리진 허용목록**으로 검증(경로를 제거한 origin만 비교)한 뒤
+     `https://{origin}/oauth/callback?needSignup={bool}&needEmailVerification={bool}`로 리다이렉트.
+     허용목록에 없으면 기본 오리진으로 폴백하고 warn 로그를 남깁니다(열린 리다이렉트 차단).
+   - `needSignup` = 모집 중인 학기가 있고 아직 지원하지 않았을 때 true (공식 계정은 항상 false)
+   - `needEmailVerification` = `emailVerifiedAt == null`
+
+### 계정 매핑·재바인딩 (`MemberService.fetchOrCreateFromOidc`)
+
+**1차 키는 항상 `sub`**입니다. handle은 표시·매칭용이며 식별자가 아닙니다.
+
+| 순서 | 조건 | 처리 |
+|---|---|---|
+| ① | `(LINEARSOLVE, sub)` 회원 존재 | 핸들이 달라졌으면 `syncBojHandle` 후 반환 |
+| ② | 핸들이 같은 `GOOGLE` 회원 존재 | LinearSolve로 **1회** 재바인딩 + `log.warn` 감사 기록 |
+| ③ | 핸들 주인이 그 외 provider | `HANDLE_ALREADY_LINKED` 거부 (계정 탈취 차단, fail closed) |
+| ④ | 매칭 없음 | 신규 GUEST 생성 (email은 null) |
+
+②가 기존 Google 회원의 유일한 이행 경로이며, `oauthProvider` 컬럼이 그 1회를 보장하는 안전장치입니다.
+
+## 홍익대 이메일 인증
+
+provider가 이메일도 학교 소속도 주지 않으므로, 이 인증이 **두 역할을 모두 대신**합니다.
+
+- **허용 도메인**: `mail.hongik.ac.kr`, `g.hongik.ac.kr` 두 개와 **완전 일치**할 때만 통과
+  (`HongikEmailPolicy`). 루트 도메인·서브도메인·와일드카드는 허용하지 않습니다.
+- **API**: `POST /auth/email/verification-codes` (발송, 202) →
+  `POST /auth/email/verification-codes/verify` (검증, 200 — `Member.email` + `emailVerifiedAt` 기록)
+- **코드**: `SecureRandom` 6자리, Redis TTL 5분. 키는 전부 TTL 기반이라 정리 스케줄러가 없습니다.
+- **무차별 대입 방어 4중**: 5분 TTL + 시도 5회 + 재발송 쿨다운 60초 + 일 10회 상한
+- **발송은 동기**입니다 (SMTP 타임아웃 5초). 비동기면 "코드는 있는데 메일은 안 온" 상태가 조용히 묻힙니다.
+  실패는 `EMAIL_SEND_FAILED`로 노출합니다.
+- 코드는 `{정규화이메일}:{코드}`로 저장되어 **발급받은 주소와 다른 주소로는 검증되지 않습니다.**
 
 ## JWT
 
@@ -78,7 +120,7 @@ global/properties/JwtProperties.java, CookieProperties.java
 `domain/common/role/MemberRole.java`:
 
 ```java
-GUEST      // Google 로그인 완료, signup 미완료
+GUEST      // OIDC 로그인 완료, 이메일 인증·signup 미완료
 ASSOCIATE  // signup 완료 (준회원)
 REGULAR    // 학회 가입 승인 완료 (학회원)
 ADMIN      // 관리자
@@ -109,15 +151,19 @@ CORS: `localhost:3000/5173`, `https://hiarc-official.com`, `https://*.hiarc-offi
 
 ## 가입 → 승인 라이프사이클
 
-1. **Google 로그인** → `GUEST` (email, oauthId만 보유)
-2. **`POST /auth/signup`** (`domain/auth/application/AuthService.signup`):
+전체 흐름은 **`GUEST` → (이메일 인증 + signup) → `ASSOCIATE` → 승인 → `REGULAR`** 입니다.
+
+1. **OIDC 로그인** → `GUEST` (oauthId=`sub`, bojHandle=provider handle 보유. **email은 null**)
+2. **이메일 인증** → `Member.email` + `emailVerifiedAt` 기록 (위 절 참고)
+3. **`POST /auth/signup`** (`domain/auth/application/AuthService.signup`):
    - 현재 모집 중인 학기가 있어야 함 (`RECRUITMENT_SEMESTER_NOT_IN_PROGRESS`)
-   - solved.ac API로 BOJ 핸들이 **홍익대학교 소속**인지 검증 ([EXTERNAL.md](EXTERNAL.md))
-   - 학번/핸들 중복 검사 후 회원 정보 저장, `completeSignup()`
+   - **`emailVerifiedAt == null`이면 `EMAIL_NOT_VERIFIED`로 차단** — solved.ac 소속 검증을 대체하는 관문입니다
+   - 요청에 `bojHandle`이 **없습니다**. 핸들은 로그인 시점에 확정되며 solved.ac 검증도 하지 않습니다
+   - 학번 중복 검사 후 회원 정보 저장, `completeSignup()`
    - `SemesterMember` 생성: 일반 지원자는 `PENDING_APPROVAL`, **군휴학(`MILITARY_LEAVE`)은 자동 승인** + 즉시 `REGULAR`
-3. **관리자 승인** (`domain/recruitment/application/AdminRecruitmentService`):
+4. **관리자 승인** (`domain/recruitment/application/AdminRecruitmentService`):
    - `SemesterMember.updateApplicationStatus(APPROVED)` + 명시적 save → 이벤트 발행 → `SemesterEventHandler`가 `REGULAR`를 파생
-4. **학기 전환** 시 스케줄러가 전원 강등 후 해당 학기 `SemesterMember` 기록 기준으로 재승격 ([SCHEDULER.md](SCHEDULER.md))
+5. **학기 전환** 시 스케줄러가 전원 강등 후 해당 학기 `SemesterMember` 기록 기준으로 재승격 ([SCHEDULER.md](SCHEDULER.md))
 
 ### 등급은 항상 파생값입니다
 
@@ -141,7 +187,10 @@ CORS: `localhost:3000/5173`, `https://hiarc-official.com`, `https://*.hiarc-offi
 - **회원 탈퇴**(`AdminMemberService.withdrawMember`) — `SemesterMember`(APPROVED 유지)와 **의도적으로 어긋나는**
   명령이므로 정책을 적용하지 않고 `ASSOCIATE`로 직접 강등합니다.
 
-`hiarc.official@gmail.com` 공식 계정은 needSignup 판정과 학기 롤오버 강등에서 하드코딩으로 제외됩니다.
+공식 계정은 needSignup 판정과 학기 롤오버 강등에서 제외됩니다. 판정 축은 **`hiarc.official-account.boj-handle`
+프로퍼티(BOJ 핸들, 대소문자 무시)** 입니다 — OIDC 로그인 직후에는 email이 null이라 기존 이메일 하드코딩은 NPE였고,
+그 주소(`gmail.com`)는 홍익대 이메일 인증을 통과할 수 없어 영원히 채워지지 않기 때문입니다.
+값이 틀리면 롤오버 때 공식 계정도 강등되므로 `HIARC_OFFICIAL_BOJ_HANDLE` 주입을 확인하세요.
 
 ---
 

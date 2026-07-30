@@ -10,7 +10,7 @@ HIARC-Platform-BE 프로젝트의 Claude Code 가이드입니다.
 
 홍익대학교 컴퓨터공학과 알고리즘 학회 **HI-ARC**의 플랫폼 백엔드 서버입니다.
 
-- **회원/학회원 관리**: Google OAuth2 로그인, 학회 가입 신청 및 승인, 학기별 학회원 관리
+- **회원/학회원 관리**: LinearSolve OIDC 로그인 + 홍익대 이메일 인증, 학회 가입 신청 및 승인, 학기별 학회원 관리
 - **스터디**: 스터디 개설/모집, 강의(회차)·과제·출석 관리, BOJ 스코어보드 연동
 - **레이팅**: solved.ac 연동 문제 수/티어 추적, 스트릭, 시즌·이벤트 기반 랭킹
 - **공지/수상/일정**: 공지사항, 수상 기록, 학회 일정 관리
@@ -21,8 +21,9 @@ HIARC-Platform-BE 프로젝트의 Claude Code 가이드입니다.
 - Java 17 + Spring Boot 3.4.x + Gradle (단일 모듈)
 - PostgreSQL (Supabase 호스팅) + Spring Data JPA + QueryDSL 5.1
 - Spring Modulith 1.3 (이벤트 레지스트리 전용 — 크로스 도메인 쓰기 전파, [EVENT.md](./.claude/EVENT.md))
-- Redis (Refresh Token 저장 전용)
-- Spring Security + Google OAuth2 로그인 + JWT (쿠키 기반)
+- Redis (Refresh Token · 이메일 인증 코드 저장, 둘 다 TTL 기반)
+- Spring Security + **LinearSolve OIDC** 로그인(PKCE S256 · discovery) + JWT (쿠키 기반)
+- spring-boot-starter-mail (홍익대 이메일 인증 코드 발송, SMTP 동기 발송)
 - AWS SDK v2: S3 (presigned URL), Lambda (BOJ/solved.ac 크롤링 위임)
 - springdoc-openapi (Swagger), Apache POI/OpenCSV (엑셀·CSV 내보내기)
 
