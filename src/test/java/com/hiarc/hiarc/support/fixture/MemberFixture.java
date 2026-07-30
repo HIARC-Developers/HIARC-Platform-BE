@@ -136,7 +136,6 @@ public final class MemberFixture {
                 false,
                 Grade.FRESHMAN,
                 null,
-                bojHandle,
                 List.of(),
                 null,
                 List.of(),

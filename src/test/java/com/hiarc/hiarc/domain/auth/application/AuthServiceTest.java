@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.auth.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
@@ -36,6 +37,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * {@link AuthService} 가드절 단위 테스트.
@@ -91,7 +93,6 @@ class AuthServiceTest {
                 false,
                 Grade.FRESHMAN,
                 absenceStatus,
-                "tourist",
                 List.of(),
                 null,
                 List.of(),
@@ -123,6 +124,39 @@ class AuthServiceTest {
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("이메일 인증을 마치지 않았으면 EMAIL_NOT_VERIFIED")
+        void emailNotVerified() {
+            Member currentMember = MemberFixture.guest(1L);
+            ReflectionTestUtils.setField(currentMember, "emailVerifiedAt", null);
+            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
+            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
+
+            assertThatThrownBy(() -> authService.signup(signupRequest()))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.EMAIL_NOT_VERIFIED);
+        }
+
+        @Test
+        @DisplayName("핸들은 요청이 아니라 로그인 시점 값이 유지되고 solved.ac 를 호출하지 않는다")
+        void keepsLoginHandleWithoutSolvedAcCall() {
+            Semester semester = SemesterFixture.recruitingNow(1L);
+            Member currentMember = MemberFixture.regular(1L, "login_handle");
+            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
+            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
+            when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
+                    .thenReturn(Optional.empty());
+            when(memberRepository.findByStudentId("C123456")).thenReturn(Optional.empty());
+
+            authService.signup(signupRequest());
+
+            assertThat(currentMember.getBojHandle()).isEqualTo("login_handle");
+            verifyNoInteractions(solvedAcService);
         }
 
         @Test
@@ -171,7 +205,6 @@ class AuthServiceTest {
             when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
                     .thenReturn(Optional.empty());
             when(memberRepository.findByStudentId("C123456")).thenReturn(Optional.empty());
-            when(memberRepository.findByBojHandle("tourist")).thenReturn(Optional.empty());
 
             authService.signup(signupRequest(AbsenceStatus.MILITARY_LEAVE));
 
@@ -190,7 +223,6 @@ class AuthServiceTest {
             when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
                     .thenReturn(Optional.empty());
             when(memberRepository.findByStudentId("C123456")).thenReturn(Optional.empty());
-            when(memberRepository.findByBojHandle("tourist")).thenReturn(Optional.empty());
 
             authService.signup(signupRequest());
 

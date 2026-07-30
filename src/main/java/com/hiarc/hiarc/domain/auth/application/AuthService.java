@@ -81,6 +81,12 @@ public class AuthService {
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
+        // 홍익대 이메일 인증이 solved.ac 소속 검증을 대신한다 — 미인증 상태의 가입은 여기서 끊는다.
+        // (회원 로딩 이후가 가장 이른 시점이라 학기 조회 바로 다음 자리에 둔다)
+        if (currentMember.getEmailVerifiedAt() == null) {
+            throw new GeneralException(ErrorStatus.EMAIL_NOT_VERIFIED);
+        }
+
         if (semesterMemberRepository
                 .findBySemesterAndMember(currentRecruitingSemester, currentMember)
                 .isPresent()) {
@@ -93,19 +99,8 @@ public class AuthService {
             throw new GeneralException(ErrorStatus.STUDENTID_CONFLICT);
         }
 
-        try {
-            solvedAcService.validateHandle(request.bojHandle());
-        } catch (HttpClientErrorException.NotFound e) {
-            throw new GeneralException(ErrorStatus.BOJ_USER_NOT_FOUND);
-        } catch (GeneralException e) {
-            throw new GeneralException(ErrorStatus.BOJ_USER_HAS_NO_ORGANIZATION);
-        }
-
-        Member bojHandleMember =
-                memberRepository.findByBojHandle(request.bojHandle()).orElse(null);
-        if (bojHandleMember != null && bojHandleMember != currentMember) {
-            throw new GeneralException(ErrorStatus.BOJ_HANDLE_DUPLICATED);
-        }
+        // solved.ac 핸들 검증·중복 확인은 없다 — 핸들은 사용자 입력이 아니라 OIDC 로그인에서 확정되며,
+        // (oauth_provider, oauth_id) 유니크와 핸들 재바인딩 규칙(MemberService §3.3)이 중복을 막는다.
 
         if (!request.languages().isEmpty()
                 && (request.languageLevel() == null || request.languageLevel().isBlank())) {
@@ -120,7 +115,6 @@ public class AuthService {
                 request.isDoubleMajor(),
                 request.grade(),
                 request.absenceStatus(),
-                request.bojHandle(),
                 request.languages(), // List<String> 그대로 전달
                 request.languageLevel(), // String 그대로 전달
                 request.motivations(), // List<String> 그대로 전달

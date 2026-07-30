@@ -204,7 +204,6 @@ public class Member {
             Boolean isDoubleMajor,
             Grade grade,
             AbsenceStatus absenceStatus,
-            String bojHandle,
             List<String> languagesList, // 다중 선택 리스트
             String languageLevel, // 단일 선택 문자열
             List<String> motivationsList, // 다중 선택 리스트
@@ -217,7 +216,7 @@ public class Member {
         this.isDoubleMajor = isDoubleMajor;
         this.grade = grade;
         this.absenceStatus = absenceStatus;
-        this.bojHandle = bojHandle;
+        // bojHandle 은 여기서 손대지 않는다 — 로그인 시점에 provider handle 로 확정되며 syncBojHandle 만이 갱신 경로다.
         updateSurvey(languagesList, languageLevel, motivationsList, expectedActivity);
     }
 
