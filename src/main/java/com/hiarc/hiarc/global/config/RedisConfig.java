@@ -24,6 +24,21 @@ public class RedisConfig {
     // Object 타입 필요시 다르게 구현해야 합니다.
     @Bean
     public RedisTemplate<String, String> refreshTokenRedisTemplate(RedisConnectionFactory factory) {
+        return stringRedisTemplate(factory);
+    }
+
+    /**
+     * 이메일 인증 코드·시도 횟수·쿨다운·일일 한도 전용 템플릿.
+     *
+     * <p>직렬화 설정은 RT 템플릿과 같지만 빈을 분리한다 — 같은 타입의 빈이 둘이므로 주입 측은 <b>필드명</b>({@code
+     * emailVerificationRedisTemplate})으로 대상을 특정한다.
+     */
+    @Bean
+    public RedisTemplate<String, String> emailVerificationRedisTemplate(RedisConnectionFactory factory) {
+        return stringRedisTemplate(factory);
+    }
+
+    private RedisTemplate<String, String> stringRedisTemplate(RedisConnectionFactory factory) {
         RedisTemplate<String, String> redisTemplate = new RedisTemplate<>();
         redisTemplate.setConnectionFactory(factory);
         redisTemplate.setKeySerializer(new StringRedisSerializer());
