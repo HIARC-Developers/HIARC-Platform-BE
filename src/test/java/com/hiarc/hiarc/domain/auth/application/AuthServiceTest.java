@@ -2,7 +2,6 @@ package com.hiarc.hiarc.domain.auth.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
@@ -22,7 +21,6 @@ import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
-import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.SemesterFixture;
@@ -42,7 +40,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 /**
  * {@link AuthService} 가드절 단위 테스트.
  *
- * <p>{@code SolvedAcService} 는 내부 {@code new RestTemplate()} 로 실제 HTTP 를 호출하므로 반드시 목킹한다(계획 함정 #4).
+ * <p>signup 은 더 이상 solved.ac 를 호출하지 않는다 — 소속 검증은 홍익대 이메일 인증이 대신하며, 핸들은 OIDC 로그인 시점에 확정된다. 그래서
+ * {@code SolvedAcService} 목이 필요 없다(의존성 자체가 제거됨).
  */
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -67,9 +66,6 @@ class AuthServiceTest {
 
     @Mock
     private SemesterMemberRepository semesterMemberRepository;
-
-    @Mock
-    private SolvedAcService solvedAcService;
 
     /** 순수 정책이므로 목킹하지 않고 실제 규칙을 주입한다 — 등급 파생이 정책과 일치하는지 함께 검증하기 위함. */
     @Spy
@@ -142,8 +138,8 @@ class AuthServiceTest {
         }
 
         @Test
-        @DisplayName("핸들은 요청이 아니라 로그인 시점 값이 유지되고 solved.ac 를 호출하지 않는다")
-        void keepsLoginHandleWithoutSolvedAcCall() {
+        @DisplayName("핸들은 요청이 아니라 로그인 시점 값이 그대로 유지된다")
+        void keepsLoginHandle() {
             Semester semester = SemesterFixture.recruitingNow(1L);
             Member currentMember = MemberFixture.regular(1L, "login_handle");
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
@@ -156,7 +152,6 @@ class AuthServiceTest {
             authService.signup(signupRequest());
 
             assertThat(currentMember.getBojHandle()).isEqualTo("login_handle");
-            verifyNoInteractions(solvedAcService);
         }
 
         @Test

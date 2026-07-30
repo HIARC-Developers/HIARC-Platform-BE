@@ -2,11 +2,9 @@ package com.hiarc.hiarc.domain.auth.api;
 
 import com.hiarc.hiarc.domain.auth.application.AuthService;
 import com.hiarc.hiarc.domain.auth.application.EmailVerificationService;
-import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
 import com.hiarc.hiarc.domain.auth.dto.request.EmailVerificationConfirmRequest;
 import com.hiarc.hiarc.domain.auth.dto.request.EmailVerificationSendRequest;
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
-import com.hiarc.hiarc.domain.auth.dto.response.BojHandleValidationResponse;
 import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentApplyResponse;
 import com.hiarc.hiarc.global.properties.CookieProperties;
@@ -30,13 +28,6 @@ public class AuthController {
     private final AuthService authService;
     private final EmailVerificationService emailVerificationService;
     private final CookieProperties cookieProperties;
-
-    // GUEST
-    @Operation(summary = "Boj Handle 유효성 검사", description = "가입 시에 핸들이 중복되거나 존재하는지 검증합니다.")
-    @PostMapping("/valid-handle")
-    public ResponseEntity<BojHandleValidationResponse> validateHandle(BojHandleValidationRequest request) {
-        return ResponseEntity.ok(authService.validateHandle(request));
-    }
 
     // GUEST — /auth/** 는 WebSecurityConfig 에서 이미 GUEST 이상만 허용된다(URL 레벨 가드와 이중화).
     @Operation(

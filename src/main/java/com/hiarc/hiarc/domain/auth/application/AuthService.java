@@ -1,8 +1,6 @@
 package com.hiarc.hiarc.domain.auth.application;
 
-import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
-import com.hiarc.hiarc.domain.auth.dto.response.BojHandleValidationResponse;
 import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
@@ -18,17 +16,14 @@ import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
-import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.HttpClientErrorException;
 
 @Service
 @RequiredArgsConstructor
@@ -41,32 +36,7 @@ public class AuthService {
     private final MemberUtil memberUtil;
     private final SemesterQueryService semesterQueryService;
     private final SemesterMemberRepository semesterMemberRepository;
-    private final SolvedAcService solvedAcService;
     private final MemberRolePolicy memberRolePolicy;
-
-    @Transactional(readOnly = true)
-    public BojHandleValidationResponse validateHandle(BojHandleValidationRequest request) {
-        String bojHandle = request.bojHandle();
-
-        try {
-            solvedAcService.validateHandle(bojHandle);
-        } catch (HttpClientErrorException.NotFound e) {
-            return BojHandleValidationResponse.notFound();
-        } catch (GeneralException e) {
-            return BojHandleValidationResponse.notHongik();
-        }
-
-        Optional<Member> memberOptional = memberRepository.findByBojHandle(bojHandle);
-        if (memberOptional.isPresent()) {
-            Member member = memberOptional.get();
-            Long currentMemberId = memberUtil.getCurrentMemberId().orElse(null);
-            if (!member.getId().equals(currentMemberId)) {
-                return BojHandleValidationResponse.duplicated();
-            }
-        }
-
-        return BojHandleValidationResponse.success();
-    }
 
     @Transactional
     public RecruitmentApplyResponse signup(SignupRequest request) {
