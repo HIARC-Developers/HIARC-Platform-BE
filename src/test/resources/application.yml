@@ -2,17 +2,29 @@ spring:
   profiles:
     active: local # 필수: LocalWebSecurityConfig(permitAll) 활성화
   security:
-    # 더미 OAuth2 등록 — CustomOAuth2AuthorizationRequestResolver(@Component, 프로필 무관)가
+    # 더미 OIDC 등록 — CustomOAuth2AuthorizationRequestResolver(@Component, 프로필 무관)가
     # ClientRegistrationRepository 를 주입받으므로 빈 생성용 최소 값만 제공한다.
     # (security 프로필을 include 하면 빈 placeholder 가 위 jwt 더미를 덮어쓰므로 프로필 대신 여기서 직접 선언)
+    #
+    # 운영 설정과 달리 issuer-uri 를 쓰지 않는다: issuer-uri 가 있으면 Spring 이 컨텍스트 기동 시점에
+    # discovery 문서를 가져오려고 실제 네트워크 호출을 하기 때문이다(§1 — 실제 OP 호출 금지).
+    # 대신 도달 불가능한 더미 endpoint 를 직접 지정해 ClientRegistration 만 성립시킨다.
     oauth2:
       client:
         registration:
-          google:
+          linearsolve:
             client-id: test-client-id
             client-secret: test-client-secret
-            scope:
-              - email
+            client-authentication-method: client_secret_basic
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: [openid, profile]
+        provider:
+          linearsolve:
+            authorization-uri: https://op.invalid/api/o/authorize
+            token-uri: https://op.invalid/api/o/token
+            jwk-set-uri: https://op.invalid/api/o/jwks
+            user-name-attribute: sub
   # 더미 SMTP — mail 프로필을 include 하지 않으므로 여기서 직접 선언한다.
   # 실제 발송은 IntegrationTestSupport 의 MailSender @MockBean 이 차단한다.
   mail:

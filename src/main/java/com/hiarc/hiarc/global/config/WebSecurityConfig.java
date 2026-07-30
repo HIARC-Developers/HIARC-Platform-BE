@@ -9,7 +9,6 @@ import com.hiarc.hiarc.global.security.jwt.JwtExceptionFilter;
 import com.hiarc.hiarc.global.security.oauth2.CookieOAuth2AuthorizationRequestRepository;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2AuthorizationRequestResolver;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2SuccessHandler;
-import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2UserService;
 import com.hiarc.hiarc.global.security.oauth2.CustomOidcUserService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -63,7 +62,6 @@ public class WebSecurityConfig {
             "https://*.hiarc-official.com",
             "https://local.test.hiarc-official.com:3000");
 
-    private final CustomOAuth2UserService customOAuth2UserService;
     private final CustomOidcUserService customOidcUserService;
     private final CustomOAuth2SuccessHandler customOAuthSuccessHandler;
     private final JwtExceptionFilter jwtExceptionFilter;
@@ -80,10 +78,8 @@ public class WebSecurityConfig {
                 .cors(corsConfigurer -> corsConfigurer.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .oauth2Login(
-                        // openid 스코프가 들어가면 principal 이 OidcUser 로 바뀌어 userService 경로는 타지 않는다.
-                        // 전환기에는 두 경로를 모두 배선해 두고, Google registration 이 사라지는 M2-5 에서 userService 를 걷어낸다.
-                        oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.userService(customOAuth2UserService)
-                                        .oidcUserService(customOidcUserService))
+                        // openid 스코프를 요청하므로 principal 은 항상 OidcUser 다 — OAuth2 userinfo 경로는 존재하지 않는다.
+                        oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.oidcUserService(customOidcUserService))
                                 .successHandler(customOAuthSuccessHandler)
                                 .authorizationEndpoint(authorization -> authorization
                                         .authorizationRequestResolver(
