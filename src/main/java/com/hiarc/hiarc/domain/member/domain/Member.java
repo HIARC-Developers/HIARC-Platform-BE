@@ -4,12 +4,13 @@ import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.global.security.oauth2.OidcMemberInfo;
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import lombok.*;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 
 @Getter
 @Entity
@@ -31,6 +32,12 @@ public class Member {
     private Grade grade;
 
     private String oauthId;
+
+    @Enumerated(EnumType.STRING)
+    private OauthProvider oauthProvider;
+
+    /** 홍익대 이메일 인증 완료 시각. null 이면 signup 이 차단된다. */
+    private LocalDateTime emailVerifiedAt;
 
     @Enumerated(EnumType.STRING)
     private MemberRole memberRole;
@@ -113,6 +120,8 @@ public class Member {
             String studentId,
             Grade grade,
             String oauthId,
+            OauthProvider oauthProvider,
+            LocalDateTime emailVerifiedAt,
             MemberRole memberRole,
             AdminRole adminRole,
             String department,
@@ -132,6 +141,8 @@ public class Member {
         this.studentId = studentId;
         this.grade = grade;
         this.oauthId = oauthId;
+        this.oauthProvider = oauthProvider;
+        this.emailVerifiedAt = emailVerifiedAt;
         this.memberRole = memberRole;
         this.adminRole = adminRole;
         this.department = department;
@@ -146,16 +157,39 @@ public class Member {
         this.expectedActivity = expectedActivity;
     }
 
-    // 기존 메서드들
-    public static Member createGuestOf(OAuth2User oAuth2User) {
+    /**
+     * OIDC 로그인으로 확보한 신원으로 게스트 회원을 만든다.
+     *
+     * <p>LinearSolve 는 이메일 클레임을 주지 않으므로 {@code email} 은 null 로 남고, 홍익대 이메일 인증 성공 시 {@link
+     * #verifyEmail(String)} 로 채워진다. 핸들은 사용자 입력이 아니라 provider 클레임에서 온다.
+     */
+    public static Member createGuestOf(OidcMemberInfo oidcMemberInfo) {
         return Member.builder()
-                .email((String) oAuth2User.getAttributes().get("email"))
-                .oauthId(oAuth2User.getName())
+                .oauthId(oidcMemberInfo.sub())
+                .oauthProvider(OauthProvider.LINEARSOLVE)
+                .bojHandle(oidcMemberInfo.handle())
                 .memberRole(MemberRole.GUEST)
                 .adminRole(AdminRole.NONE)
                 .isSignupCompleted(false)
                 .rating(Rating.createEmptyRating())
                 .build();
+    }
+
+    /** 홍익대 이메일 인증 성공 — 이메일과 인증 시각을 함께 기록한다(둘이 어긋나지 않도록 한 메서드로 묶는다). */
+    public void verifyEmail(String email) {
+        this.email = email;
+        this.emailVerifiedAt = LocalDateTime.now();
+    }
+
+    /** 레거시 Google 계정을 LinearSolve 신원으로 이관한다. 호출부(MemberService)에서 1회로 제한하고 감사 로그를 남긴다. */
+    public void rebindToLinearSolve(String sub) {
+        this.oauthId = sub;
+        this.oauthProvider = OauthProvider.LINEARSOLVE;
+    }
+
+    /** provider 가 내려준 정규화 핸들로 동기화한다. */
+    public void syncBojHandle(String handle) {
+        this.bojHandle = handle;
     }
 
     public void updateIntroduction(String introduction) {

@@ -18,6 +18,7 @@ import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.security.oauth2.OidcMemberInfo;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -36,11 +37,18 @@ public class MemberService {
     private final MemberUtil memberUtil;
     private final RatingQueryService ratingQueryService;
 
+    /**
+     * 레거시 OAuth2(userinfo) 로그인 경로. M2-3 에서 {@code fetchOrCreateFromOidc} 로 대체·삭제된다.
+     *
+     * <p>엔티티가 더 이상 {@code OAuth2User} 를 받지 않으므로 여기서 {@link OidcMemberInfo} 로 변환만 해 둔다. handle 클레임 추출은 OIDC
+     * 경로(M2-2)에서 이루어지므로 이 경로에서는 null 이다.
+     */
     @Transactional
     public Member fetchOrCreateFromOAuth(OAuth2User oAuth2User) {
         return memberRepository
                 .findByOauthId(oAuth2User.getName())
-                .orElseGet(() -> memberRepository.save(Member.createGuestOf(oAuth2User)));
+                .orElseGet(() ->
+                        memberRepository.save(Member.createGuestOf(new OidcMemberInfo(oAuth2User.getName(), null))));
     }
 
     @Transactional
