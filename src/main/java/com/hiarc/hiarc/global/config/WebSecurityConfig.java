@@ -10,6 +10,7 @@ import com.hiarc.hiarc.global.security.oauth2.CookieOAuth2AuthorizationRequestRe
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2AuthorizationRequestResolver;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2SuccessHandler;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2UserService;
+import com.hiarc.hiarc.global.security.oauth2.CustomOidcUserService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -48,6 +49,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class WebSecurityConfig {
 
     private final CustomOAuth2UserService customOAuth2UserService;
+    private final CustomOidcUserService customOidcUserService;
     private final CustomOAuth2SuccessHandler customOAuthSuccessHandler;
     private final JwtExceptionFilter jwtExceptionFilter;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -63,7 +65,10 @@ public class WebSecurityConfig {
                 .cors(corsConfigurer -> corsConfigurer.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .oauth2Login(
-                        oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.userService(customOAuth2UserService))
+                        // openid 스코프가 들어가면 principal 이 OidcUser 로 바뀌어 userService 경로는 타지 않는다.
+                        // 전환기에는 두 경로를 모두 배선해 두고, Google registration 이 사라지는 M2-5 에서 userService 를 걷어낸다.
+                        oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.userService(customOAuth2UserService)
+                                        .oidcUserService(customOidcUserService))
                                 .successHandler(customOAuthSuccessHandler)
                                 .authorizationEndpoint(authorization -> authorization
                                         .authorizationRequestResolver(

@@ -51,6 +51,18 @@ public class MemberService {
                         memberRepository.save(Member.createGuestOf(new OidcMemberInfo(oAuth2User.getName(), null))));
     }
 
+    /**
+     * OIDC 신원으로 회원을 조회하거나 생성한다.
+     *
+     * <p>지금은 레거시와 동일하게 sub 단독 조회에 위임한다. 재바인딩·핸들 동기화를 포함한 §3.3 4단계 규칙은 M2-3 에서 이 자리에 들어온다.
+     */
+    @Transactional
+    public Member fetchOrCreateFromOidc(OidcMemberInfo oidcMemberInfo) {
+        return memberRepository
+                .findByOauthId(oidcMemberInfo.sub())
+                .orElseGet(() -> memberRepository.save(Member.createGuestOf(oidcMemberInfo)));
+    }
+
     @Transactional
     public MemberProfileResponse getMyProfile() {
         Long memberId =

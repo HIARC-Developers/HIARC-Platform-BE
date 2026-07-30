@@ -5,8 +5,9 @@ import lombok.Getter;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 
+/** 레거시 OAuth2(userinfo) 로그인 principal. LinearSolve 전환이 끝나는 M2-5 에서 삭제된다. */
 @Getter
-public class CustomOAuth2User extends DefaultOAuth2User {
+public class CustomOAuth2User extends DefaultOAuth2User implements MemberPrincipal {
 
     private final Member member;
 

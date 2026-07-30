@@ -39,11 +39,12 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     public void onAuthenticationSuccess(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException, ServletException {
-        CustomOAuth2User oAuth2User = (CustomOAuth2User) authentication.getPrincipal();
+        // 구체 타입이 아니라 MemberPrincipal 로 좁혀 캐스팅한다 — OAuth2/OIDC 어느 경로든 동일하게 동작해야 한다.
+        MemberPrincipal principal = (MemberPrincipal) authentication.getPrincipal();
 
         // AT, RT 생성
-        String accessToken = jwtService.createAccessToken(oAuth2User.getMember());
-        String refreshToken = jwtService.createRefreshToken(oAuth2User.getMember());
+        String accessToken = jwtService.createAccessToken(principal.getMember());
+        String refreshToken = jwtService.createRefreshToken(principal.getMember());
 
         // AT, RT 쿠키 생성
         ResponseCookie accessTokenCookie = cookieProvider.generateAccessTokenCookie(accessToken);
@@ -65,9 +66,9 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     @Transactional(readOnly = true)
     protected String determineTargetUrl(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
-        CustomOAuth2User oAuth2User = (CustomOAuth2User) authentication.getPrincipal();
+        MemberPrincipal principal = (MemberPrincipal) authentication.getPrincipal();
 
-        boolean needSignup = determineNeedSignup(oAuth2User);
+        boolean needSignup = determineNeedSignup(principal);
 
         String targetUrl = request.getParameter("target_url");
 
@@ -86,7 +87,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     }
 
     @Transactional(readOnly = true)
-    protected boolean determineNeedSignup(CustomOAuth2User oAuth2User) {
+    protected boolean determineNeedSignup(MemberPrincipal principal) {
         Semester currentRecruitingSemester =
                 semesterQueryService.getCurrentRecruitingSemester().orElse(null);
 
@@ -94,7 +95,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
             return false; // 모집중이 아닐경우 false
         }
 
-        Member currentMember = oAuth2User.getMember();
+        Member currentMember = principal.getMember();
 
         if (currentMember.getEmail().equals("hiarc.official@gmail.com")) {
             return false;
