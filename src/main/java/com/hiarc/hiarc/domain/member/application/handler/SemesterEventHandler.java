@@ -12,6 +12,7 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberAdminRoleChangedEvent;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberStatusChangedEvent;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterStartedEvent;
+import com.hiarc.hiarc.global.properties.OfficialAccountProperties;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,12 +33,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SemesterEventHandler {
 
-    private static final String OFFICIAL_ACCOUNT_EMAIL = "hiarc.official@gmail.com";
-
     private final MemberRepository memberRepository;
     private final SemesterRepository semesterRepository;
     private final SemesterMemberRepository semesterMemberRepository;
     private final MemberRolePolicy memberRolePolicy;
+    private final OfficialAccountProperties officialAccountProperties;
 
     @ApplicationModuleListener
     public void handleSemesterStarted(SemesterStartedEvent event) {
@@ -114,7 +114,8 @@ public class SemesterEventHandler {
         List<Member> activeMembers =
                 memberRepository.findByMemberRoleOrMemberRole(MemberRole.REGULAR, MemberRole.ADMIN);
         for (Member member : activeMembers) {
-            if (OFFICIAL_ACCOUNT_EMAIL.equals(member.getEmail())) {
+            // OIDC 전환 후 이메일은 인증 전까지 null 이므로 BOJ 핸들로 공식 계정을 판정한다.
+            if (officialAccountProperties.matches(member.getBojHandle())) {
                 continue;
             }
             member.updateMemberRole(MemberRole.ASSOCIATE);

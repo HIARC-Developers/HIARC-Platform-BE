@@ -1,17 +1,18 @@
 package com.hiarc.hiarc.global.security.oauth2;
 
-import com.hiarc.hiarc.domain.member.application.MemberService;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.global.properties.JwtProperties;
+import com.hiarc.hiarc.global.config.WebSecurityConfig;
+import com.hiarc.hiarc.global.properties.OfficialAccountProperties;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import com.hiarc.hiarc.global.security.jwt.JwtService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -20,6 +21,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.PatternMatchUtils;
+import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @Slf4j
@@ -27,12 +30,20 @@ import org.springframework.web.util.UriComponentsBuilder;
 @RequiredArgsConstructor
 public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
-    private final JwtProperties jwtProperties;
+    /**
+     * 복귀 주소를 결정하지 못했을 때 쓰는 오리진.
+     *
+     * <p>이 시점에는 AT/RT 쿠키가 이미 발급된 뒤라 예외를 던지면 사용자는 "로그인은 됐지만 아무 데도 못 가는" 오류 화면에 갇힌다. 리다이렉트 대상은 어차피 허용목록
+     * 안으로 제한되므로 열린 리다이렉트 위험 없이 폴백하는 편이 낫다 — 대신 warn 을 남겨 오설정을 추적한다.
+     */
+    private static final String DEFAULT_FRONTEND_ORIGIN = "https://hiarc-official.com";
+
     private final JwtService jwtService;
     private final CookieProvider cookieProvider;
-    private final MemberService memberService;
     private final SemesterQueryService semesterQueryService;
     private final SemesterMemberRepository semesterMemberRepository;
+    private final CookieOAuth2AuthorizationRequestRepository authorizationRequestRepository;
+    private final OfficialAccountProperties officialAccountProperties;
 
     @Override
     @Transactional(readOnly = true)
@@ -67,23 +78,17 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     protected String determineTargetUrl(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
         MemberPrincipal principal = (MemberPrincipal) authentication.getPrincipal();
+        Member member = principal.getMember();
 
-        boolean needSignup = determineNeedSignup(principal);
+        String origin = resolveFrontendOrigin(request);
+        // 복귀 주소는 1회용이다 — 소비 즉시 만료시킨다.
+        authorizationRequestRepository.expireTargetUrl(response);
 
-        String targetUrl = request.getParameter("target_url");
-
-        /*
-                // OAuth2 redirect_uri에서 target_url 파라미터 추출
-                String originalDomain = extractTargetUrlFromRequest(request);
-
-                // 원본 도메인이 있으면 해당 도메인으로, 없으면 기본 도메인으로 리다이렉트
-                String baseUrl = determineBaseUrl(originalDomain);
-        */
-
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString("https://" + targetUrl + "/oauth/callback")
-                .queryParam("needSignup", needSignup);
-
-        return builder.build().toUriString();
+        return UriComponentsBuilder.fromUriString(origin + "/oauth/callback")
+                .queryParam("needSignup", determineNeedSignup(principal))
+                .queryParam("needEmailVerification", member.getEmailVerifiedAt() == null)
+                .build()
+                .toUriString();
     }
 
     @Transactional(readOnly = true)
@@ -97,7 +102,8 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
 
         Member currentMember = principal.getMember();
 
-        if (currentMember.getEmail().equals("hiarc.official@gmail.com")) {
+        // 공식 계정은 가입 대상이 아니다. OIDC 로그인 직후 email 은 null 이므로 핸들로 판정한다.
+        if (officialAccountProperties.matches(currentMember.getBojHandle())) {
             return false;
         }
 
@@ -110,35 +116,44 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
         return true;
     }
 
-    private String extractTargetUrlFromRequest(HttpServletRequest request) {
-        String targetUrl = request.getParameter("target_url");
-
-        if (targetUrl != null && !targetUrl.trim().isEmpty()) {
-            // target_url이 전체 URL인 경우 도메인만 추출
-            try {
-                String domain =
-                        UriComponentsBuilder.fromUriString(targetUrl).build().getHost();
-                if (domain != null) {
-                    return domain;
-                }
-            } catch (Exception e) {
-                // target_url이 이미 도메인인 경우 그대로 사용
-                return targetUrl;
-            }
+    /** 인가 요청 시 쿠키에 담아 둔 복귀 주소를 꺼내 허용목록으로 검증한다. */
+    private String resolveFrontendOrigin(HttpServletRequest request) {
+        Optional<String> targetUrl = authorizationRequestRepository.loadTargetUrl(request);
+        if (targetUrl.isEmpty()) {
+            return DEFAULT_FRONTEND_ORIGIN;
         }
 
-        return null;
+        String origin = toOrigin(targetUrl.get());
+        if (origin == null || !isAllowedOrigin(origin)) {
+            log.warn("허용되지 않은 target_url 이라 기본 오리진으로 폴백합니다: {}", targetUrl.get());
+            return DEFAULT_FRONTEND_ORIGIN;
+        }
+        return origin;
     }
 
-    private String determineBaseUrl(String originalDomain) {
-        if (originalDomain != null && !originalDomain.trim().isEmpty()) {
-            // 원본 도메인이 있다면 해당 도메인 사용
-            // HTTPS 프로토콜 사용 (보안상 권장)
-            return "https://" + originalDomain;
+    /**
+     * {@code scheme://host[:port]} 만 남긴다.
+     *
+     * <p>경로를 남기면 {@code https://evil.com/x.hiarc-official.com} 같은 문자열이 와일드카드 패턴에 걸려 허용목록을 우회할 수 있다.
+     */
+    private String toOrigin(String targetUrl) {
+        try {
+            String candidate = targetUrl.contains("://") ? targetUrl : "https://" + targetUrl;
+            UriComponents uri = UriComponentsBuilder.fromUriString(candidate).build();
+            if (uri.getHost() == null) {
+                return null;
+            }
+            String scheme = uri.getScheme() == null ? "https" : uri.getScheme();
+            String origin = scheme + "://" + uri.getHost();
+            return uri.getPort() == -1 ? origin : origin + ":" + uri.getPort();
+        } catch (IllegalArgumentException e) {
+            log.warn("target_url 파싱 실패: {}", targetUrl);
+            return null;
         }
+    }
 
-        // 원본 도메인이 없다면 기본 도메인 사용
-        // TODO: prod에서 localhost 변경 필요
-        return "https://localhost:3000";
+    private boolean isAllowedOrigin(String origin) {
+        return WebSecurityConfig.ALLOWED_FRONTEND_ORIGIN_PATTERNS.stream()
+                .anyMatch(pattern -> PatternMatchUtils.simpleMatch(pattern, origin));
     }
 }

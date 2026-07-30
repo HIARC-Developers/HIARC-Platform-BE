@@ -14,6 +14,12 @@ spring:
               - email
 
 
+hiarc:
+  official-account:
+    # 학기 롤오버 강등에서 제외되는 학회 공식 계정. OIDC 전환 후 이메일이 null 이므로 BOJ 핸들로 판정한다.
+    # 실제 핸들을 확인해 환경변수로 주입할 것 — 값이 틀리면 롤오버 시 공식 계정도 강등된다.
+    boj-handle: ${HIARC_OFFICIAL_BOJ_HANDLE:hiarc_official}
+
 jwt:
   secret-key: ${JWT_SECRET_KEY:}
   access-token-exp_seconds: ${JWT_ACCESS_TOKEN_EXP_TIME:3600}
