@@ -8,18 +8,18 @@ import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.properties.LambdaProperties;
 import com.hiarc.hiarc.global.solvedac.dto.SolvedProblemDto;
 import com.hiarc.hiarc.global.solvedac.dto.TierDto;
-import com.hiarc.hiarc.global.solvedac.dto.response.OrganizationResponse;
 import java.io.IOException;
-import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
 
+/**
+ * solved.ac 연동 — 문제 수·티어 조회 전용.
+ *
+ * <p>홍익대 소속 검증({@code validateHandle})은 제거됐다. 소속 확인은 이제 홍익대 이메일 인증이 담당하며, 그 결과 이 클래스에서 직접
+ * {@code RestTemplate} 으로 solved.ac 를 호출하던 경로도 함께 사라졌다 — 남은 두 조회는 모두 Lambda 위임이다.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -28,26 +28,6 @@ public class SolvedAcService {
     private final LambdaService lambdaService;
     private final LambdaProperties lambdaProperties;
     private final ObjectMapper objectMapper;
-
-    public void validateHandle(String handle) {
-        String requestUrl = "https://solved.ac/api/v3/user/organizations?handle=" + handle;
-        RestTemplate restTemplate = new RestTemplate();
-
-        ResponseEntity<List<OrganizationResponse>> response = restTemplate.exchange(
-                requestUrl, HttpMethod.GET, null, new ParameterizedTypeReference<List<OrganizationResponse>>() {});
-
-        List<OrganizationResponse> organizations = response.getBody();
-
-        if (organizations == null || organizations.isEmpty()) {
-            throw new GeneralException(ErrorStatus.BOJ_USER_HAS_NO_ORGANIZATION);
-        }
-
-        boolean exists = organizations.stream().anyMatch(org -> "홍익대학교".equals(org.name()));
-
-        if (!exists) {
-            throw new GeneralException(ErrorStatus.BOJ_USER_HAS_NO_ORGANIZATION);
-        }
-    }
 
     public SolvedProblemDto fetchProblemStats(String handle) {
         try {
