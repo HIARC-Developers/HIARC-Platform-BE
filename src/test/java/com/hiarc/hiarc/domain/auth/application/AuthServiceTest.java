@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.auth.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
@@ -66,6 +67,9 @@ class AuthServiceTest {
 
     @Mock
     private SemesterMemberRepository semesterMemberRepository;
+
+    @Mock
+    private SignupDraftService signupDraftService;
 
     /** 순수 정책이므로 목킹하지 않고 실제 규칙을 주입한다 — 등급 파생이 정책과 일치하는지 함께 검증하기 위함. */
     @Spy
@@ -222,6 +226,47 @@ class AuthServiceTest {
             authService.signup(signupRequest());
 
             assertThat(currentMember.getMemberRole()).isEqualTo(MemberRole.GUEST);
+        }
+
+        @Test
+        @DisplayName("가입이 확정되면 임시 저장된 폼을 지운다")
+        void clearsSignupDraftOnSuccess() {
+            Semester semester = SemesterFixture.recruitingNow(1L);
+            Member currentMember = MemberFixture.guest(1L);
+            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
+            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
+            when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
+                    .thenReturn(Optional.empty());
+            when(memberRepository.findByStudentId("C123456")).thenReturn(Optional.empty());
+
+            authService.signup(signupRequest());
+
+            verify(signupDraftService).clear(1L);
+        }
+
+        @Test
+        @DisplayName("이전 학기 신청 이력이 있어도 신규 모집 학기에는 다시 신청할 수 있다")
+        void allowsReapplyInNewSemester() {
+            Semester previous = SemesterFixture.recruitingNow(1L);
+            Semester current = SemesterFixture.recruitingNow(2L);
+            Member returning = MemberFixture.guest(1L);
+            // 이전 학기 신청 이력은 남아 있지만, 중복 검사는 '현재 모집 학기' 로만 스코프된다.
+            SemesterMember previousApplication = SemesterMember.createApprovedSemesterMember(previous, returning);
+            assertThat(previousApplication).isNotNull();
+
+            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(current));
+            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberRepository.findById(1L)).thenReturn(Optional.of(returning));
+            when(semesterMemberRepository.findBySemesterAndMember(current, returning))
+                    .thenReturn(Optional.empty());
+            when(memberRepository.findByStudentId("C123456")).thenReturn(Optional.of(returning));
+
+            authService.signup(signupRequest());
+
+            // 기존 Member 행을 그대로 재사용하고, 새 학기 SemesterMember 만 추가한다.
+            verify(semesterMemberRepository).save(org.mockito.ArgumentMatchers.any(SemesterMember.class));
+            assertThat(returning.getIsSignupCompleted()).isTrue();
         }
     }
 

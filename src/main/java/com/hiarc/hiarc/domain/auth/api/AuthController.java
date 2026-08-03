@@ -2,10 +2,13 @@ package com.hiarc.hiarc.domain.auth.api;
 
 import com.hiarc.hiarc.domain.auth.application.AuthService;
 import com.hiarc.hiarc.domain.auth.application.EmailVerificationService;
+import com.hiarc.hiarc.domain.auth.application.SignupDraftService;
 import com.hiarc.hiarc.domain.auth.dto.request.EmailVerificationConfirmRequest;
 import com.hiarc.hiarc.domain.auth.dto.request.EmailVerificationSendRequest;
+import com.hiarc.hiarc.domain.auth.dto.request.SignupDraftRequest;
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
 import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
+import com.hiarc.hiarc.domain.auth.dto.response.SignupDraftResponse;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentApplyResponse;
 import com.hiarc.hiarc.global.properties.CookieProperties;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,6 +30,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final EmailVerificationService emailVerificationService;
+    private final SignupDraftService signupDraftService;
     private final CookieProperties cookieProperties;
 
     // GUEST — /auth/** 는 WebSecurityConfig 에서 이미 GUEST 이상만 허용된다(URL 레벨 가드와 이중화).
@@ -55,6 +59,34 @@ public class AuthController {
     @PostMapping("/signup")
     public ResponseEntity<RecruitmentApplyResponse> signup(@RequestBody @Valid SignupRequest request) {
         return ResponseEntity.ok(authService.signup(request));
+    }
+
+    // GUEST
+    @Operation(
+            summary = "가입 폼 임시 저장",
+            description = "작성 중인 회원가입 폼을 저장합니다. 모든 필드가 선택 항목이며, 이메일 인증 전에 이탈해도 이어서 작성할 수 있게 합니다.")
+    @PreAuthorize("hasAnyRole('GUEST','ASSOCIATE','REGULAR','ADMIN')")
+    @PutMapping("/signup/draft")
+    public ResponseEntity<Void> saveSignupDraft(@RequestBody SignupDraftRequest request) {
+        signupDraftService.save(request);
+        return ResponseEntity.noContent().build();
+    }
+
+    // GUEST
+    @Operation(summary = "가입 폼 임시 저장 조회", description = "저장해 둔 회원가입 폼을 돌려줍니다. 없으면 exists=false 입니다.")
+    @PreAuthorize("hasAnyRole('GUEST','ASSOCIATE','REGULAR','ADMIN')")
+    @GetMapping("/signup/draft")
+    public ResponseEntity<SignupDraftResponse> getSignupDraft() {
+        return ResponseEntity.ok(signupDraftService.find());
+    }
+
+    // GUEST
+    @Operation(summary = "가입 폼 임시 저장 삭제", description = "저장해 둔 회원가입 폼을 지웁니다.")
+    @PreAuthorize("hasAnyRole('GUEST','ASSOCIATE','REGULAR','ADMIN')")
+    @DeleteMapping("/signup/draft")
+    public ResponseEntity<Void> deleteSignupDraft() {
+        signupDraftService.clear();
+        return ResponseEntity.noContent().build();
     }
 
     // GUEST

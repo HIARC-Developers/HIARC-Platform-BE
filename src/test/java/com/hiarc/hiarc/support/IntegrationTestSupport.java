@@ -5,6 +5,7 @@ import com.hiarc.hiarc.global.aws.S3Service;
 import com.hiarc.hiarc.global.boj.BojService;
 import com.hiarc.hiarc.global.mail.MailSender;
 import com.hiarc.hiarc.global.redis.RefreshTokenRedisService;
+import com.hiarc.hiarc.global.redis.SignupDraftRedisService;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -49,6 +50,9 @@ public abstract class IntegrationTestSupport {
 
     @MockBean
     protected RefreshTokenRedisService refreshTokenRedisService;
+
+    @MockBean
+    protected SignupDraftRedisService signupDraftRedisService;
 
     @MockBean
     protected MailSender mailSender;

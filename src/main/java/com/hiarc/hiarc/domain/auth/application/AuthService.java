@@ -37,6 +37,7 @@ public class AuthService {
     private final SemesterQueryService semesterQueryService;
     private final SemesterMemberRepository semesterMemberRepository;
     private final MemberRolePolicy memberRolePolicy;
+    private final SignupDraftService signupDraftService;
 
     @Transactional
     public RecruitmentApplyResponse signup(SignupRequest request) {
@@ -104,6 +105,10 @@ public class AuthService {
         semesterMemberRepository.save(semesterMember);
         currentMember.completeSignup();
 
+        // 가입이 확정되면 draft 는 역할을 다한다. 트랜잭션이 뒤에서 롤백되면 Redis 삭제는 되돌아오지 않지만,
+        // 그 경우 draft 가 남는 쪽이 사용자 입력을 지키는 방향이라 보상 로직을 두지 않는다.
+        signupDraftService.clear(currentMemberId);
+
         return new RecruitmentApplyResponse(
                 currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE
                         ? currentRecruitingSemester.getRecruitment().getMilitaryDescription()
@@ -122,7 +127,7 @@ public class AuthService {
                 .findBySemesterAndMember(currentSemester, currentMember)
                 .orElse(null);
 
-        return MyInfoResponse.of(currentMember, semesterMember);
+        return MyInfoResponse.of(currentMember, semesterMember, signupDraftService.exists(currentMember.getId()));
     }
 
     public void refreshJwtAndRotate(Cookie refreshTokenCookie, HttpServletResponse response) {
