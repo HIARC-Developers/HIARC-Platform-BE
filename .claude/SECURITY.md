@@ -38,22 +38,39 @@ global/properties/JwtProperties.java, CookieProperties.java,
 
 ## OIDC 로그인 흐름
 
-1. 프론트가 `/oauth2/authorization/linearsolve?target_url={frontend-origin}`으로 진입
+1. 프론트가 `/oauth2/authorization/linearsolve?target_url={로그인 전 보던 전체 URL}`로 진입
+   (오리진만 줘도 되고, 딥링크 복귀가 필요하면 경로·쿼리까지 그대로 넘깁니다)
 2. `CustomOAuth2AuthorizationRequestResolver`가 PKCE(S256)를 붙여 인가 요청을 만들고,
    `CookieOAuth2AuthorizationRequestRepository`가 authorization request를 `oauth2_auth_request` 쿠키에,
    복귀 주소를 `oauth2_target_url` 쿠키에 **분리 저장**합니다 (세션이 STATELESS이므로 쿠키를 씀).
    `redirect_uri`는 **가공하지 않습니다** — 완전 일치 요구 때문입니다.
+   복귀 주소는 저장 전에 퍼센트 인코딩합니다 — `,`·`;`는 URL에는 합법이지만 cookie-octet 위반이라
+   인코딩하지 않으면 그런 딥링크 하나에 인가 시작이 500으로 죽습니다. 원문 512자를 넘으면 저장하지 않습니다.
 3. 로그인 성공 시 `CustomOidcUserService`(`extends OidcUserService`)가 id_token에서 `sub`와
    `handle`(없으면 `preferred_username`) 클레임을 뽑아 `MemberService.fetchOrCreateFromOidc(...)` 호출.
    `profile` 스코프 덕에 클레임이 id_token에 담기므로 **userinfo 왕복이 없습니다**.
    handle이 없으면 `OIDC_HANDLE_CLAIM_MISSING`으로 로그인을 중단합니다.
 4. `CustomOAuth2SuccessHandler.onAuthenticationSuccess`:
    - 자체 AT/RT 발급, 쿠키 2개를 Set-Cookie로 내려줌
-   - `oauth2_target_url` 쿠키를 읽어 **CORS와 동일한 오리진 허용목록**으로 검증(경로를 제거한 origin만 비교)한 뒤
-     `https://{origin}/oauth/callback?needSignup={bool}&needEmailVerification={bool}`로 리다이렉트.
-     허용목록에 없으면 기본 오리진으로 폴백하고 warn 로그를 남깁니다(열린 리다이렉트 차단).
+   - `oauth2_target_url` 쿠키를 읽어 **오리진과 경로를 따로** 검증한 뒤
+     `https://{origin}/oauth/callback?needSignup={bool}&needEmailVerification={bool}[&redirectPath={경로}]`로 리다이렉트
    - `needSignup` = 모집 중인 학기가 있고 아직 지원하지 않았을 때 true (공식 계정은 항상 false)
    - `needEmailVerification` = `emailVerifiedAt == null`
+
+**복귀 주소 검증** — 오리진과 경로는 분리해서 다룹니다.
+
+- **오리진**: 경로를 제거한 `scheme://host[:port]`만 **CORS와 동일한 허용목록**과 대조합니다.
+  허용목록에 없으면 기본 오리진으로 폴백하고 warn 로그를 남깁니다(열린 리다이렉트 차단).
+  경로를 붙인 채 비교하면 `https://evil.com/x.hiarc-official.com`이 와일드카드 패턴을 통과하므로,
+  **경로는 허용목록 비교 문자열에 절대 넣지 않습니다**.
+- **경로**: 오리진 판정과 무관한 별도 필드로만 다루며, 형식만 봅니다 — 선행 `/` 필수, `//`·`\`·`%2F`·`%5C` 거부.
+  파서가 `//`를 정규화하지만 계약을 코드로 남겨 둡니다. 경로만 어긋나면 오리진은 살리고 경로만 버립니다.
+- **인코딩**: `redirectPath`는 `UriUtils.encode`(= JS `encodeURIComponent`)로 인코딩합니다.
+  `UriComponentsBuilder#encode`로는 부족합니다 — `/`와 `?`는 query에서 합법이라 남고, 딥링크 쿼리에 `&`가 있으면
+  파라미터가 쪼개집니다. **프론트는 `decodeURIComponent`를 정확히 한 번** 적용한 뒤 클라이언트 라우팅하세요
+  (두 번 디코딩하면 오픈 리다이렉트가 됩니다).
+- 이 시점엔 AT/RT 쿠키가 이미 나갔으므로 어떤 실패에서도 **예외를 던지지 않습니다** — 던지면 사용자가
+  "로그인은 됐지만 아무 데도 못 가는" 화면에 갇힙니다.
 
 ### 계정 매핑·재바인딩 (`MemberService.fetchOrCreateFromOidc`)
 
@@ -81,6 +98,35 @@ provider가 이메일도 학교 소속도 주지 않으므로, 이 인증이 **�
 - **발송은 동기**입니다 (SMTP 타임아웃 5초). 비동기면 "코드는 있는데 메일은 안 온" 상태가 조용히 묻힙니다.
   실패는 `EMAIL_SEND_FAILED`로 노출합니다.
 - 코드는 `{정규화이메일}:{코드}`로 저장되어 **발급받은 주소와 다른 주소로는 검증되지 않습니다.**
+
+## 가입 이어쓰기 (draft)
+
+이메일 인증을 마치기 전에 이탈해도 입력값이 남아 있어야 합니다. 무엇이 어디에 남는지가 핵심입니다.
+
+| 대상 | 저장 위치 | 이탈 후 생존 |
+|---|---|---|
+| 계정(Member 행) | DB — OIDC 로그인 즉시 생성 (`fetchOrCreateFromOidc`) | ✅ 영구 |
+| 이메일 인증 **완료** | DB — `Member.emailVerifiedAt` | ✅ 영구 (재인증 불필요) |
+| 이메일 인증 **코드** | Redis `email:verify:*` | ⏳ 5분 TTL |
+| 제출 전 가입 폼 | Redis `signup:draft:{memberId}` | ⏳ `signup-draft.ttl-days` (기본 30일) |
+
+- **API**: `PUT/GET/DELETE /auth/signup/draft`. 요청 DTO(`SignupDraftRequest`)는 `SignupRequest`와 필드가 같지만
+  **검증 애노테이션이 없습니다** — 부분 입력을 받는 게 목적이라 여기서 필수값을 요구하면 중간 저장이 불가능합니다.
+  값의 유효성은 최종 제출 시점에 `SignupRequest`가 판정합니다.
+- **왜 DB가 아니라 Redis인가**: 스키마 마이그레이션 회피만이 아닙니다. 아직 검증되지 않은 학번을 `member` 테이블에
+  올려 두면 `AuthService.signup`의 학번 중복 검사가 **남의 가입을 막습니다**. draft는 제출 전까지 도메인 밖에 둡니다.
+- 복원할 수 없는 payload(스키마 변경 등)는 **없는 것으로 취급**합니다. 예외를 던지면 가입 화면 진입 자체가 막힙니다.
+- 가입이 확정되면 draft를 지웁니다. 트랜잭션이 뒤에서 롤백되면 Redis 삭제는 되돌아오지 않지만, 그 경우
+  draft가 남는 쪽이 사용자 입력을 지키는 방향이라 보상 로직을 두지 않습니다.
+
+**단계 판정은 `GET /auth/me`**가 담당합니다 — `needEmailVerification`, `isSignupCompleted`, `hasSignupDraft`.
+이 값들이 없으면 OAuth 콜백 쿼리로 한 번 받은 뒤 AT 쿠키만 들고 SPA에 재진입한 사용자가 자신이 어느 단계인지
+알 수 없어 이어서 작성할 수 없습니다.
+
+> **이전 학기 회원의 재가입**: `Member`는 학기와 무관한 영속 엔티티이고 학기별 소속만 `SemesterMember`로 분리됩니다.
+> 중복 신청 검사가 **현재 모집 학기로만 스코프**되므로 과거 학기 이력이 있어도 신규 학기 신청이 통과하며,
+> 기존 Member 행을 그대로 재사용하고 새 `SemesterMember`만 추가합니다. 폼 프리필은
+> `GET /members/my-signup-info`를 쓰세요(설문 4개 필드는 미포함 — 매 학기 다시 받습니다).
 
 ## JWT
 
