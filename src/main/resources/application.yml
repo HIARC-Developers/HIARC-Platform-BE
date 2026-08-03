@@ -18,6 +18,10 @@ spring:
   jpa:
     open-in-view: false
 
+signup-draft:
+  # 모집 기간(보통 1~2주)을 넉넉히 덮는 값. draft 는 제출 전 입력값이라 영구 보관 대상이 아니다.
+  ttl-days: 30
+
 boj:
   username: ${BOJ_USERNAME:}
   password: ${BOJ_PASSWORD:}

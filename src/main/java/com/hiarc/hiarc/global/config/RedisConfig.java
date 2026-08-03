@@ -38,6 +38,12 @@ public class RedisConfig {
         return stringRedisTemplate(factory);
     }
 
+    /** 제출 전 가입 폼(JSON 문자열) 전용 템플릿. 위와 같은 이유로 빈을 분리한다. */
+    @Bean
+    public RedisTemplate<String, String> signupDraftRedisTemplate(RedisConnectionFactory factory) {
+        return stringRedisTemplate(factory);
+    }
+
     private RedisTemplate<String, String> stringRedisTemplate(RedisConnectionFactory factory) {
         RedisTemplate<String, String> redisTemplate = new RedisTemplate<>();
         redisTemplate.setConnectionFactory(factory);

@@ -7,6 +7,7 @@ import com.hiarc.hiarc.global.properties.LambdaProperties;
 import com.hiarc.hiarc.global.properties.MailProperties;
 import com.hiarc.hiarc.global.properties.OfficialAccountProperties;
 import com.hiarc.hiarc.global.properties.S3Properties;
+import com.hiarc.hiarc.global.properties.SignupDraftProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,7 +18,8 @@ import org.springframework.context.annotation.Configuration;
     LambdaProperties.class,
     MailProperties.class,
     EmailVerificationProperties.class,
-    OfficialAccountProperties.class
+    OfficialAccountProperties.class,
+    SignupDraftProperties.class
 })
 @Configuration
 public class PropertiesConfig {}
