@@ -165,6 +165,55 @@ class CookieOAuth2AuthorizationRequestRepositoryTest {
     }
 
     @Test
+    @DisplayName("경로·쿼리가 붙은 복귀 주소도 그대로 왕복한다")
+    void targetUrlWithPathRoundTrips() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setParameter("target_url", "https://hiarc-official.com/study/12?tab=board&sort=new");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        repository.saveAuthorizationRequest(authorizationRequest(), request, response);
+
+        assertThat(repository.loadTargetUrl(requestWithCookiesFrom(response)))
+                .contains("https://hiarc-official.com/study/12?tab=board&sort=new");
+    }
+
+    @Test
+    @DisplayName("','·';' 가 섞인 복귀 주소도 예외 없이 저장된다 — 인코딩하지 않으면 여기서 인가 시작이 죽는다")
+    void targetUrlWithCookieUnsafeCharsIsStored() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        // ',' 와 ';' 는 RFC 3986 sub-delims 라 URL 에 인코딩 없이 들어올 수 있지만 cookie-octet 위반이다.
+        String targetUrl = "https://hiarc-official.com/study;id=12?tags=algo,ps";
+        request.setParameter("target_url", targetUrl);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        repository.saveAuthorizationRequest(authorizationRequest(), request, response);
+
+        assertThat(setCookieHeaderFor(response, TARGET_URL_COOKIE_NAME)).isNotNull();
+        assertThat(repository.loadTargetUrl(requestWithCookiesFrom(response))).contains(targetUrl);
+    }
+
+    @Test
+    @DisplayName("길이 상한을 넘는 복귀 주소는 저장하지 않는다")
+    void oversizedTargetUrlIsNotStored() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setParameter("target_url", "https://hiarc-official.com/" + "a".repeat(512));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        repository.saveAuthorizationRequest(authorizationRequest(), request, response);
+
+        assertThat(setCookieHeaderFor(response, TARGET_URL_COOKIE_NAME)).isNull();
+    }
+
+    @Test
+    @DisplayName("복귀 주소 쿠키가 손상되었으면 빈 값으로 취급한다")
+    void corruptedTargetUrlCookieYieldsEmpty() {
+        MockHttpServletRequest forged = new MockHttpServletRequest();
+        forged.setCookies(new Cookie(TARGET_URL_COOKIE_NAME, "%zz"));
+
+        assertThat(repository.loadTargetUrl(forged)).isEmpty();
+    }
+
+    @Test
     @DisplayName("쿠키가 없거나 위조되었으면 null 을 반환한다")
     void invalidCookieYieldsNull() {
         assertThat(repository.loadAuthorizationRequest(new MockHttpServletRequest()))

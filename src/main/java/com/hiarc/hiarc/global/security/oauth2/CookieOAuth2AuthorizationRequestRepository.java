@@ -11,6 +11,9 @@ import java.io.IOException;
 import java.io.ObjectInputFilter;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +32,10 @@ import org.springframework.web.util.WebUtils;
  *
  * <p>프론트 복귀 주소({@code target_url})는 <b>redirect_uri 에 붙이지 않고</b> 별도 쿠키로 나른다 — LinearSolve 는 redirect_uri 를
  * 문자 단위로 완전 일치 비교하기 때문이다. 이 쿠키는 인가 요청 제거 시점이 아니라 성공 핸들러가 소비한 뒤 만료된다.
+ *
+ * <p>복귀 주소는 오리진뿐 아니라 경로·쿼리까지 담으므로 쿠키에 넣기 전에 퍼센트 인코딩한다. {@code ResponseCookie} 는 {@code ','} 와 {@code ';'} 를
+ * cookie-octet 위반으로 보고 {@link IllegalArgumentException} 을 던지는데, 이 둘은 RFC 3986 의 sub-delims 라 URL 경로·쿼리에
+ * 인코딩 없이 들어올 수 있다(예: {@code ?tags=algo,ps}). 인코딩하지 않으면 그런 딥링크 하나에 인가 시작이 500 으로 죽는다.
  */
 @Slf4j
 @Component
@@ -41,6 +48,14 @@ public class CookieOAuth2AuthorizationRequestRepository
 
     /** 인가 왕복은 수 초~수십 초면 끝난다. 오래 남겨 둘 이유가 없다. */
     private static final long COOKIE_MAX_AGE_SECONDS = 180L;
+
+    /**
+     * 복귀 주소 원문 길이 상한.
+     *
+     * <p>쿠키 4KB 한도를 {@code oauth2_auth_request} 와 나눠 쓰므로 복귀 주소가 그 예산을 잠식하면 안 된다. 초과분은 저장하지 않고 버리며, 성공 핸들러가
+     * 기본 오리진으로 폴백한다 — 로그인 자체를 막는 것보다 낫다.
+     */
+    private static final int MAX_TARGET_URL_LENGTH = 512;
 
     /**
      * 쿠키 값은 클라이언트가 조작할 수 있으므로 역직렬화 대상을 화이트리스트로 제한한다.
@@ -68,9 +83,14 @@ public class CookieOAuth2AuthorizationRequestRepository
         addCookie(response, AUTHORIZATION_REQUEST_COOKIE_NAME, serialize(authorizationRequest));
 
         String targetUrl = request.getParameter(TARGET_URL_PARAMETER);
-        if (targetUrl != null && !targetUrl.isBlank()) {
-            addCookie(response, TARGET_URL_COOKIE_NAME, targetUrl);
+        if (targetUrl == null || targetUrl.isBlank()) {
+            return;
         }
+        if (targetUrl.length() > MAX_TARGET_URL_LENGTH) {
+            log.warn("target_url 이 길이 상한({})을 넘어 저장하지 않는다: {}자", MAX_TARGET_URL_LENGTH, targetUrl.length());
+            return;
+        }
+        addCookie(response, TARGET_URL_COOKIE_NAME, URLEncoder.encode(targetUrl, StandardCharsets.UTF_8));
     }
 
     @Override
@@ -85,7 +105,18 @@ public class CookieOAuth2AuthorizationRequestRepository
 
     /** 성공 핸들러가 복귀 주소를 읽을 때 사용한다. */
     public Optional<String> loadTargetUrl(HttpServletRequest request) {
-        return readCookie(request, TARGET_URL_COOKIE_NAME);
+        return readCookie(request, TARGET_URL_COOKIE_NAME).flatMap(this::decodeTargetUrl);
+    }
+
+    /** 조작·손상된 쿠키는 복귀 주소 부재와 동일하게 취급한다(성공 핸들러가 기본 오리진으로 폴백). */
+    private Optional<String> decodeTargetUrl(String encoded) {
+        try {
+            return Optional.of(URLDecoder.decode(encoded, StandardCharsets.UTF_8))
+                    .filter(value -> !value.isBlank());
+        } catch (IllegalArgumentException e) {
+            log.warn("target_url 쿠키 복원 실패 — 쿠키를 무시한다: {}", e.getMessage());
+            return Optional.empty();
+        }
     }
 
     /** 복귀 주소 소비 후 호출한다. */

@@ -202,6 +202,89 @@ class CustomOAuth2SuccessHandlerTest {
     }
 
     @Test
+    @DisplayName("복귀 주소의 경로를 redirectPath 로 보존한다")
+    void preservesDeepLinkPath() throws Exception {
+        String redirect = redirectFor(MemberFixture.guest(1L), "https://hiarc-official.com/study/12");
+
+        assertThat(redirect).startsWith("https://hiarc-official.com/oauth/callback");
+        assertThat(redirect).contains("redirectPath=%2Fstudy%2F12");
+    }
+
+    @Test
+    @DisplayName("경로의 쿼리도 함께 보존하며, '&' 가 있어도 파라미터가 쪼개지지 않는다")
+    void preservesDeepLinkQuery() throws Exception {
+        String redirect =
+                redirectFor(MemberFixture.guest(1L), "https://hiarc-official.com/study/12?tab=board&sort=new");
+
+        // '&' 가 인코딩되지 않으면 sort=new 가 별도 파라미터로 떨어져 나간다.
+        assertThat(redirect).contains("redirectPath=%2Fstudy%2F12%3Ftab%3Dboard%26sort%3Dnew");
+        assertThat(redirect).doesNotContain("&sort=new");
+    }
+
+    @Test
+    @DisplayName("쿼리에 콤마가 들어가도 온전히 왕복한다 (쿠키 인코딩 회귀 방지)")
+    void preservesCommaInQuery() throws Exception {
+        String redirect = redirectFor(MemberFixture.guest(1L), "https://hiarc-official.com/study?tags=algo,ps");
+
+        assertThat(redirect).contains("redirectPath=%2Fstudy%3Ftags%3Dalgo%2Cps");
+    }
+
+    @Test
+    @DisplayName("오리진만 있으면 redirectPath 를 붙이지 않는다")
+    void omitsRedirectPathWhenOriginOnly() throws Exception {
+        assertThat(redirectFor(MemberFixture.guest(1L), "https://hiarc-official.com"))
+                .doesNotContain("redirectPath");
+        assertThat(redirectFor(MemberFixture.guest(1L), "https://hiarc-official.com/"))
+                .doesNotContain("redirectPath");
+    }
+
+    @Test
+    @DisplayName("이중 슬래시는 파서가 정규화해 같은 오리진의 경로로만 남는다 (protocol-relative 로 새지 않는다)")
+    void doubleSlashNeverEscapesOrigin() throws Exception {
+        String redirect = redirectFor(MemberFixture.guest(1L), "https://hiarc-official.com//evil.example.com");
+
+        assertThat(redirect).startsWith("https://hiarc-official.com/oauth/callback");
+        // %2F%2F 가 아니라 %2F 하나 — 프론트가 디코딩해도 "/evil.example.com" 이라 오리진을 벗어나지 못한다.
+        assertThat(redirect).contains("redirectPath=%2Fevil.example.com");
+        assertThat(redirect).doesNotContain("%2F%2Fevil");
+    }
+
+    @Test
+    @DisplayName("퍼센트 인코딩된 슬래시가 섞인 경로는 버린다 (프론트가 두 번 디코딩하면 //evil.com 이 된다)")
+    void rejectsEncodedSlashPath() throws Exception {
+        String redirect = redirectFor(MemberFixture.guest(1L), "https://hiarc-official.com/%2F%2Fevil.example.com");
+
+        assertThat(redirect).startsWith("https://hiarc-official.com/oauth/callback");
+        assertThat(redirect).doesNotContain("redirectPath");
+    }
+
+    @Test
+    @DisplayName("스킴 없는 //evil.com 은 오리진 판정에서 걸러 기본 오리진으로 폴백한다")
+    void fallsBackForSchemeRelativeTargetUrl() throws Exception {
+        String redirect = redirectFor(MemberFixture.guest(1L), "//evil.example.com/x");
+
+        assertThat(redirect).startsWith("https://hiarc-official.com/oauth/callback");
+        assertThat(redirect).doesNotContain("redirectPath");
+    }
+
+    @Test
+    @DisplayName("역슬래시가 섞인 경로는 버린다 (브라우저가 '/' 로 정규화한다)")
+    void rejectsBackslashPath() throws Exception {
+        String redirect = redirectFor(MemberFixture.guest(1L), "https://hiarc-official.com/\\evil.example.com");
+
+        assertThat(redirect).doesNotContain("redirectPath");
+    }
+
+    @Test
+    @DisplayName("오리진이 허용목록 밖이면 경로도 함께 버린다")
+    void dropsPathWhenOriginDisallowed() throws Exception {
+        String redirect = redirectFor(MemberFixture.guest(1L), "https://evil.example.com/study/12");
+
+        assertThat(redirect).startsWith("https://hiarc-official.com/oauth/callback");
+        assertThat(redirect).doesNotContain("redirectPath");
+    }
+
+    @Test
     @DisplayName("AT/RT 쿠키를 Set-Cookie 로 내려보낸다")
     void setsAuthCookies() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
