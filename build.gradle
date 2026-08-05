@@ -40,9 +40,12 @@ dependencies {
 	// --- 보안 및 JWT ---
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
-	implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
-	implementation 'io.jsonwebtoken:jjwt-impl:0.11.5'
-	implementation 'io.jsonwebtoken:jjwt-jackson:0.11.5'
+	implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
+	runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.13.0'
+	// JSON 직렬화는 gson 을 쓴다. jjwt-jackson 은 Jackson 2(com.fasterxml) 에 묶여 있고
+	// Spring Boot 4 는 Jackson 3(tools.jackson) 이 기본이라 Jackson 2 가 클래스패스에
+	// 되살아나는 것을 피한다. jjwt 에는 Jackson 3 모듈이 없다.
+	runtimeOnly 'io.jsonwebtoken:jjwt-gson:0.13.0'
 
 	// --- Redis 및 캐시 ---
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
