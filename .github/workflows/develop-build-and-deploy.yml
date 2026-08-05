@@ -19,12 +19,12 @@ jobs:
       - name: Checkout a Git repository
         uses: actions/checkout@v7
 
-      # JDK 17 버전으로 세팅
-      - name: Set up JDK 17
+      # JDK 25 버전으로 세팅
+      - name: Set up JDK 25
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '25'
 
       # Gradlew 실행 허용
       - name: Run chmod to make gradlew executable
