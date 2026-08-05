@@ -20,6 +20,7 @@ HIARC-Platform-BE 프로젝트의 Claude Code 가이드입니다.
 
 - Java 17 + Spring Boot 3.4.x + Gradle (단일 모듈)
 - PostgreSQL (Supabase 호스팅) + Spring Data JPA + QueryDSL 5.1
+- Flyway (스키마 마이그레이션 — dev/prod 모두 `ddl-auto: validate`, [db/migration/README.md](./src/main/resources/db/migration/README.md))
 - Spring Modulith 1.3 (이벤트 레지스트리 전용 — 크로스 도메인 쓰기 전파, [EVENT.md](./.claude/EVENT.md))
 - Redis (Refresh Token · 이메일 인증 코드 저장, 둘 다 TTL 기반)
 - Spring Security + **LinearSolve OIDC** 로그인(PKCE S256 · discovery) + JWT (쿠키 기반)
@@ -48,6 +49,10 @@ HIARC-Platform-BE 프로젝트의 Claude Code 가이드입니다.
 ```
 
 - QueryDSL Q클래스는 `src/main/generated`에 생성되며 `clean` 시 삭제됩니다.
+- **스키마를 바꾸는 엔티티 변경은 `src/main/resources/db/migration/`에 마이그레이션을 함께 추가**해야 합니다.
+  dev/prod가 `ddl-auto: validate`라 빠뜨리면 배포 시 기동이 실패합니다. 테스트는 H2 `create-drop`이라
+  잡아주지 못하니 작성 규칙과 검증 절차는 [db/migration/README.md](./src/main/resources/db/migration/README.md)를 따르세요.
+  한 번 적용된 마이그레이션 파일은 절대 수정하지 말고 새 버전을 추가합니다.
 - `compileJava` 시 `updateGitHooks` 태스크가 `scripts/pre-commit`을 `.git/hooks`에 자동 설치합니다. 이 훅은 커밋 전에 `spotlessApply`를 실행하고 변경된 파일을 다시 스테이징합니다.
 - 로컬 기본 프로필은 `local`이며, 이때 Spring Security는 전부 permitAll입니다 (`LocalWebSecurityConfig`).
 

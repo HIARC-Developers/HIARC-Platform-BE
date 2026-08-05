@@ -54,14 +54,31 @@ spring:
 
 | 프로필 | 용도 | 특징 |
 |--------|------|------|
-| `local` (기본) | 로컬 개발 | 전용 yml 없음. `datasource` 그룹 미포함 → DB 설정은 직접 구성 필요. `LocalWebSecurityConfig`로 **전부 permitAll** |
-| `test` | **dev 서버** (주의: 테스트 코드용이 아님) | `ddl-auto: update`, 쿠키명 `test-access`/`test-refresh`, Swagger 활성 |
-| `prod` | 운영 서버 | `ddl-auto: none`, 쿠키명 `access`/`refresh`, **Swagger 비활성** |
+| `local` (기본) | 로컬 개발 | 전용 yml 없음. `datasource` 그룹 미포함 → 별도 설정이 없으면 인메모리 H2로 폴백(Flyway는 off). `LocalWebSecurityConfig`로 **전부 permitAll** |
+| `test` | **dev 서버** (주의: 테스트 코드용이 아님) | `ddl-auto: validate`, 쿠키명 `test-access`/`test-refresh`, Swagger 활성 |
+| `prod` | 운영 서버 | `ddl-auto: validate`, 쿠키명 `access`/`refresh`, **Swagger 비활성** |
 | `security` | (항상 포함) | LinearSolve OIDC 등록, `jwt.*`, `cookie.domain`, `hiarc.official-account.*`, `forward-headers-strategy: framework` |
 | `aws` | (항상 포함) | S3 버킷, Lambda 함수명 |
 | `modulith` | (항상 포함) | 이벤트 레지스트리 설정 |
 | `mail` | (항상 포함) | SMTP 접속 정보, 이메일 인증 정책값(`email-verification.*`) |
-| `datasource` | (test/prod 그룹) | PostgreSQL(`POSTGRESQL_*` env), Redis host `redis` |
+| `datasource` | (test/prod 그룹) | PostgreSQL(`POSTGRESQL_*` env), Redis host `redis`, **Flyway 설정** |
+
+### 스키마 관리 (Flyway)
+
+스키마는 **Flyway가 소유**한다. dev·prod 모두 `ddl-auto: validate`라 마이그레이션을 빠뜨리면
+기동 시점에 검증 실패로 드러난다. 마이그레이션은 `src/main/resources/db/migration/`에 있고,
+작성·검증 규칙은 같은 디렉터리의 [`README.md`](../src/main/resources/db/migration/README.md)를 따른다.
+
+| 환경 | 스키마 생성 주체 |
+|---|---|
+| 운영 / dev 서버 | Flyway (기동 시 자동 적용). 기존 DB는 `baseline-on-migrate`로 `V1`을 건너뛴다 |
+| 테스트 | Hibernate `create-drop` (H2). **Flyway 비활성** — 마이그레이션 SQL은 CI에서 검증되지 않는다 |
+| `local` | Hibernate (H2 폴백). **Flyway 비활성** — `application.yml`에서 기본 off, `datasource` 프로필에서만 on |
+
+- 한 번 적용된 마이그레이션 파일은 **절대 수정하지 않는다**(`validate-on-migrate`가 체크섬을 검사).
+- 롤백 워크플로가 없어 DB는 되돌아가지 않으므로 **additive 변경만** 넣는다.
+- Flyway는 세션 수준 advisory lock을 쓴다. Supabase transaction mode 풀러(6543)로는 실패할 수 있으니
+  `POSTGRESQL_PORT`가 세션 풀러/직접 연결(5432)인지 확인할 것.
 
 ### 설정 파일 목록 (`src/main/resources/`)
 

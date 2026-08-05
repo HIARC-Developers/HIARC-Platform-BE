@@ -34,6 +34,7 @@ public class Member {
     private String oauthId;
 
     @Enumerated(EnumType.STRING)
+    @Column(length = 20, nullable = false)
     private OauthProvider oauthProvider;
 
     /** 홍익대 이메일 인증 완료 시각. null 이면 signup 이 차단된다. */

@@ -157,54 +157,26 @@ public void handleSemesterStarted(SemesterStartedEvent event) { ... }
 
 ---
 
-## 운영 반영 가이드 (배포 전 수동 DDL)
+## 운영 반영 가이드 (Flyway 마이그레이션)
 
-prod는 `ddl-auto: none`이라 아래 DDL 2건을 **배포 전 운영 DB(PostgreSQL)에 수동 적용**해야 한다.
-개발 서버(profile test, `ddl-auto: update`)와 테스트(H2 create-drop)는 자동 반영된다.
+**수동 DDL은 더 이상 없다.** 아래 2건은 Flyway 마이그레이션으로 관리되며 기동 시 자동 적용된다.
 
-### 1. event_publication 테이블 생성 — 배포 전 필수
+| 마이그레이션 | 내용 |
+|---|---|
+| `V3__create_event_publication.sql` | `event_publication` 테이블 + `completion_date` 인덱스 |
+| `V2__add_semester_audit_columns.sql` | `semester`·`semester_member` 감사 4컬럼 + Member FK |
 
-events-jpa 백엔드는 스키마 자동 초기화를 제공하지 않으므로(위 개요 참조) 아래 DDL이 필요하다.
-(컬럼 정의는 테스트 환경에서 Hibernate 생성 스키마를 실측한 값)
+`src/main/resources/db/migration/` 에 있고, 작성 규칙은 같은 디렉터리의 `README.md`를 따른다.
 
-```sql
-CREATE TABLE IF NOT EXISTS event_publication (
-    id               UUID NOT NULL,
-    publication_date TIMESTAMP(6) WITH TIME ZONE,
-    completion_date  TIMESTAMP(6) WITH TIME ZONE,
-    event_type       VARCHAR(255),
-    listener_id      VARCHAR(255),
-    serialized_event VARCHAR(255),
-    PRIMARY KEY (id)
-);
-```
+> **주의 — `event_publication`은 자동 생성되지 않는다.**
+> `application-modulith.yml`의 `spring.modulith.events.jdbc.schema-initialization.enabled: true`는
+> **JDBC 백엔드 전용 속성**이라 무시된다. 실제 의존성은 `spring-modulith-starter-jpa`이고, 이 테이블은
+> 라이브러리 엔티티(`DefaultJpaEventPublication`) 매핑에서 나온다. 즉 `ddl-auto`가 만들지 않으면 없고,
+> 없으면 이벤트 발행이 조용히 실패한다. 이제 `V3`가 유일한 생성 지점이다.
 
-### 2. semester·semester_member 감사 컬럼 추가 — 배포 전 필수
-
-M1-6에서 두 엔티티가 `BaseEntity`를 상속하면서 감사 4컬럼이 additive로 추가되었다. 컬럼명은 `BaseEntity`의
-실제 물리명 기준이다(`created_member_id`/`modified_member_id`는 `@JoinColumn` 명시값 — Member FK).
-
-```sql
-ALTER TABLE semester
-    ADD COLUMN IF NOT EXISTS created_at TIMESTAMP(6),
-    ADD COLUMN IF NOT EXISTS last_modified_at TIMESTAMP(6),
-    ADD COLUMN IF NOT EXISTS created_member_id BIGINT,
-    ADD COLUMN IF NOT EXISTS modified_member_id BIGINT;
-
-ALTER TABLE semester
-    ADD CONSTRAINT fk_semester_created_member FOREIGN KEY (created_member_id) REFERENCES member (member_id),
-    ADD CONSTRAINT fk_semester_modified_member FOREIGN KEY (modified_member_id) REFERENCES member (member_id);
-
-ALTER TABLE semester_member
-    ADD COLUMN IF NOT EXISTS created_at TIMESTAMP(6),
-    ADD COLUMN IF NOT EXISTS last_modified_at TIMESTAMP(6),
-    ADD COLUMN IF NOT EXISTS created_member_id BIGINT,
-    ADD COLUMN IF NOT EXISTS modified_member_id BIGINT;
-
-ALTER TABLE semester_member
-    ADD CONSTRAINT fk_semester_member_created_member FOREIGN KEY (created_member_id) REFERENCES member (member_id),
-    ADD CONSTRAINT fk_semester_member_modified_member FOREIGN KEY (modified_member_id) REFERENCES member (member_id);
-```
+`serialized_event`는 마이그레이션에서 `TEXT`로 만든다. Hibernate는 `String`을 `varchar(255)`로 만들지만
+이벤트 JSON은 255자를 넘길 수 있고, Hibernate `validate`는 길이를 검사하지 않아 `TEXT`여도 통과한다.
+(개발 서버에 남아 있던 `varchar(255)`도 `V3`가 함께 넓힌다.)
 
 ### 조회 SQL 예시
 

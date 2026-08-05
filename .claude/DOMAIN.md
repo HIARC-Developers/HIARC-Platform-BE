@@ -97,7 +97,8 @@ public class Member {
 > `createGuestOf`는 **`OAuth2User`가 아니라 `OidcMemberInfo(sub, handle)` record**를 받습니다 — 엔티티가 Spring
 > Security 타입에 의존하지 않게 하려는 의도이며, 픽스처·서비스 모두 이 경계를 지납니다. `bojHandle`은 더 이상 사용자 입력이
 > 아니라 OIDC handle 클레임에서 오고, `email`은 홍익대 이메일 인증 성공 시에만 채워집니다 ([SECURITY.md](./SECURITY.md)).
-> 유니크 인덱스 `(oauth_provider, oauth_id)`는 운영 DB에 **수동 DDL로 적용**해야 합니다.
+> 유니크 인덱스 `(oauth_provider, oauth_id)`는 엔티티에 선언되어 있지 않고
+> `V4__add_member_oidc_columns.sql` 마이그레이션이 유일한 생성 지점입니다 — 테스트(H2)에서는 강제되지 않습니다.
 
 컨벤션:
 

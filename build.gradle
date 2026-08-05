@@ -33,6 +33,10 @@ dependencies {
 
 	runtimeOnly 'com.h2database:h2'
 
+	// --- DB 마이그레이션 (Flyway 10, PostgreSQL 모듈 분리되어 둘 다 필요) ---
+	implementation 'org.flywaydb:flyway-core'
+	runtimeOnly 'org.flywaydb:flyway-database-postgresql'
+
 	// --- 보안 및 JWT ---
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'

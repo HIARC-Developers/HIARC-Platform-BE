@@ -3,6 +3,6 @@ spring:
     events:
       republish-outstanding-events-on-restart: false
       completion-mode: update # 완료 행을 삭제하지 않고 유지(이력 보존)
-      jdbc:
-        schema-initialization:
-          enabled: true
+      # event_publication 테이블은 V3 마이그레이션이 만든다.
+      # (spring.modulith.events.jdbc.schema-initialization 은 JDBC 백엔드 전용 속성이라
+      #  starter-jpa 를 쓰는 여기서는 무시된다 — .claude/EVENT.md 참고)
