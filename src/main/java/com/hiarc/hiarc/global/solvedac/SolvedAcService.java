@@ -1,18 +1,18 @@
 package com.hiarc.hiarc.global.solvedac;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hiarc.hiarc.global.aws.LambdaService;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.properties.LambdaProperties;
 import com.hiarc.hiarc.global.solvedac.dto.SolvedProblemDto;
 import com.hiarc.hiarc.global.solvedac.dto.TierDto;
-import java.io.IOException;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * solved.ac 연동 — 문제 수·티어 조회 전용.
@@ -37,7 +37,7 @@ public class SolvedAcService {
 
             return objectMapper.treeToValue(responseNode, SolvedProblemDto.class);
 
-        } catch (IOException e) { // 직렬화 실패
+        } catch (JacksonException e) { // 직렬화 실패 (Jackson 3 은 unchecked)
             log.error("Failed to process Lambda response for problem stats", e);
             throw new RuntimeException("Lambda 응답 처리 중 오류가 발생했습니다.", e);
         } catch (Exception e) {
@@ -53,7 +53,7 @@ public class SolvedAcService {
 
             return objectMapper.treeToValue(responseNode, TierDto.class);
 
-        } catch (IOException e) { // 직렬화 실패
+        } catch (JacksonException e) { // 직렬화 실패 (Jackson 3 은 unchecked)
             log.error("Failed to process Lambda response for problem stats", e);
             throw new RuntimeException("Lambda 응답 처리 중 오류가 발생했습니다.", e);
         } catch (Exception e) {

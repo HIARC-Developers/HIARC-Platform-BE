@@ -1,6 +1,5 @@
 package com.hiarc.hiarc.global.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hiarc.hiarc.global.common.apiPayload.ApiResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.BaseErrorCode;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -36,6 +35,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
 @Configuration

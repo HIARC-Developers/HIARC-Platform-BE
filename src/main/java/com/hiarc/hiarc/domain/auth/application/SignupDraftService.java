@@ -1,7 +1,5 @@
 package com.hiarc.hiarc.domain.auth.application;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hiarc.hiarc.domain.auth.dto.request.SignupDraftRequest;
 import com.hiarc.hiarc.domain.auth.dto.response.SignupDraftResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -11,6 +9,8 @@ import com.hiarc.hiarc.global.util.MemberUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * 제출 전 가입 폼을 보관·복원한다.
@@ -55,7 +55,7 @@ public class SignupDraftService {
     private String serialize(SignupDraftRequest request) {
         try {
             return objectMapper.writeValueAsString(request);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("가입 폼 draft 직렬화 실패", e);
             throw new GeneralException(ErrorStatus.INTERNAL_SERVER_ERROR);
         }
@@ -69,7 +69,7 @@ public class SignupDraftService {
     private SignupDraftRequest deserialize(String payload) {
         try {
             return objectMapper.readValue(payload, SignupDraftRequest.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("가입 폼 draft 복원 실패 — 없는 것으로 취급한다: {}", e.getMessage());
             return null;
         }

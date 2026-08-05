@@ -1,10 +1,7 @@
 package com.hiarc.hiarc.global.aws;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -13,6 +10,9 @@ import software.amazon.awssdk.services.lambda.LambdaClient;
 import software.amazon.awssdk.services.lambda.model.InvocationType;
 import software.amazon.awssdk.services.lambda.model.InvokeRequest;
 import software.amazon.awssdk.services.lambda.model.InvokeResponse;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
 @Service
@@ -38,7 +38,7 @@ public class LambdaService {
             if (rootNode.has("errorMessage")) {
                 log.error(
                         "Lambda function error: {}",
-                        rootNode.get("errorMessage").asText());
+                        rootNode.get("errorMessage").asString());
                 throw new RuntimeException("Lambda 함수 실행 중 오류가 발생했습니다.");
             }
 
@@ -46,10 +46,12 @@ public class LambdaService {
                 throw new RuntimeException("람다 함수 실패");
             }
 
-            String bodyString = rootNode.get("body").asText();
+            String bodyString = rootNode.get("body").asString();
             return objectMapper.readTree(bodyString);
 
-        } catch (IOException e) {
+        } catch (JacksonException e) {
+            // Jackson 3 의 파싱 예외는 unchecked(JacksonException extends RuntimeException) 다.
+            // Jackson 2 시절 IOException 을 잡던 자리를 그대로 대체한다.
             throw new GeneralException(ErrorStatus.BAD_REQUEST); // 역직렬화 실패
         }
     }

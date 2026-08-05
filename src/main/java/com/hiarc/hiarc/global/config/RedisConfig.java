@@ -1,7 +1,7 @@
 package com.hiarc.hiarc.global.config;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.autoconfigure.data.redis.RedisProperties;
+import org.springframework.boot.data.redis.autoconfigure.DataRedisProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -13,7 +13,8 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 @RequiredArgsConstructor
 public class RedisConfig {
 
-    private final RedisProperties redisProperties;
+    // Boot 4 에서 RedisProperties → DataRedisProperties 로 이름과 패키지가 함께 바뀌었다.
+    private final DataRedisProperties redisProperties;
 
     @Bean
     public RedisConnectionFactory redisConnectionFactory() {
