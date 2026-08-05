@@ -118,7 +118,7 @@ public class WebSecurityConfig {
                         // Member API
                         .requestMatchers("/members/my-signup-info")
                         .hasAnyRole("GUEST", "ASSOCIATE", "REGULAR", "ADMIN")
-                        .requestMatchers("members/me/**")
+                        .requestMatchers("/members/me/**")
                         .hasAnyRole("ASSOCIATE", "REGULAR", "ADMIN")
                         .requestMatchers("/members/**")
                         .hasAnyRole("REGULAR", "ADMIN")
