@@ -40,9 +40,9 @@ domain/study/
 └── dto/request|response/
 ```
 
-- 모든 도메인이 모든 계층을 갖지는 않습니다. `auth`, `recruitment`, `schedule`은 자체 엔티티 없이 다른 도메인의 엔티티를 재사용합니다.
+- 모든 도메인이 모든 계층을 갖지는 않습니다. `auth`, `recruitment`, `schedule`은 자체 엔티티 없이 다른 도메인의 엔티티를 재사용합니다. 다만 `auth`는 엔티티 없이도 `domain/service/`를 가집니다 — 홍익대 이메일 허용 도메인 정책(`HongikEmailPolicy`)이 무상태 순수 규칙이라 서비스가 아니라 도메인 계층에 놓였습니다.
 - `domain/common/`에는 공유 요소가 있습니다: `BaseEntity`, `Attachment`, `Image`, `role/`(`MemberRole`, `AdminRole`), `status/`(`ActiveStatus`, `ApplicationStatus`), `vo/time/`(`DateRange`, `DateTimeRange`, `TimeRange`).
-- `global/` 구조: `common/apiPayload/`(응답 규격), `common/exception/`, `config/`, `security/`(`jwt/`, `oauth2/`, `cookie/`), `redis/`, `aws/`, `boj/`, `solvedac/`, `properties/`, `util/`.
+- `global/` 구조: `common/apiPayload/`(응답 규격), `common/exception/`, `config/`, `security/`(`jwt/`, `oauth2/`, `cookie/`), `redis/`, `mail/`, `aws/`, `boj/`, `solvedac/`, `properties/`, `util/`.
 
 ### 도메인 간 통신
 
@@ -77,12 +77,28 @@ public class Member {
     @Enumerated(EnumType.STRING)
     private MemberRole memberRole;
 
+    private String oauthId;            // LinearSolve sub (OIDC 1차 키)
+
+    @Enumerated(EnumType.STRING)
+    private OauthProvider oauthProvider; // GOOGLE(레거시) / LINEARSOLVE
+
+    private LocalDateTime emailVerifiedAt; // null 이면 signup 차단
+
     // 풍부한 도메인 메서드
-    public static Member createGuestOf(OAuth2User oAuth2User) { ... }
+    public static Member createGuestOf(OidcMemberInfo oidcMemberInfo) { ... }
+    public void verifyEmail(String email) { ... }        // email + emailVerifiedAt 동시 기록
+    public void rebindToLinearSolve(String sub) { ... }  // 레거시 Google 계정 이관 (1회)
+    public void syncBojHandle(String handle) { ... }     // 핸들 갱신의 유일한 경로
     public void completeSignup() { ... }
     public void updateMemberRole(MemberRole memberRole) { ... }
 }
 ```
+
+> `createGuestOf`는 **`OAuth2User`가 아니라 `OidcMemberInfo(sub, handle)` record**를 받습니다 — 엔티티가 Spring
+> Security 타입에 의존하지 않게 하려는 의도이며, 픽스처·서비스 모두 이 경계를 지납니다. `bojHandle`은 더 이상 사용자 입력이
+> 아니라 OIDC handle 클레임에서 오고, `email`은 홍익대 이메일 인증 성공 시에만 채워집니다 ([SECURITY.md](./SECURITY.md)).
+> 유니크 인덱스 `(oauth_provider, oauth_id)`는 엔티티에 선언되어 있지 않고
+> `V4__add_member_oidc_columns.sql` 마이그레이션이 유일한 생성 지점입니다 — 테스트(H2)에서는 강제되지 않습니다.
 
 컨벤션:
 

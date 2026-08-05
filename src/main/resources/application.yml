@@ -8,6 +8,7 @@ spring:
       - security
       - aws
       - modulith
+      - mail
 
   servlet:
     multipart:
@@ -16,6 +17,16 @@ spring:
 
   jpa:
     open-in-view: false
+
+  # 기본은 off 로 두고 datasource 프로필(test·prod)에서만 켠다.
+  # local 은 datasource 설정이 없어도 클래스패스의 H2 로 폴백한 DataSource 빈이 생기기 때문에,
+  # 끄지 않으면 Flyway 가 인메모리 H2 에 PostgreSQL 마이그레이션을 돌리려다 기동에 실패한다.
+  flyway:
+    enabled: false
+
+signup-draft:
+  # 모집 기간(보통 1~2주)을 넉넉히 덮는 값. draft 는 제출 전 입력값이라 영구 보관 대상이 아니다.
+  ttl-days: 30
 
 boj:
   username: ${BOJ_USERNAME:}

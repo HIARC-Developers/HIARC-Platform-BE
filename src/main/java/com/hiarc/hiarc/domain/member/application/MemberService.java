@@ -6,6 +6,7 @@ import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.OauthProvider;
 import com.hiarc.hiarc.domain.member.dto.MemberAwardDto;
 import com.hiarc.hiarc.domain.member.dto.MemberDto;
 import com.hiarc.hiarc.domain.member.dto.MemberRatingDto;
@@ -18,14 +19,18 @@ import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.security.oauth2.OidcMemberInfo;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.oauth2.core.user.OAuth2User;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MemberService {
@@ -36,11 +41,51 @@ public class MemberService {
     private final MemberUtil memberUtil;
     private final RatingQueryService ratingQueryService;
 
+    /**
+     * OIDC 신원으로 회원을 조회하거나 생성한다 (PLAN §3.3).
+     *
+     * <ol>
+     *   <li>(LINEARSOLVE, sub) 로 이미 연결된 회원이 있으면 핸들만 동기화하고 반환한다.
+     *   <li>핸들이 같은 레거시 Google 회원이 있으면 <b>단 한 번</b> LinearSolve 로 재바인딩한다(기존 회원의 유일한 이행 경로).
+     *   <li>핸들 주인이 이미 다른 LinearSolve 계정이면 계정 탈취로 보고 거부한다. provider 를 알 수 없는 계정도 같은 이유로 거부한다(fail
+     *       closed).
+     *   <li>아무것도 없으면 새 게스트를 만든다. 이메일은 이 시점에 확보되지 않는다.
+     * </ol>
+     */
     @Transactional
-    public Member fetchOrCreateFromOAuth(OAuth2User oAuth2User) {
-        return memberRepository
-                .findByOauthId(oAuth2User.getName())
-                .orElseGet(() -> memberRepository.save(Member.createGuestOf(oAuth2User)));
+    public Member fetchOrCreateFromOidc(OidcMemberInfo oidcMemberInfo) {
+        String sub = oidcMemberInfo.sub();
+        String handle = oidcMemberInfo.handle();
+
+        Optional<Member> linked = memberRepository.findByOauthProviderAndOauthId(OauthProvider.LINEARSOLVE, sub);
+        if (linked.isPresent()) {
+            Member member = linked.get();
+            // provider 응답은 정규화된 핸들이므로, 다르면 그대로 따라간다(대소문자 변경 포함).
+            if (StringUtils.hasText(handle) && !handle.equals(member.getBojHandle())) {
+                member.syncBojHandle(handle);
+            }
+            return member;
+        }
+
+        Optional<Member> handleOwner =
+                StringUtils.hasText(handle) ? memberRepository.findByBojHandleIgnoreCase(handle) : Optional.empty();
+
+        if (handleOwner.isPresent()) {
+            Member member = handleOwner.get();
+            if (member.getOauthProvider() != OauthProvider.GOOGLE) {
+                throw new GeneralException(ErrorStatus.HANDLE_ALREADY_LINKED);
+            }
+            log.warn(
+                    "LinearSolve 재바인딩: memberId={}, previousOauthId={}, newSub={}, handle={}",
+                    member.getId(),
+                    member.getOauthId(),
+                    sub,
+                    handle);
+            member.rebindToLinearSolve(sub);
+            return member;
+        }
+
+        return memberRepository.save(Member.createGuestOf(oidcMemberInfo));
     }
 
     @Transactional

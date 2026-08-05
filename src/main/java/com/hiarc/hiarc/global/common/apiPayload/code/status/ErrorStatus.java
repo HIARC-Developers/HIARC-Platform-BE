@@ -111,6 +111,19 @@ public enum ErrorStatus implements BaseErrorCode {
 
     // 인증 관련 추가
     ALREADY_SERVICE_MEMBER(HttpStatus.CONFLICT, "AUTH4010", "이미 서비스 회원입니다."),
+    EMAIL_DOMAIN_NOT_ALLOWED(
+            HttpStatus.BAD_REQUEST, "AUTH4011", "홍익대학교 이메일(mail.hongik.ac.kr, g.hongik.ac.kr)만 사용할 수 있습니다."),
+    EMAIL_VERIFICATION_CODE_NOT_FOUND(HttpStatus.BAD_REQUEST, "AUTH4012", "인증 코드가 존재하지 않거나 만료되었습니다."),
+    EMAIL_VERIFICATION_CODE_MISMATCH(HttpStatus.BAD_REQUEST, "AUTH4013", "인증 코드가 일치하지 않습니다."),
+    EMAIL_VERIFICATION_ATTEMPT_EXCEEDED(HttpStatus.BAD_REQUEST, "AUTH4014", "인증 시도 횟수를 초과했습니다. 코드를 다시 발급받아 주세요."),
+    EMAIL_VERIFICATION_COOLDOWN(HttpStatus.TOO_MANY_REQUESTS, "AUTH4015", "잠시 후 다시 시도해 주세요."),
+    EMAIL_VERIFICATION_DAILY_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "AUTH4016", "하루 인증 메일 발송 한도를 초과했습니다."),
+    EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT, "AUTH4017", "이미 다른 계정에서 사용 중인 이메일입니다."),
+    EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "AUTH4018", "이메일 인증을 먼저 완료해 주세요."),
+    EMAIL_SEND_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "AUTH5001", "인증 메일 발송에 실패했습니다."),
+    OIDC_HANDLE_CLAIM_MISSING(HttpStatus.UNAUTHORIZED, "AUTH4019", "인증 서버에서 핸들 정보를 받지 못했습니다."),
+    HANDLE_ALREADY_LINKED(HttpStatus.CONFLICT, "AUTH4020", "이미 다른 계정에 연결된 핸들입니다."),
+    INVALID_TARGET_URL(HttpStatus.BAD_REQUEST, "AUTH4021", "허용되지 않은 리다이렉트 주소입니다."),
 
     // 관리자 관련
     ADMIN_ALREADY_EXISTS(HttpStatus.CONFLICT, "ADMIN4001", "이미 관리자인 회원입니다."),
@@ -136,9 +149,8 @@ public enum ErrorStatus implements BaseErrorCode {
     JWT_TOKEN_MISSING_FROM_COOKIE(HttpStatus.UNAUTHORIZED, "COMMON4013", "쿠키에서 JWT 토큰을 찾을 수 없습니다."),
 
     // BOJ 관련 에러
-    BOJ_USER_NOT_FOUND(HttpStatus.NOT_FOUND, "BOJ4001", "찾을 수 없는 solved.ac 유저입니다."),
-    BOJ_USER_HAS_NO_ORGANIZATION(HttpStatus.BAD_REQUEST, "BOJ4002", "홍익대학교 소속이 없습니다."),
-    BOJ_HANDLE_DUPLICATED(HttpStatus.BAD_REQUEST, "BOJ4003", "중복된 핸들입니다."),
+    // BOJ4001~4003(핸들 미존재·홍익대 소속 없음·핸들 중복)은 solved.ac 소속 검증과 함께 제거됐다.
+    // 소속 확인은 홍익대 이메일 인증(AUTH4011~)이, 핸들 중복은 OIDC 재바인딩 규칙이 대신한다.
     INVALID_BOJ_PRACTICE_URL(HttpStatus.BAD_REQUEST, "BOJ4004", "유효하지 않은 백준 URL입니다."),
 
     // Rating 도메인 에러

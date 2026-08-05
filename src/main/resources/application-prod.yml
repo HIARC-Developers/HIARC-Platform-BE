@@ -5,7 +5,8 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: none
+      # 스키마는 Flyway 가 소유한다. 마이그레이션 누락은 기동 시점에 검증 실패로 드러난다.
+      ddl-auto: validate
 
 cookie:
   access-cookie-name: access

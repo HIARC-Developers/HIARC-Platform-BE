@@ -2,17 +2,45 @@ spring:
   profiles:
     active: local # 필수: LocalWebSecurityConfig(permitAll) 활성화
   security:
-    # 더미 OAuth2 등록 — CustomOAuth2AuthorizationRequestResolver(@Component, 프로필 무관)가
+    # 더미 OIDC 등록 — CustomOAuth2AuthorizationRequestResolver(@Component, 프로필 무관)가
     # ClientRegistrationRepository 를 주입받으므로 빈 생성용 최소 값만 제공한다.
     # (security 프로필을 include 하면 빈 placeholder 가 위 jwt 더미를 덮어쓰므로 프로필 대신 여기서 직접 선언)
+    #
+    # 운영 설정과 달리 issuer-uri 를 쓰지 않는다: issuer-uri 가 있으면 Spring 이 컨텍스트 기동 시점에
+    # discovery 문서를 가져오려고 실제 네트워크 호출을 하기 때문이다(§1 — 실제 OP 호출 금지).
+    # 대신 도달 불가능한 더미 endpoint 를 직접 지정해 ClientRegistration 만 성립시킨다.
     oauth2:
       client:
         registration:
-          google:
+          linearsolve:
             client-id: test-client-id
             client-secret: test-client-secret
-            scope:
-              - email
+            client-authentication-method: client_secret_basic
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: [openid, profile]
+        provider:
+          linearsolve:
+            authorization-uri: https://op.invalid/api/o/authorize
+            token-uri: https://op.invalid/api/o/token
+            jwk-set-uri: https://op.invalid/api/o/jwks
+            user-name-attribute: sub
+  # 더미 SMTP — mail 프로필을 include 하지 않으므로 여기서 직접 선언한다.
+  # 실제 발송은 IntegrationTestSupport 의 MailSender @MockBean 이 차단한다.
+  mail:
+    host: localhost
+    port: 3025
+    username: dummy
+    password: dummy
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
   datasource:
     driver-class-name: org.h2.Driver
     url: jdbc:h2:mem:hiarc;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
@@ -22,6 +50,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: create-drop
+  # db/migration 은 PostgreSQL 문법이라 H2 에서 돌지 않는다.
+  # 테스트 스키마는 계속 Hibernate create-drop 이 만든다.
+  flyway:
+    enabled: false
   data:
     redis:
       repositories:
@@ -45,3 +77,16 @@ aws:
 boj:
   username: dummy
   password: dummy
+hiarc:
+  official-account:
+    # MemberFixture.OFFICIAL_ACCOUNT_BOJ_HANDLE 과 일치해야 한다.
+    boj-handle: hiarc_official
+email-verification:
+  code-ttl-seconds: 300
+  cooldown-seconds: 60
+  max-attempts: 5
+  daily-limit: 10
+  from: no-reply@hiarc.test
+  allowed-domains:
+    - mail.hongik.ac.kr
+    - g.hongik.ac.kr

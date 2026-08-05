@@ -4,24 +4,24 @@ import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.domain.Grade;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.global.security.oauth2.OidcMemberInfo;
 import java.util.List;
-import java.util.Map;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Member 테스트 픽스처.
  *
  * <p>Member 는 public 생성 경로가 없으므로(빌더 private) 실제 생성 흐름과 동일하게
- * {@link Member#createGuestOf(OAuth2User)} + 의도 메서드로 조립하고, DB 생성 값인 id 만 리플렉션으로 부여한다(픽스처 계약).
+ * {@link Member#createGuestOf(OidcMemberInfo)} + 의도 메서드로 조립하고, DB 생성 값인 id 만 리플렉션으로 부여한다(픽스처 계약).
+ *
+ * <p>OIDC 전환 후 이메일은 생성 시점이 아니라 인증 성공 시 채워지므로, 픽스처는 {@link Member#verifyEmail(String)} 으로 이메일을 부여한다 —
+ * 즉 모든 픽스처 회원은 이메일 인증을 마친 상태다.
  */
 public final class MemberFixture {
 
     private MemberFixture() {}
 
-    /** 비회원 (google 로그인 완료 / signup 미완료). */
+    /** 비회원 (OIDC 로그인 완료 / signup 미완료). */
     public static Member guest() {
         return guest(null);
     }
@@ -58,7 +58,10 @@ public final class MemberFixture {
         return create(id, "테스트회원", MemberRole.ADMIN, AdminRole.PRESIDENT, true, null);
     }
 
-    /** 학기 전환 강등에서 제외되는 공식 계정 (hiarc.official@gmail.com). */
+    /** 테스트 설정({@code hiarc.official-account.boj-handle})과 일치시켜야 하는 공식 계정 핸들. */
+    public static final String OFFICIAL_ACCOUNT_BOJ_HANDLE = "hiarc_official";
+
+    /** 학기 전환 강등에서 제외되는 공식 계정 — 판정 축은 이메일이 아니라 BOJ 핸들이다. */
     public static Member officialAdmin(Long id) {
         return createBase(
                 id,
@@ -68,7 +71,7 @@ public final class MemberFixture {
                 MemberRole.ADMIN,
                 AdminRole.PRESIDENT,
                 true,
-                null);
+                OFFICIAL_ACCOUNT_BOJ_HANDLE);
     }
 
     /** 스터디 강사로 사용할 정회원. */
@@ -123,9 +126,8 @@ public final class MemberFixture {
             AdminRole adminRole,
             boolean signupCompleted,
             String bojHandle) {
-        OAuth2User oAuth2User = new DefaultOAuth2User(
-                List.of(new SimpleGrantedAuthority("ROLE_USER")), Map.of("sub", oauthId, "email", email), "sub");
-        Member member = Member.createGuestOf(oAuth2User);
+        Member member = Member.createGuestOf(new OidcMemberInfo(oauthId, bojHandle));
+        member.verifyEmail(email);
         member.updateMemberInfo(
                 name,
                 "010-0000-0000",
@@ -134,7 +136,6 @@ public final class MemberFixture {
                 false,
                 Grade.FRESHMAN,
                 null,
-                bojHandle,
                 List.of(),
                 null,
                 List.of(),

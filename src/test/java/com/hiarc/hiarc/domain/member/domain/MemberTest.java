@@ -4,20 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
+import com.hiarc.hiarc.global.security.oauth2.OidcMemberInfo;
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * {@link Member} 엔티티 단위 테스트.
  *
- * <p>게스트 생성과 다중 선택(languages/motivations)의 CSV 왕복·공백 처리를 검증한다.
+ * <p>OIDC 게스트 생성·이메일 인증·재바인딩·핸들 동기화 의도 메서드와 다중 선택(languages/motivations)의 CSV 왕복·공백 처리를 검증한다.
  */
 class MemberTest {
 
@@ -26,21 +24,70 @@ class MemberTest {
     class CreateGuestOf {
 
         @Test
-        @DisplayName("OAuth2User로부터 게스트 회원을 생성한다")
+        @DisplayName("OIDC 신원(sub·handle)으로 게스트 회원을 생성한다")
         void createsGuest() {
-            OAuth2User oAuth2User = new DefaultOAuth2User(
-                    List.of(new SimpleGrantedAuthority("ROLE_USER")),
-                    Map.of("sub", "oauth-123", "email", "guest@hiarc.test"),
-                    "sub");
+            Member member = Member.createGuestOf(new OidcMemberInfo("oauth-123", "hiarc_handle"));
 
-            Member member = Member.createGuestOf(oAuth2User);
-
-            assertThat(member.getEmail()).isEqualTo("guest@hiarc.test");
             assertThat(member.getOauthId()).isEqualTo("oauth-123");
+            assertThat(member.getOauthProvider()).isEqualTo(OauthProvider.LINEARSOLVE);
+            assertThat(member.getBojHandle()).isEqualTo("hiarc_handle");
             assertThat(member.getMemberRole()).isEqualTo(MemberRole.GUEST);
             assertThat(member.getAdminRole()).isEqualTo(AdminRole.NONE);
             assertThat(member.getIsSignupCompleted()).isFalse();
             assertThat(member.getRating()).isNotNull();
+        }
+
+        @Test
+        @DisplayName("provider가 이메일을 주지 않으므로 email과 emailVerifiedAt은 null이다")
+        void leavesEmailUnset() {
+            Member member = Member.createGuestOf(new OidcMemberInfo("oauth-123", "hiarc_handle"));
+
+            assertThat(member.getEmail()).isNull();
+            assertThat(member.getEmailVerifiedAt()).isNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("의도 메서드")
+    class IntentMethods {
+
+        private Member guest() {
+            return Member.createGuestOf(new OidcMemberInfo("sub-1", "handle1"));
+        }
+
+        @Test
+        @DisplayName("verifyEmail()은 이메일과 인증 시각을 함께 기록한다")
+        void verifyEmailRecordsBoth() {
+            Member member = guest();
+            LocalDateTime before = LocalDateTime.now();
+
+            member.verifyEmail("a@mail.hongik.ac.kr");
+
+            assertThat(member.getEmail()).isEqualTo("a@mail.hongik.ac.kr");
+            assertThat(member.getEmailVerifiedAt()).isNotNull().isAfterOrEqualTo(before);
+        }
+
+        @Test
+        @DisplayName("rebindToLinearSolve()는 oauthId를 이관하고 provider를 전환한다")
+        void rebindSwitchesProvider() {
+            Member member = guest();
+            ReflectionTestUtils.setField(member, "oauthProvider", OauthProvider.GOOGLE);
+            ReflectionTestUtils.setField(member, "oauthId", "google-sub");
+
+            member.rebindToLinearSolve("linearsolve-sub");
+
+            assertThat(member.getOauthId()).isEqualTo("linearsolve-sub");
+            assertThat(member.getOauthProvider()).isEqualTo(OauthProvider.LINEARSOLVE);
+        }
+
+        @Test
+        @DisplayName("syncBojHandle()은 정규화된 핸들로 갱신한다")
+        void syncHandle() {
+            Member member = guest();
+
+            member.syncBojHandle("Renamed_Handle");
+
+            assertThat(member.getBojHandle()).isEqualTo("Renamed_Handle");
         }
     }
 
@@ -50,11 +97,7 @@ class MemberTest {
 
         /** public 생성 경로가 없으므로 게스트 생성 흐름으로 빈 회원을 만든다. */
         private Member emptyMember() {
-            OAuth2User oAuth2User = new DefaultOAuth2User(
-                    List.of(new SimpleGrantedAuthority("ROLE_USER")),
-                    Map.of("sub", "oauth-csv", "email", "csv@hiarc.test"),
-                    "sub");
-            return Member.createGuestOf(oAuth2User);
+            return Member.createGuestOf(new OidcMemberInfo("oauth-csv", "csv_handle"));
         }
 
         /** DB에 저장된 레거시 원시 CSV 값을 시뮬레이션한다 (public 주입 경로 없음). */

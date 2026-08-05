@@ -5,7 +5,8 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      # 스키마는 Flyway 가 소유한다. 개발 서버에서 먼저 마이그레이션 누락을 잡기 위해 prod 와 동일하게 validate.
+      ddl-auto: validate
 
 cookie:
   access-cookie-name: test-access

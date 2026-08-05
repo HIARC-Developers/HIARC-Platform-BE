@@ -4,20 +4,22 @@
 
 ## 개요
 
-외부 통신은 크게 두 갈래입니다:
+외부 통신은 크게 세 갈래입니다:
 
 1. **AWS Lambda 경유** — BOJ 스크래핑과 solved.ac 통계 조회는 별도 Lambda 함수에 위임하고, 이 서버는 AWS SDK로 Lambda를 호출만 합니다
-2. **직접 HTTP 호출** — solved.ac 소속 확인 1건만 `RestTemplate`으로 직접 호출
+2. **OIDC (LinearSolve)** — 로그인. Spring Security OAuth2 Client가 discovery로 endpoint를 해결합니다 ([SECURITY.md](SECURITY.md))
+3. **SMTP** — 홍익대 이메일 인증 코드 발송 (`spring-boot-starter-mail`)
 
-Feign/WebClient는 사용하지 않으며, Discord·이메일 연동은 없습니다.
+solved.ac를 `RestTemplate`으로 직접 호출하던 소속 확인은 **제거됐습니다** (아래 3절). Feign/WebClient는 사용하지 않으며, Discord 연동은 없습니다.
 
 ```
 global/
 ├── aws/       LambdaService, S3Service
 ├── solvedac/  SolvedAcService, dto/
 ├── boj/       BojService
+├── mail/      MailSender, JavaMailSenderAdapter, EmailVerificationMailFactory
 ├── config/    AwsConfig
-└── properties/ S3Properties, LambdaProperties
+└── properties/ S3Properties, LambdaProperties, MailProperties, EmailVerificationProperties
 ```
 
 ---
@@ -60,11 +62,26 @@ Lambda 함수 응답 규격: `{ "statusCode": 200, "body": "<JSON string>" }` (A
 
 | 메서드 | 방식 | 용도 |
 |--------|------|------|
-| `validateHandle(handle)` | `RestTemplate`으로 `https://solved.ac/api/v3/user/organizations` 직접 호출 | 가입 시 BOJ 핸들이 **"홍익대학교"** 조직 소속인지 검증. 아니면 `BOJ_USER_HAS_NO_ORGANIZATION` |
 | `fetchProblemStats(handle)` | Lambda `solved-problem-stats` 호출 | 푼 문제 통계 → `SolvedProblemDto` |
 | `fetchTier(handle)` | Lambda `solved-tier` 호출 | 티어 → `TierDto` |
 
-`fetchProblemStats`/`fetchTier`는 레이팅 스케줄러가 주기 호출합니다 ([SCHEDULER.md](SCHEDULER.md)).
+두 메서드 모두 Lambda 위임이라 이 서버가 solved.ac를 직접 호출하는 경로는 이제 없습니다. 레이팅 스케줄러가 주기 호출합니다 ([SCHEDULER.md](SCHEDULER.md)).
+
+> **제거된 기능**: `validateHandle(handle)` — `https://solved.ac/api/v3/user/organizations`를 직접 호출해 BOJ 핸들이 "홍익대학교" 조직 소속인지 검증하던 메서드입니다. LinearSolve는 학교 소속 인증을 지원하지 않으므로, **소속 검증 축이 홍익대 이메일 인증으로 옮겨졌습니다** ([SECURITY.md](SECURITY.md)). 관련 에러 코드 `BOJ4001~4003`도 함께 제거됐습니다.
+
+## 3-1. SMTP 메일 발송 (MailSender)
+
+홍익대 이메일 인증 코드 발송에만 사용합니다.
+
+| 구성요소 | 역할 |
+|---|---|
+| `MailSender` | 발송 경계 인터페이스. 통합 테스트는 `IntegrationTestSupport`에서 `@MockBean`으로 대체 |
+| `JavaMailSenderAdapter` | 스프링 `JavaMailSender` 구현. 실패를 `EMAIL_SEND_FAILED`로 감쌈 |
+| `EmailVerificationMailFactory` | 제목·본문 생성 (텍스트 블록 — 템플릿 엔진 미도입) |
+
+- 설정은 `application-mail.yml`(프로필 `mail`, 항상 include). SMTP connection/read/write 타임아웃 **5초**.
+- **발송은 동기**입니다 — 비동기면 발송 실패가 조용히 묻히기 때문입니다.
+- 자격증명(`MAIL_SMTP_*`)이 없어도 컨텍스트는 기동합니다(전부 빈 기본값 허용). 실제 발송 시점에만 실패합니다.
 
 ## 4. BOJ 스크래핑 (BojService)
 
