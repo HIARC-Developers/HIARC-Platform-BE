@@ -34,7 +34,7 @@ services:
     ports: ["6380:6379"]
 ```
 
-`Dockerfile`: `amazoncorretto:17` 베이스, `build/libs/*.jar` 복사, `TZ=Asia/Seoul`.
+`Dockerfile`: `amazoncorretto:25` 베이스, `build/libs/*.jar` 복사, `TZ=Asia/Seoul`.
 
 ## Spring 프로필 구조
 

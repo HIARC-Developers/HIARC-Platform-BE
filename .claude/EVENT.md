@@ -16,7 +16,7 @@ HIARC-Platform-BE의 도메인 이벤트 전략 가이드입니다. (refactor/14
 ### 구현 기술
 
 ```gradle
-implementation platform('org.springframework.modulith:spring-modulith-bom:1.3.3')
+implementation platform('org.springframework.modulith:spring-modulith-bom:2.0.7')
 implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
 ```
 
@@ -159,12 +159,21 @@ public void handleSemesterStarted(SemesterStartedEvent event) { ... }
 
 ## 운영 반영 가이드 (Flyway 마이그레이션)
 
-**수동 DDL은 더 이상 없다.** 아래 2건은 Flyway 마이그레이션으로 관리되며 기동 시 자동 적용된다.
+**수동 DDL은 더 이상 없다.** 아래 3건은 Flyway 마이그레이션으로 관리되며 기동 시 자동 적용된다.
 
 | 마이그레이션 | 내용 |
 |---|---|
 | `V3__create_event_publication.sql` | `event_publication` 테이블 + `completion_date` 인덱스 |
+| `V5__add_event_publication_status_columns.sql` | Modulith 2.0 이 추가한 `status`·`completion_attempts`·`last_resubmission_date` + 기존 행 백필 |
 | `V2__add_semester_audit_columns.sql` | `semester`·`semester_member` 감사 4컬럼 + Member FK |
+
+`event_publication` 의 현재 컬럼 구성(Modulith 2.0 기준):
+`id`, `publication_date`, `completion_date`, `event_type`, `listener_id`, `serialized_event`,
+`status`(`PUBLISHED`\|`PROCESSING`\|`COMPLETED`\|`FAILED`\|`RESUBMITTED`), `completion_attempts`, `last_resubmission_date`.
+
+> Modulith 메이저 업그레이드는 라이브러리 엔티티(`DefaultJpaEventPublication`)의 매핑을 바꿀 수 있고,
+> dev/prod 가 `ddl-auto: validate` 라 컬럼이 모자라면 **기동이 실패한다**. 업그레이드 시 엔티티 필드를
+> 먼저 확인하고 additive 마이그레이션을 **코드보다 먼저** 배포할 것.
 
 `src/main/resources/db/migration/` 에 있고, 작성 규칙은 같은 디렉터리의 `README.md`를 따른다.
 

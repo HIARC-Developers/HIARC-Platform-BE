@@ -18,15 +18,17 @@ HIARC-Platform-BE 프로젝트의 Claude Code 가이드입니다.
 
 ### Tech Stack
 
-- Java 17 + Spring Boot 3.4.x + Gradle (단일 모듈)
-- PostgreSQL (Supabase 호스팅) + Spring Data JPA + QueryDSL 5.1
+- Java 25 + Spring Boot 4.0.x + Gradle 9 (단일 모듈)
+- PostgreSQL (Supabase 호스팅) + Spring Data JPA(Hibernate 7) + QueryDSL 5.1
 - Flyway (스키마 마이그레이션 — dev/prod 모두 `ddl-auto: validate`, [db/migration/README.md](./src/main/resources/db/migration/README.md))
-- Spring Modulith 1.3 (이벤트 레지스트리 전용 — 크로스 도메인 쓰기 전파, [EVENT.md](./.claude/EVENT.md))
+- Spring Modulith 2.0 (이벤트 레지스트리 전용 — 크로스 도메인 쓰기 전파, [EVENT.md](./.claude/EVENT.md))
 - Redis (Refresh Token · 이메일 인증 코드 저장, 둘 다 TTL 기반)
-- Spring Security + **LinearSolve OIDC** 로그인(PKCE S256 · discovery) + JWT (쿠키 기반)
+- Spring Security 7 + **LinearSolve OIDC** 로그인(PKCE S256 · discovery) + JWT (쿠키 기반, jjwt 0.13 + gson)
 - spring-boot-starter-mail (홍익대 이메일 인증 코드 발송, SMTP 동기 발송)
 - AWS SDK v2: S3 (presigned URL), Lambda (BOJ/solved.ac 크롤링 위임)
-- springdoc-openapi (Swagger), Apache POI/OpenCSV (엑셀·CSV 내보내기)
+- springdoc-openapi 3 (Swagger), OpenCSV (CSV 내보내기)
+- **JSON 바인딩은 Jackson 3(`tools.jackson.*`)** — Boot 4 기본값. 단 애너테이션은
+  Jackson 3 에서도 `com.fasterxml.jackson.annotation.*` 를 그대로 쓴다
 
 > **주의**: README.md의 "MySQL", "Elastic Beanstalk" 표기는 낡은 정보입니다. 실제는 Supabase PostgreSQL + EC2(t4g.small) Docker 배포입니다.
 

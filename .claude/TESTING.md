@@ -18,9 +18,11 @@
 
 | 라이브러리 | 용도 |
 |-----------|------|
-| JUnit 5 (spring-boot-starter-test) | 테스트 프레임워크 |
-| AssertJ 3.25.3 | 검증 (`assertThat`) |
-| Mockito (starter-test 포함) | 목 객체 |
+| JUnit Jupiter 6 (spring-boot-starter-test) | 테스트 프레임워크 |
+| AssertJ (Boot BOM 관리, 현재 3.27.x) | 검증 (`assertThat`) |
+| Mockito (starter-test 포함, 현재 5.20.x) | 목 객체 |
+| spring-boot-starter-data-jpa-test | `@DataJpaTest`·`TestEntityManager`·`@AutoConfigureTestDatabase` (Boot 4 에서 별도 모듈) |
+| spring-boot-starter-webmvc-test | `@AutoConfigureMockMvc`·`@WebMvcTest` (Boot 4 에서 별도 모듈) |
 | spring-security-test | `@WithMockUser` 등 보안 테스트 |
 | H2 (runtimeOnly) | 인메모리 DB |
 

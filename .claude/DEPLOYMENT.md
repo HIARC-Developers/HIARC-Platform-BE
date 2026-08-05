@@ -13,7 +13,7 @@
 
 ### 파이프라인 단계
 
-1. Checkout → JDK 17 (temurin) 세팅
+1. Checkout → JDK 25 (temurin) 세팅
 2. `./gradlew clean build` — 이것이 유일한 검증 게이트 (별도 PR 검증 워크플로 없음, 테스트도 사실상 없음 — [TESTING.md](TESTING.md))
 3. Docker Hub 로그인 → 메타데이터 추출 (**이미지 태그 = 커밋 SHA**, `IMAGE_NAME: hiarc-platform-server`)
 4. QEMU + Buildx로 **`linux/arm64`** 이미지 빌드 후 Docker Hub push (EC2가 t4g Graviton이므로 arm64 필수)
