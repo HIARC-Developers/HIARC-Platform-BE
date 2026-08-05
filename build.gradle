@@ -3,7 +3,7 @@ plugins {
 	id 'jacoco'
 	id 'org.springframework.boot' version '3.4.7'
 	id 'io.spring.dependency-management' version '1.1.7'
-	id("com.diffplug.spotless") version "7.0.3"
+	id("com.diffplug.spotless") version "8.9.0"
 }
 
 group = 'com.hiarc'
@@ -108,7 +108,8 @@ jar {
 }
 
 jacoco {
-	toolVersion = "0.8.12"
+	// 0.8.15 는 Java 26 까지 정식 지원. Java 25 클래스 파일(major 69) 계측에 필요하다.
+	toolVersion = "0.8.15"
 }
 
 test {
@@ -156,10 +157,11 @@ check.dependsOn jacocoTestCoverageVerification
 
 spotless {
 	java {
-		// 이 방식으로 변경하면 경로 문제를 완전히 해결할 수 있습니다.
+		// rootDir 기준 fileTree 로 경로 문제를 피한다.
+		// bin/ 은 IDE 가 남긴 생성 소스 사본(Q*.java)이라 포맷 대상이 아니다.
 		target fileTree(project.rootDir) {
 			include '**/*.java'
-			exclude '**/build/**', '**/src/main/generated/**'
+			exclude '**/build/**', '**/bin/**', '**/src/main/generated/**'
 		}
 
 		palantirJavaFormat()
@@ -168,9 +170,8 @@ spotless {
 		endWithNewline()
 	}
 	yaml {
-		// ▼▼▼ 이 부분을 수정합니다 ▼▼▼
-		// .yaml 파일이 위치하는 resources 폴더만 대상으로 지정합니다.
-		target 'src/main/resources/**/*.yaml', 'src/test/resources/**/*.yaml'
+		// 설정 파일 확장자는 전부 .yml 이다. (.yaml 로 잡아 두면 아무것도 매칭되지 않는다)
+		target 'src/main/resources/**/*.yml', 'src/test/resources/**/*.yml'
 
 		prettier()
 	}

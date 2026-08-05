@@ -13,8 +13,7 @@ import org.springframework.data.repository.query.Param;
 public interface AnnouncementRepository extends JpaRepository<Announcement, Long>, AnnouncementRepositoryCustom {
 
     // scheduleStartAt 있으면 무조건 그거 기준으로 정렬.
-    @Query(
-            """
+    @Query("""
             SELECT a FROM Announcement a
             LEFT JOIN a.study s
             WHERE (
@@ -28,8 +27,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
     List<Announcement> findPublicScheduleByDateTimeBetween(
             @Param("startDateTime") LocalDateTime startDateTime, @Param("endDateTime") LocalDateTime endDateTime);
 
-    @Query(
-            """
+    @Query("""
             SELECT a FROM Announcement a
             LEFT JOIN a.study s
             WHERE a.createdAt < :createdAt
@@ -39,8 +37,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             """)
     List<Announcement> findPublicPrevious(LocalDateTime createdAt, Pageable pageable);
 
-    @Query(
-            """
+    @Query("""
             SELECT a FROM Announcement a
             LEFT JOIN a.study s
             WHERE a.createdAt > :createdAt
@@ -54,8 +51,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
 
     Optional<Announcement> findFirstByCreatedAtAfterOrderByCreatedAtAsc(LocalDateTime createdAt);
 
-    @Query(
-            """
+    @Query("""
             SELECT a
             FROM Announcement a
             LEFT JOIN a.study s
@@ -70,8 +66,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             @Param("announcementType") AnnouncementType announcementType,
             Pageable pageable);
 
-    @Query(
-            """
+    @Query("""
             SELECT a
             FROM Announcement a
             LEFT JOIN a.study s
@@ -86,8 +81,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             @Param("announcementType") AnnouncementType announcementType,
             Pageable pageable);
 
-    @Query(
-            """
+    @Query("""
             SELECT a
             FROM Announcement a
             WHERE a.scheduleStartAt > :currentTime
@@ -100,8 +94,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             @Param("announcementType") AnnouncementType announcementType,
             Pageable pageable);
 
-    @Query(
-            """
+    @Query("""
             SELECT a
             FROM Announcement a
             WHERE COALESCE(a.scheduleStartAt, a.createdAt) <= :currentTime
@@ -114,8 +107,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             @Param("announcementType") AnnouncementType announcementType,
             Pageable pageable);
 
-    @Query(
-            """
+    @Query("""
             SELECT a FROM Announcement a
             WHERE a.study.id = :studyId
             AND a.announcementType = :announcementType
@@ -128,8 +120,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             @Param("announcementType") AnnouncementType announcementType,
             @Param("createdAt") LocalDateTime createdAt);
 
-    @Query(
-            """
+    @Query("""
             SELECT a FROM Announcement a
             WHERE a.study.id = :studyId
             AND a.announcementType = :announcementType
@@ -143,8 +134,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             @Param("announcementType") AnnouncementType announcementType,
             @Param("createdAt") LocalDateTime createdAt);
 
-    @Query(
-            """
+    @Query("""
             SELECT a FROM Announcement a
             WHERE a.study.id = :studyId
             AND a.announcementType = :announcementType
@@ -157,8 +147,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             @Param("announcementType") AnnouncementType announcementType,
             @Param("createdAt") LocalDateTime createdAt);
 
-    @Query(
-            """
+    @Query("""
             SELECT a FROM Announcement a
             WHERE a.study.id = :studyId
             AND a.announcementType = :announcementType
@@ -172,8 +161,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             @Param("announcementType") AnnouncementType announcementType,
             @Param("createdAt") LocalDateTime createdAt);
 
-    @Query(
-            """
+    @Query("""
             SELECT a FROM Announcement a
             WHERE a.study.id = :studyId
             AND a.announcementType = :announcementType
@@ -186,8 +174,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             @Param("announcementType") AnnouncementType announcementType,
             @Param("round") Integer round);
 
-    @Query(
-            """
+    @Query("""
             SELECT a FROM Announcement a
             WHERE a.study.id = :studyId
             AND a.announcementType = :announcementType
@@ -201,8 +188,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             @Param("announcementType") AnnouncementType announcementType,
             @Param("round") Integer round);
 
-    @Query(
-            """
+    @Query("""
             SELECT a FROM Announcement a
             WHERE a.study.id = :studyId
             AND a.announcementType = :announcementType
@@ -215,8 +201,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             @Param("announcementType") AnnouncementType announcementType,
             @Param("round") Integer round);
 
-    @Query(
-            """
+    @Query("""
             SELECT a FROM Announcement a
             WHERE a.study.id = :studyId
             AND a.announcementType = :announcementType
@@ -230,8 +215,7 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             @Param("announcementType") AnnouncementType announcementType,
             @Param("round") Integer round);
 
-    @Query(
-            """
+    @Query("""
             SELECT a FROM Announcement a
             WHERE a.study.id = :studyId
             AND a.lecture.round = :round

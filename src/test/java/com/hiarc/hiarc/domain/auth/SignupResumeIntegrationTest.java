@@ -120,8 +120,7 @@ class SignupResumeIntegrationTest extends IntegrationTestSupport {
     @Test
     @DisplayName("이메일 미인증 상태에서는 draft 가 있어도 가입이 차단된다 (AUTH4018)")
     void blocksSignupBeforeEmailVerification() throws Exception {
-        String signupBody =
-                """
+        String signupBody = """
                 {"name":"홍길동","phoneAddress":"010-1234-5678","studentId":"C123456",
                  "department":"컴퓨터공학과","isDoubleMajor":false,"grade":"FRESHMAN",
                  "absenceStatus":"ENROLLED","languages":["Java"],"languageLevel":"중급",

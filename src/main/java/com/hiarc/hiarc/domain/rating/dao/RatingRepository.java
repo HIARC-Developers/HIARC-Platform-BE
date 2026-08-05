@@ -9,8 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 public interface RatingRepository extends JpaRepository<Rating, Long>, RatingRepositoryCustom {
 
     @Modifying(clearAutomatically = true)
-    @Query(
-            """
+    @Query("""
             UPDATE Rating r
             SET
                 r.dailyScore = 0,

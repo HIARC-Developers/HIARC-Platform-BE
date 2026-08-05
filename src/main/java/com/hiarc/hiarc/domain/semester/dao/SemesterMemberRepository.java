@@ -20,8 +20,7 @@ public interface SemesterMemberRepository extends JpaRepository<SemesterMember, 
 
     List<SemesterMember> findBySemesterOrderById(Semester semester);
 
-    @Query(
-            """
+    @Query("""
             SELECT m
             FROM SemesterMember sm
             JOIN sm.member m
@@ -51,8 +50,7 @@ public interface SemesterMemberRepository extends JpaRepository<SemesterMember, 
 
     List<SemesterMember> findByMember(Member member);
 
-    @Query(
-            """
+    @Query("""
             SELECT r
             FROM SemesterMember sm
             JOIN sm.member m
@@ -63,8 +61,7 @@ public interface SemesterMemberRepository extends JpaRepository<SemesterMember, 
     List<Rating> findRatingsBySemester(
             @Param("semester") Semester semester, @Param("applicationStatus") ApplicationStatus applicationStatus);
 
-    @Query(
-            """
+    @Query("""
             SELECT r
             FROM SemesterMember sm
             JOIN sm.member m
