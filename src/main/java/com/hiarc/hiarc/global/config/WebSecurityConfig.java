@@ -29,8 +29,6 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -67,7 +65,7 @@ public class WebSecurityConfig {
     private final JwtExceptionFilter jwtExceptionFilter;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final ObjectMapper objectMapper;
-    private final ClientRegistrationRepository clientRegistrationRepository;
+    private final CustomOAuth2AuthorizationRequestResolver customOAuth2AuthorizationRequestResolver;
     private final CookieOAuth2AuthorizationRequestRepository cookieAuthorizationRequestRepository;
 
     @Bean
@@ -82,8 +80,7 @@ public class WebSecurityConfig {
                         oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.oidcUserService(customOidcUserService))
                                 .successHandler(customOAuthSuccessHandler)
                                 .authorizationEndpoint(authorization -> authorization
-                                        .authorizationRequestResolver(
-                                                customOAuth2AuthorizationRequestResolver(clientRegistrationRepository))
+                                        .authorizationRequestResolver(customOAuth2AuthorizationRequestResolver)
                                         // STATELESS 세션이라 기본 세션 저장소를 쓸 수 없다 — PKCE code_verifier·state 를 쿠키로 보존한다.
                                         .authorizationRequestRepository(cookieAuthorizationRequestRepository)))
                 .authorizeHttpRequests(authorize -> authorize
@@ -158,12 +155,6 @@ public class WebSecurityConfig {
     }
 
     @Bean
-    public CustomOAuth2AuthorizationRequestResolver customOAuth2AuthorizationRequestResolver(
-            ClientRegistrationRepository clientRegistrationRepository) {
-        return new CustomOAuth2AuthorizationRequestResolver(clientRegistrationRepository);
-    }
-
-    @Bean
     public AccessDeniedHandler accessDeniedHandler() {
         return new AccessDeniedHandler() {
             @Override
@@ -233,10 +224,5 @@ public class WebSecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration); // 모든 경로에 configuration 적용
         return source;
-    }
-
-    @Bean
-    public BCryptPasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
     }
 }

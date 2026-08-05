@@ -54,8 +54,8 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-mail'
 
 	// --- 유틸리티 및 기타 ---
-	implementation 'org.apache.poi:poi-ooxml:5.4.0'
-	implementation 'com.opencsv:opencsv:5.7.1'
+	// 내보내기는 전부 CSVWriter 기반이다. (엑셀 바이너리를 만드는 코드는 없다)
+	implementation 'com.opencsv:opencsv:5.12.0'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 
 	// --- Lombok ---
@@ -72,7 +72,6 @@ dependencies {
 	// --- 테스트 ---
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-	testImplementation("org.assertj:assertj-core:3.25.3")
 	testImplementation("org.springframework.security:spring-security-test")
 
 	// --- Spring Modulith (이벤트 레지스트리 전용 — ApplicationModules 검증·actuator 미사용) ---
@@ -183,6 +182,10 @@ spotless {
 tasks.register('updateGitHooks', Copy) {
 	from 'scripts/pre-commit'
 	into './.git/hooks'
+	// 실행 권한이 없으면 git 이 훅을 조용히 무시한다("hook was ignored because it's not set as executable").
+	filePermissions {
+		unix('rwxr-xr-x')
+	}
 }
 
 compileJava.dependsOn updateGitHooks

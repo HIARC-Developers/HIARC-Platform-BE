@@ -2,19 +2,15 @@ package com.hiarc.hiarc.global.security.jwt;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.global.properties.JwtProperties;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
-import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
 
 /**
  * {@link JwtProvider} 순수 단위 테스트.
@@ -66,38 +62,6 @@ class JwtProviderTest {
         void invalidToken_throws() {
             assertThatThrownBy(() -> jwtProvider.parseToken("not.a.valid.token"))
                     .isInstanceOf(JwtException.class);
-        }
-    }
-
-    @Nested
-    @DisplayName("extractTokenFromHeader()")
-    class ExtractTokenFromHeader {
-
-        @Test
-        @DisplayName("Bearer 접두사를 제거한 토큰을 반환한다")
-        void bearer() {
-            HttpServletRequest request = mock(HttpServletRequest.class);
-            when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer abc.def.ghi");
-
-            assertThat(jwtProvider.extractTokenFromHeader(request)).isEqualTo("abc.def.ghi");
-        }
-
-        @Test
-        @DisplayName("Authorization 헤더가 없으면 null")
-        void noHeader() {
-            HttpServletRequest request = mock(HttpServletRequest.class);
-            when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn(null);
-
-            assertThat(jwtProvider.extractTokenFromHeader(request)).isNull();
-        }
-
-        @Test
-        @DisplayName("Bearer 접두사가 없으면 null")
-        void noBearerPrefix() {
-            HttpServletRequest request = mock(HttpServletRequest.class);
-            when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Basic abc");
-
-            assertThat(jwtProvider.extractTokenFromHeader(request)).isNull();
         }
     }
 }

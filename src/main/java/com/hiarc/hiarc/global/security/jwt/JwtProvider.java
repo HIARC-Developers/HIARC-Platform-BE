@@ -7,11 +7,9 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import jakarta.servlet.http.HttpServletRequest;
 import java.util.Date;
 import javax.crypto.SecretKey;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -59,14 +57,6 @@ public class JwtProvider {
                 .claim("type", "refresh")
                 .signWith(getSecretKey(), Jwts.SIG.HS256)
                 .compact();
-    }
-
-    public String extractTokenFromHeader(HttpServletRequest request) {
-        String bearerToken = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
-            return bearerToken.substring(7); // "Bearer ".length() == 7
-        }
-        return null;
     }
 
     public Claims parseToken(String token) {
