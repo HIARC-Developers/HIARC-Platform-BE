@@ -26,7 +26,7 @@ spring:
             jwk-set-uri: https://op.invalid/api/o/jwks
             user-name-attribute: sub
   # 더미 SMTP — mail 프로필을 include 하지 않으므로 여기서 직접 선언한다.
-  # 실제 발송은 IntegrationTestSupport 의 MailSender @MockBean 이 차단한다.
+  # 실제 발송은 IntegrationTestSupport 의 MailSender @MockitoBean 이 차단한다.
   mail:
     host: localhost
     port: 3025
