@@ -10,7 +10,7 @@
   **`ApiSmokeTest`(전역 MockMvc 스모크)** + **이벤트 핸들러 통합 테스트**(`SemesterEventHandlerTest`).
 - `./gradlew clean build`가 Spotless 검사·전체 테스트·**JaCoCo instruction 50% 게이트**(`jacocoTestCoverageVerification`,
   `check`에 연결)를 실행합니다. 클래스를 삭제할 때는 대체 테스트를 같은 커밋에 추가해 게이트를 지키세요.
-- 공용 지원: `support/IntegrationTestSupport`(전체 컨텍스트 + MockMvc + 외부 연동 @MockBean + 동기 실행 하네스),
+- 공용 지원: `support/IntegrationTestSupport`(전체 컨텍스트 + MockMvc + 외부 연동 @MockitoBean + 동기 실행 하네스),
   `support/TestSyncExecutorConfig`, `support/TestAuditingConfig`, `support/EntityPersister`, `support/fixture/*Fixture`
   (엔티티는 public 생성 경로가 없으므로 픽스처가 팩토리 + 의도 메서드 + 리플렉션 id 부여로 조립).
 
@@ -18,9 +18,11 @@
 
 | 라이브러리 | 용도 |
 |-----------|------|
-| JUnit 5 (spring-boot-starter-test) | 테스트 프레임워크 |
-| AssertJ 3.25.3 | 검증 (`assertThat`) |
-| Mockito (starter-test 포함) | 목 객체 |
+| JUnit Jupiter 6 (spring-boot-starter-test) | 테스트 프레임워크 |
+| AssertJ (Boot BOM 관리, 현재 3.27.x) | 검증 (`assertThat`) |
+| Mockito (starter-test 포함, 현재 5.20.x) | 목 객체 |
+| spring-boot-starter-data-jpa-test | `@DataJpaTest`·`TestEntityManager`·`@AutoConfigureTestDatabase` (Boot 4 에서 별도 모듈) |
+| spring-boot-starter-webmvc-test | `@AutoConfigureMockMvc`·`@WebMvcTest` (Boot 4 에서 별도 모듈) |
 | spring-security-test | `@WithMockUser` 등 보안 테스트 |
 | H2 (runtimeOnly) | 인메모리 DB |
 

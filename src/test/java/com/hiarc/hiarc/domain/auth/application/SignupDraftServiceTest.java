@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hiarc.hiarc.domain.auth.dto.request.SignupDraftRequest;
 import com.hiarc.hiarc.domain.auth.dto.response.SignupDraftResponse;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
@@ -25,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * {@link SignupDraftService} 단위 테스트.

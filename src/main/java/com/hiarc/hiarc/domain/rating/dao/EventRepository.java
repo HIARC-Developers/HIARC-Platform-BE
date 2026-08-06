@@ -11,8 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
 
-    @Query(
-            """
+    @Query("""
             SELECT
                 CASE
                     WHEN COUNT(e) > 0
@@ -27,8 +26,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     boolean existsOverlap(
             @Param("start") LocalDateTime start, @Param("end") LocalDateTime end, @Param("season") Season season);
 
-    @Query(
-            """
+    @Query("""
             SELECT
                 CASE
                     WHEN COUNT(e) > 0
@@ -49,8 +47,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
 
     List<Event> findBySeason(Season season);
 
-    @Query(
-            """
+    @Query("""
             SELECT e
             FROM Event e
             WHERE (:season IS NULL OR e.season = :season)
@@ -58,8 +55,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             """)
     List<Event> findAllBySeason(@Param("season") Season season);
 
-    @Query(
-            """
+    @Query("""
             SELECT e
             FROM Event e
             JOIN e.season s
@@ -68,8 +64,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             """)
     List<Event> findAllBySemester(@Param("semester") Semester semester);
 
-    @Query(
-            """
+    @Query("""
             SELECT e
             FROM Event e
             WHERE (e.dateTimeRange.startDateTime BETWEEN :start AND :end)

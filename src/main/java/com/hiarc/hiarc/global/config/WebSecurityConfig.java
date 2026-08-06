@@ -1,6 +1,5 @@
 package com.hiarc.hiarc.global.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hiarc.hiarc.global.common.apiPayload.ApiResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.BaseErrorCode;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -29,8 +28,6 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -38,6 +35,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
 @Configuration
@@ -67,7 +65,7 @@ public class WebSecurityConfig {
     private final JwtExceptionFilter jwtExceptionFilter;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final ObjectMapper objectMapper;
-    private final ClientRegistrationRepository clientRegistrationRepository;
+    private final CustomOAuth2AuthorizationRequestResolver customOAuth2AuthorizationRequestResolver;
     private final CookieOAuth2AuthorizationRequestRepository cookieAuthorizationRequestRepository;
 
     @Bean
@@ -82,8 +80,7 @@ public class WebSecurityConfig {
                         oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.oidcUserService(customOidcUserService))
                                 .successHandler(customOAuthSuccessHandler)
                                 .authorizationEndpoint(authorization -> authorization
-                                        .authorizationRequestResolver(
-                                                customOAuth2AuthorizationRequestResolver(clientRegistrationRepository))
+                                        .authorizationRequestResolver(customOAuth2AuthorizationRequestResolver)
                                         // STATELESS 세션이라 기본 세션 저장소를 쓸 수 없다 — PKCE code_verifier·state 를 쿠키로 보존한다.
                                         .authorizationRequestRepository(cookieAuthorizationRequestRepository)))
                 .authorizeHttpRequests(authorize -> authorize
@@ -121,7 +118,7 @@ public class WebSecurityConfig {
                         // Member API
                         .requestMatchers("/members/my-signup-info")
                         .hasAnyRole("GUEST", "ASSOCIATE", "REGULAR", "ADMIN")
-                        .requestMatchers("members/me/**")
+                        .requestMatchers("/members/me/**")
                         .hasAnyRole("ASSOCIATE", "REGULAR", "ADMIN")
                         .requestMatchers("/members/**")
                         .hasAnyRole("REGULAR", "ADMIN")
@@ -155,12 +152,6 @@ public class WebSecurityConfig {
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtExceptionFilter, JwtAuthenticationFilter.class)
                 .build();
-    }
-
-    @Bean
-    public CustomOAuth2AuthorizationRequestResolver customOAuth2AuthorizationRequestResolver(
-            ClientRegistrationRepository clientRegistrationRepository) {
-        return new CustomOAuth2AuthorizationRequestResolver(clientRegistrationRepository);
     }
 
     @Bean
@@ -233,10 +224,5 @@ public class WebSecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration); // 모든 경로에 configuration 적용
         return source;
-    }
-
-    @Bean
-    public BCryptPasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
     }
 }

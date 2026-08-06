@@ -13,8 +13,7 @@ public interface SeasonScoreRepository extends CrudRepository<SeasonScore, Long>
 
     Optional<SeasonScore> findByRatingAndSeason(Rating rating, Season season);
 
-    @Query(
-            """
+    @Query("""
             SELECT ss
             FROM SeasonScore ss
             JOIN FETCH ss.season s

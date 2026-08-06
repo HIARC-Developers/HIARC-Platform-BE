@@ -7,10 +7,10 @@ import com.hiarc.hiarc.global.mail.MailSender;
 import com.hiarc.hiarc.global.redis.RefreshTokenRedisService;
 import com.hiarc.hiarc.global.redis.SignupDraftRedisService;
 import com.hiarc.hiarc.global.solvedac.SolvedAcService;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>{@code test} resources 의 {@code application.yml} 이 {@code spring.profiles.active: local} 을 강제하므로
  * {@link com.hiarc.hiarc.global.config.LocalWebSecurityConfig} (permitAll) 가 활성화되고 H2 인메모리 DB 가 사용된다.
- * 외부 연동(AWS Lambda/S3, BOJ, solved.ac 크롤링, Redis, SMTP)은 실제 호출을 막기 위해 일괄 {@code @MockBean} 으로 대체한다.
+ * 외부 연동(AWS Lambda/S3, BOJ, solved.ac 크롤링, Redis, SMTP)은 실제 호출을 막기 위해 일괄 {@code @MockitoBean} 으로 대체한다.
  *
  * <p>주의: {@code @ActiveProfiles} 를 지정하지 않는다 — {@code test}/{@code prod} 프로필은 배포용이며 datasource 그룹과 묶여
  * {@code POSTGRESQL_*} 환경변수를 요구해 컨텍스트 로드가 즉시 실패한다.
@@ -36,24 +36,24 @@ public abstract class IntegrationTestSupport {
     @org.springframework.beans.factory.annotation.Autowired
     protected MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     protected LambdaService lambdaService;
 
-    @MockBean
+    @MockitoBean
     protected S3Service s3Service;
 
-    @MockBean
+    @MockitoBean
     protected BojService bojService;
 
-    @MockBean
+    @MockitoBean
     protected SolvedAcService solvedAcService;
 
-    @MockBean
+    @MockitoBean
     protected RefreshTokenRedisService refreshTokenRedisService;
 
-    @MockBean
+    @MockitoBean
     protected SignupDraftRedisService signupDraftRedisService;
 
-    @MockBean
+    @MockitoBean
     protected MailSender mailSender;
 }

@@ -130,7 +130,7 @@ provider가 이메일도 학교 소속도 주지 않으므로, 이 인증이 **�
 
 ## JWT
 
-`global/security/jwt/JwtProvider.java` — jjwt 0.11.5, **HS256** 대칭키 서명 (`jwt.secret-key` Base64 디코딩).
+`global/security/jwt/JwtProvider.java` — jjwt 0.13.0(gson 직렬화), **HS256** 대칭키 서명 (`jwt.secret-key` Base64 디코딩).
 
 - **Access Token** 클레임: `sub`=memberId, `type=access`, `handle`, `memberRole`, `adminRole`, issuer `HI-ARC`. 만료 `jwt.access-token-exp-seconds` (기본 3600초)
 - **Refresh Token** 클레임: `type=refresh`만. 만료 `jwt.refresh-token-exp-seconds` (기본 604800초 = 7일)

@@ -1,6 +1,5 @@
 package com.hiarc.hiarc.global.security.jwt;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hiarc.hiarc.global.common.apiPayload.ApiResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
@@ -19,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
 @Component

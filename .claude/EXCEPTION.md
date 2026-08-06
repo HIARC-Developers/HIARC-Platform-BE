@@ -85,10 +85,14 @@ public enum ErrorStatus implements BaseErrorCode {
 `global/common/apiPayload/ApiResponse.java` — 공통 응답 엔벨로프:
 
 ```json
-{ "isSuccess": false, "code": "STUDY4001", "message": "존재하지 않는 스터디입니다", "data": null }
+{ "code": "STUDY4001", "message": "존재하지 않는 스터디입니다", "success": false }
 ```
 
-- `@JsonPropertyOrder({"isSuccess", "code", "message", "data"})`, `data`는 null이면 생략
+- **직렬화되는 키는 `success` 다** (`isSuccess` 가 아니다). 필드명이 `isSuccess` 이고 Lombok `@Getter` 가
+  `isSuccess()` 를 만들면서 Jackson 이 프로퍼티명을 `success` 로 유도한다 — Jackson 2·3 모두 동일하다.
+  따라서 클래스에 붙은 `@JsonPropertyOrder({"isSuccess", ...})` 는 존재하지 않는 프로퍼티를 가리켜
+  **아무 효과가 없다**. 키 순서를 보장하지 않으므로 클라이언트는 순서에 의존하면 안 된다.
+- `data`는 null이면 생략(`@JsonInclude(NON_NULL)`)
 - 정적 빌더: `of(BaseCode, result)` (성공), `onSuccess()` (본문 없는 성공), `of(BaseErrorCode, result)` (실패), `ofValidationError(s)` (검증 메시지를 message 필드에 결합)
 
 > **주의**: 성공 응답은 컨트롤러에 따라 `ApiResponse` 엔벨로프 없이 DTO를 직접 반환하는 경우가 많습니다. **오류 응답만은 항상** `ApiResponse` 형식입니다 (GlobalExceptionHandler와 Security 핸들러가 보장).

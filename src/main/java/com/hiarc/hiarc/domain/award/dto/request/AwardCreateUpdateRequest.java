@@ -4,4 +4,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 
 public record AwardCreateUpdateRequest(
-        @NotNull String organization, @NotNull String awardName, String awardDetail, @NotNull LocalDate awardDate) {}
+        @NotNull String organization,
+        @NotNull String awardName,
+        String awardDetail,
+        @NotNull LocalDate awardDate) {}

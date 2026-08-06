@@ -12,7 +12,7 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.time.LocalDateTime;
-import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 
 /**
  * {@code @DataJpaTest} 리포지토리 통합 테스트에서 레이팅 랭킹 그래프(Member+Rating, Semester, SemesterMember, Season/Event, Score)를

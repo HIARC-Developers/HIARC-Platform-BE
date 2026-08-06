@@ -23,7 +23,6 @@ spring:
             # authorization/token/jwks 는 전부 discovery 로 해결한다.
             issuer-uri: ${LINEARSOLVE_OIDC_ISSUER_URI:}
 
-
 hiarc:
   official-account:
     # 학기 롤오버 강등에서 제외되는 학회 공식 계정. OIDC 전환 후 이메일이 null 이므로 BOJ 핸들로 판정한다.

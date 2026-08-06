@@ -5,4 +5,5 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.time.LocalDate;
 
-public record ScheduleRequestParam(@Nullable LocalDate median, @Min(3) @Max(7) Integer range) {}
+public record ScheduleRequestParam(
+        @Nullable LocalDate median, @Min(3) @Max(7) Integer range) {}

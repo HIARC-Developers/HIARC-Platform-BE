@@ -32,7 +32,6 @@ public class EmailVerificationMailFactory {
 
                 이 코드는 %d분 후 만료됩니다.
                 본인이 요청하지 않았다면 이 메일을 무시하셔도 됩니다.
-                """
-                .formatted(code, minutes);
+                """.formatted(code, minutes);
     }
 }

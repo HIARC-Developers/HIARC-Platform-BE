@@ -4,4 +4,6 @@ import jakarta.validation.constraints.NotNull;
 
 // Todo: Url 형식 RegExp
 public record CreateAssignmentRequest(
-        @NotNull String requiredProblemUrl, @NotNull String practiceProblemUrl, @NotNull Integer minProblemCount) {}
+        @NotNull String requiredProblemUrl,
+        @NotNull String practiceProblemUrl,
+        @NotNull Integer minProblemCount) {}

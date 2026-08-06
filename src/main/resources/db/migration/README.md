@@ -56,7 +56,7 @@ docker run --rm -d --name hiarc-flyway-check \
 # 운영 상태 재현: V1 을 Flyway 없이 직접 적용 (flyway_schema_history 가 없는 비어 있지 않은 스키마)
 psql "postgresql://postgres:verify@localhost:55432/hiarc" -f V1__baseline_schema.sql
 
-# 기동 → baseline-on-migrate 가 V1 을 건너뛰고 V2~V4 적용 후 Hibernate validate
+# 기동 → baseline-on-migrate 가 V1 을 건너뛰고 V2 이후를 적용한 뒤 Hibernate validate
 POSTGRESQL_HOST=localhost POSTGRESQL_PORT=55432 POSTGRESQL_DATABASE=hiarc \
 POSTGRESQL_USER=postgres POSTGRESQL_PASSWORD=verify \
 ./gradlew bootRun --args='--spring.profiles.active=prod'

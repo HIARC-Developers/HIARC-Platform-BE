@@ -75,7 +75,7 @@ Lambda 함수 응답 규격: `{ "statusCode": 200, "body": "<JSON string>" }` (A
 
 | 구성요소 | 역할 |
 |---|---|
-| `MailSender` | 발송 경계 인터페이스. 통합 테스트는 `IntegrationTestSupport`에서 `@MockBean`으로 대체 |
+| `MailSender` | 발송 경계 인터페이스. 통합 테스트는 `IntegrationTestSupport`에서 `@MockitoBean`으로 대체 |
 | `JavaMailSenderAdapter` | 스프링 `JavaMailSender` 구현. 실패를 `EMAIL_SEND_FAILED`로 감쌈 |
 | `EmailVerificationMailFactory` | 제목·본문 생성 (텍스트 블록 — 템플릿 엔진 미도입) |
 

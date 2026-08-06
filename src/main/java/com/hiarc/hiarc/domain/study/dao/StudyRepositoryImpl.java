@@ -4,12 +4,10 @@ import static com.hiarc.hiarc.domain.member.domain.QMember.member;
 import static com.hiarc.hiarc.domain.semester.domain.QSemester.semester;
 import static com.hiarc.hiarc.domain.study.domain.QStudy.study;
 
-import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -98,26 +96,5 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
 
     private BooleanExpression studyNameContains(String studyName) {
         return StringUtils.hasText(studyName) ? study.name.containsIgnoreCase(studyName) : null;
-    }
-
-    // 현재 학기인지 확인하는 메서드
-    private BooleanExpression isCurrentSemester() {
-        LocalDate now = LocalDate.now();
-        int currentYear = now.getYear();
-        int currentMonth = now.getMonthValue();
-
-        // 1학기: 3월~8월, 2학기: 9월~2월
-        SemesterType currentSemesterType;
-        if (currentMonth >= 3 && currentMonth <= 8) {
-            currentSemesterType = SemesterType.FIRST;
-        } else {
-            currentSemesterType = SemesterType.SECOND;
-            // 9월~12월은 현재 연도, 1월~2월은 이전 연도
-            if (currentMonth >= 1 && currentMonth <= 2) {
-                currentYear = currentYear - 1;
-            }
-        }
-
-        return semester.semesterYear.eq(currentYear).and(semester.semesterType.eq(currentSemesterType));
     }
 }
