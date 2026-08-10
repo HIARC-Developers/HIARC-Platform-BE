@@ -30,6 +30,12 @@ global/properties/JwtProperties.java, CookieProperties.java,
                   EmailVerificationProperties.java, OfficialAccountProperties.java
 ```
 
+> **파트너 토큰은 별개 자격증명입니다**: LinearSolve 파트너 API(서버-투-서버) 호출에는 `client_credentials` 그랜트로 받은
+> 토큰을 쓰며, 이때 사용하는 `client_id`/`client_secret`은 **OIDC 로그인용과 다른 값**입니다
+> (`LINEARSOLVE_PARTNER_*` vs `LINEARSOLVE_OIDC_*`). OIDC client_secret으로는 데이터 API를 호출할 수 없습니다.
+> 이 토큰은 사용자에게 귀속되지 않으므로 `SecurityContextHolder` 기반 기본 배선을 쓰지 않고 **고정 principal**로
+> 프로세스당 1개만 캐싱합니다 — 상세는 [EXTERNAL.md](EXTERNAL.md) 6절.
+>
 > **OIDC 설정 원칙**: 개별 endpoint(authorization/token/jwks)를 **하드코딩하지 않습니다**. `issuer-uri` + discovery로만 해결하며, issuer는 루트가 아니라 `https://<host>/api/o` 형태입니다. `redirect_uri`는 LinearSolve에 등록된 값과 **문자 단위 완전 일치**해야 하므로 쿼리 파라미터를 덧붙이지 마세요.
 >
 > ⚠️ `LINEARSOLVE_OIDC_ISSUER_URI`가 비어 있으면 `issuer cannot be empty`로 **애플리케이션이 기동하지 않습니다**. 배포·로컬 실행 전 반드시 주입하세요.

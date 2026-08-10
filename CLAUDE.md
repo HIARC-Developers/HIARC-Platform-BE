@@ -26,6 +26,9 @@ HIARC-Platform-BE 프로젝트의 Claude Code 가이드입니다.
 - Spring Security 7 + **LinearSolve OIDC** 로그인(PKCE S256 · discovery) + JWT (쿠키 기반, jjwt 0.13 + gson)
 - spring-boot-starter-mail (홍익대 이메일 인증 코드 발송, SMTP 동기 발송)
 - AWS SDK v2: S3 (presigned URL), Lambda (BOJ/solved.ac 크롤링 위임)
+- **RestClient + HTTP Interface**(`@HttpExchange` · `@ImportHttpServices`, `spring-boot-restclient`) —
+  LinearSolve 파트너 API 전용. 이 프로젝트의 **유일한 HTTP 클라이언트**이며 Feign/WebClient 는 쓰지 않는다
+  ([EXTERNAL.md](./.claude/EXTERNAL.md) 6절)
 - springdoc-openapi 3 (Swagger), OpenCSV (CSV 내보내기)
 - **JSON 바인딩은 Jackson 3(`tools.jackson.*`)** — Boot 4 기본값. 단 애너테이션은
   Jackson 3 에서도 `com.fasterxml.jackson.annotation.*` 를 그대로 쓴다
