@@ -1,0 +1,46 @@
+spring:
+  config:
+    activate:
+      on-profile: linearsolve
+
+  security:
+    oauth2:
+      client:
+        registration:
+          # 서버-투-서버 파트너 API 호출용 자격증명 (명세서 §2).
+          #
+          # ⚠️ 위 linearsolve(OIDC 로그인)와 **완전히 다른 자격증명**이다. OIDC client_secret 으로는
+          #    파트너 API 를 호출할 수 없다 — 두 값을 절대 같은 환경변수로 묶지 말 것.
+          #
+          # 토큰은 1시간 만료이고 refresh 토큰이 없다. 재발급은
+          # ClientCredentialsOAuth2AuthorizedClientProvider 가 만료를 감지해 자동으로 수행한다
+          # (LinearSolveClientConfig 참고).
+          linearsolve-partner:
+            # provider 를 공유해 토큰 엔드포인트를 discovery 로 해결한다 — /api/o/token/ 을 적지 않는다.
+            provider: linearsolve
+            client-id: ${LINEARSOLVE_PARTNER_CLIENT_ID:default}
+            client-secret: ${LINEARSOLVE_PARTNER_CLIENT_SECRET:default}
+            # 명세서 §2.1 의 예시가 client_id/client_secret 을 폼 바디로 보낸다.
+            client-authentication-method: client_secret_post
+            authorization-grant-type: client_credentials
+            scope:
+              - partner.users.read
+              - partner.scoreboard.read
+              - partner.studies.write
+
+  http:
+    serviceclient:
+      # @ImportHttpServices(group = "linearsolve-partner") 가 만드는 그룹의 전송 설정.
+      # base-url 이 비면 프록시 빈은 그대로 생기고 실제 호출 시점에만 실패한다 — 자격증명 없이도
+      # 컨텍스트가 뜨는 이 프로젝트의 규칙과 같다.
+      linearsolve-partner:
+        base-url: ${LINEARSOLVE_PARTNER_BASE_URL:}
+        connect-timeout: 3s
+        # solved-stats 는 200명 배치를 한 번에 집계하므로 넉넉히 준다. 실측 후 조정할 것.
+        read-timeout: 15s
+
+linearsolve:
+  partner:
+    # 명세서 §4.2 의 제약. 초과분은 호출 전에 걸러 낸다(LinearSolveRequestGuard).
+    max-handles-per-request: 200
+    max-lookback: 1d
