@@ -172,7 +172,18 @@ public enum ErrorStatus implements BaseErrorCode {
     RATING_SEASON_START_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4016", "시즌 시작일시가 현재 이전일 수 없습니다."),
     RATING_EVENT_START_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4017", "이벤트 시작일시가 현재 이전일 수 없습니다."),
     RATING_SEASON_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4018", "시즌 종료일시가 현재 이전일 수 없습니다."),
-    RATING_EVENT_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4019", "이벤트 종료일시가 현재 이전일 수 없습니다.");
+    RATING_EVENT_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4019", "이벤트 종료일시가 현재 이전일 수 없습니다."),
+
+    // LinearSolve 파트너 API 관련
+    // 외부 시스템 장애는 우리 잘못이 아니므로 502 로 노출한다. 사전 검증 실패(호출 전에 잡히는 것)만 4xx 다.
+    LINEARSOLVE_TOO_MANY_HANDLES(HttpStatus.BAD_REQUEST, "LS4001", "한 번에 조회할 수 있는 핸들 수를 초과했습니다."),
+    LINEARSOLVE_NOT_FOUND(HttpStatus.NOT_FOUND, "LS4041", "LinearSolve 에서 대상을 찾을 수 없습니다."),
+    LINEARSOLVE_INVALID_RANGE(HttpStatus.BAD_REQUEST, "LS4221", "조회 기간이 허용 범위(최대 1일)를 벗어났습니다."),
+    LINEARSOLVE_API_ERROR(HttpStatus.BAD_GATEWAY, "LS5020", "LinearSolve 파트너 API 호출에 실패했습니다."),
+    LINEARSOLVE_UNAUTHORIZED(HttpStatus.BAD_GATEWAY, "LS5021", "LinearSolve 파트너 토큰이 유효하지 않습니다."),
+    LINEARSOLVE_FORBIDDEN(HttpStatus.BAD_GATEWAY, "LS5022", "LinearSolve 파트너 스코프가 부족하거나 팀 범위 밖입니다."),
+    LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH(HttpStatus.BAD_GATEWAY, "LS5023", "LinearSolve 응답이 명세와 다릅니다."),
+    LINEARSOLVE_RATE_LIMITED(HttpStatus.BAD_GATEWAY, "LS5029", "LinearSolve 파트너 API 레이트 리밋을 초과했습니다.");
 
     private final HttpStatus httpStatus;
     private final String code;
