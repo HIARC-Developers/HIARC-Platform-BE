@@ -9,6 +9,7 @@ spring:
       - aws
       - modulith
       - mail
+      - linearsolve
 
   servlet:
     multipart:

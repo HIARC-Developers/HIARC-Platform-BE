@@ -30,6 +30,13 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	// Boot 4 의 정식 명칭. starter-web 은 이 스타터로 위임하는 별칭으로 남아 있다.
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	// Boot 4 는 RestClient 자동설정을 별도 모듈로 떼어 냈다. starter-webmvc 만으로는 붙지 않는다.
+	// @ImportHttpServices 를 쓰는 LinearSolve 파트너 클라이언트에 이 모듈의 세 가지가 필요하다:
+	//   HttpServiceClientAutoConfiguration        — @ConditionalOnBean(HttpServiceProxyRegistry)
+	//   PropertiesRestClientHttpServiceGroupConfigurer — spring.http.serviceclient.* 프로퍼티 지원
+	//   RestClientCustomizerHttpServiceGroupConfigurer — 그룹 RestClient 에 앱의 Jackson 3 컨버터 연결
+	// spring-boot-http-client / spring-boot-http-converter 를 전이로 끌어온다.
+	implementation 'org.springframework.boot:spring-boot-restclient'
 	runtimeOnly 'org.postgresql:postgresql'
 
 	runtimeOnly 'com.h2database:h2'

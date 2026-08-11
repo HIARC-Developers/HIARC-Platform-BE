@@ -4,22 +4,28 @@
 
 ## 개요
 
-외부 통신은 크게 세 갈래입니다:
+외부 통신은 크게 네 갈래입니다:
 
 1. **AWS Lambda 경유** — BOJ 스크래핑과 solved.ac 통계 조회는 별도 Lambda 함수에 위임하고, 이 서버는 AWS SDK로 Lambda를 호출만 합니다
 2. **OIDC (LinearSolve)** — 로그인. Spring Security OAuth2 Client가 discovery로 endpoint를 해결합니다 ([SECURITY.md](SECURITY.md))
 3. **SMTP** — 홍익대 이메일 인증 코드 발송 (`spring-boot-starter-mail`)
+4. **LinearSolve 파트너 API** — 서버-투-서버 REST 호출. **이 프로젝트의 유일한 HTTP 클라이언트**입니다 (아래 6절)
 
-solved.ac를 `RestTemplate`으로 직접 호출하던 소속 확인은 **제거됐습니다** (아래 3절). Feign/WebClient는 사용하지 않으며, Discord 연동은 없습니다.
+solved.ac를 `RestTemplate`으로 직접 호출하던 소속 확인은 **제거됐습니다** (아래 3절).
+**Feign/WebClient는 사용하지 않습니다.** HTTP 호출은 LinearSolve 파트너 API 한 곳뿐이고, 거기서는
+Spring Framework 7의 `RestClient` + HTTP Interface(`@HttpExchange` · `@ImportHttpServices`)를 씁니다.
+Discord 연동은 없습니다.
 
 ```
 global/
-├── aws/       LambdaService, S3Service
-├── solvedac/  SolvedAcService, dto/
-├── boj/       BojService
-├── mail/      MailSender, JavaMailSenderAdapter, EmailVerificationMailFactory
-├── config/    AwsConfig
-└── properties/ S3Properties, LambdaProperties, MailProperties, EmailVerificationProperties
+├── aws/          LambdaService, S3Service
+├── solvedac/     SolvedAcService, dto/
+├── boj/          BojService
+├── mail/         MailSender, JavaMailSenderAdapter, EmailVerificationMailFactory
+├── linearsolve/  LinearSolvePartnerService, api/, dto/, support/
+├── config/       AwsConfig, LinearSolveClientConfig
+└── properties/   S3Properties, LambdaProperties, MailProperties, EmailVerificationProperties,
+                  LinearSolvePartnerProperties
 ```
 
 ---
@@ -101,6 +107,55 @@ Lambda 함수 응답 규격: `{ "statusCode": 200, "body": "<JSON string>" }` (A
 
 첨부/이미지 메타데이터는 `domain/common/`의 `Attachment`, `Image` 엔티티로 관리하며, 공지사항 등에서 `PresignedUrlResponse`로 URL을 내려줍니다. 멀티파트 최대 크기는 25MB (`application.yml`).
 
+## 6. LinearSolve 파트너 API (LinearSolvePartnerService)
+
+서버-투-서버 REST 호출입니다. **아직 어떤 도메인도 호출하지 않습니다** — LinearSolve가 구현 착수 전이라 호출 껍데기만 완성된 상태입니다.
+
+| 구성요소 | 역할 |
+|---|---|
+| `global/linearsolve/LinearSolvePartnerService` | **도메인이 쓰는 유일한 진입점**. 제약 검증·분할 병합·누락 핸들 처리·응답 스키마 검증 |
+| `global/linearsolve/api/` | `@HttpExchange` 인터페이스 4종 (users · scoreboard · studies · notices). 도메인에서 직접 주입하지 마세요 |
+| `global/linearsolve/support/` | `LinearSolveErrorHandler`(오류 변환), `LinearSolveRequestGuard`(사전 검증·청크), `LinearSolveRateLimitLogger`, `LinearSolveJsonMappers`(snake_case) |
+| `global/config/LinearSolveClientConfig` | `@ImportHttpServices` 그룹 등록 + 토큰 인증 + 컨버터·에러 핸들러 배선 |
+
+### 인증 — `client_credentials`
+
+OIDC 로그인과 **별개의 자격증명**입니다 (`LINEARSOLVE_PARTNER_CLIENT_ID/SECRET`). 토큰은 1시간 만료이고 **refresh 토큰이 없어** 만료 시 재발급뿐입니다.
+
+재발급은 Spring Security의 `ClientCredentialsOAuth2AuthorizedClientProvider`가 담당합니다. 단 **기본 설정 그대로 쓰면 안 됩니다** — 기본 매니저는 principal을 `SecurityContextHolder`에서 꺼내 토큰을 HTTP 세션에 담기 때문에, 스케줄러에서는 동작하지 않고 요청 스레드에서는 로그인 회원 수만큼 토큰을 발급받습니다. `LinearSolveClientConfig`가 두 가지를 바꿉니다:
+
+- `AuthorizedClientServiceOAuth2AuthorizedClientManager` + 인메모리 저장 (서블릿 요청 불필요)
+- **고정 principal** (`hiarc-linearsolve-partner`) → 프로세스 전체에 토큰 1개만 캐싱
+
+`client_secret` 로테이션은 코드가 아니라 **환경변수 교체 + 재배포**입니다. 이전 시크릿은 교체 즉시 무효가 되므로 교체 시각을 배포 시각에 맞춰 LinearSolve에 미리 통보해야 합니다. 상세 절차는 `docs/linearsolve-partner/OPERATIONS.md` (gitignore 대상 — 저장소에 없으면 담당자에게 요청하세요).
+
+### 규약
+
+- Base path `/api/partner/v1/`, 시각은 ISO-8601, 기간은 **`[from, to)` 반개구간**
+- `solved-stats`는 **최대 200명/호출 · 기간 최대 1일** (`LinearSolveRequestGuard`가 호출 전에 검증)
+- 요청·응답 JSON은 전부 snake_case — DTO에 `@JsonProperty`를 붙이지 않고 `LinearSolveJsonMappers.snakeCase`가 그룹 단위로 처리합니다
+- **문제 식별자에 `boj_id`가 없습니다.** 매칭은 `id`(UUID) 기준 — BOJ 번호 의존 로직은 이식 불가
+- 오류는 `{"error":{"code","message","detail"}}` → `ErrorStatus.LINEARSOLVE_*` (외부 장애는 502, 사전 검증 실패만 4xx)
+- **429 자동 재시도는 없습니다.** 호출자가 스케줄러라 다음 주기에 재시도됩니다
+
+### 설정
+
+`application-linearsolve.yml` (프로필 `linearsolve`, 항상 include). base URL·타임아웃은 Boot의 HTTP Service Client 프로퍼티가 담당합니다:
+
+```yaml
+spring:
+  http:
+    serviceclient:
+      linearsolve-partner:
+        base-url: ${LINEARSOLVE_PARTNER_BASE_URL:}
+        connect-timeout: 3s
+        read-timeout: 15s
+```
+
+> `spring.http.serviceclient.*` 지원은 `spring-boot-restclient` 모듈에 있습니다. `spring-boot-starter-webmvc`만으로는 붙지 않아 build.gradle에 별도 추가했습니다.
+
+> **명세 공백 2건** (LinearSolve 확인 필요): `GET /users?handles=`의 응답 형태, `PUT /studies/{id}/members`의 요청 바디 스키마. 코드에 가정과 주석을 남겨 뒀습니다.
+
 ---
 
 ## 참고 문서
@@ -113,3 +168,4 @@ Lambda 함수 응답 규격: `{ "statusCode": 200, "body": "<JSON string>" }` (A
 
 - [SCHEDULER.md](SCHEDULER.md) - Lambda 호출을 트리거하는 스케줄러
 - [INFRASTRUCTURE.md](INFRASTRUCTURE.md) - 환경변수 주입 방식
+- `docs/linearsolve-partner/OPERATIONS.md` - 파트너 시크릿 수령·로테이션 절차 (gitignore 대상, 로컬 전용)

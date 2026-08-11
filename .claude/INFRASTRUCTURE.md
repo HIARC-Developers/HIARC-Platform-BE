@@ -47,7 +47,7 @@ spring:
     group:
       test: test, datasource
       prod: prod, datasource
-    include: [security, aws, modulith, mail]   # 모든 환경에서 항상 포함
+    include: [security, aws, modulith, mail, linearsolve]   # 모든 환경에서 항상 포함
   jpa:
     open-in-view: false
 ```
@@ -61,6 +61,7 @@ spring:
 | `aws` | (항상 포함) | S3 버킷, Lambda 함수명 |
 | `modulith` | (항상 포함) | 이벤트 레지스트리 설정 |
 | `mail` | (항상 포함) | SMTP 접속 정보, 이메일 인증 정책값(`email-verification.*`) |
+| `linearsolve` | (항상 포함) | 파트너 API 자격증명(`client_credentials`), `spring.http.serviceclient.*`, 호출 제약(`linearsolve.partner.*`) |
 | `datasource` | (test/prod 그룹) | PostgreSQL(`POSTGRESQL_*` env), Redis host `redis`, **Flyway 설정** |
 
 ### 스키마 관리 (Flyway)
@@ -88,6 +89,7 @@ spring:
 - `application-datasource.yml` — PostgreSQL + Redis (구 H2 설정은 주석 처리됨)
 - `application-prod.yml` / `application-test.yml` — 환경별 오버라이드
 - `application-aws.yml` — S3/Lambda
+- `application-linearsolve.yml` — LinearSolve 파트너 API (자격증명·base URL·타임아웃·호출 제약)
 - `application-modulith.yml` — 이벤트 레지스트리
 
 ### 환경 변수
@@ -109,6 +111,18 @@ OIDC 개편으로 추가된 변수:
 | `MAIL_SMTP_USERNAME` / `MAIL_SMTP_PASSWORD` | (빈 값) | SMTP 자격증명 |
 | `MAIL_FROM` | (빈 값) | 발신자 주소. 비우면 SMTP 기본 발신자 사용 |
 | `HIARC_OFFICIAL_BOJ_HANDLE` | `hiarc_official` | 학기 롤오버 강등에서 제외할 공식 계정 핸들 |
+
+파트너 API 연동으로 추가된 변수 (전부 비어 있어도 컨텍스트는 기동하며, 실제 호출 시점에만 실패):
+
+| 변수 | 기본값 | 설명 |
+|---|---|---|
+| `LINEARSOLVE_PARTNER_CLIENT_ID` | `default` | 파트너 앱 client_id. **OIDC 로그인용과 별개 자격증명** |
+| `LINEARSOLVE_PARTNER_CLIENT_SECRET` | `default` | 파트너 앱 client_secret. 발급·교체 시 **1회만 노출**되므로 수령 즉시 보관 |
+| `LINEARSOLVE_PARTNER_BASE_URL` | (빈 값) | `https://<host>/api/partner/v1` 형태. 비면 호출이 실패 |
+
+> ⚠️ `LINEARSOLVE_OIDC_CLIENT_SECRET`과 `LINEARSOLVE_PARTNER_CLIENT_SECRET`을 같은 값으로 채우지 마세요.
+> OIDC client_secret으로는 파트너 API를 호출할 수 없습니다. 로테이션 절차는
+> `docs/linearsolve-partner/OPERATIONS.md` (gitignore 대상, 로컬 전용).
 
 > ⚠️ **`LINEARSOLVE_OIDC_ISSUER_URI`는 빈 값을 허용하지 않습니다.** 비어 있으면
 > `IllegalArgumentException: issuer cannot be empty`로 애플리케이션이 **기동 실패**합니다(실측 확인).

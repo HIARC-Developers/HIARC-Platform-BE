@@ -3,6 +3,7 @@ package com.hiarc.hiarc.support;
 import com.hiarc.hiarc.global.aws.LambdaService;
 import com.hiarc.hiarc.global.aws.S3Service;
 import com.hiarc.hiarc.global.boj.BojService;
+import com.hiarc.hiarc.global.linearsolve.LinearSolvePartnerService;
 import com.hiarc.hiarc.global.mail.MailSender;
 import com.hiarc.hiarc.global.redis.RefreshTokenRedisService;
 import com.hiarc.hiarc.global.redis.SignupDraftRedisService;
@@ -56,4 +57,11 @@ public abstract class IntegrationTestSupport {
 
     @MockitoBean
     protected MailSender mailSender;
+
+    /**
+     * LinearSolve 파트너 API 경계. {@code @HttpExchange} 프록시 빈은 그대로 두고 이 파사드만 대체한다 — 프록시가 남아 있어야 {@link
+     * com.hiarc.hiarc.global.linearsolve.LinearSolveClientWiringTest} 가 배선을 검증할 수 있다.
+     */
+    @MockitoBean
+    protected LinearSolvePartnerService linearSolvePartnerService;
 }
