@@ -268,7 +268,7 @@ class MemberServiceTest {
         @Test
         @DisplayName("handle에 해당하는 회원이 없으면 MEMBER_NOT_FOUND")
         void notFound() {
-            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.empty());
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> memberService.getMemberId("handle"))
                     .isInstanceOf(GeneralException.class)
@@ -279,7 +279,8 @@ class MemberServiceTest {
         @Test
         @DisplayName("학회원이 아니면 MEMBER_NOT_REGULAR")
         void notRegular() {
-            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.of(MemberFixture.guest(1L)));
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle"))
+                    .thenReturn(Optional.of(MemberFixture.guest(1L)));
 
             assertThatThrownBy(() -> memberService.getMemberId("handle"))
                     .isInstanceOf(GeneralException.class)

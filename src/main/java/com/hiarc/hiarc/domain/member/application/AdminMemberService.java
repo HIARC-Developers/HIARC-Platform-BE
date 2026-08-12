@@ -102,7 +102,7 @@ public class AdminMemberService {
 
         // 2. 존재하지 않는 Member일 경우 -> 예외
         Member member = memberRepository
-                .findByLinearSolveHandle(request.linearSolveHandle())
+                .findByLinearSolveHandleIgnoreCase(request.linearSolveHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         // 3. AdminRole.NONE은 내부 로직 전용이므로 API에서 사용할 수 없음
@@ -236,7 +236,7 @@ public class AdminMemberService {
     @Transactional(readOnly = true)
     public void validateAdminHandle(HandleValidationRequest request) {
         memberRepository
-                .findByLinearSolveHandle(request.linearSolveHandle())
+                .findByLinearSolveHandleIgnoreCase(request.linearSolveHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 

@@ -57,7 +57,7 @@ public class AdminStudyService {
     @Transactional(readOnly = true)
     public void validateInstructorHandle(HandleValidationRequest request) {
         memberRepository
-                .findByLinearSolveHandle(request.linearSolveHandle())
+                .findByLinearSolveHandleIgnoreCase(request.linearSolveHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 
@@ -68,7 +68,7 @@ public class AdminStudyService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         Member instructor = memberRepository
-                .findByLinearSolveHandle(request.linearSolveHandle())
+                .findByLinearSolveHandleIgnoreCase(request.linearSolveHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         // 3. ⭐ 스터디 기간 유효성 검증 로직 (추가된 부분)

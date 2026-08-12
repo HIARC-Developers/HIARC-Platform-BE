@@ -6,6 +6,7 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.domain.OauthProvider;
 import com.hiarc.hiarc.global.config.QueryDslConfig;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,6 +79,36 @@ class MemberRepositoryTest {
                 .isPresent();
         assertThat(memberRepository.findByLinearSolveHandleIgnoreCase("other_handle"))
                 .isEmpty();
+    }
+
+    /**
+     * 정확 일치 조회를 삭제한 이유를 고정한다(부록 A D15).
+     *
+     * <p>LinearSolve 는 응답에 <b>정규화된 핸들</b>을 준다. 저장된 값과 대소문자가 어긋나면 정확 일치 조회는 예외 없이
+     * {@code Optional.empty()} 를 돌려주고, 호출부는 그것을 "회원 없음" 으로 처리한다 — <b>조용한 조회 실패</b>다.
+     * 대소문자만 다른 입력에도 같은 회원이 나와야 그 실패 모드가 생기지 않는다.
+     *
+     * <p>이 테스트가 깨진다면 누군가 정확 일치 조회를 되살렸다는 뜻이다.
+     */
+    @Test
+    @DisplayName("대소문자만 다른 입력도 같은 회원으로 조회된다 — 조용한 조회 실패 방지")
+    void handleLookupIsCaseInsensitiveOnEveryVariant() {
+        persistLinearSolveMember("hong");
+        em.clear();
+
+        Long expectedId = memberRepository
+                .findByLinearSolveHandleIgnoreCase("hong_handle")
+                .orElseThrow()
+                .getId();
+
+        for (String variant : List.of("hong_handle", "HONG_HANDLE", "Hong_Handle", "hOnG_hAnDlE")) {
+            assertThat(memberRepository.findByLinearSolveHandleIgnoreCase(variant))
+                    .as("%s 로 조회했을 때 같은 회원이 나와야 한다", variant)
+                    .isPresent()
+                    .get()
+                    .extracting(Member::getId)
+                    .isEqualTo(expectedId);
+        }
     }
 
     @Test

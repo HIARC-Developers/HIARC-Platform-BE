@@ -310,7 +310,7 @@ public class InstructorStudyService {
 
         for (String linearSolveHandle : request.linearSolveHandles()) {
             Member member = memberRepository
-                    .findByLinearSolveHandle(linearSolveHandle)
+                    .findByLinearSolveHandleIgnoreCase(linearSolveHandle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
             Student student = studentRepository
@@ -354,7 +354,7 @@ public class InstructorStudyService {
 
         for (String linearSolveHandle : request.linearSolveHandles()) {
             Member member = memberRepository
-                    .findByLinearSolveHandle(linearSolveHandle)
+                    .findByLinearSolveHandleIgnoreCase(linearSolveHandle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
             Student student = studentRepository
@@ -373,7 +373,7 @@ public class InstructorStudyService {
     @Transactional(readOnly = true)
     public void validateStudentHandle(Long studyId, HandleValidationRequest request) {
         Member member = memberRepository
-                .findByLinearSolveHandle(request.linearSolveHandle())
+                .findByLinearSolveHandleIgnoreCase(request.linearSolveHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         Study study =

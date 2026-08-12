@@ -25,7 +25,7 @@ public class AdminAwardService {
     @Transactional(readOnly = true)
     public void validateHandle(HandleValidationRequest request) {
         memberRepository
-                .findByLinearSolveHandle(request.linearSolveHandle())
+                .findByLinearSolveHandleIgnoreCase(request.linearSolveHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 
@@ -38,7 +38,7 @@ public class AdminAwardService {
                     winner.awardDetail(),
                     request.awardDate(),
                     memberRepository
-                            .findByLinearSolveHandle(winner.handle())
+                            .findByLinearSolveHandleIgnoreCase(winner.handle())
                             .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND)));
             awardRepository.save(award);
         }

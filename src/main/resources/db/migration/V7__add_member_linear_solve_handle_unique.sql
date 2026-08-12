@@ -1,0 +1,29 @@
+-- member.linear_solve_handle 대소문자 무시 유니크 인덱스
+--
+-- 왜 필요한가
+--   여러 서비스가 핸들을 자연키처럼 써서 회원을 찾는다(findByLinearSolveHandleIgnoreCase).
+--   그런데 DB 에는 지금까지 유니크 제약이 없었다 — V4 가 만든 것은 ux_member_oauth
+--   (oauth_provider, oauth_id) 뿐이다. 중복이 생기면 조회가 비결정적이 된다.
+--
+-- 왜 lower() 인가
+--   LinearSolve 는 조회를 대소문자 무관으로 받고 응답에는 정규화된 핸들을 준다.
+--   애플리케이션도 IgnoreCase 로 일원화했으므로, DB 제약도 같은 축이어야 한다.
+--   lower() 표현식 인덱스라 'Hong' 과 'hong' 이 함께 존재할 수 없다.
+--
+-- NULL 은 제한하지 않는다
+--   PostgreSQL 유니크 인덱스는 NULL 을 서로 다른 값으로 취급한다.
+--   핸들이 아직 없는 회원(OIDC 이전 계정 등)이 여럿 존재하므로 이 동작이 필요하다.
+--   조사 시점 로컬 검증 DB 실측: member 343건 중 핸들 보유 216건 = NULL 127건.
+--
+-- 적용 전 중복 점검 (0건 확인 후 이 파일을 추가했다)
+--   SELECT lower(linear_solve_handle) h, count(*)
+--   FROM member WHERE linear_solve_handle IS NOT NULL
+--   GROUP BY 1 HAVING count(*) > 1;
+--   → 로컬 검증 DB 실측 0건 (216건 전부 소문자 기준 distinct).
+--
+--   ⚠️ 운영에 중복이 있으면 이 마이그레이션이 실패하고 트랜잭션이 롤백되어 기동이 중단된다.
+--      배포 전에 운영 DB 에서 위 쿼리를 다시 돌려 0건인지 확인할 것 — dev 사본은 시점 스냅샷이다.
+--
+-- 멱등: IF NOT EXISTS
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_member_linear_solve_handle ON member (lower(linear_solve_handle));

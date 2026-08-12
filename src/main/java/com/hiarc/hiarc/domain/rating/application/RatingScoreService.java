@@ -32,7 +32,7 @@ public class RatingScoreService {
     @Transactional
     public void updateRatingStats(String bojHandle, SolvedProblemDto solvedProblemDto) {
         Member member = memberRepository
-                .findByLinearSolveHandle(bojHandle)
+                .findByLinearSolveHandleIgnoreCase(bojHandle)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Rating rating = member.getRating();
 
@@ -96,7 +96,7 @@ public class RatingScoreService {
     @Transactional
     public void updateRatingTier(String bojHandle, Tier tier) {
         Member member = memberRepository
-                .findByLinearSolveHandle(bojHandle)
+                .findByLinearSolveHandleIgnoreCase(bojHandle)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Rating rating = member.getRating();
 

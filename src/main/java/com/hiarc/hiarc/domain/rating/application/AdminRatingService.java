@@ -30,7 +30,7 @@ public class AdminRatingService {
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         } else if (linearSolveHandle != null) {
             member = memberRepository
-                    .findByLinearSolveHandle(linearSolveHandle)
+                    .findByLinearSolveHandleIgnoreCase(linearSolveHandle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         } else {
             throw new GeneralException(ErrorStatus.BAD_REQUEST);

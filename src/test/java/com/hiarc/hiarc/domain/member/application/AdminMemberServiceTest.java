@@ -161,7 +161,7 @@ class AdminMemberServiceTest {
         @DisplayName("회원이 없으면 MEMBER_NOT_FOUND")
         void memberNotFound() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.empty());
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminMemberService.createAdmin(request(SEMESTER_ID, AdminRole.PRESIDENT)))
                     .isInstanceOf(GeneralException.class)
@@ -173,7 +173,7 @@ class AdminMemberServiceTest {
         @DisplayName("adminRole이 NONE이면 BAD_REQUEST")
         void noneRole() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByLinearSolveHandle("handle"))
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle"))
                     .thenReturn(Optional.of(MemberFixture.regular(MEMBER_ID)));
 
             assertThatThrownBy(() -> adminMemberService.createAdmin(request(SEMESTER_ID, AdminRole.NONE)))
@@ -188,7 +188,7 @@ class AdminMemberServiceTest {
             Member member = MemberFixture.regular(MEMBER_ID);
             SemesterMember existing = SemesterMember.createAdminSemesterMember(semester, member, AdminRole.PRESIDENT);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.of(member));
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
             when(semesterMemberRepository.findBySemesterAndMember(semester, member))
                     .thenReturn(Optional.of(existing));
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty()); // isCurrentSemester=false
@@ -206,7 +206,7 @@ class AdminMemberServiceTest {
             Member member = MemberFixture.associate(MEMBER_ID);
             SemesterMember existing = withId(SemesterMember.createPendingSemesterMember(current, member));
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(current));
-            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.of(member));
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
             when(semesterMemberRepository.findBySemesterAndMember(current, member))
                     .thenReturn(Optional.of(existing));
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
@@ -227,7 +227,7 @@ class AdminMemberServiceTest {
             Semester current = currentSemester();
             Member member = MemberFixture.associate(MEMBER_ID);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(current));
-            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.of(member));
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
             when(semesterMemberRepository.findBySemesterAndMember(current, member))
                     .thenReturn(Optional.empty());
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
@@ -247,7 +247,7 @@ class AdminMemberServiceTest {
             Member member = MemberFixture.associate(MEMBER_ID);
             SemesterMember existing = withId(SemesterMember.createPendingSemesterMember(current, member));
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(current));
-            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.of(member));
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
             when(semesterMemberRepository.findBySemesterAndMember(current, member))
                     .thenReturn(Optional.of(existing));
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
@@ -441,7 +441,7 @@ class AdminMemberServiceTest {
         @Test
         @DisplayName("handle에 해당하는 회원이 없으면 MEMBER_NOT_FOUND")
         void notFound() {
-            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.empty());
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminMemberService.validateAdminHandle(new HandleValidationRequest("handle")))
                     .isInstanceOf(GeneralException.class)
