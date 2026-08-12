@@ -52,4 +52,23 @@ public enum Tier {
         }
         throw new GeneralException(ErrorStatus.BAD_REQUEST);
     }
+
+    /**
+     * 티어가 속한 디비전.
+     *
+     * <p>임계값의 <b>단일 출처</b>다. 이전에는 {@code Rating.updateTierAndDivision} 과
+     * {@code SeasonScore.updateDivision} 에 같은 3분기가 한 벌씩 있었다 — 한쪽만 고치면 두 값이 조용히 어긋난다.
+     *
+     * <p>경계는 {@link #PLATINUM_5} 이상이 {@code DIV_1}, {@link #GOLD_5} 이상이 {@code DIV_2}, 나머지가
+     * {@code DIV_3} 이다. {@link #UNRATED} 는 최하위이므로 {@code DIV_3} 이다.
+     */
+    public Division toDivision() {
+        if (this.level >= PLATINUM_5.level) {
+            return Division.DIV_1;
+        }
+        if (this.level >= GOLD_5.level) {
+            return Division.DIV_2;
+        }
+        return Division.DIV_3;
+    }
 }

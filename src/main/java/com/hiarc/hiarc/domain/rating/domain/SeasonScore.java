@@ -48,13 +48,7 @@ public class SeasonScore {
     }
 
     public void updateDivision(Tier tier) {
-        if (tier.getLevel() >= Tier.PLATINUM_5.getLevel()) {
-            this.division = Division.DIV_1;
-        } else if (tier.getLevel() >= Tier.GOLD_5.getLevel()) {
-            this.division = Division.DIV_2;
-        } else {
-            this.division = Division.DIV_3;
-        }
+        this.division = tier.toDivision();
     }
 
     public void increaseScore(int scoreDiff) {
