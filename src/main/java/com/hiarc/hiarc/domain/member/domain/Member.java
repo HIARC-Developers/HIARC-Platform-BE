@@ -22,7 +22,7 @@ public class Member {
     @Column(name = "member_id")
     private Long id;
 
-    private String bojHandle;
+    private String linearSolveHandle;
     private String name;
     private String email;
     private String phoneAddress;
@@ -114,7 +114,7 @@ public class Member {
     // 수정된 생성자
     @Builder(access = AccessLevel.PRIVATE)
     private Member(
-            String bojHandle,
+            String linearSolveHandle,
             String name,
             String email,
             String phoneAddress,
@@ -135,7 +135,7 @@ public class Member {
             String languageLevel,
             List<String> motivationsList,
             String expectedActivity) {
-        this.bojHandle = bojHandle;
+        this.linearSolveHandle = linearSolveHandle;
         this.name = name;
         this.email = email;
         this.phoneAddress = phoneAddress;
@@ -168,7 +168,7 @@ public class Member {
         return Member.builder()
                 .oauthId(oidcMemberInfo.sub())
                 .oauthProvider(OauthProvider.LINEARSOLVE)
-                .bojHandle(oidcMemberInfo.handle())
+                .linearSolveHandle(oidcMemberInfo.handle())
                 .memberRole(MemberRole.GUEST)
                 .adminRole(AdminRole.NONE)
                 .isSignupCompleted(false)
@@ -189,8 +189,8 @@ public class Member {
     }
 
     /** provider 가 내려준 정규화 핸들로 동기화한다. */
-    public void syncBojHandle(String handle) {
-        this.bojHandle = handle;
+    public void syncLinearSolveHandle(String handle) {
+        this.linearSolveHandle = handle;
     }
 
     public void updateIntroduction(String introduction) {
@@ -217,7 +217,7 @@ public class Member {
         this.isDoubleMajor = isDoubleMajor;
         this.grade = grade;
         this.absenceStatus = absenceStatus;
-        // bojHandle 은 여기서 손대지 않는다 — 로그인 시점에 provider handle 로 확정되며 syncBojHandle 만이 갱신 경로다.
+        // linearSolveHandle 은 여기서 손대지 않는다 — 로그인 시점에 provider handle 로 확정되며 syncLinearSolveHandle 만이 갱신 경로다.
         updateSurvey(languagesList, languageLevel, motivationsList, expectedActivity);
     }
 

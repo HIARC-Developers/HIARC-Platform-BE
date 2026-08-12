@@ -9,7 +9,7 @@ public record StudentDetailResponse(
         return new StudentDetailResponse(
                 student.getMember().getId(),
                 student.getMember().getName(),
-                student.getMember().getBojHandle(),
+                student.getMember().getLinearSolveHandle(),
                 // 3. 여기서 계산 메소드 호출
                 student.getAttendance().getActiveCount(),
                 student.getAssignment().getActiveCount());

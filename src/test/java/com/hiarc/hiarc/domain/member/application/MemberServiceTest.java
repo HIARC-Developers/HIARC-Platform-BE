@@ -79,7 +79,7 @@ class MemberServiceTest {
             Member result = memberService.fetchOrCreateFromOidc(new OidcMemberInfo(SUB, HANDLE));
 
             assertThat(result).isSameAs(linked);
-            assertThat(result.getBojHandle()).isEqualTo(HANDLE);
+            assertThat(result.getLinearSolveHandle()).isEqualTo(HANDLE);
             verify(memberRepository, never()).save(any());
         }
 
@@ -89,7 +89,7 @@ class MemberServiceTest {
             Member legacy = googleMemberWithHandle(HANDLE);
             when(memberRepository.findByOauthProviderAndOauthId(OauthProvider.LINEARSOLVE, SUB))
                     .thenReturn(Optional.empty());
-            when(memberRepository.findByBojHandleIgnoreCase(HANDLE)).thenReturn(Optional.of(legacy));
+            when(memberRepository.findByLinearSolveHandleIgnoreCase(HANDLE)).thenReturn(Optional.of(legacy));
 
             Member result = memberService.fetchOrCreateFromOidc(new OidcMemberInfo(SUB, HANDLE));
 
@@ -105,7 +105,7 @@ class MemberServiceTest {
             Member other = MemberFixture.regular(2L, HANDLE); // 픽스처는 LINEARSOLVE 로 생성된다
             when(memberRepository.findByOauthProviderAndOauthId(OauthProvider.LINEARSOLVE, SUB))
                     .thenReturn(Optional.empty());
-            when(memberRepository.findByBojHandleIgnoreCase(HANDLE)).thenReturn(Optional.of(other));
+            when(memberRepository.findByLinearSolveHandleIgnoreCase(HANDLE)).thenReturn(Optional.of(other));
 
             assertThatThrownBy(() -> memberService.fetchOrCreateFromOidc(new OidcMemberInfo(SUB, HANDLE)))
                     .isInstanceOf(GeneralException.class)
@@ -118,14 +118,14 @@ class MemberServiceTest {
         void createsGuestWhenNothingMatches() {
             when(memberRepository.findByOauthProviderAndOauthId(OauthProvider.LINEARSOLVE, SUB))
                     .thenReturn(Optional.empty());
-            when(memberRepository.findByBojHandleIgnoreCase(HANDLE)).thenReturn(Optional.empty());
+            when(memberRepository.findByLinearSolveHandleIgnoreCase(HANDLE)).thenReturn(Optional.empty());
             when(memberRepository.save(any(Member.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
             Member result = memberService.fetchOrCreateFromOidc(new OidcMemberInfo(SUB, HANDLE));
 
             assertThat(result.getOauthId()).isEqualTo(SUB);
             assertThat(result.getOauthProvider()).isEqualTo(OauthProvider.LINEARSOLVE);
-            assertThat(result.getBojHandle()).isEqualTo(HANDLE);
+            assertThat(result.getLinearSolveHandle()).isEqualTo(HANDLE);
             assertThat(result.getEmail()).isNull();
             assertThat(result.getEmailVerifiedAt()).isNull();
         }
@@ -139,8 +139,8 @@ class MemberServiceTest {
 
             Member result = memberService.fetchOrCreateFromOidc(new OidcMemberInfo(SUB, null));
 
-            assertThat(result.getBojHandle()).isNull();
-            verify(memberRepository, never()).findByBojHandleIgnoreCase(any());
+            assertThat(result.getLinearSolveHandle()).isNull();
+            verify(memberRepository, never()).findByLinearSolveHandleIgnoreCase(any());
         }
     }
 
@@ -268,7 +268,7 @@ class MemberServiceTest {
         @Test
         @DisplayName("handle에 해당하는 회원이 없으면 MEMBER_NOT_FOUND")
         void notFound() {
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.empty());
+            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> memberService.getMemberId("handle"))
                     .isInstanceOf(GeneralException.class)
@@ -279,7 +279,7 @@ class MemberServiceTest {
         @Test
         @DisplayName("학회원이 아니면 MEMBER_NOT_REGULAR")
         void notRegular() {
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(MemberFixture.guest(1L)));
+            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.of(MemberFixture.guest(1L)));
 
             assertThatThrownBy(() -> memberService.getMemberId("handle"))
                     .isInstanceOf(GeneralException.class)

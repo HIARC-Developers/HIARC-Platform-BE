@@ -135,7 +135,7 @@ public class MemberExcelService {
                     // 5. 최종 DTO 생성
                     return new MemberExcelDto(
                             member.getName(),
-                            member.getBojHandle(),
+                            member.getLinearSolveHandle(),
                             member.getStudentId(),
                             member.getPhoneAddress(),
                             member.getEmail(),

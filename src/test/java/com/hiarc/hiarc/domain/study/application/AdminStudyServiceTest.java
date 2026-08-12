@@ -134,7 +134,7 @@ class AdminStudyServiceTest {
         @DisplayName("강사(bojHandle)가 없으면 MEMBER_NOT_FOUND")
         void instructorNotFound() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester()));
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.empty());
+            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminStudyService.createStudy(createRequest(
                             LocalDate.of(2025, 4, 1),
@@ -153,7 +153,8 @@ class AdminStudyServiceTest {
 
         private void stubSemesterAndInstructor() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester()));
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(MemberFixture.instructor(2L)));
+            when(memberRepository.findByLinearSolveHandle("handle"))
+                    .thenReturn(Optional.of(MemberFixture.instructor(2L)));
         }
 
         @Test
@@ -223,7 +224,7 @@ class AdminStudyServiceTest {
             Semester semester = semester();
             Member instructor = MemberFixture.instructor(2L);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(instructor));
+            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.of(instructor));
             when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
                     .thenReturn(Optional.of(SemesterMember.createApprovedSemesterMember(semester, instructor)));
 
@@ -242,7 +243,7 @@ class AdminStudyServiceTest {
             Semester semester = semesterWithId();
             Member instructor = MemberFixture.instructor(2L);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(instructor));
+            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.of(instructor));
             when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
                     .thenReturn(Optional.empty());
             when(semesterMemberRepository.save(any(SemesterMember.class))).thenAnswer(invocation -> {
@@ -268,7 +269,7 @@ class AdminStudyServiceTest {
             Semester semester = semesterWithId();
             Member instructor = MemberFixture.instructor(2L);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(instructor));
+            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.of(instructor));
             when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
                     .thenReturn(Optional.empty());
             when(semesterMemberRepository.save(any(SemesterMember.class))).thenAnswer(invocation -> {
@@ -296,7 +297,7 @@ class AdminStudyServiceTest {
         @Test
         @DisplayName("validateInstructorHandle - 없는 handle이면 MEMBER_NOT_FOUND")
         void validateInstructorHandle_notFound() {
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.empty());
+            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.empty());
 
             assertThatThrownBy(
                             () -> adminStudyService.validateInstructorHandle(new BojHandleValidationRequest("handle")))

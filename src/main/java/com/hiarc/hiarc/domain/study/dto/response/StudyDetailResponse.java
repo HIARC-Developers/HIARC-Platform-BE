@@ -68,7 +68,7 @@ public record StudyDetailResponse(
                 study.getIsOnline(),
                 study.getInstructor().getId(),
                 study.getInstructor().getName(),
-                study.getInstructor().getBojHandle(),
+                study.getInstructor().getLinearSolveHandle(),
                 isInstructor,
                 isStudent);
     }

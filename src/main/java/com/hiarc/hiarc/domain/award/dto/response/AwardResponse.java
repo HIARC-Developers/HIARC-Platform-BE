@@ -18,7 +18,7 @@ public record AwardResponse(
                 award.getId(),
                 award.getMember().getId(),
                 award.getMember().getName(),
-                award.getMember().getBojHandle(),
+                award.getMember().getLinearSolveHandle(),
                 award.getOrganization(),
                 award.getName(),
                 award.getAwardDetail(),

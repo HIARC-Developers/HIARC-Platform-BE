@@ -62,7 +62,7 @@ class AdminRatingServiceTest {
         @Test
         @DisplayName("bojHandle로 조회 시 회원이 없으면 MEMBER_NOT_FOUND")
         void byBojHandle_notFound() {
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.empty());
+            when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminRatingService.getMemberRating(null, "handle"))
                     .isInstanceOf(GeneralException.class)

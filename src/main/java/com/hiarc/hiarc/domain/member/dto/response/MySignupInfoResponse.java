@@ -23,6 +23,6 @@ public record MySignupInfoResponse(
                 member.getIsDoubleMajor(),
                 member.getGrade(),
                 member.getAbsenceStatus(),
-                member.getBojHandle());
+                member.getLinearSolveHandle());
     }
 }

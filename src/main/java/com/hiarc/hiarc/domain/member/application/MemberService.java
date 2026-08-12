@@ -61,14 +61,15 @@ public class MemberService {
         if (linked.isPresent()) {
             Member member = linked.get();
             // provider 응답은 정규화된 핸들이므로, 다르면 그대로 따라간다(대소문자 변경 포함).
-            if (StringUtils.hasText(handle) && !handle.equals(member.getBojHandle())) {
-                member.syncBojHandle(handle);
+            if (StringUtils.hasText(handle) && !handle.equals(member.getLinearSolveHandle())) {
+                member.syncLinearSolveHandle(handle);
             }
             return member;
         }
 
-        Optional<Member> handleOwner =
-                StringUtils.hasText(handle) ? memberRepository.findByBojHandleIgnoreCase(handle) : Optional.empty();
+        Optional<Member> handleOwner = StringUtils.hasText(handle)
+                ? memberRepository.findByLinearSolveHandleIgnoreCase(handle)
+                : Optional.empty();
 
         if (handleOwner.isPresent()) {
             Member member = handleOwner.get();
@@ -153,7 +154,7 @@ public class MemberService {
 
     private Member findMemberByHandle(String handle) {
         return memberRepository
-                .findByBojHandle(handle)
+                .findByLinearSolveHandle(handle)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 
@@ -190,7 +191,7 @@ public class MemberService {
                     Member member = semesterMember.getMember();
                     return new MemberDto(
                             member.getName(),
-                            member.getBojHandle(),
+                            member.getLinearSolveHandle(),
                             member.getStudentId(),
                             member.getPhoneAddress(),
                             member.getEmail(),
@@ -202,7 +203,7 @@ public class MemberService {
     @Transactional(readOnly = true)
     public MemberIdResponse getMemberId(String bojHandle) {
         Member member = memberRepository
-                .findByBojHandle(bojHandle)
+                .findByLinearSolveHandle(bojHandle)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         if (member.getMemberRole() != MemberRole.REGULAR && member.getMemberRole() != MemberRole.ADMIN) {

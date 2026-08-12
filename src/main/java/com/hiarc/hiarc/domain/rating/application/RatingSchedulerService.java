@@ -45,7 +45,7 @@ public class RatingSchedulerService {
         int totalCount = approvedMembers.size();
         int addedCount = 0;
         for (Member member : approvedMembers) {
-            if (queue.offerToProblemQueue(member.getBojHandle())) addedCount++;
+            if (queue.offerToProblemQueue(member.getLinearSolveHandle())) addedCount++;
             else log.error("문제 수 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
         }
         log.info(
@@ -66,7 +66,7 @@ public class RatingSchedulerService {
         int totalCount = approvedMembers.size();
         int addedCount = 0;
         for (Member member : approvedMembers) {
-            if (queue.offerToTierQueue(member.getBojHandle())) addedCount++;
+            if (queue.offerToTierQueue(member.getLinearSolveHandle())) addedCount++;
             else log.error("티어 업데이트 큐 포화 상태. {}번 멤버 추가 실패.", member.getId());
         }
         log.info("총 {} 멤버 중, {}명 멤버를 큐에 추가 완료. 현재 티어 업데이트 큐 사이즈: {}", totalCount, addedCount, queue.sizeOfTierQueue());

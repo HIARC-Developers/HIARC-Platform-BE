@@ -68,13 +68,16 @@ class MemberRepositoryTest {
 
     @Test
     @DisplayName("핸들은 대소문자를 무시하고 조회된다")
-    void findByBojHandleIgnoreCase() {
+    void findByLinearSolveHandleIgnoreCase() {
         persistLinearSolveMember("hong");
         em.clear();
 
-        assertThat(memberRepository.findByBojHandleIgnoreCase("HONG_HANDLE")).isPresent();
-        assertThat(memberRepository.findByBojHandleIgnoreCase("hong_handle")).isPresent();
-        assertThat(memberRepository.findByBojHandleIgnoreCase("other_handle")).isEmpty();
+        assertThat(memberRepository.findByLinearSolveHandleIgnoreCase("HONG_HANDLE"))
+                .isPresent();
+        assertThat(memberRepository.findByLinearSolveHandleIgnoreCase("hong_handle"))
+                .isPresent();
+        assertThat(memberRepository.findByLinearSolveHandleIgnoreCase("other_handle"))
+                .isEmpty();
     }
 
     @Test

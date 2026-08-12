@@ -37,7 +37,7 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
                         SemesterMemberSearchResult.class,
                         member.id,
                         member.name,
-                        member.bojHandle,
+                        member.linearSolveHandle,
                         member.studentId,
                         member.phoneAddress,
                         member.memberRole))
@@ -73,7 +73,7 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
         }
 
         if (StringUtils.hasText(request.bojHandle())) {
-            builder.and(member.bojHandle.containsIgnoreCase(request.bojHandle()));
+            builder.and(member.linearSolveHandle.containsIgnoreCase(request.bojHandle()));
         }
 
         if (request.semesterId() != null) {

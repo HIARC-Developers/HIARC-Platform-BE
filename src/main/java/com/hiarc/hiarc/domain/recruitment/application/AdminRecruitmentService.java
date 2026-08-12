@@ -222,7 +222,7 @@ public class AdminRecruitmentService {
                         member.getAbsenceStatus() != null
                                 ? member.getAbsenceStatus().getDisplayName()
                                 : "",
-                        member.getBojHandle(),
+                        member.getLinearSolveHandle(),
                         languages,
                         languageLevel,
                         motivations,

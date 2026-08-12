@@ -15,10 +15,10 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     /** OIDC 1차 키 조회 — sub 단독이 아니라 provider 와 함께 봐야 Google/LinearSolve 신원이 섞이지 않는다. */
     Optional<Member> findByOauthProviderAndOauthId(OauthProvider oauthProvider, String oauthId);
 
-    Optional<Member> findByBojHandle(String bojHandle);
+    Optional<Member> findByLinearSolveHandle(String linearSolveHandle);
 
     /** LinearSolve 는 대소문자 무관 조회 후 정규화된 핸들을 응답하므로, 매칭도 대소문자를 무시한다. */
-    Optional<Member> findByBojHandleIgnoreCase(String bojHandle);
+    Optional<Member> findByLinearSolveHandleIgnoreCase(String linearSolveHandle);
 
     /** 이메일 인증 시 타 회원 중복 확인용. */
     Optional<Member> findByEmail(String email);

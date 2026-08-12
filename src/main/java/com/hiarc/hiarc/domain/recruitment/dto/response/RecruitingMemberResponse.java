@@ -21,7 +21,7 @@ public record RecruitingMemberResponse(
         return new RecruitingMemberResponse(
                 semesterMember.getMember().getId(),
                 semesterMember.getMember().getName(),
-                semesterMember.getMember().getBojHandle(),
+                semesterMember.getMember().getLinearSolveHandle(),
                 semesterMember.getMember().getPhoneAddress(),
                 semesterMember.getMember().getStudentId(),
                 semesterMember.getMember().getDepartment(),

@@ -25,7 +25,7 @@ public class AdminAwardService {
     @Transactional(readOnly = true)
     public void validateHandle(BojHandleValidationRequest request) {
         memberRepository
-                .findByBojHandle(request.bojHandle())
+                .findByLinearSolveHandle(request.bojHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 
@@ -38,7 +38,7 @@ public class AdminAwardService {
                     winner.awardDetail(),
                     request.awardDate(),
                     memberRepository
-                            .findByBojHandle(winner.handle())
+                            .findByLinearSolveHandle(winner.handle())
                             .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND)));
             awardRepository.save(award);
         }

@@ -30,7 +30,7 @@ public record MyInfoResponse(
 
         return new MyInfoResponse(
                 member.getId(),
-                member.getBojHandle(),
+                member.getLinearSolveHandle(),
                 member.getMemberRole(),
                 member.getAdminRole(),
                 member.getEmailVerifiedAt() == null,

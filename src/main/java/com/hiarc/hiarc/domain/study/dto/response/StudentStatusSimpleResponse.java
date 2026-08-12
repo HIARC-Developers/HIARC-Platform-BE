@@ -17,7 +17,7 @@ public record StudentStatusSimpleResponse(
         return new StudentStatusSimpleResponse(
                 student.getMember().getId(),
                 student.getMember().getName(),
-                student.getMember().getBojHandle(),
+                student.getMember().getLinearSolveHandle(),
                 student.getAttendance().getActiveCount(),
                 student.getAssignment().getActiveCount(),
                 roundStatuses,

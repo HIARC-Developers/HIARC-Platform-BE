@@ -15,7 +15,7 @@ public record StudentStatusDetailResponse(
         return new StudentStatusDetailResponse(
                 study.getName(),
                 student.getMember().getName(),
-                student.getMember().getBojHandle(),
+                student.getMember().getLinearSolveHandle(),
                 roundStatuses,
                 roundStatuses.size());
     }

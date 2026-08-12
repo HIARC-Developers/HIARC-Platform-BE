@@ -190,7 +190,7 @@ public class InstructorStudyService {
 
                     return new StudyMemberDto(
                             member.getName(),
-                            member.getBojHandle(),
+                            member.getLinearSolveHandle(),
                             member.getStudentId(),
                             member.getPhoneAddress(),
                             member.getEmail(),
@@ -310,7 +310,7 @@ public class InstructorStudyService {
 
         for (String bojHandle : request.bojHandles()) {
             Member member = memberRepository
-                    .findByBojHandle(bojHandle)
+                    .findByLinearSolveHandle(bojHandle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
             Student student = studentRepository
@@ -354,7 +354,7 @@ public class InstructorStudyService {
 
         for (String bojHandle : request.bojHandles()) {
             Member member = memberRepository
-                    .findByBojHandle(bojHandle)
+                    .findByLinearSolveHandle(bojHandle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
             Student student = studentRepository
@@ -373,7 +373,7 @@ public class InstructorStudyService {
     @Transactional(readOnly = true)
     public void validateStudentHandle(Long studyId, BojHandleValidationRequest request) {
         Member member = memberRepository
-                .findByBojHandle(request.bojHandle())
+                .findByLinearSolveHandle(request.bojHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         Study study =
