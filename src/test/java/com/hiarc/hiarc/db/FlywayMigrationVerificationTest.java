@@ -1,0 +1,325 @@
+package com.hiarc.hiarc.db;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.fail;
+
+import com.hiarc.hiarc.domain.rating.application.RatingSchedulerService;
+import com.hiarc.hiarc.domain.semester.application.SemesterRolloverScheduler;
+import com.hiarc.hiarc.global.modulith.EventRetryManager;
+import com.hiarc.hiarc.support.IntegrationTestSupport;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.PropertySource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+/**
+ * Flyway 마이그레이션을 <b>실제 PostgreSQL 에서 실행해</b> 검증하는 하니스.
+ *
+ * <p><b>왜 필요한가.</b> 기본 {@code ./gradlew build} 는 H2 {@code create-drop} + {@code spring.flyway.enabled: false}
+ * 라({@code src/test/resources/application.yml}) 마이그레이션 SQL 을 <b>한 줄도 실행하지 않는다</b>. 즉 마이그레이션은 CI 에서 전혀 검증되지
+ * 않는다. 이 하니스가 그 공백을 메운다.
+ *
+ * <p><b>왜 {@code bootRun --spring.profiles.active=prod} 가 아닌가.</b> 로컬에서 {@code prod} 기동은 불가능하다 —
+ * {@code application-datasource.yml} 의 {@code spring.data.redis.host: redis} 가 환경변수가 아닌 하드코딩이고,
+ * {@code application-security.yml} 의 {@code issuer-uri} 가 비면 기동 시점 OIDC discovery 호출에서 실패한다. 대신 test
+ * 리소스의 {@code application.yml}(프로필 {@code local}, 도달 불가 더미 OIDC endpoint)을 재사용하고 <b>datasource 만 실제
+ * PostgreSQL 로 갈아끼운다</b>.
+ *
+ * <p><b>실행 방법.</b> {@code migration} 태그가 붙어 있어 {@code test} 태스크에서 제외된다 — 로컬 검증 DB 가 없는 CI 에서 깨지면 안 되기
+ * 때문이다. 전용 태스크로 돌린다:
+ *
+ * <pre>{@code
+ * docs/local-db/reset.sh     # 기준 상태로 되돌린 뒤 (필수 — 아래 주의 참고)
+ * ./gradlew migrationTest
+ * }</pre>
+ *
+ * <p><b>주의 — {@code reset.sh} 없이 반복하면 안 된다.</b> 이전 회차가 적용한 마이그레이션이 남아 있으면 Flyway 가 "이미 적용됨" 으로
+ * <b>조용히 통과</b>시킨다. 마이그레이션을 고쳐도 초록불이 뜨는, 가장 속기 쉬운 실패 모드다.
+ *
+ * <p><b>두 시나리오.</b>
+ *
+ * <ul>
+ *   <li>{@link BaselinedDatabase} — dev·prod 와 같은 상태(= {@code V1 BASELINE} 행이 이미 있는 DB). 운영에서 실제로 일어나는
+ *       일을 재현한다.
+ *   <li>{@link EmptyDatabase} — 빈 DB 에 V1 부터 전량 적용. 스크래치 검증·재해복구 경로다.
+ * </ul>
+ */
+@Tag("migration")
+class FlywayMigrationVerificationTest {
+
+    /** 로컬 검증 DB. {@code docs/local-db/README.md} 참고. 읽기 전용 운영 스냅샷(5433)이 아니다. */
+    private static final String HOST_PORT = "localhost:15432";
+
+    private static final String ADMIN_URL = "jdbc:postgresql://" + HOST_PORT + "/postgres";
+    private static final String USERNAME = "postgres";
+    private static final String PASSWORD = "postgres";
+
+    /** 시나리오 B 전용 DB. 매 실행마다 drop/create 되므로 안에 무엇이 있든 상관없다. */
+    private static final String EMPTY_DB_NAME = "hiarc_migration_test";
+
+    private static final String EMPTY_DB_URL = "jdbc:postgresql://" + HOST_PORT + "/" + EMPTY_DB_NAME;
+
+    /**
+     * 두 시나리오 공통 설정.
+     *
+     * <p>{@code spring.flyway.*} 를 여기서 <b>명시적으로</b> 선언하는 이유: 운영 Flyway 설정은
+     * {@code application-datasource.yml} 에 있는데 그 파일은 {@code datasource} 프로필에 걸려 있고, 그 프로필은
+     * {@code POSTGRESQL_*} 환경변수를 요구해 테스트에서 활성화할 수 없다. 그래서 값을 복제한다 — 복제본이 원본과 어긋나면 이 하니스의 판정이
+     * 무의미해지므로 {@link BaselinedDatabase#productionFlywaySettingsAreMirrored()} 가 매 실행마다 대조한다.
+     */
+    @TestPropertySource(
+            properties = {
+                "spring.datasource.driver-class-name=org.postgresql.Driver",
+                "spring.datasource.username=" + USERNAME,
+                "spring.datasource.password=" + PASSWORD,
+                // --- 운영(application-datasource.yml) 복제 — 아래 drift 가드가 대조한다 ---
+                "spring.flyway.enabled=true",
+                "spring.flyway.locations=classpath:db/migration",
+                "spring.flyway.baseline-on-migrate=true",
+                "spring.flyway.baseline-version=1",
+                "spring.flyway.baseline-description=pre-flyway schema (hibernate ddl-auto 시절)",
+                "spring.flyway.validate-on-migrate=true",
+                "spring.flyway.out-of-order=false",
+                // 마이그레이션이 끝난 스키마를 엔티티 매핑이 그대로 받아들이는지까지 확인한다.
+                // 운영 기동 순서(FlywayMigrationInitializer → EntityManagerFactory)와 동일하다.
+                "spring.jpa.hibernate.ddl-auto=validate",
+            })
+    abstract static class MigrationTestBase extends IntegrationTestSupport {
+
+        @Autowired
+        protected JdbcTemplate jdbcTemplate;
+
+        @Autowired
+        protected Environment environment;
+
+        /**
+         * 스케줄러 무력화.
+         *
+         * <p>{@code SchedulingConfig} 의 {@code @EnableScheduling} 은 프로필과 무관하게 켜져 있고, 그중
+         * {@code RatingSchedulerService} 의 두 큐 소비 작업은 {@code fixedRate = 5000}, {@code EventRetryManager}
+         * 는 {@code fixedDelay} 라 컨텍스트가 뜨자마자 돈다. 이 하니스는 H2 가 아니라 <b>실데이터가 든 dev 사본</b>에 붙으므로 그대로 두면
+         * 검증 도중 실제 쓰기가 섞일 수 있다. 목으로 갈아끼워 아무 일도 하지 않게 만든다.
+         */
+        @MockitoBean
+        private RatingSchedulerService ratingSchedulerService;
+
+        @MockitoBean
+        private SemesterRolloverScheduler semesterRolloverScheduler;
+
+        @MockitoBean
+        private EventRetryManager eventRetryManager;
+
+        /** {@code flyway_schema_history} 전체를 적용 순서대로. */
+        protected List<Map<String, Object>> migrationHistory() {
+            return jdbcTemplate.queryForList("SELECT installed_rank, version, description, type, success"
+                    + " FROM flyway_schema_history ORDER BY installed_rank");
+        }
+
+        protected boolean tableExists(String table) {
+            Integer count = jdbcTemplate.queryForObject(
+                    "SELECT count(*) FROM information_schema.tables"
+                            + " WHERE table_schema = 'public' AND table_name = ?",
+                    Integer.class,
+                    table);
+            return count != null && count == 1;
+        }
+    }
+
+    /**
+     * 시나리오 A — 이미 baseline 처리된 DB (dev·prod 와 동일한 상태).
+     *
+     * <p>{@code flyway_schema_history} 에 {@code version=1, type=BASELINE} 행이 이미 있다. 운영에서 실제로 일어나는 일이 여기서
+     * 그대로 재현된다.
+     */
+    @Nested
+    @Tag("migration")
+    @TestPropertySource(properties = "spring.datasource.url=" + ADMIN_URL)
+    @DisplayName("시나리오 A — baselined DB (dev·prod 재현)")
+    class BaselinedDatabase extends MigrationTestBase {
+
+        @Test
+        @DisplayName("컨텍스트가 뜬다 = Flyway migrate + validate 통과 + Hibernate ddl-auto:validate 통과")
+        void contextLoads() {
+            // 이 테스트의 본체는 컨텍스트 로드 그 자체다.
+            // Flyway 가 실패하면 FlywayMigrationInitializer 에서, 엔티티 매핑이 어긋나면
+            // EntityManagerFactory 생성에서 컨텍스트가 죽어 여기까지 오지 못한다.
+            assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("V1 은 BASELINE 행으로 남아 있고 이후 버전이 모두 성공 상태다")
+        void baselineRowIsPreserved() {
+            List<Map<String, Object>> history = migrationHistory();
+
+            assertThat(history).isNotEmpty();
+            assertThat(history).allSatisfy(row -> assertThat(row.get("success"))
+                    .as("실패한 마이그레이션이 남아 있으면 다음 기동이 통째로 막힌다: %s", row)
+                    .isEqualTo(true));
+
+            Map<String, Object> first = history.getFirst();
+            assertThat(first.get("version")).isEqualTo("1");
+            assertThat(first.get("type"))
+                    .as("dev·prod 는 baseline-on-migrate 로 V1 을 건너뛴 상태다. "
+                            + "여기가 SQL 이면 로컬 DB 가 기준 상태가 아니다 — docs/local-db/reset.sh 를 먼저 돌려라")
+                    .isEqualTo("BASELINE");
+        }
+
+        @Test
+        @DisplayName("V2~V5 가 SQL 로 적용돼 있다")
+        void versionedMigrationsAreApplied() {
+            List<String> versions = migrationHistory().stream()
+                    .filter(row -> "SQL".equals(row.get("type")))
+                    .map(row -> (String) row.get("version"))
+                    .toList();
+
+            assertThat(versions).contains("2", "3", "4", "5");
+        }
+
+        @Test
+        @DisplayName("핵심 테이블이 존재한다")
+        void coreTablesExist() {
+            assertThat(tableExists("member")).isTrue();
+            assertThat(tableExists("semester")).isTrue();
+            assertThat(tableExists("event_publication")).isTrue();
+        }
+
+        /**
+         * drift 가드 — 이 하니스가 복제한 {@code spring.flyway.*} 가 운영 설정과 같은지 대조한다.
+         *
+         * <p>이 검증이 없으면 {@code application-datasource.yml} 이 바뀌었을 때 하니스만 옛 값으로 남아, "로컬에서 통과했는데 배포에서
+         * 실패" 하는 최악의 실패 모드가 생긴다.
+         */
+        @Test
+        @DisplayName("복제한 Flyway 설정이 application-datasource.yml 과 일치한다")
+        void productionFlywaySettingsAreMirrored() throws Exception {
+            List<PropertySource<?>> loaded = new YamlPropertySourceLoader()
+                    .load("application-datasource", new ClassPathResource("application-datasource.yml"));
+            assertThat(loaded).as("application-datasource.yml 을 읽지 못했다").isNotEmpty();
+            PropertySource<?> production = loaded.getFirst();
+
+            // enabled 는 의도적으로 제외한다 — 운영은 true, test 리소스 기본값은 false 이고
+            // 이 하니스가 true 로 되돌린다. 나머지는 전부 같아야 한다.
+            List<String> guarded = List.of(
+                    "spring.flyway.locations",
+                    "spring.flyway.baseline-on-migrate",
+                    "spring.flyway.baseline-version",
+                    "spring.flyway.baseline-description",
+                    "spring.flyway.validate-on-migrate",
+                    "spring.flyway.out-of-order");
+
+            for (String key : guarded) {
+                Object expected = production.getProperty(key);
+                assertThat(expected)
+                        .as("%s 가 application-datasource.yml 에서 사라졌다 — 하니스도 함께 고쳐야 한다", key)
+                        .isNotNull();
+                assertThat(environment.getProperty(key))
+                        .as("%s 가 운영 설정과 다르다. 하니스의 @TestPropertySource 를 맞춰라", key)
+                        .isEqualTo(String.valueOf(expected));
+            }
+        }
+    }
+
+    /**
+     * 시나리오 B — 빈 DB 에 V1 부터 전량 적용.
+     *
+     * <p>V1 이 없으면 <b>반드시 실패한다</b> — 빈 DB 에서 V2 가 {@code semester} 테이블을 찾지 못한다. M0-3 이
+     * {@code V1__baseline_schema.sql} 을 만든 뒤 활성화한다.
+     */
+    @Nested
+    @Tag("migration")
+    @Disabled("M0-3 이후 활성화 — V1__baseline_schema.sql 이 없으면 빈 DB 에서 V2 가 semester 테이블을 찾지 못한다")
+    @TestPropertySource(
+            properties = {
+                "spring.datasource.url=" + EMPTY_DB_URL,
+                // 운영에서 Flyway 전용 URL 을 쓰는 경우(세션 풀러 분리)를 그대로 재현해 둔다.
+                "spring.flyway.url=" + EMPTY_DB_URL,
+                "spring.flyway.user=" + USERNAME,
+                "spring.flyway.password=" + PASSWORD,
+            })
+    @DisplayName("시나리오 B — 빈 DB (스크래치 검증·재해복구)")
+    class EmptyDatabase extends MigrationTestBase {
+
+        /**
+         * 컨텍스트가 뜨기 전에 DB 를 새로 만든다.
+         *
+         * <p>{@code @DynamicPropertySource} 는 컨텍스트 refresh <b>이전</b>에 호출되는 것이 보장된 유일한 훅이다. {@code @BeforeAll}
+         * 은 테스트 인스턴스 생성(=컨텍스트 로드) 과의 순서가 JUnit·Spring 확장 콜백 순서에 의존해 취약하다.
+         *
+         * <p>등록하는 프로퍼티는 위 {@code @TestPropertySource} 와 같은 값이다 — 이 메서드의 목적은 프로퍼티가 아니라 <b>부수효과(DB
+         * 재생성)</b> 이고, 등록은 훅이 실제로 돌았음을 드러내기 위한 것이다.
+         */
+        @DynamicPropertySource
+        static void recreateEmptyDatabase(DynamicPropertyRegistry registry) throws SQLException {
+            try (Connection connection = DriverManager.getConnection(ADMIN_URL, USERNAME, PASSWORD);
+                    Statement statement = connection.createStatement()) {
+                // WITH (FORCE) 는 PG13+. 남아 있는 커넥션 때문에 drop 이 매달리는 것을 막는다.
+                statement.execute("DROP DATABASE IF EXISTS " + EMPTY_DB_NAME + " WITH (FORCE)");
+                statement.execute("CREATE DATABASE " + EMPTY_DB_NAME);
+            }
+            registry.add("spring.datasource.url", () -> EMPTY_DB_URL);
+        }
+
+        @Test
+        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V5 체인이 전부 적용된다")
+        void contextLoads() {
+            assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("V1 이 BASELINE 이 아니라 SQL 로 실제 적용된다")
+        void baselineIsActuallyExecuted() {
+            List<Map<String, Object>> history = migrationHistory();
+
+            assertThat(history).allSatisfy(row -> assertThat(row.get("success")).isEqualTo(true));
+            assertThat(history)
+                    .as("빈 DB 에서는 baseline 이 발동하지 않아야 한다 — 발동했다면 DB 가 비어 있지 않았다는 뜻이다")
+                    .noneSatisfy(row -> assertThat(row.get("type")).isEqualTo("BASELINE"));
+
+            List<String> versions =
+                    history.stream().map(row -> (String) row.get("version")).toList();
+            assertThat(versions).containsExactly("1", "2", "3", "4", "5");
+        }
+
+        @Test
+        @DisplayName("V1 이 만든 핵심 테이블 위에 V2~V5 가 얹힌다")
+        void schemaChainIsComplete() {
+            if (!tableExists("member")) {
+                fail("member 테이블이 없다 — V1 이 적용되지 않았다");
+            }
+            assertThat(tableExists("semester")).isTrue();
+            assertThat(tableExists("event_publication")).isTrue();
+
+            // V2 가 semester 에 얹은 감사 컬럼
+            assertThat(columnExists("semester", "created_at")).isTrue();
+            // V4 가 member 에 얹은 OIDC 컬럼
+            assertThat(columnExists("member", "oauth_provider")).isTrue();
+        }
+
+        private boolean columnExists(String table, String column) {
+            Integer count = jdbcTemplate.queryForObject(
+                    "SELECT count(*) FROM information_schema.columns"
+                            + " WHERE table_schema = 'public' AND table_name = ? AND column_name = ?",
+                    Integer.class,
+                    table,
+                    column);
+            return count != null && count == 1;
+        }
+    }
+}
