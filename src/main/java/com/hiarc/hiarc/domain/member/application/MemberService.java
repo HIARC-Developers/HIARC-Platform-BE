@@ -201,9 +201,9 @@ public class MemberService {
     }
 
     @Transactional(readOnly = true)
-    public MemberIdResponse getMemberId(String bojHandle) {
+    public MemberIdResponse getMemberId(String linearSolveHandle) {
         Member member = memberRepository
-                .findByLinearSolveHandle(bojHandle)
+                .findByLinearSolveHandle(linearSolveHandle)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         if (member.getMemberRole() != MemberRole.REGULAR && member.getMemberRole() != MemberRole.ADMIN) {
