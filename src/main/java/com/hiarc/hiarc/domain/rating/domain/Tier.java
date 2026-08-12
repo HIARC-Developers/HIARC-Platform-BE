@@ -44,13 +44,20 @@ public enum Tier {
     private final String tier;
     private final Integer tierRating;
 
+    /**
+     * 레벨에 해당하는 티어.
+     *
+     * @throws GeneralException 존재하지 않는 레벨이면 {@link ErrorStatus#TIER_LEVEL_INVALID}({@code ENUM4001}).
+     *     이전에는 {@code BAD_REQUEST} 를 던졌으나, 삭제된 {@code TierCategory.fromLeveltoTierRating} 이 쓰던 전용 코드로
+     *     통일했다 — 티어 레벨 오류를 일반 요청 오류와 구분할 수 있어야 한다.
+     */
     public static Tier getTier(Integer level) {
         for (Tier tier : Tier.values()) {
             if (tier.getLevel().equals(level)) {
                 return tier;
             }
         }
-        throw new GeneralException(ErrorStatus.BAD_REQUEST);
+        throw new GeneralException(ErrorStatus.TIER_LEVEL_INVALID);
     }
 
     /**
