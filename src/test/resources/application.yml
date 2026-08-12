@@ -105,8 +105,8 @@ linearsolve:
     max-lookback: 1d
 hiarc:
   official-account:
-    # MemberFixture.OFFICIAL_ACCOUNT_BOJ_HANDLE 과 일치해야 한다.
-    boj-handle: hiarc_official
+    # MemberFixture.OFFICIAL_ACCOUNT_LINEARSOLVE_HANDLE 과 일치해야 한다.
+    linear-solve-handle: hiarc_official
 email-verification:
   code-ttl-seconds: 300
   cooldown-seconds: 60

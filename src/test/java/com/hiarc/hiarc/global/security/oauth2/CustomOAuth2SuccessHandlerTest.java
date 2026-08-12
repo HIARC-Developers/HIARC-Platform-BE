@@ -59,7 +59,7 @@ class CustomOAuth2SuccessHandlerTest {
     private CookieOAuth2AuthorizationRequestRepository authorizationRequestRepository;
 
     private final OfficialAccountProperties officialAccountProperties =
-            new OfficialAccountProperties(MemberFixture.OFFICIAL_ACCOUNT_BOJ_HANDLE);
+            new OfficialAccountProperties(MemberFixture.OFFICIAL_ACCOUNT_LINEARSOLVE_HANDLE);
 
     private CustomOAuth2SuccessHandler handler;
 

@@ -61,7 +61,7 @@ class AdminRatingServiceTest {
 
         @Test
         @DisplayName("linearSolveHandle로 조회 시 회원이 없으면 MEMBER_NOT_FOUND")
-        void byBojHandle_notFound() {
+        void byLinearSolveHandle_notFound() {
             when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminRatingService.getMemberRating(null, "handle"))

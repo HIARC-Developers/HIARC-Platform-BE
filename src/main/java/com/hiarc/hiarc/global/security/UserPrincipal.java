@@ -18,7 +18,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 public class UserPrincipal implements UserDetails {
 
     private final Long memberId;
-    private final String bojHandle;
+    private final String linearSolveHandle;
     private final String memberRole; // ROLE_ADMIN, ROLE_REGULAR 등
     private final String adminRole; // ROLE_SUPER_ADMIN 등
 
