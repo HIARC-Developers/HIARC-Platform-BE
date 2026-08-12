@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public record MemberProfileResponse(
-        String bojHandle,
+        String linearSolveHandle,
         String name,
         Division division,
         Tier tier,

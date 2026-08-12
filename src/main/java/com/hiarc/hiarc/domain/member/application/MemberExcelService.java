@@ -74,7 +74,7 @@ public class MemberExcelService {
                 String[] rowData = {
                     String.valueOf(i + 1),
                     member.name(),
-                    member.bojHandle(),
+                    member.linearSolveHandle(),
                     member.studentId(),
                     member.phoneAddress(),
                     member.email(),

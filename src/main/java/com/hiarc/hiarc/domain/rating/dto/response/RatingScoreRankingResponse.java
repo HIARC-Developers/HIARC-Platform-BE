@@ -7,7 +7,7 @@ import com.hiarc.hiarc.domain.rating.dto.RatingSeasonScoreRankingDto;
 public record RatingScoreRankingResponse(
         Long memberId,
         String name,
-        String bojHandle,
+        String linearSolveHandle,
         Integer tier,
         Integer totalScore,
         Integer dailyScore,
@@ -18,7 +18,7 @@ public record RatingScoreRankingResponse(
         return new RatingScoreRankingResponse(
                 dto.memberId(),
                 dto.name(),
-                dto.bojHandle(),
+                dto.linearSolveHandle(),
                 dto.tier().getLevel(),
                 dto.totalScore(),
                 dto.dailyScore(),
@@ -30,7 +30,7 @@ public record RatingScoreRankingResponse(
         return new RatingScoreRankingResponse(
                 dto.memberId(),
                 dto.name(),
-                dto.bojHandle(),
+                dto.linearSolveHandle(),
                 dto.tier().getLevel(),
                 dto.totalScore(),
                 dto.dailyScore(),
@@ -42,7 +42,7 @@ public record RatingScoreRankingResponse(
         return new RatingScoreRankingResponse(
                 dto.memberId(),
                 dto.name(),
-                dto.bojHandle(),
+                dto.linearSolveHandle(),
                 dto.tier().getLevel(),
                 dto.totalScore(),
                 dto.dailyScore(),

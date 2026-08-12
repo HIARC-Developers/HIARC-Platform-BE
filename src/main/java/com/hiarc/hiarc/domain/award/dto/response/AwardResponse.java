@@ -7,7 +7,7 @@ public record AwardResponse(
         Long awardId,
         Long memberId,
         String memberName,
-        String bojHandle,
+        String linearSolveHandle,
         String organization,
         String awardName,
         String awardDetail,

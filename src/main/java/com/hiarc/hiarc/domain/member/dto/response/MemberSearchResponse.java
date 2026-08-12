@@ -8,7 +8,7 @@ import java.util.List;
 public record MemberSearchResponse(
         Long id,
         String name,
-        String bojHandle,
+        String linearSolveHandle,
         String studentId,
         String phoneAddress,
         List<StudyInfoDto> studies,

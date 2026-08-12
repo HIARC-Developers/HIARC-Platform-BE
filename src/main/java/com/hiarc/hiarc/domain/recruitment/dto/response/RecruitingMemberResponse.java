@@ -8,7 +8,7 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 public record RecruitingMemberResponse(
         Long memberId,
         String memberName,
-        String bojHandle,
+        String linearSolveHandle,
         String phoneAddress,
         String studentId,
         String department,

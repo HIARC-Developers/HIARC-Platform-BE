@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.study.application;
 
-import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
+import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
@@ -308,9 +308,9 @@ public class InstructorStudyService {
         StudyGroup studyGroup = StudyGroup.createStudyGroup(request.groupName(), study);
         studyGroupRepository.save(studyGroup);
 
-        for (String bojHandle : request.bojHandles()) {
+        for (String linearSolveHandle : request.linearSolveHandles()) {
             Member member = memberRepository
-                    .findByLinearSolveHandle(bojHandle)
+                    .findByLinearSolveHandle(linearSolveHandle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
             Student student = studentRepository
@@ -341,20 +341,20 @@ public class InstructorStudyService {
 
         studyGroup.updateGroupName(request.groupName());
 
-        if (request.bojHandles() == null) {
+        if (request.linearSolveHandles() == null) {
             return;
         }
 
         studentRepository.findAllByStudyGroup(studyGroup).forEach(student -> student.updateStudentGroup(null));
 
-        if (request.bojHandles().isEmpty()) {
+        if (request.linearSolveHandles().isEmpty()) {
             studyGroupRepository.delete(studyGroup);
             return;
         }
 
-        for (String bojHandle : request.bojHandles()) {
+        for (String linearSolveHandle : request.linearSolveHandles()) {
             Member member = memberRepository
-                    .findByLinearSolveHandle(bojHandle)
+                    .findByLinearSolveHandle(linearSolveHandle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
             Student student = studentRepository
@@ -371,9 +371,9 @@ public class InstructorStudyService {
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
-    public void validateStudentHandle(Long studyId, BojHandleValidationRequest request) {
+    public void validateStudentHandle(Long studyId, HandleValidationRequest request) {
         Member member = memberRepository
-                .findByLinearSolveHandle(request.bojHandle())
+                .findByLinearSolveHandle(request.linearSolveHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         Study study =

@@ -60,7 +60,7 @@ class AdminRatingServiceTest {
         }
 
         @Test
-        @DisplayName("bojHandle로 조회 시 회원이 없으면 MEMBER_NOT_FOUND")
+        @DisplayName("linearSolveHandle로 조회 시 회원이 없으면 MEMBER_NOT_FOUND")
         void byBojHandle_notFound() {
             when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.empty());
 
@@ -71,7 +71,7 @@ class AdminRatingServiceTest {
         }
 
         @Test
-        @DisplayName("memberId와 bojHandle이 모두 없으면 BAD_REQUEST")
+        @DisplayName("memberId와 linearSolveHandle이 모두 없으면 BAD_REQUEST")
         void neitherProvided_badRequest() {
             assertThatThrownBy(() -> adminRatingService.getMemberRating(null, null))
                     .isInstanceOf(GeneralException.class)

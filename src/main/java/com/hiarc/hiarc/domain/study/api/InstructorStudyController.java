@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.study.api;
 
-import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
+import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.study.application.InstructorStudyService;
 import com.hiarc.hiarc.domain.study.dto.request.*;
@@ -134,7 +134,7 @@ public class InstructorStudyController {
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PostMapping("/group/validate-student")
     public ResponseEntity<Void> validateStudent(
-            @PathVariable Long studyId, @RequestBody BojHandleValidationRequest request) {
+            @PathVariable Long studyId, @RequestBody HandleValidationRequest request) {
         instructorStudyService.validateStudentHandle(studyId, request);
         return ResponseEntity.ok().build();
     }

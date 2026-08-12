@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.award.application;
 
-import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
+import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.award.dao.AwardRepository;
 import com.hiarc.hiarc.domain.award.domain.Award;
 import com.hiarc.hiarc.domain.award.dto.WinnerDto;
@@ -23,9 +23,9 @@ public class AdminAwardService {
     private final MemberRepository memberRepository;
 
     @Transactional(readOnly = true)
-    public void validateHandle(BojHandleValidationRequest request) {
+    public void validateHandle(HandleValidationRequest request) {
         memberRepository
-                .findByLinearSolveHandle(request.bojHandle())
+                .findByLinearSolveHandle(request.linearSolveHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 

@@ -72,8 +72,8 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
             builder.and(member.name.containsIgnoreCase(request.name()));
         }
 
-        if (StringUtils.hasText(request.bojHandle())) {
-            builder.and(member.linearSolveHandle.containsIgnoreCase(request.bojHandle()));
+        if (StringUtils.hasText(request.linearSolveHandle())) {
+            builder.and(member.linearSolveHandle.containsIgnoreCase(request.linearSolveHandle()));
         }
 
         if (request.semesterId() != null) {

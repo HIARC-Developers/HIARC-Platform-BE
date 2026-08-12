@@ -6,7 +6,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
+import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
@@ -131,7 +131,7 @@ class AdminStudyServiceTest {
         }
 
         @Test
-        @DisplayName("강사(bojHandle)가 없으면 MEMBER_NOT_FOUND")
+        @DisplayName("강사(linearSolveHandle)가 없으면 MEMBER_NOT_FOUND")
         void instructorNotFound() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester()));
             when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.empty());
@@ -299,8 +299,7 @@ class AdminStudyServiceTest {
         void validateInstructorHandle_notFound() {
             when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.empty());
 
-            assertThatThrownBy(
-                            () -> adminStudyService.validateInstructorHandle(new BojHandleValidationRequest("handle")))
+            assertThatThrownBy(() -> adminStudyService.validateInstructorHandle(new HandleValidationRequest("handle")))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);

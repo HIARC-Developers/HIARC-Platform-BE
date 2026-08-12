@@ -7,7 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
+import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
@@ -443,7 +443,7 @@ class AdminMemberServiceTest {
         void notFound() {
             when(memberRepository.findByLinearSolveHandle("handle")).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> adminMemberService.validateAdminHandle(new BojHandleValidationRequest("handle")))
+            assertThatThrownBy(() -> adminMemberService.validateAdminHandle(new HandleValidationRequest("handle")))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
