@@ -12,7 +12,6 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.rating.application.support.RatingCursorWindow;
 import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
 import com.hiarc.hiarc.domain.rating.domain.Division;
-import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
@@ -404,21 +403,29 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     }
 
     @Test
-    @DisplayName("resetDailyStatus 는 벌크로 일일 점수·스트릭을 초기화한다 — 구 스케줄러에서 그대로 이관됐다")
+    @DisplayName("resetDailyStatus 는 rating_v2 의 일일 점수를 벌크로 초기화한다")
     void resetDailyStatusClearsDailyScore() {
         Member member = memberRepository.save(MemberFixture.regularNamed("daily"));
-        member.getRating().increaseScore(50);
-        memberRepository.flush();
+        RatingV2 rating = RatingV2.createFor(member);
+        rating.increaseScore(50);
+        ratingV2Repository.save(rating);
+        em.flush();
 
         scheduler.resetDailyStatus();
         em.clear();
 
-        Rating reloaded =
-                memberRepository.findById(member.getId()).orElseThrow().getRating();
+        RatingV2 reloaded = ratingV2Repository.findByMember(member).orElseThrow();
         assertThat(reloaded.getDailyScore())
                 .as("이 크론이 없으면 일일 점수가 리셋되지 않아 스트릭 판정이 무너진다")
                 .isZero();
         assertThat(reloaded.getTotalScore()).as("총점은 건드리지 않는다").isEqualTo(50);
+        assertThat(memberRepository
+                        .findById(member.getId())
+                        .orElseThrow()
+                        .getRating()
+                        .getDailyScore())
+                .as("구 rating 테이블은 아카이브다 — 더 이상 갱신하지 않는다")
+                .isZero();
     }
 
     @Test

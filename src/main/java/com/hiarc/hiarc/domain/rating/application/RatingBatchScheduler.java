@@ -6,7 +6,6 @@ import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.application.support.RatingCursorWindow;
 import com.hiarc.hiarc.domain.rating.application.support.RatingCursorWindow.Window;
-import com.hiarc.hiarc.domain.rating.dao.RatingRepository;
 import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.RatingV2;
@@ -60,7 +59,6 @@ public class RatingBatchScheduler {
     private final LinearSolvePartnerService partnerService;
     private final RatingV2ScoreService ratingV2ScoreService;
     private final RatingV2Repository ratingV2Repository;
-    private final RatingRepository ratingRepository;
     private final LinearSolvePartnerProperties partnerProperties;
 
     /**
@@ -314,12 +312,15 @@ public class RatingBatchScheduler {
      * <p>티어 큐 2종과 달리 이 크론은 <b>존치한다</b>. 외부 API 와 무관하게 {@code dailyScore} 와 {@code Streak} 4개 컬럼만
      * SET 하는 순수 내부 작업이고, 없으면 일일 점수가 리셋되지 않아 스트릭 판정이 무너진다.
      *
-     * <p>엔티티를 하나씩 순회하지 않고 벌크 JPQL 로 처리한다 — 전 회원 대상이라 영속성 컨텍스트에 올릴 이유가 없다.
+     * <p>대상은 {@code rating_v2} 다. 구 {@code rating} 테이블은 아카이브라 더 이상 갱신하지 않는다.
+     *
+     * <p>서비스 일자 계산({@code Rating.currentServiceDate()})은 구 엔티티에 그대로 둔다 — 06:00 경계 규칙은 v1/v2 공통이고,
+     * 복제하면 두 벌이 갈라진다.
      */
     @Scheduled(cron = "0 0 6 * * *")
     @Transactional
     public void resetDailyStatus() {
-        ratingRepository.resetAllDailyScoreAndStreak(Rating.currentServiceDate());
+        ratingV2Repository.resetAllDailyScoreAndStreak(Rating.currentServiceDate());
     }
 
     private void logMissing(List<String> requested, List<PartnerUserResponse> responses) {

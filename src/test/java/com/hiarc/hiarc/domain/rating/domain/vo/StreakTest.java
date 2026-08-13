@@ -54,35 +54,4 @@ class StreakTest {
             assertThat(streak.getCurrentStreak()).isEqualTo(1);
         }
     }
-
-    @Nested
-    @DisplayName("advanceOneDay()")
-    class AdvanceOneDay {
-
-        @Test
-        @DisplayName("어제 해결했으면 스트릭을 유지하고 오늘은 미해결 상태로 넘어간다")
-        void keepsStreakWhenYesterdaySolved() {
-            Streak streak = Streak.createEmptyStreak();
-            streak.completeDailyStreak(); // 오늘(=advance 전 어제) 해결
-
-            streak.advanceOneDay();
-
-            assertThat(streak.getCurrentStreak()).isEqualTo(1);
-            assertThat(streak.isSolvedToday()).isFalse();
-            // 어제의 '1' 이 오른쪽으로 한 칸 이동
-            assertThat(streak.getStreakData().charAt(1)).isEqualTo('1');
-        }
-
-        @Test
-        @DisplayName("어제 해결하지 않았으면 현재 스트릭이 0으로 리셋된다")
-        void resetsStreakWhenYesterdayNotSolved() {
-            Streak streak = Streak.createEmptyStreak();
-            streak.completeDailyStreak();
-            streak.advanceOneDay(); // 하루 경과 → 오늘(char0)은 미해결
-
-            streak.advanceOneDay(); // 어제(char0=='0') 미해결 → 리셋
-
-            assertThat(streak.getCurrentStreak()).isZero();
-        }
-    }
 }

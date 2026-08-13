@@ -7,14 +7,17 @@ import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.global.config.QueryDslConfig;
 import com.hiarc.hiarc.support.EntityPersister;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * {@link RatingV2Repository} 조회 메서드 통합 테스트.
@@ -90,6 +93,120 @@ class RatingV2RepositoryTest {
         List<RatingV2> found = ratingV2Repository.findAllByMemberIn(List.of(a, b));
 
         assertThat(found).hasSize(2).extracting(RatingV2::getTotalScore).containsExactlyInAnyOrder(10, 20);
+    }
+
+    @Nested
+    @DisplayName("resetAllDailyScoreAndStreak — 스트릭 하루 넘김의 정본")
+    class ResetDailyStatus {
+
+        /**
+         * 삭제된 {@code Streak.advanceOneDay()} 가 갖고 있던 규칙을 그대로 옮겨 온 케이스들이다.
+         *
+         * <p>두 구현은 삭제 전에 대조했고 결과가 같았다 — 현재 스트릭 유지/리셋, 시작일 처리, 오른쪽 시프트(365자 유지), 기준일 갱신 네 가지가
+         * 모두 일치한다. 이제 이 쿼리가 유일한 구현이므로 <b>규칙의 보관 장소도 여기</b>다.
+         */
+        private final LocalDate today = LocalDate.of(2026, 5, 20);
+
+        /**
+         * 스트릭 상태를 <b>직접</b> 세운다.
+         *
+         * <p>{@code increaseScore} 를 먼저 부르고 스트릭을 나중에 덮어쓰는 순서가 중요하다 — {@code increaseScore} 는 일일 임계에
+         * 도달하면 스스로 {@code completeDailyStreak()} 를 불러 맨 앞 글자를 {@code '1'} 로 바꾼다. 순서를 뒤집으면 "어제 풀지
+         * 않았다" 로 세운 상태가 조용히 뒤집힌다.
+         */
+        private RatingV2 ratingWithStreak(String name, boolean solvedYesterday, int currentStreak, int dailyScore) {
+            Member member = EntityPersister.member(em, name, Tier.GOLD_5, 0);
+            RatingV2 rating = EntityPersister.ratingV2(em, member, Tier.GOLD_5, 0);
+            rating.increaseScore(dailyScore);
+
+            String streakData = (solvedYesterday ? "1" : "0") + "0".repeat(364);
+            ReflectionTestUtils.setField(rating.getStreak(), "streakData", streakData);
+            ReflectionTestUtils.setField(rating.getStreak(), "currentStreak", currentStreak);
+            ReflectionTestUtils.setField(rating.getStreak(), "startedAt", LocalDate.of(2026, 1, 1));
+            em.flush();
+            return rating;
+        }
+
+        @Test
+        @DisplayName("어제 풀었으면 현재 스트릭과 시작일을 유지한다")
+        void keepsStreakWhenYesterdaySolved() {
+            RatingV2 rating = ratingWithStreak("유지", true, 5, 0);
+            em.clear();
+
+            ratingV2Repository.resetAllDailyScoreAndStreak(today);
+
+            RatingV2 reloaded = ratingV2Repository.findById(rating.getId()).orElseThrow();
+            assertThat(reloaded.getStreak().getCurrentStreak()).isEqualTo(5);
+            assertThat(reloaded.getStreak().getStartedAt()).isEqualTo(LocalDate.of(2026, 1, 1));
+            assertThat(reloaded.getStreak().getStreakData().charAt(1))
+                    .as("어제의 '1' 이 오른쪽으로 한 칸 이동한다")
+                    .isEqualTo('1');
+            assertThat(reloaded.getStreak().isSolvedToday()).as("오늘은 아직 미해결이다").isFalse();
+        }
+
+        @Test
+        @DisplayName("어제 풀지 않았으면 현재 스트릭을 0 으로, 시작일을 오늘로 되돌린다")
+        void resetsStreakWhenYesterdayNotSolved() {
+            RatingV2 rating = ratingWithStreak("리셋", false, 5, 0);
+            em.clear();
+
+            ratingV2Repository.resetAllDailyScoreAndStreak(today);
+
+            RatingV2 reloaded = ratingV2Repository.findById(rating.getId()).orElseThrow();
+            assertThat(reloaded.getStreak().getCurrentStreak()).isZero();
+            assertThat(reloaded.getStreak().getStartedAt()).isEqualTo(today);
+        }
+
+        @Test
+        @DisplayName("일일 점수는 0 이 되고 총점은 그대로다")
+        void clearsDailyScoreOnly() {
+            RatingV2 rating = ratingWithStreak("점수", false, 0, 40);
+            em.clear();
+
+            ratingV2Repository.resetAllDailyScoreAndStreak(today);
+
+            RatingV2 reloaded = ratingV2Repository.findById(rating.getId()).orElseThrow();
+            assertThat(reloaded.getDailyScore()).isZero();
+            assertThat(reloaded.getTotalScore()).isEqualTo(40);
+        }
+
+        @Test
+        @DisplayName("기준일이 오늘로 갱신되고 데이터 길이는 365 자를 유지한다")
+        void updatesBaseDateAndKeepsLength() {
+            RatingV2 rating = ratingWithStreak("길이", true, 1, 0);
+            em.clear();
+
+            ratingV2Repository.resetAllDailyScoreAndStreak(today);
+
+            RatingV2 reloaded = ratingV2Repository.findById(rating.getId()).orElseThrow();
+            assertThat(reloaded.getStreak().getDataBasedAt()).isEqualTo(today);
+            assertThat(reloaded.getStreak().getStreakData())
+                    .as("맨 앞에 '0' 을 붙이고 뒤 한 글자를 버려 길이가 늘지 않는다")
+                    .hasSize(365);
+        }
+
+        @Test
+        @DisplayName("전 회원을 한 번에 처리한다")
+        void appliesToEveryRating() {
+            RatingV2 kept = ratingWithStreak("유지", true, 3, 10);
+            RatingV2 reset = ratingWithStreak("리셋", false, 3, 10);
+            em.clear();
+
+            ratingV2Repository.resetAllDailyScoreAndStreak(today);
+
+            assertThat(ratingV2Repository
+                            .findById(kept.getId())
+                            .orElseThrow()
+                            .getStreak()
+                            .getCurrentStreak())
+                    .isEqualTo(3);
+            assertThat(ratingV2Repository
+                            .findById(reset.getId())
+                            .orElseThrow()
+                            .getStreak()
+                            .getCurrentStreak())
+                    .isZero();
+        }
     }
 
     @Test
