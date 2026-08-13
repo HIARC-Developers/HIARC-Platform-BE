@@ -27,7 +27,7 @@
 | `refreshRatings()` | cron `0 0/15 * * * *` | 배치 단일 진입점. 티어 → 점수 순서로 호출 |
 | `refreshTiers()` | (위에서 호출) | 티어 배치 조회 후 `RatingV2ScoreService.updateTier` |
 | `refreshScores()` | (위에서 호출) | 커서 그룹별 구간 조회 후 `RatingV2ScoreService.applySolvedStats` |
-| `resetDailyStatus()` | cron `0 0 6 * * *` | 일일 점수·스트릭 초기화 — JPQL 벌크 연산 (`RatingRepository.resetAllDailyScoreAndStreak`) |
+| `resetDailyStatus()` | cron `0 0 6 * * *` | 일일 점수·스트릭 초기화 — JPQL 벌크 연산 (`RatingV2Repository.resetAllDailyScoreAndStreak`) |
 
 ### 왜 큐를 없앴나
 
@@ -67,6 +67,10 @@ from = max( 커서 ?? 학기시작,  학기시작,  to - 7일 )
 ### `resetDailyStatus`는 존치
 
 06:00 크론은 외부 API와 무관하게 `dailyScore`와 `Streak` 4개 컬럼만 SET하는 순수 내부 작업입니다. 제거 대상이었던 것은 티어·문제 수 큐 2종뿐입니다.
+
+대상은 `rating_v2`입니다. 구 `rating` 테이블은 아카이브라 더 이상 갱신하지 않습니다.
+
+이 벌크 쿼리가 **스트릭 하루 넘김의 정본**입니다. 같은 로직이 `Streak.advanceOneDay()`에도 한 벌 있었으나 호출자가 없어 삭제했습니다 — 규칙(어제 풀었으면 유지, 아니면 0/오늘, 오른쪽 시프트, 기준일 갱신)은 `RatingV2Repository`의 javadoc과 리포지토리 테스트가 보관합니다.
 
 ## 학기 롤오버 (SemesterRolloverScheduler)
 
@@ -114,7 +118,7 @@ from = max( 커서 ?? 학기시작,  학기시작,  to - 7일 )
 
 관련 문서:
 
-- [EXTERNAL.md](EXTERNAL.md) - 스케줄러가 호출하는 Lambda/solved.ac 연동
+- [EXTERNAL.md](EXTERNAL.md) - 스케줄러가 호출하는 LinearSolve 파트너 API / Lambda 연동
 - [SECURITY.md](SECURITY.md) - 역할 체계 (롤오버가 재계산하는 대상)
 - [EXCEPTION.md](EXCEPTION.md) - 비동기 예외 처리
 - [EVENT.md](EVENT.md) - 도메인 이벤트·레지스트리·재시도 전략
