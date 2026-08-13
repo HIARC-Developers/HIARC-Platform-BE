@@ -6,7 +6,7 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface EventScoreV2Repository extends JpaRepository<EventScoreV2, Long> {
+public interface EventScoreV2Repository extends JpaRepository<EventScoreV2, Long>, EventScoreV2RepositoryCustom {
 
     Optional<EventScoreV2> findByEventAndSemesterMember(Event event, SemesterMember semesterMember);
 }
