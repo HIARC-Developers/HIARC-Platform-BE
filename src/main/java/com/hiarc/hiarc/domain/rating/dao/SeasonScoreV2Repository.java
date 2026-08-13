@@ -14,6 +14,20 @@ public interface SeasonScoreV2Repository extends JpaRepository<SeasonScoreV2, Lo
 
     Optional<SeasonScoreV2> findBySeasonAndSemesterMember(Season season, SemesterMember semesterMember);
 
+    /**
+     * 회원의 해당 시즌 점수. 프로필 조회처럼 {@link SemesterMember} 를 손에 들고 있지 않은 경로용이다.
+     *
+     * <p>결과가 하나임은 {@code (season_id, semester_member_id)} 유니크 인덱스와 "한 회원은 한 학기에 하나의
+     * {@link SemesterMember} 를 갖는다" 는 성질이 함께 보장한다 — 시즌은 학기 하나에 속한다.
+     */
+    @Query("""
+            SELECT ss
+            FROM SeasonScoreV2 ss
+            JOIN ss.semesterMember sm
+            WHERE ss.season = :season AND sm.member = :member
+            """)
+    Optional<SeasonScoreV2> findBySeasonAndMember(Season season, Member member);
+
     List<SeasonScoreV2> findAllBySeasonAndDivisionOrderByScoreDesc(Season season, Division division);
 
     /**
