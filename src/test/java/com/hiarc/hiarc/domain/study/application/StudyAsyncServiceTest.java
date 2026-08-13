@@ -10,6 +10,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.hiarc.hiarc.domain.study.domain.Assignment;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -22,6 +26,8 @@ import java.lang.reflect.Method;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -30,6 +36,7 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
 
 /**
@@ -206,6 +213,109 @@ class StudyAsyncServiceTest {
 
             assertThatCode(() -> studyAsyncService.fetchAndProcessAssignments(ROUND, assignment(), study))
                     .doesNotThrowAnyException();
+        }
+    }
+
+    /**
+     * <b>실패 로그가 이 경로의 유일한 관측 수단이다.</b>
+     *
+     * <p>예외는 삼켜지고, 응답은 이미 200 으로 나갔고, DB 에 이력도 남기지 않는다(동기화 상태 추적은 이슈 4의 범위다). 그래서 로그에 무엇이 담기는지가
+     * 곧 운영 대응 가능 여부다 — 문구가 아니라 <b>필드가 빠지지 않았는지</b>를 고정한다.
+     *
+     * <p>등급을 나누는 이유도 운영이다. 레이트리밋은 잠시 뒤 다시 누르면 되는 상황이고, 스키마 불일치·자격증명 오류는 사람이 확인해야 한다. 둘이 같은
+     * 등급이면 알림을 걸 수 없다.
+     */
+    @Nested
+    @DisplayName("실패 로그")
+    class FailureLogging {
+
+        private Logger logger;
+        private ListAppender<ILoggingEvent> appender;
+
+        @BeforeEach
+        void attachAppender() {
+            logger = (Logger) LoggerFactory.getLogger(StudyAsyncService.class);
+            appender = new ListAppender<>();
+            appender.start();
+            logger.addAppender(appender);
+        }
+
+        @AfterEach
+        void detachAppender() {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+
+        private ILoggingEvent onlyEvent() {
+            assertThat(appender.list).hasSize(1);
+            return appender.list.getFirst();
+        }
+
+        @Test
+        @DisplayName("실패 로그에 studyId·round·두 과제 ID·에러 코드·예외 메시지가 모두 담긴다")
+        void logsEveryContextField() {
+            Study study = StudyFixture.withId(42L);
+            when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID))
+                    .thenThrow(new GeneralException(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH));
+
+            studyAsyncService.fetchAndProcessAssignments(ROUND, assignment(), study);
+
+            ILoggingEvent event = onlyEvent();
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getFormattedMessage())
+                    .contains("42")
+                    .contains(String.valueOf(ROUND))
+                    .contains(REQUIRED_ID)
+                    .contains(PRACTICE_ID)
+                    .contains(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH
+                            .getReason()
+                            .code())
+                    .contains(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH
+                            .getReason()
+                            .message());
+            assertThat(event.getThrowableProxy())
+                    .as("사람이 확인해야 하는 실패라 스택트레이스까지 남긴다")
+                    .isNotNull();
+        }
+
+        @Test
+        @DisplayName("레이트리밋은 warn 으로 구분해 남긴다 — 사람이 개입할 일이 아니다")
+        void logsRateLimitAsWarn() {
+            Study study = StudyFixture.withId(42L);
+            when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID))
+                    .thenThrow(new GeneralException(ErrorStatus.LINEARSOLVE_RATE_LIMITED));
+
+            studyAsyncService.fetchAndProcessAssignments(ROUND, assignment(), study);
+
+            ILoggingEvent event = onlyEvent();
+            assertThat(event.getLevel()).isEqualTo(Level.WARN);
+            assertThat(event.getFormattedMessage())
+                    .contains(ErrorStatus.LINEARSOLVE_RATE_LIMITED.getReason().code());
+        }
+
+        @Test
+        @DisplayName("분류되지 않은 예외는 코드 자리에 UNKNOWN 을 남긴다")
+        void logsUnknownCodeForUnclassifiedFailure() {
+            Study study = StudyFixture.withId(42L);
+            when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID))
+                    .thenThrow(new IllegalStateException("예상하지 못한 실패"));
+
+            studyAsyncService.fetchAndProcessAssignments(ROUND, assignment(), study);
+
+            ILoggingEvent event = onlyEvent();
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getFormattedMessage()).contains("UNKNOWN").contains("예상하지 못한 실패");
+        }
+
+        @Test
+        @DisplayName("성공하면 아무것도 남기지 않는다 — 로그가 곧 실패 신호다")
+        void logsNothingOnSuccess() {
+            Study study = StudyFixture.withId(42L);
+            givenBothScoreboards();
+
+            studyAsyncService.fetchAndProcessAssignments(ROUND, assignment(), study);
+
+            assertThat(appender.list).isEmpty();
         }
     }
 
