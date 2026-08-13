@@ -284,7 +284,7 @@ class FlywayMigrationVerificationTest {
         }
 
         @Test
-        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V8 체인이 전부 적용된다")
+        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V9 체인이 전부 적용된다")
         void contextLoads() {
             assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
         }
@@ -303,11 +303,11 @@ class FlywayMigrationVerificationTest {
                     history.stream().map(row -> (String) row.get("version")).toList();
             assertThat(versions)
                     .as("클래스패스의 모든 마이그레이션이 순서대로 적용돼야 한다. " + "새 버전을 추가했다면 이 기대값도 함께 늘린다")
-                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8");
+                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
         }
 
         @Test
-        @DisplayName("V1 이 만든 스키마 위에 V2~V8 이 얹힌다")
+        @DisplayName("V1 이 만든 스키마 위에 V2~V9 가 얹힌다")
         void schemaChainIsComplete() {
             if (!tableExists("member")) {
                 fail("member 테이블이 없다 — V1 이 적용되지 않았다");
@@ -340,6 +340,16 @@ class FlywayMigrationVerificationTest {
             assertThat(tableExists("rating"))
                     .as("구 rating 은 아카이브다 — v2 도입이 이를 지우지 않는다")
                     .isTrue();
+
+            // V9 의 결과 — 점수 v2 테이블. 구 테이블과 달리 (시즌|이벤트, 학기회원) 유니크 제약이 있다.
+            assertThat(tableExists("season_score_v2")).isTrue();
+            assertThat(tableExists("event_score_v2")).isTrue();
+            assertThat(columnExists("season_score_v2", "semester_member_id")).isTrue();
+            assertThat(columnExists("event_score_v2", "semester_member_id")).isTrue();
+            assertThat(indexExists("ux_season_score_v2_season_member")).isTrue();
+            assertThat(indexExists("ux_event_score_v2_event_member")).isTrue();
+            assertThat(tableExists("season_score")).isTrue();
+            assertThat(tableExists("event_score")).as("구 점수 테이블도 아카이브다").isTrue();
         }
 
         private boolean indexExists(String indexName) {
