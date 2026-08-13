@@ -6,9 +6,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.rating.dao.EventScoreRepository;
-import com.hiarc.hiarc.domain.rating.dao.RatingRepository;
-import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
+import com.hiarc.hiarc.domain.rating.dao.EventScoreV2Repository;
+import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingDivisionRankingResponse;
@@ -48,13 +48,13 @@ class RatingServiceTest {
     private SemesterQueryService semesterQueryService;
 
     @Mock
-    private RatingRepository ratingRepository;
+    private RatingV2Repository ratingV2Repository;
 
     @Mock
-    private EventScoreRepository eventScoreRepository;
+    private EventScoreV2Repository eventScoreV2Repository;
 
     @Mock
-    private SeasonScoreRepository seasonScoreRepository;
+    private SeasonScoreV2Repository seasonScoreV2Repository;
 
     @InjectMocks
     private RatingService ratingService;
@@ -149,16 +149,15 @@ class RatingServiceTest {
         @DisplayName("이벤트·시즌이 없으면 학기 기준 랭킹 조회로 위임한다")
         void delegatesToSemesterRanking() {
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
-            when(semesterMemberRepository.findRatingsBySemesterAndDivision(any(), any(), any()))
-                    .thenReturn(List.of());
+            when(ratingV2Repository.findAllBySemesterAndDivision(any(), any())).thenReturn(List.of());
             when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
             when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.empty());
-            when(ratingRepository.findDivisionRankingBySemester(any(), any())).thenReturn(List.of());
+            when(ratingV2Repository.findDivisionRankingBySemester(any(), any())).thenReturn(List.of());
 
             RatingDivisionRankingResponse response = ratingService.getDivisionRanking(1);
 
             assertThat(response.streakRatio()).isZero();
-            verify(ratingRepository).findDivisionRankingBySemester(any(), any());
+            verify(ratingV2Repository).findDivisionRankingBySemester(any(), any());
         }
     }
 }

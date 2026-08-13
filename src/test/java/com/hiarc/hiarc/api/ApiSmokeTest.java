@@ -8,6 +8,8 @@ import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
+import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
@@ -40,6 +42,9 @@ class ApiSmokeTest extends IntegrationTestSupport {
     @Autowired
     private StudyRepository studyRepository;
 
+    @Autowired
+    private RatingV2Repository ratingV2Repository;
+
     private Study seedStudy() {
         Semester semester = seedCurrentSemester();
         Member instructor = seedMember();
@@ -67,8 +72,17 @@ class ApiSmokeTest extends IntegrationTestSupport {
         return semesterRepository.save(semester);
     }
 
+    /**
+     * 회원과 그 {@link RatingV2} 를 함께 심는다.
+     *
+     * <p>운영에서는 모든 회원이 레이팅 v2 를 갖는다 — 기존 회원은 V10 백필이, 신규 회원은
+     * {@code MemberService.fetchOrCreateFromOidc} 가 만든다. 이 시드는 리포지토리에 직접 저장해 그 경로를 건너뛰므로
+     * 여기서 같은 상태를 맞춰 준다. <b>단언은 하나도 바뀌지 않았다</b> — 응답 계약은 그대로다.
+     */
     private Member seedMember() {
-        return memberRepository.save(MemberFixture.regularNamed("smoke"));
+        Member member = memberRepository.save(MemberFixture.regularNamed("smoke"));
+        ratingV2Repository.save(RatingV2.createFor(member));
+        return member;
     }
 
     @Nested

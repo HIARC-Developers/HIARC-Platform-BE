@@ -2,8 +2,9 @@ package com.hiarc.hiarc.domain.rating.application;
 
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.rating.dao.EventScoreRepository;
-import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
+import com.hiarc.hiarc.domain.rating.dao.EventScoreV2Repository;
+import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.domain.*;
 import com.hiarc.hiarc.domain.rating.dto.response.MemberRatingInfoResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -18,8 +19,9 @@ public class AdminRatingService {
 
     private final MemberRepository memberRepository;
     private final RatingQueryService ratingQueryService;
-    private final SeasonScoreRepository seasonScoreRepository;
-    private final EventScoreRepository eventScoreRepository;
+    private final SeasonScoreV2Repository seasonScoreV2Repository;
+    private final EventScoreV2Repository eventScoreV2Repository;
+    private final RatingV2Repository ratingV2Repository;
 
     @Transactional(readOnly = true)
     public MemberRatingInfoResponse getMemberRating(Long memberId, String linearSolveHandle) {
@@ -36,19 +38,22 @@ public class AdminRatingService {
             throw new GeneralException(ErrorStatus.BAD_REQUEST);
         }
 
-        Rating rating = member.getRating();
+        RatingV2 rating = ratingV2Repository
+                .findByMember(member)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_NOT_FOUND));
 
-        Season currentSeason = ratingQueryService.getCurrentSeason().orElse(null);
-        Event currentEvent = ratingQueryService.getCurrentEvent().orElse(null);
-
-        Integer seasonScore = seasonScoreRepository
-                .findByRatingAndSeason(rating, currentSeason)
-                .map(SeasonScore::getScore)
+        // 시즌·이벤트가 없으면 조회 자체를 건너뛴다. 구 코드는 null 을 그대로 넘겨 리포지토리가
+        // "season IS NULL" 로 조회하게 두었는데, 의미가 없는 질의다.
+        Integer seasonScore = ratingQueryService
+                .getCurrentSeason()
+                .flatMap(season -> seasonScoreV2Repository.findBySeasonAndMember(season, member))
+                .map(SeasonScoreV2::getScore)
                 .orElse(null);
 
-        Integer eventScore = eventScoreRepository
-                .findByRatingAndEvent(rating, currentEvent)
-                .map(EventScore::getScore)
+        Integer eventScore = ratingQueryService
+                .getCurrentEvent()
+                .flatMap(event -> eventScoreV2Repository.findByEventAndMember(event, member))
+                .map(EventScoreV2::getScore)
                 .orElse(null);
 
         return MemberRatingInfoResponse.from(rating, seasonScore, eventScore);

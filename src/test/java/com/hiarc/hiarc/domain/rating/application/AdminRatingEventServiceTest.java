@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
-import com.hiarc.hiarc.domain.rating.dao.EventScoreRepository;
+import com.hiarc.hiarc.domain.rating.dao.EventScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.Season;
@@ -53,7 +53,10 @@ class AdminRatingEventServiceTest {
     private SemesterMemberRepository semesterMemberRepository;
 
     @Mock
-    private EventScoreRepository eventScoreRepository;
+    private EventScoreV2Repository eventScoreV2Repository;
+
+    @Mock
+    private RatingQueryService ratingQueryService;
 
     @Mock
     private SemesterRepository semesterRepository;
@@ -154,7 +157,8 @@ class AdminRatingEventServiceTest {
             Season season = wideSeason();
             when(seasonRepository.findById(SEASON_ID)).thenReturn(Optional.of(season));
             when(eventRepository.existsOverlap(any(), any(), eq(season))).thenReturn(false);
-            when(semesterMemberRepository.findRatingsBySemester(semester, ApplicationStatus.APPROVED))
+            when(semesterMemberRepository.findBySemesterAndApplicationStatusOrderById(
+                            semester, ApplicationStatus.APPROVED))
                     .thenReturn(List.of());
 
             service.createRatingEvent(createRequest(

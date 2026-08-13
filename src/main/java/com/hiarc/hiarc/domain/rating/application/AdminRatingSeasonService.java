@@ -3,10 +3,10 @@ package com.hiarc.hiarc.domain.rating.application;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
-import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
-import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
+import com.hiarc.hiarc.domain.rating.domain.SeasonScoreV2;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonCreateRequest;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonUpdateRequest;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
@@ -32,7 +32,7 @@ public class AdminRatingSeasonService {
     private final SemesterRepository semesterRepository;
     private final SeasonRepository seasonRepository;
     private final SemesterMemberRepository semesterMemberRepository;
-    private final SeasonScoreRepository seasonScoreRepository;
+    private final SeasonScoreV2Repository seasonScoreV2Repository;
     private final SemesterQueryService semesterQueryService;
 
     @Transactional
@@ -55,12 +55,19 @@ public class AdminRatingSeasonService {
                 Season.createSeason(request.description(), request.seasonStartAt(), request.seasonEndAt(), semester);
         seasonRepository.save(season);
 
-        List<SeasonScore> seasonScores =
-                semesterMemberRepository.findRatingsBySemester(semester, ApplicationStatus.APPROVED).stream()
-                        .map(rating -> SeasonScore.createSeasonScore(season, rating))
+        // SemesterMember 에서 바로 만든다. 구 코드는 sm → member → rating 프로젝션으로 Rating 을 받아 왔는데,
+        // v2 점수가 참조하는 것이 SemesterMember 이므로 한 단계 되짚을 필요가 없어졌다.
+        //
+        // division 은 여기서 채우지 않는다 — 다음 배치 틱의 updateTier 가 "아직 비어 있는 디비전" 을 보고
+        // 첫 티어 관측으로 확정한다(D19). 여기서 현재 티어를 박으면 관측 전 UNRATED 로 굳을 수 있다.
+        List<SeasonScoreV2> seasonScores =
+                semesterMemberRepository
+                        .findBySemesterAndApplicationStatusOrderById(semester, ApplicationStatus.APPROVED)
+                        .stream()
+                        .map(semesterMember -> SeasonScoreV2.createFor(season, semesterMember))
                         .toList();
 
-        seasonScoreRepository.saveAll(seasonScores);
+        seasonScoreV2Repository.saveAll(seasonScores);
     }
 
     @Transactional
@@ -120,7 +127,7 @@ public class AdminRatingSeasonService {
 
         Division div = Optional.ofNullable(division).map(Division::getDivision).orElse(null);
 
-        return seasonScoreRepository.findDivisionRankingBySeason(div, season);
+        return seasonScoreV2Repository.findDivisionRankingBySeason(div, season);
     }
 
     private void validateSeasonRange(LocalDateTime seasonStartAt, LocalDateTime seasonEndAt, Semester semester) {

@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
-import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonCreateRequest;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonUpdateRequest;
@@ -54,7 +54,7 @@ class AdminRatingSeasonServiceTest {
     private SemesterMemberRepository semesterMemberRepository;
 
     @Mock
-    private SeasonScoreRepository seasonScoreRepository;
+    private SeasonScoreV2Repository seasonScoreV2Repository;
 
     @Mock
     private SemesterQueryService semesterQueryService;
@@ -190,7 +190,8 @@ class AdminRatingSeasonServiceTest {
                     LocalDate.now().minusYears(1), LocalDate.now().plusYears(1));
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
             when(seasonRepository.existsOverlap(any(), any(), eq(semester))).thenReturn(false);
-            when(semesterMemberRepository.findRatingsBySemester(semester, ApplicationStatus.APPROVED))
+            when(semesterMemberRepository.findBySemesterAndApplicationStatusOrderById(
+                            semester, ApplicationStatus.APPROVED))
                     .thenReturn(List.of());
 
             service.createRatingSeason(createRequest(

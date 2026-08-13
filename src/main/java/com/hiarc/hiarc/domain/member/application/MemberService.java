@@ -107,8 +107,9 @@ public class MemberService {
 
         Member member = findMemberById(memberId);
 
-        MemberRatingDto rating = ratingQueryService.getMemberRatingDto(member.getRating());
-        StreakInfoDto streak = ratingQueryService.getStreakInfoDto(member.getRating());
+        RatingV2 ratingV2 = findRatingOf(member);
+        MemberRatingDto rating = ratingQueryService.getMemberRatingDto(ratingV2);
+        StreakInfoDto streak = ratingQueryService.getStreakInfoDto(ratingV2);
 
         // Award 정보 수집 - Member를 참조하는 Award 엔티티에서 데이터를 가져와서 매핑
         List<Award> memberAwards = awardRepository.findByMemberId(memberId);
@@ -140,8 +141,9 @@ public class MemberService {
             throw new GeneralException(ErrorStatus.MEMBER_NOT_REGULAR);
         }
 
-        MemberRatingDto rating = ratingQueryService.getMemberRatingDto(member.getRating());
-        StreakInfoDto streak = ratingQueryService.getStreakInfoDto(member.getRating());
+        RatingV2 ratingV2 = findRatingOf(member);
+        MemberRatingDto rating = ratingQueryService.getMemberRatingDto(ratingV2);
+        StreakInfoDto streak = ratingQueryService.getStreakInfoDto(ratingV2);
 
         // Award 정보 수집 - Member를 참조하는 Award 엔티티에서 데이터를 가져와서 매핑
         List<Award> memberAwards = awardRepository.findByMemberId(memberId);
@@ -155,6 +157,18 @@ public class MemberService {
                 .collect(Collectors.toList());
 
         return MemberProfileResponse.of(member, rating, streak, awards);
+    }
+
+    /**
+     * 회원의 레이팅 v2.
+     *
+     * <p>전 회원에게 존재해야 한다 — V10 백필이 기존 회원을, {@link #fetchOrCreateFromOidc} 가 신규 회원을 만든다. 없다면 둘 중
+     * 하나가 깨진 것이므로 조용히 기본값을 만들지 않고 드러낸다.
+     */
+    private RatingV2 findRatingOf(Member member) {
+        return ratingV2Repository
+                .findByMember(member)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_NOT_FOUND));
     }
 
     private Member findMemberById(Long memberId) {
