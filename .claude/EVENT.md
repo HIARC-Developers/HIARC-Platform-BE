@@ -37,10 +37,15 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
 | `SemesterMemberStatusChangedEvent` | `semesterMemberId, memberId, status` | `SemesterMember.updateApplicationStatus` (registerEvent + 호출부 명시적 save)<br>`AdminStudyService.createStudy` (서비스 publishEvent — 스터디장 자동 승급) | `SemesterEventHandler` | `role = f(adminRole, status)` 순수 파생 — 재실행 안전 |
 | `SemesterMemberAdminRoleChangedEvent` | `semesterMemberId, memberId` | `AdminMemberService.createAdmin/updateAdmin/deleteAdmin` (서비스 publishEvent) | `SemesterEventHandler` | 동일 순수 파생 + 직책 복사 — 재실행 안전 |
 | `StudyProvisionRequestedEvent` | `studyId` | `AdminStudyService.createStudy/updateStudyByAdmin`, `InstructorStudyService.createStudyGroup/updateStudyGroup/withdrawStudent`, `CommonStudyService.applyToStudy` (서비스 publishEvent) | `study/application/handler/StudyProvisionEventListener` (**외부 연동**) | `POST /studies` 는 `external_id` 멱등, `PUT .../members` 는 full-sync — 현재 DB 로 전체 명단을 재구성하므로 재실행 안전 |
+| `AnnouncementSyncRequestedEvent` | `announcementId` | `AdminAnnounceService.createAnnouncement/updateAnnouncement` (서비스 publishEvent) | `announcement/application/handler/AnnouncementSyncEventListener` (**외부 연동**) | `PUT .../notices/{external_id}` 가 우리 공지 id 를 멱등 키로 사용 — 재전송해도 공지 1건으로 수렴 |
+| `AnnouncementSyncRevokedEvent` | `announcementId, linearSolveStudyId, noticeId` | `AdminAnnounceService.deleteAnnouncement` (서비스 publishEvent, **삭제 전에 식별자 확보**) | `AnnouncementSyncEventListener` (**외부 연동**) | `DELETE` 반복은 안전 |
 
 - 이벤트 record 위치: `domain/<ctx>/domain/event/`, 네이밍: `[엔티티][과거형동사]Event`.
-- **페이로드는 ID만** 담는다(엔티티 금지). 실질적 제약이기도 하다 — `event_publication.serialized_event`가
-  **varchar(255)** 로 생성되므로 큰 페이로드는 저장이 실패한다.
+- **페이로드는 ID만** 담는다(엔티티 금지). 길이 제약이 근거는 아니다 — `event_publication.serialized_event`는
+  **TEXT**다(V3 `:27-29`가 varchar(255)에서 넓혔다). ID-only는 **컨벤션**으로 지킨다: 페이로드에 상태를 실으면
+  리스너가 낡은 스냅샷으로 동작해 재시도 멱등성이 깨진다.
+  예외는 `AnnouncementSyncRevokedEvent` 하나다 — 리스너가 도는 시점에 엔티티가 이미 삭제돼 조회할 수 없어
+  회수에 필요한 식별자를 함께 싣는다. **엔티티가 아니라 식별자**이므로 컨벤션에 어긋나지 않는다.
 - 핸들러 네이밍: 크로스 도메인 내부 핸들러는 `*EventHandler`, 외부 시스템 연동 리스너는 `*EventListener`
   (실례: `StudyProvisionEventListener` — LinearSolve 파트너 API 호출).
 
