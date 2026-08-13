@@ -96,6 +96,9 @@ linearsolve:
     max-handles-per-request: 200
     max-lookback: 1d
 hiarc:
+  web:
+    # 더미 — NoticePayloadFactory 가 source_url 을 만들 때만 쓴다.
+    base-url: https://hiarc.test
   official-account:
     # MemberFixture.OFFICIAL_ACCOUNT_LINEARSOLVE_HANDLE 과 일치해야 한다.
     linear-solve-handle: hiarc_official

@@ -55,3 +55,6 @@ out/
 .env
 .env.dev
 .env.prod
+
+# 로컬 전용 상태 파일 (ralph-loop 등 도구가 생성)
+.claude/*.local.md

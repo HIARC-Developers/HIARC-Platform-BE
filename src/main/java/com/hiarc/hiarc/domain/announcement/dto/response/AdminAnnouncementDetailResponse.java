@@ -30,7 +30,9 @@ public record AdminAnnouncementDetailResponse(
         String studyName,
         Integer lectureRound,
         NeighborAnnouncementDto prev,
-        NeighborAnnouncementDto next) {
+        NeighborAnnouncementDto next,
+        // 기존 필드는 하나도 바꾸지 않고 뒤에 덧붙이기만 한다 — 프론트가 깨지지 않는다.
+        LinearSolveSyncStatusResponse linearSolveSync) {
 
     public static AdminAnnouncementDetailResponse from(
             Announcement announcement,
@@ -65,6 +67,7 @@ public record AdminAnnouncementDetailResponse(
                 announcement.getStudy() != null ? announcement.getStudy().getName() : null,
                 announcement.getLecture() != null ? announcement.getLecture().getRound() : null,
                 prev,
-                next);
+                next,
+                LinearSolveSyncStatusResponse.from(announcement));
     }
 }

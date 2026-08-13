@@ -286,7 +286,9 @@ class AdminStudyServiceTest {
                     LocalDate.of(2025, 3, 20)));
 
             verify(studyRepository).save(any(Study.class));
-            verify(eventPublisher, never()).publishEvent(any(Object.class));
+            // 등급 파생 이벤트만 막히면 된다. createStudy 는 LinearSolve 프로비저닝 이벤트를 학기와 무관하게 발행하므로
+            // publishEvent 전체를 never() 로 막으면 그 발행까지 잡힌다 — 검증 대상을 이벤트 타입으로 좁힌다.
+            verify(eventPublisher, never()).publishEvent(any(SemesterMemberStatusChangedEvent.class));
         }
     }
 

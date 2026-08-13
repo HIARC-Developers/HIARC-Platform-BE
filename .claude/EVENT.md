@@ -36,11 +36,18 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
 | `SemesterStartedEvent` | `semesterId` | `SemesterRolloverScheduler` (서비스 publishEvent) | `member/application/handler/SemesterEventHandler` | 전량 재계산 — 재실행 안전 |
 | `SemesterMemberStatusChangedEvent` | `semesterMemberId, memberId, status` | `SemesterMember.updateApplicationStatus` (registerEvent + 호출부 명시적 save)<br>`AdminStudyService.createStudy` (서비스 publishEvent — 스터디장 자동 승급) | `SemesterEventHandler` | `role = f(adminRole, status)` 순수 파생 — 재실행 안전 |
 | `SemesterMemberAdminRoleChangedEvent` | `semesterMemberId, memberId` | `AdminMemberService.createAdmin/updateAdmin/deleteAdmin` (서비스 publishEvent) | `SemesterEventHandler` | 동일 순수 파생 + 직책 복사 — 재실행 안전 |
+| `StudyProvisionRequestedEvent` | `studyId` | `AdminStudyService.createStudy/updateStudyByAdmin`, `InstructorStudyService.createStudyGroup/updateStudyGroup/withdrawStudent`, `CommonStudyService.applyToStudy` (서비스 publishEvent) | `study/application/handler/StudyProvisionEventListener` (**외부 연동**) | `POST /studies` 는 `external_id` 멱등, `PUT .../members` 는 full-sync — 현재 DB 로 전체 명단을 재구성하므로 재실행 안전 |
+| `AnnouncementSyncRequestedEvent` | `announcementId` | `AdminAnnounceService.createAnnouncement/updateAnnouncement` (서비스 publishEvent) | `announcement/application/handler/AnnouncementSyncEventListener` (**외부 연동**) | `PUT .../notices/{external_id}` 가 우리 공지 id 를 멱등 키로 사용 — 재전송해도 공지 1건으로 수렴 |
+| `AnnouncementSyncRevokedEvent` | `announcementId, linearSolveStudyId, noticeId` | `AdminAnnounceService.deleteAnnouncement` (서비스 publishEvent, **삭제 전에 식별자 확보**) | `AnnouncementSyncEventListener` (**외부 연동**) | `DELETE` 반복은 안전 |
 
 - 이벤트 record 위치: `domain/<ctx>/domain/event/`, 네이밍: `[엔티티][과거형동사]Event`.
-- **페이로드는 ID만** 담는다(엔티티 금지). 실질적 제약이기도 하다 — `event_publication.serialized_event`가
-  **varchar(255)** 로 생성되므로 큰 페이로드는 저장이 실패한다.
-- 핸들러 네이밍: 크로스 도메인 내부 핸들러는 `*EventHandler`, 외부 시스템 연동 리스너는 `*EventListener`(현재 없음).
+- **페이로드는 ID만** 담는다(엔티티 금지). 길이 제약이 근거는 아니다 — `event_publication.serialized_event`는
+  **TEXT**다(V3 `:27-29`가 varchar(255)에서 넓혔다). ID-only는 **컨벤션**으로 지킨다: 페이로드에 상태를 실으면
+  리스너가 낡은 스냅샷으로 동작해 재시도 멱등성이 깨진다.
+  예외는 `AnnouncementSyncRevokedEvent` 하나다 — 리스너가 도는 시점에 엔티티가 이미 삭제돼 조회할 수 없어
+  회수에 필요한 식별자를 함께 싣는다. **엔티티가 아니라 식별자**이므로 컨벤션에 어긋나지 않는다.
+- 핸들러 네이밍: 크로스 도메인 내부 핸들러는 `*EventHandler`, 외부 시스템 연동 리스너는 `*EventListener`
+  (실례: `StudyProvisionEventListener` — LinearSolve 파트너 API 호출).
 
 ### 이벤트로 만들지 않는 것 (명시 목록 — 추가 이벤트화 금지)
 
@@ -135,6 +142,21 @@ public void handleSemesterStarted(SemesterStartedEvent event) { ... }
 2. 대상이 없는 등 재실행이 무의미하면 **예외를 던지지 말고 warn 로깅 후 조용히 반환**한다(재제출 루프 방지).
 3. **이벤트 순서는 보장되지 않는다** — 순서에 무관하게 최종 상태로 수렴하도록 작성한다.
    (현재 핸들러는 모두 "현재 상태로부터 재계산"이라 순서 무관 수렴)
+4. **외부 연동 리스너(`*EventListener`)는 실패를 두 부류로 나눈다** — 재시도로 해소될 수 있는 것만 예외를 던진다.
+   `EventRetryManager`는 5초 폴링이고 `completion-mode: update`라 행이 지워지지 않으므로, 재시도해도 결과가 같은
+   오류까지 던지면 같은 실패를 영원히 반복하며 레지스트리만 부푼다. 판정은
+   `global/linearsolve/support/LinearSolveRetryPolicy`가 한 곳에서 소유한다.
+
+   | 부류 | 예 | 처리 |
+   |---|---|---|
+   | 재시도한다 | `LINEARSOLVE_RATE_LIMITED`, `LINEARSOLVE_API_ERROR`(5xx·네트워크), `LINEARSOLVE_UNAUTHORIZED`(토큰 만료), 그 밖의 모르는 예외 | 예외를 던져 미완료로 남긴다 |
+   | 재시도하지 않는다 | `LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH`, `LINEARSOLVE_FORBIDDEN`, `LINEARSOLVE_NOT_FOUND`, `LINEARSOLVE_TOO_MANY_HANDLES`, `LINEARSOLVE_INVALID_RANGE` | 실패를 기록하고 `error` 로그만 남긴 뒤 정상 반환 |
+
+   모르는 예외를 재시도 쪽에 두는 것은 의도적이다 — 재시도는 낭비로 끝나지만 잘못 포기하면 동기화가 조용히 빠진다.
+
+   > ⚠️ **판정을 리스너에서 하면 안 된다.** 서비스의 `@Transactional` 메서드가 예외를 던지는 순간 참여 중인 트랜잭션이
+   > rollback-only로 표시되므로, 리스너가 그 예외를 잡아 정상 반환하면 커밋 시점에 `UnexpectedRollbackException`이
+   > 터져 결국 재시도를 막지 못한다. 삼키는 지점은 **예외가 트랜잭션 경계를 넘기 전**, 즉 서비스 안이어야 한다.
 
 ### 비동기 컨텍스트 감사(Auditing)
 
@@ -245,8 +267,8 @@ Modulith의 `ApplicationModules.verify()`는 순환을 허용하지 않으므로
 
 | 방향 | 성격 | 비고 |
 |---|---|---|
-| announcement → study | 읽기(권한 검사·조회) + 쓰기(LectureCommandService 호출) | 공지가 스터디에 종속되는 도메인 관계 |
-| study → announcement | **읽기만** (공지 목록·상세 조합) | 쓰기는 M5에서 announcement로 이관 완료 |
+| announcement → study | 읽기(권한 검사·조회) + 쓰기(**`LectureCommandService` 위임만**) | 공지가 스터디에 종속되는 도메인 관계. 이슈 4에서 `LectureRepository` 직접 주입을 제거해 쓰기 경로를 서비스 하나로 좁혔다 |
+| study → announcement | **읽기만** (공지 목록·상세 조합, 프로비저닝 직후 밀린 공지 id 조회) | 쓰기는 M5에서 announcement로 이관 완료. 공지 동기화도 직접 쓰지 않고 `AnnouncementSyncRequestedEvent` 발행으로 위임한다 |
 | member ← semester | 이벤트 (Semester*Event 3종) | 등급 파생은 member 모듈 핸들러가 소유 |
 | member → semester | `SemesterMember` 직접 쓰기 + semester 컨텍스트 이벤트 **발행** | `AdminMemberService`가 학기별 운영진 직책을 기록하고, `Member` 반영은 이벤트로 위임 |
 | study → semester | `SemesterMember` 생성 + 이벤트 **발행** | 스터디장 자동 승급 (`AdminStudyService`) |

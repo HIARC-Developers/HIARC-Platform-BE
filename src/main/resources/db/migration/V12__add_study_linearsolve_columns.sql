@@ -1,0 +1,32 @@
+-- study 에 LinearSolve 동기화 상태 두 컬럼을 추가한다
+--
+-- 왜 필요한가
+--   스터디를 LinearSolve 에 프로비저닝하면(POST /studies) LinearSolve 가 자기 study_id(UUID)를 돌려준다.
+--   이후 명단 동기화(PUT /studies/{id}/members)와 공지 upsert(PUT /studies/{id}/notices/{external_id})는
+--   경로에 우리 study_id 가 아니라 그 값을 쓴다. 응답을 저장해 두지 않으면 두 번째 호출부터 갈 곳이 없다.
+--
+-- 왜 별도 테이블이 아닌가 (부록 A D32)
+--   스터디 1건당 LinearSolve 스터디 1건이고 POST /studies 가 external_id 기준 멱등이라 1:1 인라인으로 충분하다.
+--   게다가 LinearSolve 에 조회 API 가 없어 reconcile 자체가 불가능하다 — 우리 기록이 유일한 근거인데
+--   그 기록을 굳이 조인 하나 건너에 둘 이유가 없다.
+--
+-- linear_solve_study_id
+--   varchar(255). 명세상 값은 UUID(36자)지만 v0.4 초안이라 다른 LinearSolve id 컬럼(V11)과 같은 폭으로 맞춘다.
+--   NULL = 아직 프로비저닝되지 않음. 공지 동기화 대상 판정의 전제 조건이다(PLAN §3.5-④).
+--
+-- members_synced_at
+--   OffsetDateTime → timestamptz. V8 의 stats_cursor_at 과 같은 매핑이다.
+--   운영 가시성용 기록이며 동기화 여부 판정에는 쓰지 않는다 — PUT .../members 가 full-sync 라
+--   "언제 맞췄는가" 는 참고 정보일 뿐이고, 몇 번을 다시 돌려도 결과가 같다.
+--
+-- 기존 행은 NULL 이다
+--   백필하지 않는다. LinearSolve 가 부여하는 값이라 우리가 지어낼 수 없다.
+--   최초 배포 후 공개 스터디를 한 번씩 프로비저닝하면 채워진다 — 절차는 OPERATIONS.md 참고.
+--   로컬 검증 DB(dev 사본) 실측: study 8건 중 is_public 인 것이 6건 = 프로비저닝 대상.
+--   배포 전 운영 DB 에서 다시 확인할 것:
+--     SELECT count(*) FROM study WHERE is_public;
+--
+-- 멱등: IF NOT EXISTS. additive 라 롤백해도 무해하다.
+
+ALTER TABLE study ADD COLUMN IF NOT EXISTS linear_solve_study_id character varying(255);
+ALTER TABLE study ADD COLUMN IF NOT EXISTS members_synced_at timestamp(6) with time zone;

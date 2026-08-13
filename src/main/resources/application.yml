@@ -25,6 +25,13 @@ spring:
   flyway:
     enabled: false
 
+hiarc:
+  web:
+    # LinearSolve 공지 본문 말미에 붙는 원본 링크의 기준 주소 (부록 A D30).
+    # 이미지·첨부는 60분 만료 presigned URL 이라 본문에 넣지 않고 이 링크로 유도한다.
+    # dev·prod 에 HIARC_WEB_BASE_URL 을 등록할 것 — 미설정 시 운영 주소로 폴백한다.
+    base-url: ${HIARC_WEB_BASE_URL:https://hiarc-official.com}
+
 signup-draft:
   # 모집 기간(보통 1~2주)을 넉넉히 덮는 값. draft 는 제출 전 입력값이라 영구 보관 대상이 아니다.
   ttl-days: 30

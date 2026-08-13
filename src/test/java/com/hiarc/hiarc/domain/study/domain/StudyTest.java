@@ -11,6 +11,8 @@ import com.hiarc.hiarc.support.fixture.StudyFixture;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -214,6 +216,61 @@ class StudyTest {
 
             assertThat(study.getScheduledDays()).isEmpty();
             assertThat(study.isScheduledAt(DayOfWeek.MONDAY)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("LinearSolve 동기화 상태")
+    class LinearSolveSyncState {
+
+        @Test
+        @DisplayName("새로 만든 스터디는 프로비저닝되지 않은 상태다")
+        void freshStudyIsNotProvisioned() {
+            Study study = minimal(null, null, null, null);
+
+            assertThat(study.getLinearSolveStudyId()).isNull();
+            assertThat(study.getMembersSyncedAt()).isNull();
+            assertThat(study.isProvisionedToLinearSolve()).isFalse();
+        }
+
+        @Test
+        @DisplayName("markProvisioned 로 LinearSolve 스터디 id 를 기록한다")
+        void markProvisionedStoresId() {
+            Study study = minimal(null, null, null, null);
+
+            study.markProvisioned("018f2c1e-0000-7000-8000-000000000001");
+
+            assertThat(study.getLinearSolveStudyId()).isEqualTo("018f2c1e-0000-7000-8000-000000000001");
+            assertThat(study.isProvisionedToLinearSolve()).isTrue();
+        }
+
+        @Test
+        @DisplayName("빈 문자열 id 는 프로비저닝된 것으로 보지 않는다")
+        void blankIdIsNotProvisioned() {
+            Study study = minimal(null, null, null, null);
+
+            study.markProvisioned("   ");
+
+            assertThat(study.isProvisionedToLinearSolve()).isFalse();
+        }
+
+        @Test
+        @DisplayName("markMembersSynced 로 명단 동기화 시각을 기록한다")
+        void markMembersSyncedStoresTimestamp() {
+            Study study = minimal(null, null, null, null);
+            OffsetDateTime syncedAt = OffsetDateTime.of(2026, 4, 1, 12, 0, 0, 0, ZoneOffset.UTC);
+
+            study.markMembersSynced(syncedAt);
+
+            assertThat(study.getMembersSyncedAt()).isEqualTo(syncedAt);
+        }
+
+        @Test
+        @DisplayName("isPublicStudy 는 isPublic 이 true 일 때만 true — null 은 false 다")
+        void isPublicStudyTreatsNullAsFalse() {
+            assertThat(minimal(null, null, null, true).isPublicStudy()).isTrue();
+            assertThat(minimal(null, null, null, false).isPublicStudy()).isFalse();
+            assertThat(minimal(null, null, null, null).isPublicStudy()).isFalse();
         }
     }
 }
