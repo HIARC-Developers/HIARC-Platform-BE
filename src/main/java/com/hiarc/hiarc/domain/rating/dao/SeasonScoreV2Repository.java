@@ -10,7 +10,7 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-public interface SeasonScoreV2Repository extends JpaRepository<SeasonScoreV2, Long> {
+public interface SeasonScoreV2Repository extends JpaRepository<SeasonScoreV2, Long>, SeasonScoreV2RepositoryCustom {
 
     Optional<SeasonScoreV2> findBySeasonAndSemesterMember(Season season, SemesterMember semesterMember);
 
