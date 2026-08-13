@@ -1,6 +1,7 @@
 package com.hiarc.hiarc.support.fixture;
 
 import com.hiarc.hiarc.domain.study.domain.Assignment;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Assignment 테스트 픽스처.
@@ -27,6 +28,19 @@ public final class AssignmentFixture {
 
     public static Assignment create(int minProblemCount) {
         return Assignment.create(REQUIRED_URL, PRACTICE_URL, minProblemCount);
+    }
+
+    /**
+     * V11 이전에 등록된 과제 — URL 은 있지만 파싱된 과제 ID 가 없다.
+     *
+     * <p>마이그레이션이 기존 행을 백필하지 않으므로 운영 DB 에 실제로 존재하는 상태다. {@link Assignment#create} 로는 만들 수 없어(등록 시점에
+     * 파싱한다) 리플렉션으로 재현한다.
+     */
+    public static Assignment withoutAssignmentIds() {
+        Assignment assignment = create();
+        ReflectionTestUtils.setField(assignment, "requiredAssignmentId", null);
+        ReflectionTestUtils.setField(assignment, "practiceAssignmentId", null);
+        return assignment;
     }
 
     /** 채점이 끝나 잠긴 과제. */

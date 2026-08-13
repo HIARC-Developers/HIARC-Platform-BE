@@ -2,6 +2,8 @@ package com.hiarc.hiarc.domain.study.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
@@ -17,7 +19,6 @@ import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.dto.request.CheckAttendanceRequest;
 import com.hiarc.hiarc.domain.study.dto.request.RoundAttendanceRequest;
-import com.hiarc.hiarc.global.boj.BojService;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
@@ -64,9 +65,6 @@ class InstructorStudyServiceTest {
 
     @Mock
     private MemberUtil memberUtil;
-
-    @Mock
-    private BojService bojService;
 
     @Mock
     private StudyGroupRepository studyGroupRepository;
@@ -233,6 +231,62 @@ class InstructorStudyServiceTest {
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_UPDATABLE);
+        }
+    }
+
+    @Nested
+    @DisplayName("checkAssignmentStatus()")
+    class CheckAssignmentStatus {
+
+        @Test
+        @DisplayName("과제가 등록돼 있지 않으면 STUDY_LECTURE_ASSIGNMENT_NOT_FOUND")
+        void assignmentNotFound() {
+            Study study = StudyFixture.recruiting();
+            when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
+            when(lectureRepository.findByStudyAndRound(study, ROUND)).thenReturn(Optional.of(lecture()));
+
+            assertThatThrownBy(() -> instructorStudyService.checkAssignmentStatus(STUDY_ID, ROUND))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
+        }
+
+        /**
+         * V11 이전에 등록된 과제는 파싱된 과제 ID 가 없다(백필하지 않았다).
+         *
+         * <p>채점은 {@code @Async} 라 거기까지 흘려보내면 실패가 강사에게 돌아가지 않는다. 그래서 동기 구간에서 막는다 — 강사가 받는 400 이
+         * "과제를 다시 등록하라"는 신호다.
+         */
+        @Test
+        @DisplayName("파싱된 과제 ID 가 없는 과거 과제면 INVALID_ASSIGNMENT_URL 로 즉시 실패한다")
+        void assignmentIdMissing() {
+            Study study = StudyFixture.recruiting();
+            Lecture lecture = lecture();
+            lecture.updateAssignment(AssignmentFixture.withoutAssignmentIds());
+            when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
+            when(lectureRepository.findByStudyAndRound(study, ROUND)).thenReturn(Optional.of(lecture));
+
+            assertThatThrownBy(() -> instructorStudyService.checkAssignmentStatus(STUDY_ID, ROUND))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.INVALID_ASSIGNMENT_URL);
+
+            verifyNoInteractions(studyAsyncService);
+        }
+
+        @Test
+        @DisplayName("정상 과제면 비동기 채점에 위임한다")
+        void delegatesToAsyncService() {
+            Study study = StudyFixture.recruiting();
+            Lecture lecture = lecture();
+            Assignment assignment = AssignmentFixture.create();
+            lecture.updateAssignment(assignment);
+            when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
+            when(lectureRepository.findByStudyAndRound(study, ROUND)).thenReturn(Optional.of(lecture));
+
+            instructorStudyService.checkAssignmentStatus(STUDY_ID, ROUND);
+
+            verify(studyAsyncService).fetchAndProcessAssignments(ROUND, assignment, study);
         }
     }
 

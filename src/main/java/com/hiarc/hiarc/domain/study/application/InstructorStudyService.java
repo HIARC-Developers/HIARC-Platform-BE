@@ -15,7 +15,6 @@ import com.hiarc.hiarc.domain.study.dto.StudyMemberDto;
 import com.hiarc.hiarc.domain.study.dto.request.*;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
-import com.hiarc.hiarc.global.boj.BojService;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
@@ -37,7 +36,6 @@ public class InstructorStudyService {
     private final SemesterRepository semesterRepository;
     private final LectureRepository lectureRepository;
     private final MemberUtil memberUtil;
-    private final BojService bojService;
     private final StudyGroupRepository studyGroupRepository;
     private final StudyAsyncService studyAsyncService;
 
@@ -390,7 +388,7 @@ public class InstructorStudyService {
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
-    public void checkBojAssignmentStatus(Long studyId, Integer round) {
+    public void checkAssignmentStatus(Long studyId, Integer round) {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
@@ -402,6 +400,12 @@ public class InstructorStudyService {
 
         if (assignment == null) {
             throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
+        }
+
+        // V11 이전에 등록된 과제는 파싱된 ID 가 없다. 채점은 @Async 라 거기서 실패하면 강사에게 아무것도 돌아가지
+        // 않으므로, 여기서 동기적으로 막아 "과제를 다시 등록하라"는 신호를 400 으로 준다.
+        if (assignment.getRequiredAssignmentId() == null || assignment.getPracticeAssignmentId() == null) {
+            throw new GeneralException(ErrorStatus.INVALID_ASSIGNMENT_URL);
         }
 
         studyAsyncService.fetchAndProcessAssignments(round, assignment, study);
