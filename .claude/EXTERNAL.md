@@ -6,12 +6,13 @@
 
 외부 통신은 크게 네 갈래입니다:
 
-1. **AWS Lambda 경유** — BOJ 스크래핑과 solved.ac 통계 조회는 별도 Lambda 함수에 위임하고, 이 서버는 AWS SDK로 Lambda를 호출만 합니다
+1. **AWS Lambda 경유** — BOJ 스크래핑을 별도 Lambda 함수에 위임하고, 이 서버는 AWS SDK로 Lambda를 호출만 합니다
 2. **OIDC (LinearSolve)** — 로그인. Spring Security OAuth2 Client가 discovery로 endpoint를 해결합니다 ([SECURITY.md](SECURITY.md))
 3. **SMTP** — 홍익대 이메일 인증 코드 발송 (`spring-boot-starter-mail`)
 4. **LinearSolve 파트너 API** — 서버-투-서버 REST 호출. **이 프로젝트의 유일한 HTTP 클라이언트**입니다 (아래 6절)
 
-solved.ac를 `RestTemplate`으로 직접 호출하던 소속 확인은 **제거됐습니다** (아래 3절).
+**solved.ac 연동은 전부 제거됐습니다.** 소속 확인(`RestTemplate` 직접 호출)은 홍익대 이메일 인증으로 대체됐고,
+레이팅용 티어·문제 수 조회(Lambda 위임)는 LinearSolve 파트너 API로 옮겨졌습니다 (아래 6절).
 **Feign/WebClient는 사용하지 않습니다.** HTTP 호출은 LinearSolve 파트너 API 한 곳뿐이고, 거기서는
 Spring Framework 7의 `RestClient` + HTTP Interface(`@HttpExchange` · `@ImportHttpServices`)를 씁니다.
 Discord 연동은 없습니다.
@@ -19,7 +20,6 @@ Discord 연동은 없습니다.
 ```
 global/
 ├── aws/          LambdaService, S3Service
-├── solvedac/     SolvedAcService, dto/
 ├── boj/          BojService
 ├── mail/         MailSender, JavaMailSenderAdapter, EmailVerificationMailFactory
 ├── linearsolve/  LinearSolvePartnerService, api/, dto/, support/
@@ -62,18 +62,19 @@ public JsonNode invokeLambda(String functionName, String payloadJson) {
 
 Lambda 함수 응답 규격: `{ "statusCode": 200, "body": "<JSON string>" }` (API Gateway 프록시 형식).
 
-## 3. solved.ac 연동 (SolvedAcService)
+## 3. ~~solved.ac 연동~~ (제거됨)
 
-`global/solvedac/SolvedAcService.java`:
+`global/solvedac/` 패키지는 삭제됐습니다. 이 서버에 solved.ac로 가는 경로는 코드에도 설정에도 없습니다.
 
-| 메서드 | 방식 | 용도 |
-|--------|------|------|
-| `fetchProblemStats(handle)` | Lambda `solved-problem-stats` 호출 | 푼 문제 통계 → `SolvedProblemDto` |
-| `fetchTier(handle)` | Lambda `solved-tier` 호출 | 티어 → `TierDto` |
+| 옛 경로 | 무엇이 대신하나 |
+|---|---|
+| `SolvedAcService.fetchTier(handle)` — Lambda `solved-tier` | `LinearSolvePartnerService.fetchTiers(handles)` (§6, 200명 배치) |
+| `SolvedAcService.fetchProblemStats(handle)` — Lambda `solved-problem-stats` | `LinearSolvePartnerService.fetchSolvedStats(handles, from, to)` (§6, **기간 증분**) |
+| `validateHandle(handle)` — 홍익대 조직 소속 검증 | 홍익대 이메일 인증 ([SECURITY.md](SECURITY.md)). 에러 코드 `BOJ4001~4003`도 제거 |
 
-두 메서드 모두 Lambda 위임이라 이 서버가 solved.ac를 직접 호출하는 경로는 이제 없습니다. 레이팅 스케줄러가 주기 호출합니다 ([SCHEDULER.md](SCHEDULER.md)).
-
-> **제거된 기능**: `validateHandle(handle)` — `https://solved.ac/api/v3/user/organizations`를 직접 호출해 BOJ 핸들이 "홍익대학교" 조직 소속인지 검증하던 메서드입니다. LinearSolve는 학교 소속 인증을 지원하지 않으므로, **소속 검증 축이 홍익대 이메일 인증으로 옮겨졌습니다** ([SECURITY.md](SECURITY.md)). 관련 에러 코드 `BOJ4001~4003`도 함께 제거됐습니다.
+`application-aws.yml`의 `aws.lambda.functions`에서 `solved-tier`·`solved-problem-stats` 두 항목이 사라졌습니다.
+`scraper`는 남습니다 — BOJ 스크래핑(§4)이 계속 씁니다. 배포 환경의 `LAMBDA_SOLVED_TIER_NAME`·
+`LAMBDA_SOLVED_PROBLEM_STATS_NAME` 환경변수는 **더 이상 읽히지 않으므로** 정리 대상입니다.
 
 ## 3-1. SMTP 메일 발송 (MailSender)
 
@@ -109,7 +110,16 @@ Lambda 함수 응답 규격: `{ "statusCode": 200, "body": "<JSON string>" }` (A
 
 ## 6. LinearSolve 파트너 API (LinearSolvePartnerService)
 
-서버-투-서버 REST 호출입니다. **아직 어떤 도메인도 호출하지 않습니다** — LinearSolve가 구현 착수 전이라 호출 껍데기만 완성된 상태입니다.
+서버-투-서버 REST 호출입니다.
+
+**레이팅 배치가 이 파사드를 호출합니다.** `RatingBatchScheduler`가 15분마다 두 메서드를 부릅니다 ([SCHEDULER.md](SCHEDULER.md)):
+
+| 호출 | 목적 | 분할 |
+|---|---|---|
+| `fetchTiers(handles)` | 회원 티어 갱신 | **파사드가 분할하지 않습니다.** 200명 초과 시 `LINEARSOLVE_TOO_MANY_HANDLES` — 도메인이 잘라서 부릅니다 |
+| `fetchSolvedStats(handles, from, to)` | 기간 내 푼 문제 집계 → 점수 | 파사드가 200명씩 자동 분할·병합. 기간은 호출자가 1일 이하로 잘라 줍니다 |
+
+스터디·공지 경로(`studies`, `notices`, `scoreboard`)는 아직 호출자가 없습니다 — 이후 이슈에서 붙습니다.
 
 | 구성요소 | 역할 |
 |---|---|
@@ -136,7 +146,8 @@ OIDC 로그인과 **별개의 자격증명**입니다 (`LINEARSOLVE_PARTNER_CLIE
 - 요청·응답 JSON은 전부 snake_case — DTO에 `@JsonProperty`를 붙이지 않고 `LinearSolveJsonMappers.snakeCase`가 그룹 단위로 처리합니다
 - **문제 식별자에 `boj_id`가 없습니다.** 매칭은 `id`(UUID) 기준 — BOJ 번호 의존 로직은 이식 불가
 - 오류는 `{"error":{"code","message","detail"}}` → `ErrorStatus.LINEARSOLVE_*` (외부 장애는 502, 사전 검증 실패만 4xx)
-- **429 자동 재시도는 없습니다.** 호출자가 스케줄러라 다음 주기에 재시도됩니다
+- **429 자동 재시도는 없습니다.** 호출자가 스케줄러라 다음 주기에 재시도됩니다. 레이팅 배치는 실패한 회원의
+  커서를 전진시키지 않는 방식으로 재시도를 보장합니다 ([SCHEDULER.md](SCHEDULER.md))
 
 ### 설정
 

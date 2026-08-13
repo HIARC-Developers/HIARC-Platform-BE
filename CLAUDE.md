@@ -12,7 +12,7 @@ HIARC-Platform-BE 프로젝트의 Claude Code 가이드입니다.
 
 - **회원/학회원 관리**: LinearSolve OIDC 로그인 + 홍익대 이메일 인증, 학회 가입 신청 및 승인, 학기별 학회원 관리
 - **스터디**: 스터디 개설/모집, 강의(회차)·과제·출석 관리, BOJ 스코어보드 연동
-- **레이팅**: solved.ac 연동 문제 수/티어 추적, 스트릭, 시즌·이벤트 기반 랭킹
+- **레이팅**: LinearSolve 파트너 API 기간 증분 집계(15분 배치)로 점수·티어 추적, 스트릭, 시즌·이벤트 기반 랭킹
 - **공지/수상/일정**: 공지사항, 수상 기록, 학회 일정 관리
 - **리크루팅**: 학기별 모집 공고 및 지원 흐름
 
@@ -25,7 +25,7 @@ HIARC-Platform-BE 프로젝트의 Claude Code 가이드입니다.
 - Redis (Refresh Token · 이메일 인증 코드 저장, 둘 다 TTL 기반)
 - Spring Security 7 + **LinearSolve OIDC** 로그인(PKCE S256 · discovery) + JWT (쿠키 기반, jjwt 0.13 + gson)
 - spring-boot-starter-mail (홍익대 이메일 인증 코드 발송, SMTP 동기 발송)
-- AWS SDK v2: S3 (presigned URL), Lambda (BOJ/solved.ac 크롤링 위임)
+- AWS SDK v2: S3 (presigned URL), Lambda (BOJ 스크래핑 위임)
 - **RestClient + HTTP Interface**(`@HttpExchange` · `@ImportHttpServices`, `spring-boot-restclient`) —
   LinearSolve 파트너 API 전용. 이 프로젝트의 **유일한 HTTP 클라이언트**이며 Feign/WebClient 는 쓰지 않는다
   ([EXTERNAL.md](./.claude/EXTERNAL.md) 6절)
@@ -113,8 +113,8 @@ fix/120-rating-count-query
 
 | 문서 | 설명 |
 |------|------|
-| [SCHEDULER.md](./.claude/SCHEDULER.md) | 스케줄러 (레이팅 갱신 큐, 학기 롤오버), 비동기 처리 |
-| [EXTERNAL.md](./.claude/EXTERNAL.md) | 외부 연동 (solved.ac, AWS Lambda/S3) |
+| [SCHEDULER.md](./.claude/SCHEDULER.md) | 스케줄러 (레이팅 15분 배치, 학기 롤오버), 비동기 처리 |
+| [EXTERNAL.md](./.claude/EXTERNAL.md) | 외부 연동 (LinearSolve 파트너 API, AWS Lambda/S3) |
 
 ### Infra & Deploy
 

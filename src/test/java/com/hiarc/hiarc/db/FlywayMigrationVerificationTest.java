@@ -3,7 +3,7 @@ package com.hiarc.hiarc.db;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
-import com.hiarc.hiarc.domain.rating.application.RatingSchedulerService;
+import com.hiarc.hiarc.domain.rating.application.RatingBatchScheduler;
 import com.hiarc.hiarc.domain.semester.application.SemesterRolloverScheduler;
 import com.hiarc.hiarc.global.modulith.EventRetryManager;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
@@ -111,13 +111,15 @@ class FlywayMigrationVerificationTest {
         /**
          * 스케줄러 무력화.
          *
-         * <p>{@code SchedulingConfig} 의 {@code @EnableScheduling} 은 프로필과 무관하게 켜져 있고, 그중
-         * {@code RatingSchedulerService} 의 두 큐 소비 작업은 {@code fixedRate = 5000}, {@code EventRetryManager}
+         * <p>{@code SchedulingConfig} 의 {@code @EnableScheduling} 은 프로필과 무관하게 켜져 있고, {@code EventRetryManager}
          * 는 {@code fixedDelay} 라 컨텍스트가 뜨자마자 돈다. 이 하니스는 H2 가 아니라 <b>실데이터가 든 dev 사본</b>에 붙으므로 그대로 두면
          * 검증 도중 실제 쓰기가 섞일 수 있다. 목으로 갈아끼워 아무 일도 하지 않게 만든다.
+         *
+         * <p>{@code RatingBatchScheduler} 는 15분 크론이라 짧은 검증 도중 발화할 가능성이 낮지만, 발화하면 <b>LinearSolve 실호출</b>이
+         * 섞이므로 여기서도 막는다.
          */
         @MockitoBean
-        private RatingSchedulerService ratingSchedulerService;
+        private RatingBatchScheduler ratingBatchScheduler;
 
         @MockitoBean
         private SemesterRolloverScheduler semesterRolloverScheduler;
@@ -200,6 +202,35 @@ class FlywayMigrationVerificationTest {
         }
 
         /**
+         * V10 백필 검증. <b>실데이터가 든 dev 사본에서만 의미가 있다</b> — 빈 DB(시나리오 B)에서는 양쪽 다 0 이라 자명하게 통과한다.
+         *
+         * <p>행 수를 상수(343)로 박지 않는 이유: 사본을 다시 뜨면 회원 수가 달라진다. 고정하려는 성질은 "343 건" 이 아니라 <b>"빠짐없이 만들어졌다"</b>
+         * 이므로 member 테이블과 대조한다.
+         */
+        @Test
+        @DisplayName("V10 백필이 모든 회원에게 rating_v2 를 만든다")
+        void backfillCoversEveryMember() {
+            Integer members = jdbcTemplate.queryForObject("SELECT count(*) FROM member", Integer.class);
+            Integer ratings = jdbcTemplate.queryForObject("SELECT count(*) FROM rating_v2", Integer.class);
+
+            assertThat(members).isPositive();
+            assertThat(ratings)
+                    .as("rating_v2 가 없는 회원이 있으면 첫 배치에서 그 회원만 조용히 누락된다")
+                    .isEqualTo(members);
+
+            Integer uncounted = jdbcTemplate.queryForObject("""
+                    SELECT count(*) FROM member m
+                    WHERE NOT EXISTS (SELECT 1 FROM rating_v2 r WHERE r.member_id = m.member_id)
+                    """, Integer.class);
+            assertThat(uncounted).isZero();
+
+            // 백필된 행은 "아직 한 번도 집계하지 않은" 상태여야 한다 — 커서 NULL 이 첫 배치의 학기 시작 집계를 유발한다.
+            Integer withCursor = jdbcTemplate.queryForObject(
+                    "SELECT count(*) FROM rating_v2 WHERE stats_cursor_at IS NOT NULL", Integer.class);
+            assertThat(withCursor).isZero();
+        }
+
+        /**
          * drift 가드 — 이 하니스가 복제한 {@code spring.flyway.*} 가 운영 설정과 같은지 대조한다.
          *
          * <p>이 검증이 없으면 {@code application-datasource.yml} 이 바뀌었을 때 하니스만 옛 값으로 남아, "로컬에서 통과했는데 배포에서
@@ -242,9 +273,10 @@ class FlywayMigrationVerificationTest {
      * <b>아무것도 없는 상태에서</b> 성립하는지를 본다 — 과거 {@code ddl-auto: update} 가 만들어 둔 객체에 우연히 기대는 마이그레이션은
      * 시나리오 A 를 통과해도 여기서 걸린다.
      *
-     * <p>{@code V1__baseline_schema.sql} 은 <b>Flyway 도입 직전(2026-08-05) 운영 스키마</b>다. 따라서 여기서는 V2~V7 이
+     * <p>{@code V1__baseline_schema.sql} 은 <b>Flyway 도입 직전(2026-08-05) 운영 스키마</b>다. 따라서 여기서는 V2~V8 이
      * 전부 <b>실제로 실행된다</b> — V2 가 감사 컬럼을 붙이고, V3 가 {@code event_publication} 을 만들고, V4 가 OIDC 컬럼과
-     * 유니크 인덱스를 얹고, V6 가 {@code boj_handle} 을 개명하고, V7 이 함수 인덱스를 만든다.
+     * 유니크 인덱스를 얹고, V6 가 {@code boj_handle} 을 개명하고, V7 이 함수 인덱스를 만들고, V8 이 {@code rating_v2} 를
+     * 만든다.
      *
      * <p>그래서 이 시나리오가 통과한다는 것은 <b>"운영 스냅샷 + 전체 마이그레이션 = 현재 엔티티 매핑"</b> 이 성립한다는 뜻이다
      * (Hibernate {@code ddl-auto: validate} 가 마지막에 검증한다).
@@ -283,7 +315,7 @@ class FlywayMigrationVerificationTest {
         }
 
         @Test
-        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V7 체인이 전부 적용된다")
+        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V10 체인이 전부 적용된다")
         void contextLoads() {
             assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
         }
@@ -302,11 +334,11 @@ class FlywayMigrationVerificationTest {
                     history.stream().map(row -> (String) row.get("version")).toList();
             assertThat(versions)
                     .as("클래스패스의 모든 마이그레이션이 순서대로 적용돼야 한다. " + "새 버전을 추가했다면 이 기대값도 함께 늘린다")
-                    .containsExactly("1", "2", "3", "4", "5", "6", "7");
+                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
         }
 
         @Test
-        @DisplayName("V1 이 만든 스키마 위에 V2~V7 이 얹힌다")
+        @DisplayName("V1 이 만든 스키마 위에 V2~V10 이 얹힌다")
         void schemaChainIsComplete() {
             if (!tableExists("member")) {
                 fail("member 테이블이 없다 — V1 이 적용되지 않았다");
@@ -331,6 +363,24 @@ class FlywayMigrationVerificationTest {
 
             // V7 의 결과 — lower(linear_solve_handle) 유니크 인덱스
             assertThat(indexExists("ux_member_linear_solve_handle")).isTrue();
+
+            // V8 의 결과 — 레이팅 v2 테이블. 구 rating 은 손대지 않은 아카이브라 함께 남아 있어야 한다.
+            assertThat(tableExists("rating_v2")).isTrue();
+            assertThat(columnExists("rating_v2", "stats_cursor_at")).isTrue();
+            assertThat(indexExists("ux_rating_v2_member")).isTrue();
+            assertThat(tableExists("rating"))
+                    .as("구 rating 은 아카이브다 — v2 도입이 이를 지우지 않는다")
+                    .isTrue();
+
+            // V9 의 결과 — 점수 v2 테이블. 구 테이블과 달리 (시즌|이벤트, 학기회원) 유니크 제약이 있다.
+            assertThat(tableExists("season_score_v2")).isTrue();
+            assertThat(tableExists("event_score_v2")).isTrue();
+            assertThat(columnExists("season_score_v2", "semester_member_id")).isTrue();
+            assertThat(columnExists("event_score_v2", "semester_member_id")).isTrue();
+            assertThat(indexExists("ux_season_score_v2_season_member")).isTrue();
+            assertThat(indexExists("ux_event_score_v2_event_member")).isTrue();
+            assertThat(tableExists("season_score")).isTrue();
+            assertThat(tableExists("event_score")).as("구 점수 테이블도 아카이브다").isTrue();
         }
 
         private boolean indexExists(String indexName) {

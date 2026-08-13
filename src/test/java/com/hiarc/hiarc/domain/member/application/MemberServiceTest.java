@@ -13,6 +13,9 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.domain.OauthProvider;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.rating.application.RatingQueryService;
+import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
+import com.hiarc.hiarc.domain.rating.domain.RatingV2;
+import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
@@ -24,6 +27,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -51,6 +55,9 @@ class MemberServiceTest {
 
     @Mock
     private RatingQueryService ratingQueryService;
+
+    @Mock
+    private RatingV2Repository ratingV2Repository;
 
     @InjectMocks
     private MemberService memberService;
@@ -128,6 +135,38 @@ class MemberServiceTest {
             assertThat(result.getLinearSolveHandle()).isEqualTo(HANDLE);
             assertThat(result.getEmail()).isNull();
             assertThat(result.getEmailVerifiedAt()).isNull();
+        }
+
+        @Test
+        @DisplayName("④ 게스트 생성 시 RatingV2 도 함께 저장된다 — 없으면 첫 배치에서 그 회원만 조용히 누락된다")
+        void createsRatingV2ForNewGuest() {
+            when(memberRepository.findByOauthProviderAndOauthId(OauthProvider.LINEARSOLVE, SUB))
+                    .thenReturn(Optional.empty());
+            when(memberRepository.findByLinearSolveHandleIgnoreCase(HANDLE)).thenReturn(Optional.empty());
+            when(memberRepository.save(any(Member.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+            Member result = memberService.fetchOrCreateFromOidc(new OidcMemberInfo(SUB, HANDLE));
+
+            ArgumentCaptor<RatingV2> captor = ArgumentCaptor.forClass(RatingV2.class);
+            verify(ratingV2Repository).save(captor.capture());
+            RatingV2 saved = captor.getValue();
+            assertThat(saved.getMember()).isSameAs(result);
+            assertThat(saved.getTier()).isEqualTo(Tier.UNRATED);
+            assertThat(saved.getStatsCursorAt())
+                    .as("커서 null 은 '아직 집계 전' 신호다 — 첫 배치가 학기 시작부터 집계한다")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("기존 회원 경로(①②)에서는 RatingV2 를 만들지 않는다 — V10 백필이 이미 만들어 뒀다")
+        void doesNotCreateRatingV2ForExistingMember() {
+            Member linked = MemberFixture.regular(1L, HANDLE);
+            when(memberRepository.findByOauthProviderAndOauthId(OauthProvider.LINEARSOLVE, SUB))
+                    .thenReturn(Optional.of(linked));
+
+            memberService.fetchOrCreateFromOidc(new OidcMemberInfo(SUB, HANDLE));
+
+            verify(ratingV2Repository, never()).save(any());
         }
 
         @Test

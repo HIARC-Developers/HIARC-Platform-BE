@@ -3,10 +3,10 @@ package com.hiarc.hiarc.domain.rating.application;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
-import com.hiarc.hiarc.domain.rating.dao.EventScoreRepository;
+import com.hiarc.hiarc.domain.rating.dao.EventScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.domain.Event;
-import com.hiarc.hiarc.domain.rating.domain.EventScore;
+import com.hiarc.hiarc.domain.rating.domain.EventScoreV2;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingEventCreateRequest;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingEventUpdateRequest;
@@ -31,7 +31,8 @@ public class AdminRatingEventService {
     private final SeasonRepository seasonRepository;
     private final EventRepository eventRepository;
     private final SemesterMemberRepository semesterMemberRepository;
-    private final EventScoreRepository eventScoreRepository;
+    private final EventScoreV2Repository eventScoreV2Repository;
+    private final RatingQueryService ratingQueryService;
     private final SemesterRepository semesterRepository;
 
     @Transactional
@@ -50,14 +51,14 @@ public class AdminRatingEventService {
                 request.description(), request.scoreMultiplier(), request.eventStartAt(), request.eventEndAt(), season);
         eventRepository.save(event);
 
-        List<EventScore> eventScores =
+        List<EventScoreV2> eventScores =
                 semesterMemberRepository
-                        .findRatingsBySemester(season.getSemester(), ApplicationStatus.APPROVED)
+                        .findBySemesterAndApplicationStatusOrderById(season.getSemester(), ApplicationStatus.APPROVED)
                         .stream()
-                        .map(rating -> EventScore.createEventScore(event, rating))
+                        .map(semesterMember -> EventScoreV2.createFor(event, semesterMember))
                         .toList();
 
-        eventScoreRepository.saveAll(eventScores);
+        eventScoreV2Repository.saveAll(eventScores);
     }
 
     @Transactional
@@ -125,7 +126,11 @@ public class AdminRatingEventService {
                 .findById(eventId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_EVENT_NOT_FOUND));
 
-        return eventScoreRepository.findRankingByEvent(event.getSeason(), event);
+        // 종료된 이벤트라면 이 조회가 랭킹 lazy-fill 을 유발한다 (D14).
+        // 구 EventScore 에는 ranking 을 채우는 경로가 아예 없어 컬럼이 죽어 있었다.
+        ratingQueryService.fillEventRankingIfClosed(event);
+
+        return eventScoreV2Repository.findRankingByEvent(event.getSeason(), event);
     }
 
     private void validateEventRange(LocalDateTime eventStartAt, LocalDateTime eventEndAt, Season season) {

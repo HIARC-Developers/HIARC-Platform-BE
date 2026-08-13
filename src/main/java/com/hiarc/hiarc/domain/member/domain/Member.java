@@ -2,7 +2,7 @@ package com.hiarc.hiarc.domain.member.domain;
 
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
-import com.hiarc.hiarc.domain.rating.domain.Rating;
+import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.security.oauth2.OidcMemberInfo;
 import jakarta.persistence.*;
@@ -55,9 +55,24 @@ public class Member {
 
     private String introduction;
 
-    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-    @JoinColumn(name = "rating_id")
-    private Rating rating;
+    /**
+     * 레이팅 v2 역참조. FK({@code rating_v2.member_id})는 {@link RatingV2} 가 소유한다.
+     *
+     * <p><b>왜 역참조를 두는가.</b> 이것이 없으면 랭킹 쿼리가 {@code ratingV2.member.eq(member)} 같은 ON 절로 두 루트를 엮어야
+     * 한다. 매핑을 두면 {@code member.ratingV2} 경로 조인이 되어 조건이 사라지고, 구 구조에서 10개 빌더에 흩어져 있던
+     * {@code member.rating.eq(rating)} theta join 이 전부 정리된다.
+     *
+     * <p><b>주의 — 역방향 1:1 은 지연 로딩이 되지 않는다.</b> Hibernate 는 바이트코드 강화 없이는 "연관이 null 인지" 를 알 수 없어
+     * {@code FetchType.LAZY} 를 붙여도 {@link Member} 를 읽을 때마다 함께 조회한다. 소유 측인 {@code rating} 과 달리 피할 수 없는
+     * 비용이며, 대신 <b>레이팅 조회에 별도 왕복이 필요 없어지는</b> 이득과 맞바꾼다.
+     *
+     * <p>이 필드로 값을 바꾸지 않는다. 생성·저장은 {@code RatingV2Repository} 를 통한다.
+     *
+     * <p><b>구 {@code rating} 매핑은 제거됐다.</b> {@code member.rating_id} 컬럼과 데이터는 DB 에 그대로 남아 있다 — 아카이브
+     * 테이블로 가는 연결고리다. Hibernate {@code validate} 는 매핑되지 않은 여분 컬럼을 문제 삼지 않는다.
+     */
+    @OneToOne(mappedBy = "member", fetch = FetchType.LAZY)
+    private RatingV2 ratingV2;
 
     // 🔽 String으로 변경된 설문조사 필드들
     @Column(name = "languages", length = 500)
@@ -130,7 +145,6 @@ public class Member {
             Boolean isDoubleMajor,
             AbsenceStatus absenceStatus,
             String introduction,
-            Rating rating,
             List<String> languagesList,
             String languageLevel,
             List<String> motivationsList,
@@ -151,7 +165,6 @@ public class Member {
         this.isDoubleMajor = isDoubleMajor;
         this.absenceStatus = absenceStatus;
         this.introduction = introduction;
-        this.rating = rating;
         this.setLanguagesList(languagesList);
         this.languageLevel = languageLevel;
         this.setMotivationsList(motivationsList);
@@ -172,7 +185,6 @@ public class Member {
                 .memberRole(MemberRole.GUEST)
                 .adminRole(AdminRole.NONE)
                 .isSignupCompleted(false)
-                .rating(Rating.createEmptyRating())
                 .build();
     }
 

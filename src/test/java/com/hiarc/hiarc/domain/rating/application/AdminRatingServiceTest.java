@@ -3,13 +3,16 @@ package com.hiarc.hiarc.domain.rating.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.rating.dao.EventScoreRepository;
-import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
+import com.hiarc.hiarc.domain.rating.dao.EventScoreV2Repository;
+import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
+import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.dto.response.MemberRatingInfoResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
@@ -36,10 +39,13 @@ class AdminRatingServiceTest {
     private RatingQueryService ratingQueryService;
 
     @Mock
-    private SeasonScoreRepository seasonScoreRepository;
+    private SeasonScoreV2Repository seasonScoreV2Repository;
 
     @Mock
-    private EventScoreRepository eventScoreRepository;
+    private EventScoreV2Repository eventScoreV2Repository;
+
+    @Mock
+    private RatingV2Repository ratingV2Repository;
 
     @InjectMocks
     private AdminRatingService adminRatingService;
@@ -89,18 +95,19 @@ class AdminRatingServiceTest {
         void delegatesScoreLookup() {
             Member member = MemberFixture.regular(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
+            when(ratingV2Repository.findByMember(member)).thenReturn(Optional.of(RatingV2.createFor(member)));
             when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.empty());
             when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
-            when(seasonScoreRepository.findByRatingAndSeason(any(), any())).thenReturn(Optional.empty());
-            when(eventScoreRepository.findByRatingAndEvent(any(), any())).thenReturn(Optional.empty());
 
             MemberRatingInfoResponse response = adminRatingService.getMemberRating(1L, null);
 
             assertThat(response).isNotNull();
             assertThat(response.currentSeasonScore()).isNull();
             assertThat(response.currentEventScore()).isNull();
-            verify(seasonScoreRepository).findByRatingAndSeason(any(), any());
-            verify(eventScoreRepository).findByRatingAndEvent(any(), any());
+            // 시즌·이벤트가 없으면 점수 조회 자체를 하지 않는다. 구 코드는 null 을 그대로 넘겨
+            // "season IS NULL" 로 조회하게 두었는데, 의미가 없는 질의였다.
+            verify(seasonScoreV2Repository, never()).findBySeasonAndMember(any(), any());
+            verify(eventScoreV2Repository, never()).findByEventAndMember(any(), any());
         }
     }
 }
