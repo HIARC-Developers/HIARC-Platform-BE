@@ -13,7 +13,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
@@ -239,12 +238,15 @@ class FlywayMigrationVerificationTest {
     /**
      * 시나리오 B — 빈 DB 에 V1 부터 전량 적용.
      *
-     * <p>V1 이 없으면 <b>반드시 실패한다</b> — 빈 DB 에서 V2 가 {@code semester} 테이블을 찾지 못한다. M0-3 이
-     * {@code V1__baseline_schema.sql} 을 만든 뒤 활성화한다.
+     * <p>재해복구·신규 환경·스크래치 검증이 밟는 경로다. 시나리오 A 가 "이미 현재 상태인 DB" 만 검증하는 것과 달리, 여기서는 체인 전체가
+     * <b>아무것도 없는 상태에서</b> 성립하는지를 본다 — 과거 {@code ddl-auto: update} 가 만들어 둔 객체에 우연히 기대는 마이그레이션은
+     * 시나리오 A 를 통과해도 여기서 걸린다.
+     *
+     * <p>{@code V1__baseline_schema.sql} 은 V7 시점 스키마 스냅샷이다. V2~V7 이 전부 멱등이라 빈 DB 에서 V1 이 전체를 만들고
+     * 나머지는 no-op 으로 지나간다.
      */
     @Nested
     @Tag("migration")
-    @Disabled("M0-3 이후 활성화 — V1__baseline_schema.sql 이 없으면 빈 DB 에서 V2 가 semester 테이블을 찾지 못한다")
     @TestPropertySource(
             properties = {
                 "spring.datasource.url=" + EMPTY_DB_URL,
@@ -277,13 +279,13 @@ class FlywayMigrationVerificationTest {
         }
 
         @Test
-        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V5 체인이 전부 적용된다")
+        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V7 체인이 전부 적용된다")
         void contextLoads() {
             assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
         }
 
         @Test
-        @DisplayName("V1 이 BASELINE 이 아니라 SQL 로 실제 적용된다")
+        @DisplayName("V1 이 BASELINE 이 아니라 SQL 로 실제 적용되고, 이후 버전이 빠짐없이 이어진다")
         void baselineIsActuallyExecuted() {
             List<Map<String, Object>> history = migrationHistory();
 
@@ -294,11 +296,13 @@ class FlywayMigrationVerificationTest {
 
             List<String> versions =
                     history.stream().map(row -> (String) row.get("version")).toList();
-            assertThat(versions).containsExactly("1", "2", "3", "4", "5");
+            assertThat(versions)
+                    .as("클래스패스의 모든 마이그레이션이 순서대로 적용돼야 한다. " + "새 버전을 추가했다면 이 기대값도 함께 늘린다")
+                    .containsExactly("1", "2", "3", "4", "5", "6", "7");
         }
 
         @Test
-        @DisplayName("V1 이 만든 핵심 테이블 위에 V2~V5 가 얹힌다")
+        @DisplayName("V1 이 만든 스키마 위에 V2~V7 이 얹힌다")
         void schemaChainIsComplete() {
             if (!tableExists("member")) {
                 fail("member 테이블이 없다 — V1 이 적용되지 않았다");
@@ -310,6 +314,27 @@ class FlywayMigrationVerificationTest {
             assertThat(columnExists("semester", "created_at")).isTrue();
             // V4 가 member 에 얹은 OIDC 컬럼
             assertThat(columnExists("member", "oauth_provider")).isTrue();
+            // V5 가 event_publication 에 얹은 상태 컬럼
+            assertThat(columnExists("event_publication", "status")).isTrue();
+
+            // V6 의 결과 — 개명이 반영된 컬럼만 있고 옛 이름은 없어야 한다.
+            // (V1 이 이미 개명 후 스키마라 V6 는 no-op 이다. 그래도 최종 상태는 같아야 한다.)
+            assertThat(columnExists("member", "linear_solve_handle")).isTrue();
+            assertThat(columnExists("member", "boj_handle"))
+                    .as("V1 은 V7 시점 스냅샷이라 boj_handle 이 존재해서는 안 된다")
+                    .isFalse();
+            assertThat(columnExists("semester_member", "linear_solve_handle")).isTrue();
+
+            // V7 의 결과 — lower(linear_solve_handle) 유니크 인덱스
+            assertThat(indexExists("ux_member_linear_solve_handle")).isTrue();
+        }
+
+        private boolean indexExists(String indexName) {
+            Integer count = jdbcTemplate.queryForObject(
+                    "SELECT count(*) FROM pg_indexes WHERE schemaname = 'public' AND indexname = ?",
+                    Integer.class,
+                    indexName);
+            return count != null && count == 1;
         }
 
         private boolean columnExists(String table, String column) {

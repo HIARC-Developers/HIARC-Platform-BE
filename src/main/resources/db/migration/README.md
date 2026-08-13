@@ -15,7 +15,8 @@ Flyway 마이그레이션. 기동 시 `FlywayMigrationInitializer` 가 `EntityMa
   `IF NOT EXISTS` / `DO $$ ... EXCEPTION WHEN duplicate_object THEN NULL; END $$;` 로
   **멱등하게** 작성한다.
 - 테스트는 H2 `create-drop` 을 쓰고 Flyway 가 꺼져 있다(`src/test/resources/application.yml`).
-  즉 이 SQL 은 CI 에서 검증되지 않는다 — 아래 스크래치 DB 절차로 직접 확인할 것.
+  즉 **이 SQL 은 CI 에서 한 줄도 실행되지 않는다** — 마이그레이션을 추가·수정했으면
+  아래 [검증](#검증) 절차를 반드시 직접 돌릴 것.
 
 ## 적용 대상
 
@@ -25,49 +26,72 @@ Flyway 마이그레이션. 기동 시 `FlywayMigrationInitializer` 가 `EntityMa
 | 개발 서버 | `test` | 위와 동일. 이미 존재하는 객체는 멱등 처리로 no-op |
 | 테스트 | (H2) | Flyway 비활성. Hibernate `create-drop` |
 | 로컬 | `local` | `application.yml` 에서 Flyway 비활성. datasource 설정이 없어도 클래스패스의 H2 로 폴백한 DataSource 빈이 생기므로 명시적으로 꺼야 한다 |
+| 빈 DB | — | V1 부터 전량 적용. 재해복구·신규 환경·스크래치 검증이 밟는 경로 |
 
-## ⚠️ V1 은 아직 없다
+## V1 (베이스라인)
 
-`V1__baseline_schema.sql` = **Flyway 도입 시점의 운영 스키마 전체**. 아직 만들지 않았다.
+`V1__baseline_schema.sql` 은 **public 스키마 전체를 만드는 파일**이다. 빈 DB 에서만 실행된다.
 
-기존 DB(운영·개발 서버)는 `baseline-on-migrate` 가 V1 을 건너뛰므로 지금 상태로도 정상
-동작한다. 다만 **빈 DB 에서는 V2 가 `semester` 테이블을 찾지 못해 실패**한다.
+- **dev·prod 에서는 읽히지도 않는다.** `baseline-version: 1` 때문에 Flyway 가
+  `version <= baseline` 인 마이그레이션을 체크섬을 읽기 전에 걸러낸다(실측 확인). 그쪽엔
+  이미 `V1 BASELINE` 행이 있다.
+- **빈 DB 에서만 소비된다** — 재해복구, 신규 환경(staging 등), 스크래치 검증.
 
-만들려면 운영 DB 에서 덤프를 뜬다(엔티티 생성 DDL 이 아니라 실물 기준 — 엔티티에 `@Table`
-이 하나도 없어 이름이 전부 암묵 네이밍이고, MySQL → PostgreSQL 이관 이력도 있다):
+> ⚠️ 이 파일은 "Flyway 도입 직전 운영 스키마" 가 아니다. 원래 소스(2026-08-05 pre-Flyway
+> 덤프)가 소실돼 **V7 시점 스키마 스냅샷**으로 대체했다. 그래도 성립하는 이유는 V2~V7 이
+> 전부 멱등이기 때문이다 — 빈 DB 에서 V1 이 전체를 만들고 나머지는 no-op 으로 지나간다.
+> 자세한 경위는 파일 상단 주석 참고.
 
-```bash
-pg_dump --schema-only --no-owner --no-privileges --no-comments \
-  -h "$POSTGRESQL_HOST" -p "$POSTGRESQL_PORT" \
-  -U "$POSTGRESQL_USER" -d "$POSTGRESQL_DATABASE" > prod-schema.sql
-```
+### 다시 떠야 한다면
 
-pg_dump 헤더(`SET`, `SELECT pg_catalog.set_config`)와 `OWNER TO` 를 걷어내고 `public` 스키마
-객체만 남긴다.
-
-## 검증 (스크래치 PostgreSQL)
-
-운영 배포 전에 반드시 한 번 돌린다. 마이그레이션 실패는 컨테이너 기동 실패로 이어진다.
+엔티티 생성 DDL 로 대체하지 말 것 — 엔티티에 `@Table` 이 하나도 없어 물리명이 전부 Hibernate
+암묵 네이밍이고 MySQL → PostgreSQL 이관 이력도 있다. 실물 스키마를 덤프한다.
 
 ```bash
-docker run --rm -d --name hiarc-flyway-check \
-  -e POSTGRES_PASSWORD=verify -e POSTGRES_DB=hiarc -p 55432:5432 postgres:16
-
-# 운영 상태 재현: V1 을 Flyway 없이 직접 적용 (flyway_schema_history 가 없는 비어 있지 않은 스키마)
-psql "postgresql://postgres:verify@localhost:55432/hiarc" -f V1__baseline_schema.sql
-
-# 기동 → baseline-on-migrate 가 V1 을 건너뛰고 V2 이후를 적용한 뒤 Hibernate validate
-POSTGRESQL_HOST=localhost POSTGRESQL_PORT=55432 POSTGRESQL_DATABASE=hiarc \
-POSTGRESQL_USER=postgres POSTGRESQL_PASSWORD=verify \
-./gradlew bootRun --args='--spring.profiles.active=prod'
+docs/local-db/reset.sh && ./gradlew migrationTest   # 최신 버전까지 적용된 상태로 만든 뒤
+docker exec local-pg pg_dump --schema-only --no-owner --no-privileges \
+  -n public --exclude-table=flyway_schema_history -U postgres -d postgres
 ```
 
-기동에 성공하면 운영에서도 성공한다. 이력 확인:
+덤프에서 **반드시 걷어낼 것 3종**:
 
-```sql
-SELECT installed_rank, version, description, type, success
-FROM flyway_schema_history ORDER BY installed_rank;
+| 대상 | 이유 |
+|---|---|
+| `\restrict` / `\unrestrict` | psql 메타커맨드라 **Flyway 가 파싱하지 못한다** |
+| `SET ...` 헤더 전부 | 불필요 |
+| `SELECT pg_catalog.set_config('search_path', '', false);` | **제일 위험하다.** `is_local=false` 라 세션에 남아, 남겨 두면 뒤따르는 V2 의 unqualified `ALTER TABLE semester` 가 실패한다 |
+
+`CREATE SCHEMA public;` 은 `IF NOT EXISTS` 로 바꾼다 — 새로 만든 DB 에도 `public` 은 이미 있다.
+컨테이너 내부 `pg_dump` 를 쓰는 이유는 호스트(18.x)와 서버(17.x) 버전을 맞추기 위해서다.
+
+## 검증
+
+마이그레이션을 추가·수정한 커밋은 **반드시** 이걸 돌린다. 마이그레이션 실패는 컨테이너 기동
+실패로 이어진다.
+
+```bash
+docs/local-db/reset.sh     # 기준 상태(V5 적용 + 실데이터)로 되돌린다 — 선행 필수
+./gradlew migrationTest    # 시나리오 A(baselined) + B(빈 DB) 둘 다
 ```
+
+두 시나리오가 **모두 green** 이어야 한다.
+
+| 시나리오 | 대상 | 무엇을 잡는가 |
+|---|---|---|
+| A — baselined DB | 로컬 dev 사본 | dev·prod 에서 실제로 일어나는 일. 새 마이그레이션이 **현재 스키마 위에서** 도는지 |
+| B — 빈 DB | 매번 drop/create | 체인이 **아무것도 없는 상태에서** 성립하는지. 과거 `ddl-auto: update` 가 만들어 둔 객체에 우연히 기대는 마이그레이션은 A 를 통과해도 여기서 걸린다 |
+
+> **`reset.sh` 없이 반복하면 안 된다.** 이전 회차가 적용한 마이그레이션이 남아 있으면 Flyway 가
+> "이미 적용됨" 으로 **조용히 통과**시킨다. 마이그레이션을 고쳐도 초록불이 뜨는, 가장 속기 쉬운
+> 실패 모드다.
+
+하니스는 `src/test/java/com/hiarc/hiarc/db/FlywayMigrationVerificationTest.java` 이고
+`migration` 태그가 붙어 `test` 태스크에서 제외된다(로컬 검증 DB 가 없는 CI 에서 깨지면 안 된다).
+로컬 DB 접속 정보와 리셋 절차는 `docs/local-db/README.md` 참고.
+
+**`bootRun --spring.profiles.active=prod` 는 쓰지 않는다** — 로컬에서 기동되지 않는다.
+`application-datasource.yml` 의 `spring.data.redis.host: redis` 가 환경변수가 아닌 하드코딩이고,
+`issuer-uri` 가 비면 기동 시점 OIDC discovery 호출에서 실패한다. 위 하니스가 이를 대체한다.
 
 > Supabase 를 직접 대상으로 삼을 때는 **커넥션 포트**를 확인할 것. Flyway 는 세션 수준
 > advisory lock 을 잡으므로 transaction mode 풀러(6543)에서는 실패하거나 매달릴 수 있다.
