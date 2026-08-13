@@ -47,6 +47,18 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Long
             """)
     List<Announcement> findPublicNext(LocalDateTime createdAt, Pageable pageable);
 
+    /**
+     * 스터디의 공개 스터디 공지 id 목록.
+     *
+     * <p>스터디가 LinearSolve 에 처음 프로비저닝되는 순간, 그전에 쓰인 공지들은 아직 동기화 대상 조건 ④(스터디가
+     * 프로비저닝돼 있을 것)를 넘지 못한 상태로 남아 있다. 그 공지들을 찾아 다시 동기화시키기 위한 조회다.
+     * 엔티티가 아니라 id 만 가져온다 — 리스너에 넘길 것은 id 뿐이고 본문까지 끌어올 이유가 없다.
+     */
+    @Query("SELECT a.id FROM Announcement a"
+            + " WHERE a.study.id = :studyId AND a.announcementType = 'STUDY' AND a.isPublic = true"
+            + " ORDER BY a.id")
+    List<Long> findPublicStudyAnnouncementIds(@Param("studyId") Long studyId);
+
     Optional<Announcement> findFirstByCreatedAtBeforeOrderByCreatedAtDesc(LocalDateTime createdAt);
 
     Optional<Announcement> findFirstByCreatedAtAfterOrderByCreatedAtAsc(LocalDateTime createdAt);

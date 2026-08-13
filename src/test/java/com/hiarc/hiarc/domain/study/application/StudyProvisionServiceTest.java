@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
+import com.hiarc.hiarc.domain.announcement.domain.event.AnnouncementSyncRequestedEvent;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyGroupRepository;
@@ -36,6 +38,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** {@link StudyProvisionService} 단위 테스트. LinearSolve 는 실제로 호출하지 않는다. */
@@ -56,6 +59,12 @@ class StudyProvisionServiceTest {
 
     @Mock
     private LinearSolvePartnerService linearSolvePartnerService;
+
+    @Mock
+    private AnnouncementRepository announcementRepository;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private StudyProvisionService studyProvisionService;
@@ -95,6 +104,10 @@ class StudyProvisionServiceTest {
     private void stubRoster(Study study, List<Student> students, List<StudyGroup> groups) {
         when(studentRepository.findAllByStudy(study)).thenReturn(students);
         when(studyGroupRepository.findAllByStudyIdOrderById(STUDY_ID)).thenReturn(groups);
+    }
+
+    private void stubBackfill(List<Long> announcementIds) {
+        when(announcementRepository.findPublicStudyAnnouncementIds(STUDY_ID)).thenReturn(announcementIds);
     }
 
     private static CreateStudyResponse createResponse(List<String> unknownHandles) {
@@ -281,6 +294,67 @@ class StudyProvisionServiceTest {
             studyProvisionService.provision(STUDY_ID);
 
             assertThat(study.getMembersSyncedAt()).isNotNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("최초 프로비저닝 직후 밀린 공지 재동기화")
+    class AnnouncementBackfill {
+
+        @Test
+        @DisplayName("최초 프로비저닝이면 그 스터디의 공개 공지마다 동기화 이벤트를 발행한다")
+        void publishesSyncEventPerAnnouncement() {
+            Study study = StudyFixture.publicWithId(STUDY_ID, instructor);
+            stubStudy(study);
+            stubRoster(study, List.of(), List.of());
+            when(linearSolvePartnerService.createStudy(any())).thenReturn(createResponse(List.of()));
+            stubBackfill(List.of(101L, 102L, 103L));
+
+            studyProvisionService.provision(STUDY_ID);
+
+            verify(eventPublisher).publishEvent(new AnnouncementSyncRequestedEvent(101L));
+            verify(eventPublisher).publishEvent(new AnnouncementSyncRequestedEvent(102L));
+            verify(eventPublisher).publishEvent(new AnnouncementSyncRequestedEvent(103L));
+        }
+
+        @Test
+        @DisplayName("이미 프로비저닝된 스터디는 재동기화하지 않는다 — 공지는 자기 경로로 이미 올라가 있다")
+        void alreadyProvisionedDoesNotBackfill() {
+            Study study = StudyFixture.provisioned(STUDY_ID, instructor, LINEAR_SOLVE_STUDY_ID);
+            stubStudy(study);
+            stubRoster(study, List.of(), List.of());
+            when(linearSolvePartnerService.syncStudyMembers(any(), any()))
+                    .thenReturn(syncResponse(List.of(), List.of()));
+
+            studyProvisionService.provision(STUDY_ID);
+
+            verifyNoInteractions(announcementRepository, eventPublisher);
+        }
+
+        @Test
+        @DisplayName("비공개 스터디는 재동기화 대상 조회조차 하지 않는다")
+        void privateStudyDoesNotBackfill() {
+            Study study = StudyFixture.preparing();
+            ReflectionTestUtils.setField(study, "id", STUDY_ID);
+            stubStudy(study);
+
+            studyProvisionService.provision(STUDY_ID);
+
+            verifyNoInteractions(announcementRepository, eventPublisher);
+        }
+
+        @Test
+        @DisplayName("밀린 공지가 없으면 이벤트를 발행하지 않는다")
+        void noAnnouncementsMeansNoEvents() {
+            Study study = StudyFixture.publicWithId(STUDY_ID, instructor);
+            stubStudy(study);
+            stubRoster(study, List.of(), List.of());
+            when(linearSolvePartnerService.createStudy(any())).thenReturn(createResponse(List.of()));
+            stubBackfill(List.of());
+
+            studyProvisionService.provision(STUDY_ID);
+
+            verifyNoInteractions(eventPublisher);
         }
     }
 

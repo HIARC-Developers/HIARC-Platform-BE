@@ -1,5 +1,7 @@
 package com.hiarc.hiarc.domain.study.application;
 
+import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
+import com.hiarc.hiarc.domain.announcement.domain.event.AnnouncementSyncRequestedEvent;
 import com.hiarc.hiarc.domain.study.application.support.StudyRosterAssembler;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyGroupRepository;
@@ -15,6 +17,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +40,14 @@ public class StudyProvisionService {
     private final StudentRepository studentRepository;
     private final StudyGroupRepository studyGroupRepository;
     private final LinearSolvePartnerService linearSolvePartnerService;
+
+    /**
+     * 크로스 모듈 <b>읽기</b> 의존 — study 가 announcement 를 읽는 것은 허용된 방향이다({@code CommonStudyService} 선례).
+     * 최초 프로비저닝 직후 밀린 공지를 찾아내는 용도로만 쓴다. 공지를 쓰지는 않는다 — 동기화는 이벤트로 위임한다.
+     */
+    private final AnnouncementRepository announcementRepository;
+
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * 스터디 1건을 프로비저닝한다. 최초면 생성, 이후면 명단 full-sync.
@@ -69,8 +80,26 @@ public class StudyProvisionService {
             syncMembers(study, groups);
         } else {
             createStudy(study, groups);
+            // 최초 프로비저닝 직후에만 한다. 그전에 쓰인 공지들은 동기화 대상 조건 ④(스터디가 프로비저닝돼 있을 것)를
+            // 넘지 못해 한 번도 올라간 적이 없고, 공지 쪽에는 다시 시도할 계기가 없다 — 여기서 깨워 주지 않으면 영영 밀린다.
+            backfillAnnouncements(study.getId());
         }
         study.markMembersSynced(OffsetDateTime.now());
+    }
+
+    /**
+     * 이 스터디의 공개 스터디 공지를 전부 다시 동기화시킨다.
+     *
+     * <p>직접 밀어넣지 않고 공지 도메인 이벤트를 발행한다 — 대상 판정·페이로드 구성·실패 기록은 전부
+     * {@code AnnouncementSyncService} 의 몫이고, 여기서 그 로직을 흉내 내면 두 벌이 된다.
+     */
+    private void backfillAnnouncements(Long studyId) {
+        List<Long> announcementIds = announcementRepository.findPublicStudyAnnouncementIds(studyId);
+        if (announcementIds.isEmpty()) {
+            return;
+        }
+        announcementIds.forEach(id -> eventPublisher.publishEvent(new AnnouncementSyncRequestedEvent(id)));
+        log.info("[StudyProvision] 프로비저닝 직후 밀린 공지 {}건의 동기화를 요청했습니다. studyId={}", announcementIds.size(), studyId);
     }
 
     private void createStudy(Study study, List<StudyGroupPayload> groups) {
