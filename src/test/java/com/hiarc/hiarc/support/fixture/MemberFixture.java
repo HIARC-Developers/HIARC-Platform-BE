@@ -40,8 +40,8 @@ public final class MemberFixture {
     }
 
     /** 지정 BOJ 핸들을 가진 정회원. */
-    public static Member regular(Long id, String bojHandle) {
-        return create(id, "테스트회원", MemberRole.REGULAR, AdminRole.NONE, true, bojHandle);
+    public static Member regular(Long id, String linearSolveHandle) {
+        return create(id, "테스트회원", MemberRole.REGULAR, AdminRole.NONE, true, linearSolveHandle);
     }
 
     /** 준회원 (활동 학기 아님). */
@@ -58,8 +58,8 @@ public final class MemberFixture {
         return create(id, "테스트회원", MemberRole.ADMIN, AdminRole.PRESIDENT, true, null);
     }
 
-    /** 테스트 설정({@code hiarc.official-account.boj-handle})과 일치시켜야 하는 공식 계정 핸들. */
-    public static final String OFFICIAL_ACCOUNT_BOJ_HANDLE = "hiarc_official";
+    /** 테스트 설정({@code hiarc.official-account.linear-solve-handle})과 일치시켜야 하는 공식 계정 핸들. */
+    public static final String OFFICIAL_ACCOUNT_LINEARSOLVE_HANDLE = "hiarc_official";
 
     /** 학기 전환 강등에서 제외되는 공식 계정 — 판정 축은 이메일이 아니라 BOJ 핸들이다. */
     public static Member officialAdmin(Long id) {
@@ -71,7 +71,7 @@ public final class MemberFixture {
                 MemberRole.ADMIN,
                 AdminRole.PRESIDENT,
                 true,
-                OFFICIAL_ACCOUNT_BOJ_HANDLE);
+                OFFICIAL_ACCOUNT_LINEARSOLVE_HANDLE);
     }
 
     /** 스터디 강사로 사용할 정회원. */
@@ -84,7 +84,7 @@ public final class MemberFixture {
     }
 
     /**
-     * 리포지토리 테스트 영속화용 이름 기반 정회원 — id 는 DB 가 생성. bojHandle = {@code name_handle}, email =
+     * 리포지토리 테스트 영속화용 이름 기반 정회원 — id 는 DB 가 생성. linearSolveHandle = {@code name_handle}, email =
      * {@code name@hiarc.test}.
      */
     public static Member regularNamed(String name) {
@@ -105,7 +105,7 @@ public final class MemberFixture {
             MemberRole memberRole,
             AdminRole adminRole,
             boolean signupCompleted,
-            String bojHandle) {
+            String linearSolveHandle) {
         return createBase(
                 id,
                 name,
@@ -114,7 +114,7 @@ public final class MemberFixture {
                 memberRole,
                 adminRole,
                 signupCompleted,
-                bojHandle);
+                linearSolveHandle);
     }
 
     private static Member createBase(
@@ -125,8 +125,8 @@ public final class MemberFixture {
             MemberRole memberRole,
             AdminRole adminRole,
             boolean signupCompleted,
-            String bojHandle) {
-        Member member = Member.createGuestOf(new OidcMemberInfo(oauthId, bojHandle));
+            String linearSolveHandle) {
+        Member member = Member.createGuestOf(new OidcMemberInfo(oauthId, linearSolveHandle));
         member.verifyEmail(email);
         member.updateMemberInfo(
                 name,

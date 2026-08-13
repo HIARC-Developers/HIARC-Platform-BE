@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public record MemberProfileResponse(
-        String bojHandle,
+        String linearSolveHandle,
         String name,
         Division division,
         Tier tier,
@@ -22,7 +22,7 @@ public record MemberProfileResponse(
     public static MemberProfileResponse of(
             Member member, MemberRatingDto rating, StreakInfoDto streak, List<MemberAwardDto> awards) {
         return new MemberProfileResponse(
-                member.getBojHandle(),
+                member.getLinearSolveHandle(),
                 member.getName(),
                 member.getRating() != null ? member.getRating().getDivision() : null,
                 member.getRating() != null ? member.getRating().getTier() : null,

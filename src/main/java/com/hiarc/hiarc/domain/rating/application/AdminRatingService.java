@@ -22,15 +22,15 @@ public class AdminRatingService {
     private final EventScoreRepository eventScoreRepository;
 
     @Transactional(readOnly = true)
-    public MemberRatingInfoResponse getMemberRating(Long memberId, String bojHandle) {
+    public MemberRatingInfoResponse getMemberRating(Long memberId, String linearSolveHandle) {
         Member member;
         if (memberId != null) {
             member = memberRepository
                     .findById(memberId)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        } else if (bojHandle != null) {
+        } else if (linearSolveHandle != null) {
             member = memberRepository
-                    .findByBojHandle(bojHandle)
+                    .findByLinearSolveHandleIgnoreCase(linearSolveHandle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         } else {
             throw new GeneralException(ErrorStatus.BAD_REQUEST);

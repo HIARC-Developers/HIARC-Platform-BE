@@ -6,7 +6,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
+import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
@@ -131,10 +131,10 @@ class AdminStudyServiceTest {
         }
 
         @Test
-        @DisplayName("강사(bojHandle)가 없으면 MEMBER_NOT_FOUND")
+        @DisplayName("강사(linearSolveHandle)가 없으면 MEMBER_NOT_FOUND")
         void instructorNotFound() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester()));
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.empty());
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminStudyService.createStudy(createRequest(
                             LocalDate.of(2025, 4, 1),
@@ -153,7 +153,8 @@ class AdminStudyServiceTest {
 
         private void stubSemesterAndInstructor() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester()));
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(MemberFixture.instructor(2L)));
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle"))
+                    .thenReturn(Optional.of(MemberFixture.instructor(2L)));
         }
 
         @Test
@@ -223,7 +224,7 @@ class AdminStudyServiceTest {
             Semester semester = semester();
             Member instructor = MemberFixture.instructor(2L);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(instructor));
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(instructor));
             when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
                     .thenReturn(Optional.of(SemesterMember.createApprovedSemesterMember(semester, instructor)));
 
@@ -242,7 +243,7 @@ class AdminStudyServiceTest {
             Semester semester = semesterWithId();
             Member instructor = MemberFixture.instructor(2L);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(instructor));
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(instructor));
             when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
                     .thenReturn(Optional.empty());
             when(semesterMemberRepository.save(any(SemesterMember.class))).thenAnswer(invocation -> {
@@ -268,7 +269,7 @@ class AdminStudyServiceTest {
             Semester semester = semesterWithId();
             Member instructor = MemberFixture.instructor(2L);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.of(instructor));
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(instructor));
             when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
                     .thenReturn(Optional.empty());
             when(semesterMemberRepository.save(any(SemesterMember.class))).thenAnswer(invocation -> {
@@ -296,10 +297,9 @@ class AdminStudyServiceTest {
         @Test
         @DisplayName("validateInstructorHandle - 없는 handle이면 MEMBER_NOT_FOUND")
         void validateInstructorHandle_notFound() {
-            when(memberRepository.findByBojHandle("handle")).thenReturn(Optional.empty());
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.empty());
 
-            assertThatThrownBy(
-                            () -> adminStudyService.validateInstructorHandle(new BojHandleValidationRequest("handle")))
+            assertThatThrownBy(() -> adminStudyService.validateInstructorHandle(new HandleValidationRequest("handle")))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);

@@ -74,7 +74,7 @@ public class MemberExcelService {
                 String[] rowData = {
                     String.valueOf(i + 1),
                     member.name(),
-                    member.bojHandle(),
+                    member.linearSolveHandle(),
                     member.studentId(),
                     member.phoneAddress(),
                     member.email(),
@@ -135,7 +135,7 @@ public class MemberExcelService {
                     // 5. 최종 DTO 생성
                     return new MemberExcelDto(
                             member.getName(),
-                            member.getBojHandle(),
+                            member.getLinearSolveHandle(),
                             member.getStudentId(),
                             member.getPhoneAddress(),
                             member.getEmail(),

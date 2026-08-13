@@ -35,7 +35,7 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                         RatingScoreRankingDto.class,
                         member.id,
                         member.name,
-                        member.bojHandle,
+                        member.linearSolveHandle,
                         rating.tier,
                         rating.totalScore,
                         rating.dailyScore))
@@ -61,7 +61,7 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                         RatingScoreRankingDto.class,
                         member.id,
                         member.name,
-                        member.bojHandle,
+                        member.linearSolveHandle,
                         rating.tier,
                         rating.totalScore,
                         rating.dailyScore))
@@ -103,7 +103,7 @@ public class RatingRepositoryCustomImpl implements RatingRepositoryCustom {
                         RatingStreakRankingDto.class,
                         member.id,
                         member.name,
-                        member.bojHandle,
+                        member.linearSolveHandle,
                         rating.tier,
                         rating.division,
                         rating.streak))

@@ -115,7 +115,7 @@ public class SemesterEventHandler {
                 memberRepository.findByMemberRoleOrMemberRole(MemberRole.REGULAR, MemberRole.ADMIN);
         for (Member member : activeMembers) {
             // OIDC 전환 후 이메일은 인증 전까지 null 이므로 BOJ 핸들로 공식 계정을 판정한다.
-            if (officialAccountProperties.matches(member.getBojHandle())) {
+            if (officialAccountProperties.matches(member.getLinearSolveHandle())) {
                 continue;
             }
             member.updateMemberRole(MemberRole.ASSOCIATE);

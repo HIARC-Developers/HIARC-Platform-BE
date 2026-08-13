@@ -26,7 +26,7 @@ public class SemesterMember extends BaseEntity {
     @Column(name = "semester_member_id")
     private Long id;
 
-    private String bojHandle;
+    private String linearSolveHandle;
 
     private String name;
 
@@ -66,7 +66,7 @@ public class SemesterMember extends BaseEntity {
 
     @Builder(access = AccessLevel.PRIVATE)
     private SemesterMember(
-            String bojHandle,
+            String linearSolveHandle,
             String name,
             String email,
             String phoneAddress,
@@ -81,7 +81,7 @@ public class SemesterMember extends BaseEntity {
             Boolean hasApprovedNotification,
             Member member,
             Semester semester) {
-        this.bojHandle = bojHandle;
+        this.linearSolveHandle = linearSolveHandle;
         this.name = name;
         this.email = email;
         this.phoneAddress = phoneAddress;
@@ -100,7 +100,7 @@ public class SemesterMember extends BaseEntity {
 
     public static SemesterMember createPendingSemesterMember(Semester semester, Member member) {
         return SemesterMember.builder()
-                .bojHandle(member.getBojHandle())
+                .linearSolveHandle(member.getLinearSolveHandle())
                 .name(member.getName())
                 .email(member.getEmail())
                 .phoneAddress(member.getPhoneAddress())
@@ -119,7 +119,7 @@ public class SemesterMember extends BaseEntity {
 
     public static SemesterMember createApprovedSemesterMember(Semester semester, Member member) {
         return SemesterMember.builder()
-                .bojHandle(member.getBojHandle())
+                .linearSolveHandle(member.getLinearSolveHandle())
                 .name(member.getName())
                 .email(member.getEmail())
                 .phoneAddress(member.getPhoneAddress())
@@ -176,7 +176,7 @@ public class SemesterMember extends BaseEntity {
 
     public static SemesterMember createAdminSemesterMember(Semester semester, Member member, AdminRole adminRole) {
         return SemesterMember.builder()
-                .bojHandle(member.getBojHandle())
+                .linearSolveHandle(member.getLinearSolveHandle())
                 .name(member.getName())
                 .email(member.getEmail())
                 .phoneAddress(member.getPhoneAddress())

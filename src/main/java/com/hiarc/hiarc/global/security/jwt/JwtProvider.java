@@ -33,7 +33,7 @@ public class JwtProvider {
                 .issuedAt(now)
                 .expiration(expiration)
                 .claim("type", "access")
-                .claim("handle", member.getBojHandle()) // handle 추가
+                .claim("handle", member.getLinearSolveHandle()) // handle 추가
                 // 역할은 name() 으로 명시 변환한다. enum 객체를 그대로 넘기면 클레임 표현이
                 // jjwt 의 JSON 직렬화 구현(jackson/gson)에 따라 달라질 수 있다.
                 .claim("memberRole", nameOf(member.getMemberRole()))

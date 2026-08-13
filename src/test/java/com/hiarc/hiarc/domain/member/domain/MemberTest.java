@@ -30,7 +30,7 @@ class MemberTest {
 
             assertThat(member.getOauthId()).isEqualTo("oauth-123");
             assertThat(member.getOauthProvider()).isEqualTo(OauthProvider.LINEARSOLVE);
-            assertThat(member.getBojHandle()).isEqualTo("hiarc_handle");
+            assertThat(member.getLinearSolveHandle()).isEqualTo("hiarc_handle");
             assertThat(member.getMemberRole()).isEqualTo(MemberRole.GUEST);
             assertThat(member.getAdminRole()).isEqualTo(AdminRole.NONE);
             assertThat(member.getIsSignupCompleted()).isFalse();
@@ -81,13 +81,13 @@ class MemberTest {
         }
 
         @Test
-        @DisplayName("syncBojHandle()은 정규화된 핸들로 갱신한다")
+        @DisplayName("syncLinearSolveHandle()은 정규화된 핸들로 갱신한다")
         void syncHandle() {
             Member member = guest();
 
-            member.syncBojHandle("Renamed_Handle");
+            member.syncLinearSolveHandle("Renamed_Handle");
 
-            assertThat(member.getBojHandle()).isEqualTo("Renamed_Handle");
+            assertThat(member.getLinearSolveHandle()).isEqualTo("Renamed_Handle");
         }
     }
 

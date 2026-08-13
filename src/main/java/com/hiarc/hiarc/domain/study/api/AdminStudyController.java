@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.study.api;
 
-import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
+import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.study.application.AdminStudyService;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
@@ -34,7 +34,7 @@ public class AdminStudyController {
 
     @Operation(summary = "강사 핸들명 검증", description = "조회한 멤버가 서비스 회원이 아니라면 예외가 발생합니다.")
     @PostMapping("/validate-instructor")
-    public ResponseEntity<Void> validateInstructor(@RequestBody BojHandleValidationRequest request) {
+    public ResponseEntity<Void> validateInstructor(@RequestBody HandleValidationRequest request) {
         adminStudyService.validateInstructorHandle(request);
         return ResponseEntity.ok().build();
     }

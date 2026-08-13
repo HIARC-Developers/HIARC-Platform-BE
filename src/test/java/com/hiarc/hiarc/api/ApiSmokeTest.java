@@ -373,7 +373,7 @@ class ApiSmokeTest extends IntegrationTestSupport {
         @Test
         @DisplayName("GET /members/search → 없는 handle이면 404 MEMBER_NOT_FOUND")
         void memberSearchNotFound() throws Exception {
-            mockMvc.perform(get("/members/search").param("bojHandle", "nonexistent"))
+            mockMvc.perform(get("/members/search").param("linearSolveHandle", "nonexistent"))
                     .andExpect(status().isNotFound());
         }
 

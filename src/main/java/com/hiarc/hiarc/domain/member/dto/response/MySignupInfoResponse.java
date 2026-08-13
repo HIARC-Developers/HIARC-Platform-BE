@@ -12,7 +12,7 @@ public record MySignupInfoResponse(
         Boolean isDoubleMajor,
         Grade grade,
         AbsenceStatus absenceStatus,
-        String bojHandle) {
+        String linearSolveHandle) {
 
     public static MySignupInfoResponse from(Member member) {
         return new MySignupInfoResponse(
@@ -23,6 +23,6 @@ public record MySignupInfoResponse(
                 member.getIsDoubleMajor(),
                 member.getGrade(),
                 member.getAbsenceStatus(),
-                member.getBojHandle());
+                member.getLinearSolveHandle());
     }
 }

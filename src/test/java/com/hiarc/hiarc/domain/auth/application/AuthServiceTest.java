@@ -155,7 +155,7 @@ class AuthServiceTest {
 
             authService.signup(signupRequest());
 
-            assertThat(currentMember.getBojHandle()).isEqualTo("login_handle");
+            assertThat(currentMember.getLinearSolveHandle()).isEqualTo("login_handle");
         }
 
         @Test

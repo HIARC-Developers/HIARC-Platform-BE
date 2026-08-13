@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.study.application;
 
-import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
+import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
@@ -55,9 +55,9 @@ public class AdminStudyService {
     }
 
     @Transactional(readOnly = true)
-    public void validateInstructorHandle(BojHandleValidationRequest request) {
+    public void validateInstructorHandle(HandleValidationRequest request) {
         memberRepository
-                .findByBojHandle(request.bojHandle())
+                .findByLinearSolveHandleIgnoreCase(request.linearSolveHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 
@@ -68,7 +68,7 @@ public class AdminStudyService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         Member instructor = memberRepository
-                .findByBojHandle(request.bojHandle())
+                .findByLinearSolveHandleIgnoreCase(request.linearSolveHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         // 3. ⭐ 스터디 기간 유효성 검증 로직 (추가된 부분)

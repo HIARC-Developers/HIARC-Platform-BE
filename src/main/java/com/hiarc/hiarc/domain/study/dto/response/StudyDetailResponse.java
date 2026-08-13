@@ -29,7 +29,7 @@ public record StudyDetailResponse(
         Boolean isOnline,
         Long instructorId,
         String instructorName,
-        String instructorBojHandle,
+        String instructorLinearSolveHandle,
         Boolean isInstructor,
         Boolean isStudent) {
 
@@ -68,7 +68,7 @@ public record StudyDetailResponse(
                 study.getIsOnline(),
                 study.getInstructor().getId(),
                 study.getInstructor().getName(),
-                study.getInstructor().getBojHandle(),
+                study.getInstructor().getLinearSolveHandle(),
                 isInstructor,
                 isStudent);
     }

@@ -120,7 +120,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
         Member currentMember = principal.getMember();
 
         // 공식 계정은 가입 대상이 아니다. OIDC 로그인 직후 email 은 null 이므로 핸들로 판정한다.
-        if (officialAccountProperties.matches(currentMember.getBojHandle())) {
+        if (officialAccountProperties.matches(currentMember.getLinearSolveHandle())) {
             return false;
         }
 

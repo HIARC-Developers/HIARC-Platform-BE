@@ -42,7 +42,7 @@ public class StudyAssignmentService {
         // 문제 해결 여부 체크
         List<Student> students = studentRepository.findAllByStudy(study);
         for (Student student : students) {
-            String bojHandle = student.getMember().getBojHandle();
+            String bojHandle = student.getMember().getLinearSolveHandle();
             if (!requiredScoreboard.users().containsKey(bojHandle)) {
                 continue; // 해당 백준 그룹에 student가 존재하지 않을 경우 continue
             }

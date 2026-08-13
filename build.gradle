@@ -132,8 +132,44 @@ jacoco {
 }
 
 test {
-	useJUnitPlatform()
+	// migration 태그는 로컬 검증 DB(localhost:15432)를 요구한다. CI 에는 그 DB 가 없으므로 제외한다.
+	// 전용 태스크는 아래 migrationTest.
+	useJUnitPlatform {
+		excludeTags 'migration'
+	}
 	finalizedBy jacocoTestReport
+}
+
+// Flyway 마이그레이션을 실제 PostgreSQL 에서 실행해 검증한다.
+// 기본 build 는 H2 create-drop + Flyway 비활성이라 마이그레이션 SQL 을 한 줄도 실행하지 않는다.
+//
+// 사전 조건: docs/local-db/reset.sh 로 로컬 DB 를 기준 상태로 되돌려 둘 것.
+//            되돌리지 않으면 이전 회차가 적용한 마이그레이션이 남아 "이미 적용됨" 으로 조용히 통과한다.
+//
+// check 에 걸지 않는다 — 로컬 DB 가 없는 CI 에서 깨지면 안 된다.
+tasks.register('migrationTest', Test) {
+	group = 'verification'
+	description = 'Flyway 마이그레이션을 로컬 PostgreSQL(localhost:15432)에서 실제로 실행해 검증한다. docs/local-db/reset.sh 선행 필요.'
+
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+
+	useJUnitPlatform {
+		includeTags 'migration'
+	}
+
+	// 커버리지 산정 대상이 아니다. test 태스크의 exec 파일을 건드리지 않도록 계측을 끈다.
+	jacoco {
+		enabled = false
+	}
+
+	// 마이그레이션은 매번 실제로 돌려야 의미가 있다 (DB 상태는 Gradle 입력이 아니다).
+	outputs.upToDateWhen { false }
+
+	testLogging {
+		events 'passed', 'skipped', 'failed'
+		exceptionFormat = 'full'
+	}
 }
 
 // JaCoCo 커버리지 계측 대상에서 제외할 클래스 (리포트·게이트 공통)

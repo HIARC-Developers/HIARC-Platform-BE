@@ -14,7 +14,7 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
  */
 public record MyInfoResponse(
         Long memberId,
-        String bojHandle,
+        String linearSolveHandle,
         MemberRole memberRole,
         AdminRole adminRole,
         boolean needEmailVerification,
@@ -30,7 +30,7 @@ public record MyInfoResponse(
 
         return new MyInfoResponse(
                 member.getId(),
-                member.getBojHandle(),
+                member.getLinearSolveHandle(),
                 member.getMemberRole(),
                 member.getAdminRole(),
                 member.getEmailVerifiedAt() == null,

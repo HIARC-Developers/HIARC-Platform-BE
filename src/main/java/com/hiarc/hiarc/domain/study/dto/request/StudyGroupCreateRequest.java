@@ -5,4 +5,4 @@ import jakarta.validation.constraints.NotEmpty;
 import java.util.List;
 
 public record StudyGroupCreateRequest(
-        @NotBlank String groupName, @NotEmpty List<String> bojHandles) {}
+        @NotBlank String groupName, @NotEmpty List<String> linearSolveHandles) {}
