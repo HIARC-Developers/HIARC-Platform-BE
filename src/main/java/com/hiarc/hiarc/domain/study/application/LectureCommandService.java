@@ -43,6 +43,20 @@ public class LectureCommandService {
         return lectureRepository.save(lecture);
     }
 
+    /**
+     * 중복 회차 검사 없이 회차를 만들어 저장한다.
+     *
+     * <p><b>새 코드에서 쓰지 말 것.</b> 공지의 스터디 교체 경로(및 비스터디 공지 → 스터디 공지 전환)가 이관 전부터 중복 검사를
+     * 하지 않아, 대상 스터디에 같은 회차 번호가 이미 있어도 조용히 하나 더 만든다. 그 구멍을 이관 과정에서 메우면 500 이 아니던
+     * 요청이 500 이 되므로(순수 이관 위반) 현재 동작을 그대로 옮기기 위해서만 존재한다.
+     * 구멍을 막는 순간 이 메서드는 {@link #createLecture} 로 흡수돼 사라져야 한다.
+     */
+    @Transactional
+    public Lecture createLectureWithoutRoundCheck(
+            Study study, Integer round, Boolean isPublic, String title, LocalDateTime startAt, LocalDateTime endAt) {
+        return lectureRepository.save(Lecture.create(round, isPublic, title, startAt, endAt, study));
+    }
+
     /** 회차 메타(제목·일정·공개여부)를 갱신한다. {@code null} 인 인자는 기존 값을 유지한다. */
     @Transactional
     public void updateLectureMeta(

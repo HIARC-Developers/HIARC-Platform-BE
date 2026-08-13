@@ -20,7 +20,6 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.application.LectureCommandService;
-import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Lecture;
 import com.hiarc.hiarc.domain.study.domain.Study;
@@ -49,7 +48,6 @@ public class AdminAnnounceService {
     private final MemberUtil memberUtil;
     private final MemberRepository memberRepository;
     private final StudyRepository studyRepository;
-    private final LectureRepository lectureRepository;
     private final SemesterQueryService semesterQueryService;
     private final LectureCommandService lectureCommandService;
 
@@ -134,21 +132,14 @@ public class AdminAnnounceService {
             memberUtil.validateStudyAdmin(author, study);
 
             if (request.lectureRound() != null) { // 강의 공지사항인 경우
-                if (lectureRepository
-                        .findByStudyAndRound(study, request.lectureRound())
-                        .isPresent()) {
-                    throw new GeneralException(ErrorStatus.STUDY_LECTURE_ALREADY_EXISTS);
-                }
-
-                // 강의 생성
-                Lecture lecture = Lecture.create(
+                // 회차 생성은 study 도메인이 소유한다 — 중복 검사(STUDY_LECTURE_ALREADY_EXISTS)도 그 안에 있다.
+                Lecture lecture = lectureCommandService.createLecture(
+                        study,
                         request.lectureRound(),
                         request.isPublic(),
                         request.title(),
                         request.scheduleStartAt(),
-                        request.scheduleEndAt(),
-                        study);
-                lectureRepository.save(lecture);
+                        request.scheduleEndAt());
 
                 announcement = Announcement.createLectureAnnouncement(
                         request.title(),
@@ -270,20 +261,14 @@ public class AdminAnnounceService {
                         lectureCommandService.deleteLecture(announcement.getLecture());
                     } else if (!request.lectureRound()
                             .equals(announcement.getLecture().getRound())) { // 강의 참조가 바뀐다면
-                        if (lectureRepository
-                                .findByStudyAndRound(requestStudy, request.lectureRound())
-                                .isPresent()) {
-                            throw new GeneralException(ErrorStatus.STUDY_LECTURE_ALREADY_EXISTS);
-                        }
                         Lecture oldLecture = announcement.getLecture();
-                        Lecture newLecture = Lecture.create(
+                        Lecture newLecture = lectureCommandService.createLecture(
+                                announcement.getStudy(),
                                 request.lectureRound(),
                                 request.isPublic(),
                                 request.title(),
                                 request.scheduleStartAt(),
-                                request.scheduleEndAt(),
-                                announcement.getStudy());
-                        lectureRepository.save(newLecture);
+                                request.scheduleEndAt());
                         lectureCommandService.moveWeeklyStatus(oldLecture, newLecture);
                         lectureCommandService.deleteLecture(oldLecture);
                         announcement.updateLecture(newLecture);
@@ -291,19 +276,13 @@ public class AdminAnnounceService {
                     // 강의 참조가 동일하다면 keep going
                 } else { // 원래 강의 공지가 아니었던 경우 (스터디 일반 공지였던 경우)
                     if (request.lectureRound() != null) { // 강의 공지로 바뀐다면
-                        if (lectureRepository
-                                .findByStudyAndRound(requestStudy, request.lectureRound())
-                                .isPresent()) {
-                            throw new GeneralException(ErrorStatus.STUDY_LECTURE_ALREADY_EXISTS);
-                        }
-                        Lecture lecture = Lecture.create(
+                        Lecture lecture = lectureCommandService.createLecture(
+                                announcement.getStudy(),
                                 request.lectureRound(),
                                 request.isPublic(),
                                 request.title(),
                                 request.scheduleStartAt(),
-                                request.scheduleEndAt(),
-                                announcement.getStudy());
-                        lectureRepository.save(lecture);
+                                request.scheduleEndAt());
                         announcement.updateLecture(lecture);
                     }
                     // 계속 강의 공지가 아니라면 (스터디 일반 공지라면) keep going
@@ -318,14 +297,14 @@ public class AdminAnnounceService {
                 } else { // 스터디 참조가 바뀐 경우
                     announcement.updateStudy(requestStudy);
                     if (request.lectureRound() != null) { // 강의 공지로 변경하는 경우
-                        Lecture lecture = Lecture.create(
+                        // 이 경로는 이관 전부터 중복 회차를 검사하지 않는다 — 동작을 그대로 옮긴다(PLAN §6.4).
+                        Lecture lecture = lectureCommandService.createLectureWithoutRoundCheck(
+                                requestStudy,
                                 request.lectureRound(),
                                 request.isPublic(),
                                 request.title(),
                                 request.scheduleStartAt(),
-                                request.scheduleEndAt(),
-                                requestStudy);
-                        lectureRepository.save(lecture);
+                                request.scheduleEndAt());
                         announcement.updateLecture(lecture);
                     }
                     // 스터디 일반 공지로 변경하는 경우 keep going
@@ -335,14 +314,14 @@ public class AdminAnnounceService {
             if (requestAnnouncementType == STUDY) {
                 announcement.updateStudy(requestStudy);
                 if (request.lectureRound() != null) { // 강의 공지로 변경하는 경우
-                    Lecture lecture = Lecture.create(
+                    // 위와 같은 이유로 중복 회차를 검사하지 않는다(PLAN §6.4).
+                    Lecture lecture = lectureCommandService.createLectureWithoutRoundCheck(
+                            requestStudy,
                             request.lectureRound(),
                             request.isPublic(),
                             request.title(),
                             request.scheduleStartAt(),
-                            request.scheduleEndAt(),
-                            requestStudy);
-                    lectureRepository.save(lecture);
+                            request.scheduleEndAt());
                     announcement.updateLecture(lecture);
                 }
                 // 스터디 일반 공지로 변경하는 경우 keep going
