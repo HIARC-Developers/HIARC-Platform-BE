@@ -142,6 +142,21 @@ public void handleSemesterStarted(SemesterStartedEvent event) { ... }
 2. 대상이 없는 등 재실행이 무의미하면 **예외를 던지지 말고 warn 로깅 후 조용히 반환**한다(재제출 루프 방지).
 3. **이벤트 순서는 보장되지 않는다** — 순서에 무관하게 최종 상태로 수렴하도록 작성한다.
    (현재 핸들러는 모두 "현재 상태로부터 재계산"이라 순서 무관 수렴)
+4. **외부 연동 리스너(`*EventListener`)는 실패를 두 부류로 나눈다** — 재시도로 해소될 수 있는 것만 예외를 던진다.
+   `EventRetryManager`는 5초 폴링이고 `completion-mode: update`라 행이 지워지지 않으므로, 재시도해도 결과가 같은
+   오류까지 던지면 같은 실패를 영원히 반복하며 레지스트리만 부푼다. 판정은
+   `global/linearsolve/support/LinearSolveRetryPolicy`가 한 곳에서 소유한다.
+
+   | 부류 | 예 | 처리 |
+   |---|---|---|
+   | 재시도한다 | `LINEARSOLVE_RATE_LIMITED`, `LINEARSOLVE_API_ERROR`(5xx·네트워크), `LINEARSOLVE_UNAUTHORIZED`(토큰 만료), 그 밖의 모르는 예외 | 예외를 던져 미완료로 남긴다 |
+   | 재시도하지 않는다 | `LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH`, `LINEARSOLVE_FORBIDDEN`, `LINEARSOLVE_NOT_FOUND`, `LINEARSOLVE_TOO_MANY_HANDLES`, `LINEARSOLVE_INVALID_RANGE` | 실패를 기록하고 `error` 로그만 남긴 뒤 정상 반환 |
+
+   모르는 예외를 재시도 쪽에 두는 것은 의도적이다 — 재시도는 낭비로 끝나지만 잘못 포기하면 동기화가 조용히 빠진다.
+
+   > ⚠️ **판정을 리스너에서 하면 안 된다.** 서비스의 `@Transactional` 메서드가 예외를 던지는 순간 참여 중인 트랜잭션이
+   > rollback-only로 표시되므로, 리스너가 그 예외를 잡아 정상 반환하면 커밋 시점에 `UnexpectedRollbackException`이
+   > 터져 결국 재시도를 막지 못한다. 삼키는 지점은 **예외가 트랜잭션 경계를 넘기 전**, 즉 서비스 안이어야 한다.
 
 ### 비동기 컨텍스트 감사(Auditing)
 

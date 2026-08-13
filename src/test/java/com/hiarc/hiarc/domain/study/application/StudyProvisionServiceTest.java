@@ -1,6 +1,7 @@
 package com.hiarc.hiarc.domain.study.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -18,6 +19,8 @@ import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.domain.StudyGroup;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.linearsolve.LinearSolvePartnerService;
 import com.hiarc.hiarc.global.linearsolve.dto.CreateStudyRequest;
 import com.hiarc.hiarc.global.linearsolve.dto.CreateStudyResponse;
@@ -355,6 +358,41 @@ class StudyProvisionServiceTest {
             studyProvisionService.provision(STUDY_ID);
 
             verifyNoInteractions(eventPublisher);
+        }
+    }
+
+    @Nested
+    @DisplayName("재시도 정책")
+    class RetryPolicy {
+
+        @Test
+        @DisplayName("레이트 리밋이면 예외를 던져 재시도에 맡긴다")
+        void rateLimitedIsRethrown() {
+            Study study = StudyFixture.publicWithId(STUDY_ID, instructor);
+            stubStudy(study);
+            stubRoster(study, List.of(), List.of());
+            when(linearSolvePartnerService.createStudy(any()))
+                    .thenThrow(new GeneralException(ErrorStatus.LINEARSOLVE_RATE_LIMITED));
+
+            assertThatThrownBy(() -> studyProvisionService.provision(STUDY_ID))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.LINEARSOLVE_RATE_LIMITED);
+        }
+
+        @Test
+        @DisplayName("스키마 불일치는 던지지 않는다 — 재시도해도 결과가 같아 무한 재제출만 남는다")
+        void schemaMismatchIsNotRethrown() {
+            Study study = StudyFixture.publicWithId(STUDY_ID, instructor);
+            stubStudy(study);
+            stubRoster(study, List.of(), List.of());
+            when(linearSolvePartnerService.createStudy(any()))
+                    .thenThrow(new GeneralException(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH));
+
+            studyProvisionService.provision(STUDY_ID);
+
+            // 실패했으므로 동기화 시각을 남기지 않는다 — 성공한 것처럼 보이면 안 된다
+            assertThat(study.getMembersSyncedAt()).isNull();
         }
     }
 

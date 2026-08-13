@@ -13,6 +13,7 @@ import com.hiarc.hiarc.global.linearsolve.dto.CreateStudyResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.StudyGroupPayload;
 import com.hiarc.hiarc.global.linearsolve.dto.SyncStudyMembersRequest;
 import com.hiarc.hiarc.global.linearsolve.dto.SyncStudyMembersResponse;
+import com.hiarc.hiarc.global.linearsolve.support.LinearSolveRetryPolicy;
 import java.time.OffsetDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p><b>멱등하다.</b> {@code POST /studies} 는 {@code external_id} 기준 멱등이고 {@code PUT .../members} 는 full-sync 라,
  * 몇 번을 다시 돌려도 결과가 같다. 재시도가 안전하다는 뜻이며 이벤트 리스너가 그 성질에 기댄다.
+ *
+ * <p><b>재시도 판정은 리스너가 아니라 여기서 한다.</b> {@code @Transactional} 인 이 메서드가 예외를 던지면 참여 중인
+ * 트랜잭션이 rollback-only 로 표시돼, 리스너가 잡아 삼켜도 커밋 시점에 {@code UnexpectedRollbackException} 이 터진다.
  *
  * <p><b>부분 실패를 전체 실패로 만들지 않는다.</b> 타 팀 소속 계정은 {@code unknown_handles}/{@code conflict_handles} 로
  * 돌아올 뿐 호출 자체는 성공한다(한 사용자 = 팀 1개라는 LinearSolve 제약). 명세가 그렇게 설계된 이상 여기서 예외로 승격하면
@@ -76,13 +80,23 @@ public class StudyProvisionService {
                 studentRepository.findAllByStudy(study),
                 studyGroupRepository.findAllByStudyIdOrderById(studyId));
 
-        if (study.isProvisionedToLinearSolve()) {
-            syncMembers(study, groups);
-        } else {
-            createStudy(study, groups);
-            // 최초 프로비저닝 직후에만 한다. 그전에 쓰인 공지들은 동기화 대상 조건 ④(스터디가 프로비저닝돼 있을 것)를
-            // 넘지 못해 한 번도 올라간 적이 없고, 공지 쪽에는 다시 시도할 계기가 없다 — 여기서 깨워 주지 않으면 영영 밀린다.
-            backfillAnnouncements(study.getId());
+        try {
+            if (study.isProvisionedToLinearSolve()) {
+                syncMembers(study, groups);
+            } else {
+                createStudy(study, groups);
+                // 최초 프로비저닝 직후에만 한다. 그전에 쓰인 공지들은 동기화 대상 조건 ④(스터디가 프로비저닝돼 있을 것)를
+                // 넘지 못해 한 번도 올라간 적이 없고, 공지 쪽에는 다시 시도할 계기가 없다 — 여기서 깨워 주지 않으면 영영 밀린다.
+                backfillAnnouncements(study.getId());
+            }
+        } catch (RuntimeException e) {
+            // 재시도해도 결과가 같은 오류까지 던지면 EventRetryManager 가 5초마다 영원히 같은 실패를 반복한다.
+            // Study 에는 공지처럼 실패를 적어 둘 자리가 없으므로 error 로그가 유일한 흔적이다.
+            if (LinearSolveRetryPolicy.isRetryable(e)) {
+                throw e;
+            }
+            log.error("[StudyProvision] 재시도해도 해소되지 않는 오류라 재시도 대상에서 제외합니다. studyId={}", studyId, e);
+            return;
         }
         study.markMembersSynced(OffsetDateTime.now());
     }

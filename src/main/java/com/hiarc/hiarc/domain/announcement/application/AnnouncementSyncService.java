@@ -9,6 +9,7 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.linearsolve.LinearSolvePartnerService;
 import com.hiarc.hiarc.global.linearsolve.dto.UpsertNoticeRequest;
 import com.hiarc.hiarc.global.linearsolve.dto.UpsertNoticeResponse;
+import com.hiarc.hiarc.global.linearsolve.support.LinearSolveRetryPolicy;
 import com.hiarc.hiarc.global.properties.WebProperties;
 import java.time.OffsetDateTime;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,10 @@ import org.springframework.util.StringUtils;
  *
  * <p><b>원본은 하이아크다.</b> LinearSolve 에서 읽어오지 않는다 — 조회 API 자체가 없다. 따라서 "무엇이 올라가 있는가" 는
  * {@code Announcement} 의 동기화 상태가 유일한 근거이며, 그 기록이 곧 회수(delete) 수단이다.
+ *
+ * <p><b>재시도 판정은 여기서 한다.</b> 리스너가 아니라 서비스에서 삼키는 이유는 Spring 의 롤백 표시 때문이다 —
+ * {@code @Transactional} 인 이 메서드가 예외를 던지면 참여 중인 트랜잭션이 rollback-only 로 표시되고, 리스너가 그
+ * 예외를 잡아 정상 반환하면 커밋 시점에 {@code UnexpectedRollbackException} 이 터진다. 결국 재시도를 막지도 못한다.
  *
  * <p><b>대상 판정이 곧 회수 조건이다.</b> 공개 → 비공개 전환, 스터디 공지 → 일반 공지 전환처럼 대상에서 벗어나는 변화는
  * 모두 같은 경로로 들어와 {@code DELETE} 로 이어진다. 판정을 한 곳({@link #isSyncTarget})에 모아 두는 이유다.
@@ -41,8 +46,9 @@ public class AnnouncementSyncService {
     /**
      * 공지 1건을 현재 상태에 맞춰 동기화한다 — 대상이면 upsert, 아니면 (올라가 있었다면) 회수.
      *
-     * <p>실패하면 별도 트랜잭션에 사유를 남긴 뒤 <b>예외를 다시 던진다</b>. 던져야 {@code event_publication} 에 미완료로
-     * 남아 {@code EventRetryManager} 가 재시도한다. upsert 가 멱등이라 재시도는 안전하다.
+     * <p>실패하면 별도 트랜잭션에 사유를 남긴 뒤, {@link LinearSolveRetryPolicy} 가 재시도할 값어치가 있다고 보면
+     * <b>예외를 다시 던진다</b>. 던져야 {@code event_publication} 에 미완료로 남아 {@code EventRetryManager} 가
+     * 재시도한다. upsert 가 멱등이라 재시도는 안전하다. 재시도해도 결과가 같은 오류는 기록만 남기고 삼킨다.
      */
     @Transactional
     public void sync(Long announcementId) {
@@ -60,8 +66,13 @@ public class AnnouncementSyncService {
                 withdrawIfPushed(announcement);
             }
         } catch (RuntimeException e) {
+            // 실패 기록은 어느 쪽이든 남는다 — 별도 트랜잭션이라 이 트랜잭션이 롤백돼도 살아남는다.
             syncStateWriter.markFailed(announcementId, OffsetDateTime.now(), describe(e));
-            throw e;
+
+            if (LinearSolveRetryPolicy.isRetryable(e)) {
+                throw e;
+            }
+            log.error("[AnnouncementSync] 재시도해도 해소되지 않는 오류라 재시도 대상에서 제외합니다. announcementId={}", announcementId, e);
         }
     }
 
@@ -77,7 +88,22 @@ public class AnnouncementSyncService {
             // 올라간 적이 없는 공지다 — 내릴 것이 없다.
             return;
         }
-        linearSolvePartnerService.deleteNotice(linearSolveStudyId, String.valueOf(announcementId));
+        try {
+            linearSolvePartnerService.deleteNotice(linearSolveStudyId, String.valueOf(announcementId));
+        } catch (RuntimeException e) {
+            // 공지가 이미 없으니 기록할 곳도 없다 — 재시도할 값어치가 있을 때만 던진다.
+            if (LinearSolveRetryPolicy.isRetryable(e)) {
+                throw e;
+            }
+            log.error(
+                    "[AnnouncementSync] 삭제된 공지를 내리지 못했고 재시도해도 해소되지 않습니다."
+                            + " announcementId={} linearSolveStudyId={} noticeId={} — 수동 정리가 필요합니다.",
+                    announcementId,
+                    linearSolveStudyId,
+                    noticeId,
+                    e);
+            return;
+        }
         log.info(
                 "[AnnouncementSync] 삭제된 공지를 LinearSolve 에서 내렸습니다. announcementId={} linearSolveStudyId={}",
                 announcementId,

@@ -321,6 +321,20 @@ class AnnouncementSyncServiceTest {
         }
 
         @Test
+        @DisplayName("재시도해도 소용없는 오류(스키마 불일치)는 기록만 하고 던지지 않는다 — 무한 재제출 방지")
+        void nonRetryableErrorIsRecordedButNotRethrown() {
+            Study study = StudyFixture.provisioned(STUDY_ID, author, LS_STUDY_ID);
+            stubFound(announcement(study, true));
+            stubCounts();
+            when(linearSolvePartnerService.upsertNotice(any(), any(), any()))
+                    .thenThrow(new GeneralException(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH));
+
+            announcementSyncService.sync(ANNOUNCEMENT_ID);
+
+            verify(syncStateWriter).markFailed(eq(ANNOUNCEMENT_ID), any(), any());
+        }
+
+        @Test
         @DisplayName("delete 실패도 같은 경로로 기록되고 다시 던져진다")
         void deleteFailureIsRecorded() {
             Study study = StudyFixture.provisioned(STUDY_ID, author, LS_STUDY_ID);
@@ -356,6 +370,29 @@ class AnnouncementSyncServiceTest {
             announcementSyncService.revoke(ANNOUNCEMENT_ID, LS_STUDY_ID, null);
 
             verifyNoInteractions(linearSolvePartnerService);
+        }
+
+        @Test
+        @DisplayName("이미 사라진 공지(404)는 재시도하지 않는다 — 내리려던 목적은 이미 달성됐다")
+        void alreadyGoneIsNotRetried() {
+            org.mockito.Mockito.doThrow(new GeneralException(ErrorStatus.LINEARSOLVE_NOT_FOUND))
+                    .when(linearSolvePartnerService)
+                    .deleteNotice(any(), any());
+
+            announcementSyncService.revoke(ANNOUNCEMENT_ID, LS_STUDY_ID, LS_NOTICE_ID);
+
+            verify(linearSolvePartnerService).deleteNotice(LS_STUDY_ID, "42");
+        }
+
+        @Test
+        @DisplayName("레이트 리밋이면 예외를 던져 재시도에 맡긴다")
+        void rateLimitedIsRetried() {
+            org.mockito.Mockito.doThrow(new GeneralException(ErrorStatus.LINEARSOLVE_RATE_LIMITED))
+                    .when(linearSolvePartnerService)
+                    .deleteNotice(any(), any());
+
+            assertThatThrownBy(() -> announcementSyncService.revoke(ANNOUNCEMENT_ID, LS_STUDY_ID, LS_NOTICE_ID))
+                    .isInstanceOf(GeneralException.class);
         }
 
         @Test

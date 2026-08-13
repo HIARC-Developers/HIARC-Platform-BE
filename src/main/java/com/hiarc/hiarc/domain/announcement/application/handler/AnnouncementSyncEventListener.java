@@ -18,7 +18,10 @@ import org.springframework.stereotype.Component;
  * 같은 공지 하나로 수렴한다. {@code DELETE} 도 마찬가지로 반복이 안전하다.
  *
  * <p><b>예외를 삼키지 않는다.</b> 던져야 {@code event_publication} 에 미완료로 남아 {@code EventRetryManager} 가
- * 재시도한다. 재시도해도 소용없는 오류의 구분은 M4-2 에서 다룬다.
+ * 재시도한다. *
+ * <p><b>재시도 판정은 이 리스너가 아니라 서비스가 한다</b>({@code LinearSolveRetryPolicy}). 여기서 잡아 삼키면
+ * 서비스의 {@code @Transactional} 이 이미 트랜잭션을 rollback-only 로 표시한 뒤라, 정상 반환해도 커밋 시점에
+ * {@code UnexpectedRollbackException} 이 터져 결국 재시도를 막지 못한다.
  */
 @Slf4j
 @Component
