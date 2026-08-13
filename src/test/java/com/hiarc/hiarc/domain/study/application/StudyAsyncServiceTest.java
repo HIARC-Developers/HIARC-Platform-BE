@@ -1,7 +1,9 @@
 package com.hiarc.hiarc.domain.study.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -10,6 +12,8 @@ import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.study.domain.Assignment;
 import com.hiarc.hiarc.domain.study.domain.Study;
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.linearsolve.LinearSolvePartnerService;
 import com.hiarc.hiarc.global.linearsolve.dto.ScoreboardResponse;
 import com.hiarc.hiarc.support.fixture.AssignmentFixture;
@@ -79,7 +83,7 @@ class StudyAsyncServiceTest {
         Study study = StudyFixture.withId(1L);
         givenBothScoreboards();
 
-        studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment(), study);
+        studyAsyncService.fetchAndProcessAssignments(ROUND, assignment(), study);
 
         verify(linearSolvePartnerService).fetchScoreboard(REQUIRED_ID);
         verify(linearSolvePartnerService).fetchScoreboard(PRACTICE_ID);
@@ -95,7 +99,7 @@ class StudyAsyncServiceTest {
         when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID)).thenReturn(required);
         when(linearSolvePartnerService.fetchScoreboard(PRACTICE_ID)).thenReturn(practice);
 
-        studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment, study);
+        studyAsyncService.fetchAndProcessAssignments(ROUND, assignment, study);
 
         // 가공 없이 그대로 넘어가야 한다 — 동일 인스턴스인지까지 확인한다.
         // 순서가 뒤바뀌면 필수/선택 채점이 통째로 뒤집힌다(타입이 같아 컴파일러는 잡지 못한다).
@@ -108,7 +112,7 @@ class StudyAsyncServiceTest {
         Study study = StudyFixture.withId(1L);
         givenBothScoreboards();
 
-        studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment(), study);
+        studyAsyncService.fetchAndProcessAssignments(ROUND, assignment(), study);
 
         InOrder inOrder = inOrder(linearSolvePartnerService, studyAssignmentService);
         inOrder.verify(linearSolvePartnerService).fetchScoreboard(REQUIRED_ID);
@@ -122,48 +126,87 @@ class StudyAsyncServiceTest {
     // 대체 검증은 AssignmentTest 로 옮겼다(등록 시점 거부).
 
     /**
-     * 첫 조회가 실패하면 채점은 아예 일어나지 않는다.
+     * <b>실패는 호출자에게 전파되지 않는다.</b>
      *
-     * <p>아직 이 클래스는 예외를 잡지 않으므로 그대로 전파된다 — 다만 호출부가 {@code @Async} 라 <b>호출자에게는 도달하지 않는다</b>({@link
-     * AsyncContract}). 실패를 로그로 남기는 것은 M1-2 의 일이다.
+     * <p>{@code @Async} + {@code void} 라 던져 봐야 아무도 받지 못한다. 그래서 이 클래스가 직접 삼키고 로그로 남긴다 — 던지는 것과의 차이는
+     * "어느 스터디의 몇 회차가 왜 실패했는지"가 남느냐다.
      */
-    @Test
-    @DisplayName("첫 조회가 실패하면 채점을 호출하지 않는다")
-    void skipsGrading_whenFirstFetchThrows() {
-        Study study = StudyFixture.withId(1L);
-        when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID))
-                .thenThrow(new IllegalStateException("스코어보드 조회 실패"));
+    @Nested
+    @DisplayName("실패 처리")
+    class Failure {
 
-        try {
-            studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment(), study);
-        } catch (IllegalStateException expected) {
-            // 이 클래스는 아직 예외를 잡지 않는다 — M1-2 에서 try/catch 로 감싼다
+        @Test
+        @DisplayName("첫 조회가 실패하면 채점을 호출하지 않고 예외도 던지지 않는다")
+        void swallowsAndSkipsGrading_whenFirstFetchFails() {
+            Study study = StudyFixture.withId(1L);
+            when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID))
+                    .thenThrow(new GeneralException(ErrorStatus.LINEARSOLVE_NOT_FOUND));
+
+            assertThatCode(() -> studyAsyncService.fetchAndProcessAssignments(ROUND, assignment(), study))
+                    .doesNotThrowAnyException();
+
+            verify(studyAssignmentService, never()).updateAssignmentStatus(any(), any(), any(), any(), any());
         }
 
-        verify(studyAssignmentService, never()).updateAssignmentStatus(any(), any(), any(), any(), any());
-    }
+        /**
+         * <b>부분 실패에서도 아무것도 반영되지 않는다.</b>
+         *
+         * <p>필수 스코어보드는 받았지만 선택 조회가 실패한 경우다. 두 응답을 <b>모두 받은 뒤에</b> 채점을 호출하므로 절반만 반영되는 일도, 과제가
+         * 잠기는 일도 없다 — 강사가 같은 버튼을 다시 눌러 재시도할 수 있어야 한다.
+         */
+        @Test
+        @DisplayName("두 번째 조회가 실패하면 아무것도 반영하지 않는다 — 과제도 잠기지 않는다")
+        void reflectsNothing_whenSecondFetchFails() {
+            Study study = StudyFixture.withId(1L);
+            when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID)).thenReturn(scoreboard(REQUIRED_ID));
+            when(linearSolvePartnerService.fetchScoreboard(PRACTICE_ID))
+                    .thenThrow(new GeneralException(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH));
 
-    /**
-     * <b>부분 실패에서도 아무것도 반영되지 않는다.</b>
-     *
-     * <p>필수 스코어보드는 받았지만 선택 조회가 실패한 경우다. 두 응답을 <b>모두 받은 뒤에</b> 채점을 호출하므로 절반만 반영되는 일도, 과제가 잠기는 일도
-     * 없다 — 강사가 같은 버튼을 다시 눌러 재시도할 수 있어야 한다.
-     */
-    @Test
-    @DisplayName("두 번째 조회가 실패하면 아무것도 반영하지 않는다")
-    void skipsGrading_whenSecondFetchThrows() {
-        Study study = StudyFixture.withId(1L);
-        when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID)).thenReturn(scoreboard(REQUIRED_ID));
-        when(linearSolvePartnerService.fetchScoreboard(PRACTICE_ID))
-                .thenThrow(new IllegalStateException("스코어보드 조회 실패"));
+            assertThatCode(() -> studyAsyncService.fetchAndProcessAssignments(ROUND, assignment(), study))
+                    .doesNotThrowAnyException();
 
-        try {
-            studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment(), study);
-        } catch (IllegalStateException expected) {
-            // M1-2 에서 try/catch 로 감싼다
+            verify(studyAssignmentService, never()).updateAssignmentStatus(any(), any(), any(), any(), any());
         }
 
-        verify(studyAssignmentService, never()).updateAssignmentStatus(any(), any(), any(), any(), any());
+        @Test
+        @DisplayName("레이트리밋(429)도 삼키고 반영하지 않는다")
+        void swallowsRateLimit() {
+            Study study = StudyFixture.withId(1L);
+            when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID))
+                    .thenThrow(new GeneralException(ErrorStatus.LINEARSOLVE_RATE_LIMITED));
+
+            assertThatCode(() -> studyAsyncService.fetchAndProcessAssignments(ROUND, assignment(), study))
+                    .doesNotThrowAnyException();
+
+            verify(studyAssignmentService, never()).updateAssignmentStatus(any(), any(), any(), any(), any());
+        }
+
+        /** {@link GeneralException} 이 아닌 실패도 밖으로 새지 않는다 — 여기서 새면 결국 아무 맥락 없이 사라진다. */
+        @Test
+        @DisplayName("분류되지 않은 RuntimeException 도 삼킨다")
+        void swallowsUnclassifiedRuntimeException() {
+            Study study = StudyFixture.withId(1L);
+            when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID))
+                    .thenThrow(new IllegalStateException("예상하지 못한 실패"));
+
+            assertThatCode(() -> studyAsyncService.fetchAndProcessAssignments(ROUND, assignment(), study))
+                    .doesNotThrowAnyException();
+
+            verify(studyAssignmentService, never()).updateAssignmentStatus(any(), any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("채점 자체가 실패해도 예외가 밖으로 나가지 않는다")
+        void swallowsGradingFailure() {
+            Study study = StudyFixture.withId(1L);
+            givenBothScoreboards();
+            doThrow(new GeneralException(ErrorStatus.STUDY_NOT_FOUND))
+                    .when(studyAssignmentService)
+                    .updateAssignmentStatus(any(), any(), any(), any(), any());
+
+            assertThatCode(() -> studyAsyncService.fetchAndProcessAssignments(ROUND, assignment(), study))
+                    .doesNotThrowAnyException();
+        }
     }
 
     @Nested
@@ -174,15 +217,15 @@ class StudyAsyncServiceTest {
          * {@code @Async} 가 붙어 있다는 사실 자체를 고정한다.
          *
          * <p>사소해 보이지만 이 애너테이션이 <b>채점 경로의 예외가 조용히 사라지는 이유</b>다. 반환형이 {@code void} 라 예외를 받아 볼
-         * {@code Future} 조차 없고, 호출부는 실패를 알 방법이 없다. 그래서 M1-2 가 이 안에서 직접 로그를 남긴다.
+         * {@code Future} 조차 없고, 호출부는 실패를 알 방법이 없다. 그래서 이 클래스가 직접 예외를 잡아 로그를 남긴다({@link Failure}).
          *
          * <p>떼어 내면 요청 스레드가 스코어보드 조회 2회 동안 묶이므로, 제거는 의도적 결정이어야 한다.
          */
         @Test
-        @DisplayName("scrapeAndProcessAssignments 는 @Async 이고 반환형이 void 다 — 실패가 호출부에 도달하지 않는다")
+        @DisplayName("fetchAndProcessAssignments 는 @Async 이고 반환형이 void 다 — 실패가 호출부에 도달하지 않는다")
         void methodIsAsyncAndFireAndForget() throws NoSuchMethodException {
             Method method = StudyAsyncService.class.getMethod(
-                    "scrapeAndProcessAssignments", Integer.class, Assignment.class, Study.class);
+                    "fetchAndProcessAssignments", Integer.class, Assignment.class, Study.class);
 
             assertThat(method.isAnnotationPresent(Async.class))
                     .as("@Async 가 사라지면 요청 스레드가 스코어보드 조회 동안 블로킹된다")

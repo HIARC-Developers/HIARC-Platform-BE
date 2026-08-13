@@ -404,6 +404,6 @@ public class InstructorStudyService {
             throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
         }
 
-        studyAsyncService.scrapeAndProcessAssignments(round, assignment, study);
+        studyAsyncService.fetchAndProcessAssignments(round, assignment, study);
     }
 }
