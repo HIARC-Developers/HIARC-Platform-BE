@@ -87,7 +87,7 @@ class AssignmentUrlParserTest {
         @ParameterizedTest
         @NullAndEmptySource
         @ValueSource(strings = {"   "})
-        @DisplayName("null·빈 문자열은 INVALID_BOJ_PRACTICE_URL 이다")
+        @DisplayName("null·빈 문자열은 INVALID_ASSIGNMENT_URL 이다")
         void nullOrBlank(String url) {
             assertParseFails(url);
         }
@@ -132,7 +132,7 @@ class AssignmentUrlParserTest {
             assertThatThrownBy(() -> AssignmentUrlParser.parse(url))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.INVALID_BOJ_PRACTICE_URL);
+                    .isEqualTo(ErrorStatus.INVALID_ASSIGNMENT_URL);
         }
     }
 }

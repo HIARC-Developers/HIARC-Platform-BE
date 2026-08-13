@@ -32,17 +32,17 @@ public final class AssignmentUrlParser {
     /**
      * URL 에서 과제 ID 를 뽑는다.
      *
-     * @throws GeneralException {@link ErrorStatus#INVALID_BOJ_PRACTICE_URL} — {@code assignment}·{@code event} 중
+     * @throws GeneralException {@link ErrorStatus#INVALID_ASSIGNMENT_URL} — {@code assignment}·{@code event} 중
      *     어느 것도 없거나 값이 비어 있을 때
      */
     public static String parse(String url) {
         if (url == null || url.isBlank()) {
-            throw new GeneralException(ErrorStatus.INVALID_BOJ_PRACTICE_URL);
+            throw new GeneralException(ErrorStatus.INVALID_ASSIGNMENT_URL);
         }
 
         String rawQuery = rawQueryOf(url);
         if (rawQuery == null || rawQuery.isBlank()) {
-            throw new GeneralException(ErrorStatus.INVALID_BOJ_PRACTICE_URL);
+            throw new GeneralException(ErrorStatus.INVALID_ASSIGNMENT_URL);
         }
 
         String assignmentId = findParam(rawQuery, ASSIGNMENT_PARAM);
@@ -50,7 +50,7 @@ public final class AssignmentUrlParser {
             assignmentId = findParam(rawQuery, EVENT_PARAM);
         }
         if (assignmentId == null || assignmentId.isBlank()) {
-            throw new GeneralException(ErrorStatus.INVALID_BOJ_PRACTICE_URL);
+            throw new GeneralException(ErrorStatus.INVALID_ASSIGNMENT_URL);
         }
         return assignmentId;
     }
@@ -61,7 +61,7 @@ public final class AssignmentUrlParser {
             // 값 안에 인코딩된 '&'·'=' 가 구분자로 둔갑한다.
             return new URI(url.trim()).getRawQuery();
         } catch (URISyntaxException e) {
-            throw new GeneralException(ErrorStatus.INVALID_BOJ_PRACTICE_URL);
+            throw new GeneralException(ErrorStatus.INVALID_ASSIGNMENT_URL);
         }
     }
 
@@ -84,7 +84,7 @@ public final class AssignmentUrlParser {
             return URLDecoder.decode(value, StandardCharsets.UTF_8);
         } catch (IllegalArgumentException e) {
             // '%' 뒤가 16진수가 아닌 경우 등 — 잘못된 URL 로 본다.
-            throw new GeneralException(ErrorStatus.INVALID_BOJ_PRACTICE_URL);
+            throw new GeneralException(ErrorStatus.INVALID_ASSIGNMENT_URL);
         }
     }
 }
