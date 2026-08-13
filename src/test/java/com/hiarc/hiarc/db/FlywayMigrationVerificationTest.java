@@ -3,7 +3,7 @@ package com.hiarc.hiarc.db;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
-import com.hiarc.hiarc.domain.rating.application.RatingSchedulerService;
+import com.hiarc.hiarc.domain.rating.application.RatingBatchScheduler;
 import com.hiarc.hiarc.domain.semester.application.SemesterRolloverScheduler;
 import com.hiarc.hiarc.global.modulith.EventRetryManager;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
@@ -111,13 +111,15 @@ class FlywayMigrationVerificationTest {
         /**
          * 스케줄러 무력화.
          *
-         * <p>{@code SchedulingConfig} 의 {@code @EnableScheduling} 은 프로필과 무관하게 켜져 있고, 그중
-         * {@code RatingSchedulerService} 의 두 큐 소비 작업은 {@code fixedRate = 5000}, {@code EventRetryManager}
+         * <p>{@code SchedulingConfig} 의 {@code @EnableScheduling} 은 프로필과 무관하게 켜져 있고, {@code EventRetryManager}
          * 는 {@code fixedDelay} 라 컨텍스트가 뜨자마자 돈다. 이 하니스는 H2 가 아니라 <b>실데이터가 든 dev 사본</b>에 붙으므로 그대로 두면
          * 검증 도중 실제 쓰기가 섞일 수 있다. 목으로 갈아끼워 아무 일도 하지 않게 만든다.
+         *
+         * <p>{@code RatingBatchScheduler} 는 15분 크론이라 짧은 검증 도중 발화할 가능성이 낮지만, 발화하면 <b>LinearSolve 실호출</b>이
+         * 섞이므로 여기서도 막는다.
          */
         @MockitoBean
-        private RatingSchedulerService ratingSchedulerService;
+        private RatingBatchScheduler ratingBatchScheduler;
 
         @MockitoBean
         private SemesterRolloverScheduler semesterRolloverScheduler;

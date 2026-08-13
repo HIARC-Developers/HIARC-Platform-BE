@@ -6,7 +6,9 @@ import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.application.support.RatingCursorWindow;
 import com.hiarc.hiarc.domain.rating.application.support.RatingCursorWindow.Window;
+import com.hiarc.hiarc.domain.rating.dao.RatingRepository;
 import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
+import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
@@ -32,6 +34,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 /**
@@ -57,6 +60,7 @@ public class RatingBatchScheduler {
     private final LinearSolvePartnerService partnerService;
     private final RatingV2ScoreService ratingV2ScoreService;
     private final RatingV2Repository ratingV2Repository;
+    private final RatingRepository ratingRepository;
     private final LinearSolvePartnerProperties partnerProperties;
 
     /**
@@ -302,6 +306,20 @@ public class RatingBatchScheduler {
                 .filter(StringUtils::hasText)
                 .map(RatingBatchScheduler::normalize)
                 .collect(toSet());
+    }
+
+    /**
+     * 06:00 일일 초기화. 구 {@code RatingSchedulerService} 에서 <b>그대로</b> 옮겨 왔다.
+     *
+     * <p>티어 큐 2종과 달리 이 크론은 <b>존치한다</b>. 외부 API 와 무관하게 {@code dailyScore} 와 {@code Streak} 4개 컬럼만
+     * SET 하는 순수 내부 작업이고, 없으면 일일 점수가 리셋되지 않아 스트릭 판정이 무너진다.
+     *
+     * <p>엔티티를 하나씩 순회하지 않고 벌크 JPQL 로 처리한다 — 전 회원 대상이라 영속성 컨텍스트에 올릴 이유가 없다.
+     */
+    @Scheduled(cron = "0 0 6 * * *")
+    @Transactional
+    public void resetDailyStatus() {
+        ratingRepository.resetAllDailyScoreAndStreak(Rating.currentServiceDate());
     }
 
     private void logMissing(List<String> requested, List<PartnerUserResponse> responses) {

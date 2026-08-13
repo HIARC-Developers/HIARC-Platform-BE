@@ -12,6 +12,7 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.rating.application.support.RatingCursorWindow;
 import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
 import com.hiarc.hiarc.domain.rating.domain.Division;
+import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
@@ -26,6 +27,8 @@ import com.hiarc.hiarc.global.linearsolve.dto.UserSolvedStats;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.SemesterFixture;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -62,6 +65,9 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
 
     @Autowired
     private RatingV2Repository ratingV2Repository;
+
+    @PersistenceContext
+    private EntityManager em;
 
     private Semester currentSemester() {
         return semesterRepository.save(SemesterFixture.inProgress());
@@ -395,6 +401,24 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
         assertThat(ratingV2Repository.findByMember(member).orElseThrow().getTier())
                 .as("점수가 먼저 돌면 아직 UNRATED 인 티어로 시즌 디비전이 굳는다")
                 .isEqualTo(Tier.PLATINUM_5);
+    }
+
+    @Test
+    @DisplayName("resetDailyStatus 는 벌크로 일일 점수·스트릭을 초기화한다 — 구 스케줄러에서 그대로 이관됐다")
+    void resetDailyStatusClearsDailyScore() {
+        Member member = memberRepository.save(MemberFixture.regularNamed("daily"));
+        member.getRating().increaseScore(50);
+        memberRepository.flush();
+
+        scheduler.resetDailyStatus();
+        em.clear();
+
+        Rating reloaded =
+                memberRepository.findById(member.getId()).orElseThrow().getRating();
+        assertThat(reloaded.getDailyScore())
+                .as("이 크론이 없으면 일일 점수가 리셋되지 않아 스트릭 판정이 무너진다")
+                .isZero();
+        assertThat(reloaded.getTotalScore()).as("총점은 건드리지 않는다").isEqualTo(50);
     }
 
     @Test

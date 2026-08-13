@@ -10,28 +10,63 @@
 
 ---
 
-## 레이팅 갱신 (RatingSchedulerService)
+## 레이팅 갱신 (RatingBatchScheduler)
 
-`domain/rating/application/RatingSchedulerService.java` — solved.ac 데이터를 주기적으로 당겨와 학회원 레이팅을 갱신합니다. **인메모리 큐 + 폴링** 구조로 API 호출 속도를 제한합니다.
+`domain/rating/application/RatingBatchScheduler.java` — LinearSolve 파트너 API에서 **기간 증분**을 당겨와 학회원 레이팅을 갱신합니다. 배치 API가 한 번에 200명을 처리하므로 큐가 필요 없습니다.
 
 ```
-[30분마다]  fillProblemUpdateQueue / fillTierUpdateQueue
-            현재 학기 승인(APPROVED)된 REGULAR/ADMIN 회원의 bojHandle을 큐에 적재
-                     ↓
-[5초마다]   processProblemUpdateQueue / processTierUpdateQueue
-            큐에서 핸들 1개 poll → SolvedAcService(Lambda) 호출 → RatingScoreService로 갱신
+[15분마다]  refreshRatings()
+            ├─ refreshTiers()   GET /users?handles=      (핸들 200명씩 분할)
+            │                   → RatingV2.tier/division 갱신
+            └─ refreshScores()  POST /users/solved-stats (커서가 같은 회원끼리 그룹)
+                                → Σ tierRating × solved 를 점수로 반영, 커서 전진
 ```
 
 | 메서드 | 트리거 | 동작 |
 |--------|--------|------|
-| `fillProblemUpdateQueue()` | cron `0 0/30 * * * *` | 문제 수 갱신 대상 적재 |
-| `fillTierUpdateQueue()` | cron `0 0/30 * * * *` | 티어 갱신 대상 적재 |
-| `processProblemUpdateQueue()` | `fixedRate = 5000` | 핸들 1개 처리 (5초당 1건 스로틀) |
-| `processTierUpdateQueue()` | `fixedRate = 5000` | 핸들 1개 처리 |
+| `refreshRatings()` | cron `0 0/15 * * * *` | 배치 단일 진입점. 티어 → 점수 순서로 호출 |
+| `refreshTiers()` | (위에서 호출) | 티어 배치 조회 후 `RatingV2ScoreService.updateTier` |
+| `refreshScores()` | (위에서 호출) | 커서 그룹별 구간 조회 후 `RatingV2ScoreService.applySolvedStats` |
 | `resetDailyStatus()` | cron `0 0 6 * * *` | 일일 점수·스트릭 초기화 — JPQL 벌크 연산 (`RatingRepository.resetAllDailyScoreAndStreak`) |
 
-- 큐: `domain/rating/application/support/RatingUpdateWaitingQueue.java` — `LinkedBlockingQueue<String>` 2개, 용량 각 1200. 포화 시 `offer`가 false를 반환하고 error 로그를 남깁니다 (해당 회원은 그 주기에 갱신 누락). 인메모리 유지 결정 근거(D4)는 클래스 javadoc과 [EVENT.md](EVENT.md) 참조.
-- 큐는 인메모리이므로 서버 재시작 시 비워집니다. 다음 30분 주기에 다시 채워지므로 데이터 유실은 없습니다.
+### 왜 큐를 없앴나
+
+구 구조는 30분마다 전원을 `LinkedBlockingQueue`(용량 1200) 2개에 다시 적재하고 5초에 1건씩 소비했습니다. 30분당 약 360건이라 **승인 회원이 약 360명을 넘으면 큐가 단조 증가하다 캡에서 조용히 누락**되는 구조였습니다. 배치 API는 200명을 한 호출로 처리하므로 스로틀링 자체가 불필요합니다.
+
+### 회원별 커서 (`RatingV2.statsCursorAt`)
+
+"어디까지 집계했는가"를 회원마다 기록합니다. 구 구조의 생애 1회 초기화 래치(`isSolvedUpdatable`/`isTierUpdatable`)를 대체합니다 — 래치는 한 번 켜지면 영구히 켜져 있어 **한 학기 쉬었다 돌아온 회원의 비활동 기간 전량이 복귀 첫 틱에 점수로 들어갔습니다**.
+
+구간 계산은 `application/support/RatingCursorWindow`:
+
+```
+to   = now
+from = max( 커서 ?? 학기시작,  학기시작,  to - 7일 )
+```
+
+- 커서가 학기 시작보다 이르면 **학기 시작으로 클램프**합니다. 학회원이 아니던 기간의 풀이는 점수 대상이 아닙니다.
+- 명세상 한 구간은 최대 1일이라, 밀린 커서는 1일 단위로 나눠 순차 호출합니다. 소급 상한은 **7일**이고 초과분은 버립니다.
+- 정상 상태에서는 전원 커서가 같아 **그룹 1개 = 호출 1회**입니다. 신규 가입자(커서 `null`)와 복귀 회원만 별도 그룹이 됩니다.
+
+### 커서를 전진시키지 않는 경우
+
+명세가 "재조회해도 값이 불변"임을 보장하므로 재시도가 안전합니다. 다음 경우 커서를 그대로 둬 다음 틱에 다시 시도합니다.
+
+| 상황 | 범위 |
+|---|---|
+| `fetchSolvedStats` 호출 실패 | 그 그룹 전원 |
+| 응답 `missing_handles`에 포함 | 그 회원만 |
+| 반영 중 예외 | 그 회원만 |
+
+한 번 빠진 회원은 **그 그룹의 남은 구간에서도 제외**합니다. 1일차에 빠진 회원을 2일차에 반영하면 커서가 2일차 끝으로 전진해 1일차가 영구히 건너뛰어지기 때문입니다.
+
+### 트랜잭션 경계
+
+스케줄 메서드는 `@Transactional`이 **아닙니다**. 외부 호출이 트랜잭션 안에 있으면 네트워크 지연만큼 DB 커넥션을 붙잡습니다. 반영은 `RatingV2ScoreService`의 메서드 단위 트랜잭션에서 일어나며, 그래서 한 회원의 실패가 나머지를 말아먹지 않습니다.
+
+### `resetDailyStatus`는 존치
+
+06:00 크론은 외부 API와 무관하게 `dailyScore`와 `Streak` 4개 컬럼만 SET하는 순수 내부 작업입니다. 제거 대상이었던 것은 티어·문제 수 큐 2종뿐입니다.
 
 ## 학기 롤오버 (SemesterRolloverScheduler)
 
