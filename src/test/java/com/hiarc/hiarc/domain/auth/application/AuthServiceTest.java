@@ -41,8 +41,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 /**
  * {@link AuthService} 가드절 단위 테스트.
  *
- * <p>signup 은 더 이상 solved.ac 를 호출하지 않는다 — 소속 검증은 홍익대 이메일 인증이 대신하며, 핸들은 OIDC 로그인 시점에 확정된다. 그래서
- * {@code SolvedAcService} 목이 필요 없다(의존성 자체가 제거됨).
+ * <p>signup 은 외부 채점 서비스를 호출하지 않는다 — 소속 검증은 홍익대 이메일 인증이 대신하며, 핸들은 OIDC 로그인 시점에 확정된다. 그래서 이 테스트에는
+ * 외부 연동 목이 하나도 없다.
  */
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
