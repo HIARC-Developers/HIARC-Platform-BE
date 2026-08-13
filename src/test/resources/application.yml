@@ -91,9 +91,6 @@ cookie:
 aws:
   s3:
     bucket: test-bucket
-boj:
-  username: dummy
-  password: dummy
 linearsolve:
   partner:
     max-handles-per-request: 200
