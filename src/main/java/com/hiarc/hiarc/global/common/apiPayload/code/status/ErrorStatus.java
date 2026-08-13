@@ -36,10 +36,6 @@ public enum ErrorStatus implements BaseErrorCode {
     STUDENTID_CONFLICT(HttpStatus.CONFLICT, "MEMBER4008", "학번이 중복되었습니다."),
     MEMBER_NOT_REGULAR(HttpStatus.BAD_REQUEST, "MEMBER4009", "현재 학회원이 아닙니다."),
 
-    // solvedAC정보 불러오기 관련
-    OPEN_API_FAIL(HttpStatus.INTERNAL_SERVER_ERROR, "OPENAPI5001", "오픈 API 정보 불러오기 실패"),
-    BOJ_HANDLE_NOT_FOUND(HttpStatus.NOT_FOUND, "OPENAPI5002", "백준에서 핸들을 찾을 수 없습니다"),
-
     // 날짜 관련
     INVALID_DATE_FORMAT(HttpStatus.BAD_REQUEST, "DATE4001", "날짜 형식이 올바르지 않습니다."),
     DATE_NOT_FOUND(HttpStatus.NOT_FOUND, "DATE4002", "DATE entity가 존재하지 않습니다."),
@@ -148,10 +144,11 @@ public enum ErrorStatus implements BaseErrorCode {
     INVALID_JWT_TOKEN(HttpStatus.UNAUTHORIZED, "COMMON4012", "유효하지 않은 JWT 토큰입니다."),
     JWT_TOKEN_MISSING_FROM_COOKIE(HttpStatus.UNAUTHORIZED, "COMMON4013", "쿠키에서 JWT 토큰을 찾을 수 없습니다."),
 
-    // BOJ 관련 에러
+    // 과제 URL 관련 에러
     // BOJ4001~4003(핸들 미존재·홍익대 소속 없음·핸들 중복)은 solved.ac 소속 검증과 함께 제거됐다.
     // 소속 확인은 홍익대 이메일 인증(AUTH4011~)이, 핸들 중복은 OIDC 재바인딩 규칙이 대신한다.
-    INVALID_BOJ_PRACTICE_URL(HttpStatus.BAD_REQUEST, "BOJ4004", "유효하지 않은 백준 URL입니다."),
+    // 코드 문자열 BOJ4004 는 프론트가 분기에 쓸 수 있어 그대로 둔다 — 상수명·메시지만 LinearSolve 기준으로 고쳤다.
+    INVALID_ASSIGNMENT_URL(HttpStatus.BAD_REQUEST, "BOJ4004", "유효하지 않은 과제 URL입니다."),
 
     // Rating 도메인 에러
     RATING_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4001", "레이팅 엔티티가 존재하지 않습니다."),

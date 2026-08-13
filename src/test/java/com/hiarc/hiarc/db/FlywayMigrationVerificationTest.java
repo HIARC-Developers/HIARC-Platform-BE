@@ -315,7 +315,7 @@ class FlywayMigrationVerificationTest {
         }
 
         @Test
-        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V10 체인이 전부 적용된다")
+        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V11 체인이 전부 적용된다")
         void contextLoads() {
             assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
         }
@@ -334,11 +334,11 @@ class FlywayMigrationVerificationTest {
                     history.stream().map(row -> (String) row.get("version")).toList();
             assertThat(versions)
                     .as("클래스패스의 모든 마이그레이션이 순서대로 적용돼야 한다. " + "새 버전을 추가했다면 이 기대값도 함께 늘린다")
-                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
+                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11");
         }
 
         @Test
-        @DisplayName("V1 이 만든 스키마 위에 V2~V10 이 얹힌다")
+        @DisplayName("V1 이 만든 스키마 위에 V2~V11 이 얹힌다")
         void schemaChainIsComplete() {
             if (!tableExists("member")) {
                 fail("member 테이블이 없다 — V1 이 적용되지 않았다");
@@ -381,6 +381,14 @@ class FlywayMigrationVerificationTest {
             assertThat(indexExists("ux_event_score_v2_event_member")).isTrue();
             assertThat(tableExists("season_score")).isTrue();
             assertThat(tableExists("event_score")).as("구 점수 테이블도 아카이브다").isTrue();
+
+            // V11 의 결과 — lecture 에 인라인된 Assignment 의 파싱된 과제 ID 두 개.
+            // 백필하지 않으므로 값은 NULL 이다. 여기서는 컬럼 존재만 확인한다.
+            assertThat(columnExists("lecture", "required_assignment_id")).isTrue();
+            assertThat(columnExists("lecture", "practice_assignment_id")).isTrue();
+            assertThat(columnExists("lecture", "required_problem_url"))
+                    .as("URL 은 표시·수정용으로 남는다 — ID 컬럼이 URL 을 대체하지 않는다")
+                    .isTrue();
         }
 
         private boolean indexExists(String indexName) {

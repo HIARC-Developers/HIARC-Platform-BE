@@ -42,7 +42,7 @@ domain/study/
 
 - 모든 도메인이 모든 계층을 갖지는 않습니다. `auth`, `recruitment`, `schedule`은 자체 엔티티 없이 다른 도메인의 엔티티를 재사용합니다. 다만 `auth`는 엔티티 없이도 `domain/service/`를 가집니다 — 홍익대 이메일 허용 도메인 정책(`HongikEmailPolicy`)이 무상태 순수 규칙이라 서비스가 아니라 도메인 계층에 놓였습니다.
 - `domain/common/`에는 공유 요소가 있습니다: `BaseEntity`, `Attachment`, `Image`, `role/`(`MemberRole`, `AdminRole`), `status/`(`ActiveStatus`, `ApplicationStatus`), `vo/time/`(`DateRange`, `DateTimeRange`, `TimeRange`).
-- `global/` 구조: `common/apiPayload/`(응답 규격), `common/exception/`, `config/`, `security/`(`jwt/`, `oauth2/`, `cookie/`), `redis/`, `mail/`, `aws/`, `boj/`, `properties/`, `util/`.
+- `global/` 구조: `common/apiPayload/`(응답 규격), `common/exception/`, `config/`, `security/`(`jwt/`, `oauth2/`, `cookie/`), `redis/`, `mail/`, `aws/`, `linearsolve/`, `properties/`, `util/`.
 
 ### 도메인 간 통신
 

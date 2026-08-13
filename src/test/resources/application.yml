@@ -91,14 +91,6 @@ cookie:
 aws:
   s3:
     bucket: test-bucket
-  lambda:
-    functions:
-      scraper: dummy-scraper
-      solved-tier: dummy-solved-tier
-      solved-problem-stats: dummy-solved-problem-stats
-boj:
-  username: dummy
-  password: dummy
 linearsolve:
   partner:
     max-handles-per-request: 200

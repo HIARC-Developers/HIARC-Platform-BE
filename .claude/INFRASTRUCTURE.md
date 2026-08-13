@@ -58,7 +58,7 @@ spring:
 | `test` | **dev 서버** (주의: 테스트 코드용이 아님) | `ddl-auto: validate`, 쿠키명 `test-access`/`test-refresh`, Swagger 활성 |
 | `prod` | 운영 서버 | `ddl-auto: validate`, 쿠키명 `access`/`refresh`, **Swagger 비활성** |
 | `security` | (항상 포함) | LinearSolve OIDC 등록, `jwt.*`, `cookie.domain`, `hiarc.official-account.*`, `forward-headers-strategy: framework` |
-| `aws` | (항상 포함) | S3 버킷, Lambda 함수명 |
+| `aws` | (항상 포함) | S3 버킷 |
 | `modulith` | (항상 포함) | 이벤트 레지스트리 설정 |
 | `mail` | (항상 포함) | SMTP 접속 정보, 이메일 인증 정책값(`email-verification.*`) |
 | `linearsolve` | (항상 포함) | 파트너 API 자격증명(`client_credentials`), `spring.http.serviceclient.*`, 호출 제약(`linearsolve.partner.*`) |
@@ -88,7 +88,7 @@ spring:
 - `application-mail.yml` — SMTP + 이메일 인증 정책 (TTL·쿨다운·상한·허용 도메인)
 - `application-datasource.yml` — PostgreSQL + Redis (구 H2 설정은 주석 처리됨)
 - `application-prod.yml` / `application-test.yml` — 환경별 오버라이드
-- `application-aws.yml` — S3/Lambda
+- `application-aws.yml` — S3
 - `application-linearsolve.yml` — LinearSolve 파트너 API (자격증명·base URL·타임아웃·호출 제약)
 - `application-modulith.yml` — 이벤트 레지스트리
 
@@ -96,8 +96,10 @@ spring:
 
 모든 시크릿은 yml에서 `${ENV_VAR}` 참조로 주입되며, EC2에서는 컴포즈의 `env_file: .env`로 공급됩니다.
 
-기존: `POSTGRESQL_HOST/PORT/DATABASE/USER/PASSWORD`, `JWT_SECRET_KEY`, `COOKIE_DOMAIN`, `S3_BUCKET_NAME`, `LAMBDA_*_NAME`, `BOJ_USERNAME/PASSWORD`.
-(`GOOGLE_OAUTH2_CLIENT_ID/SECRET`은 Google 로그인 제거와 함께 **더 이상 사용하지 않습니다**.)
+기존: `POSTGRESQL_HOST/PORT/DATABASE/USER/PASSWORD`, `JWT_SECRET_KEY`, `COOKIE_DOMAIN`, `S3_BUCKET_NAME`.
+(`GOOGLE_OAUTH2_CLIENT_ID/SECRET`은 Google 로그인 제거와 함께, `LAMBDA_*_NAME`·`BOJ_USERNAME/PASSWORD`는
+Lambda·BOJ 연동 회수와 함께 **더 이상 사용하지 않습니다**. 배포 환경에서 제거하는 절차는
+`docs/linearsolve-scoreboard/OPERATIONS.md` 참고.)
 
 OIDC 개편으로 추가된 변수:
 

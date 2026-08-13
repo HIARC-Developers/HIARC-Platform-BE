@@ -6,7 +6,3 @@ spring:
 aws:
   s3:
     bucket: ${S3_BUCKET_NAME:}
-
-  lambda:
-    functions:
-      scraper: ${LAMBDA_SCRAPER_NAME:}

@@ -15,7 +15,6 @@ import com.hiarc.hiarc.domain.study.dto.StudyMemberDto;
 import com.hiarc.hiarc.domain.study.dto.request.*;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
-import com.hiarc.hiarc.global.boj.BojService;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
@@ -37,7 +36,6 @@ public class InstructorStudyService {
     private final SemesterRepository semesterRepository;
     private final LectureRepository lectureRepository;
     private final MemberUtil memberUtil;
-    private final BojService bojService;
     private final StudyGroupRepository studyGroupRepository;
     private final StudyAsyncService studyAsyncService;
 
@@ -227,14 +225,20 @@ public class InstructorStudyService {
                 .findByStudyAndRound(study, round)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ASSIGNED));
 
-        if (!lecture.isAssignmentUpdatable()) {
-            throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_UPDATABLE);
+        // 잠긴 과제도 재등록할 수 있다. 예전에는 여기서 isAssignmentUpdatable() 로 막았는데, 채점이 끝나면
+        // 잠기고 잠금을 푸는 코드가 어디에도 없어 그 회차 과제가 영구히 고정됐다 — 강사가 URL 을 잘못 넣고
+        // 채점을 돌린 순간 되돌릴 방법이 없었다. 재등록을 잠금 해제 경로로 삼아 순환을 닫는다.
+        Assignment assignment = lecture.getAssignment();
+        if (assignment == null) {
+            lecture.updateAssignment(Assignment.create(
+                    request.requiredProblemUrl(), request.practiceProblemUrl(), request.minProblemCount()));
+        } else {
+            // 새 객체로 갈아 끼우지 않고 기존 인스턴스를 갱신한다. 갈아 끼우면 isUpdatable 이 조용히 true 로
+            // 되살아나, 잠금 해제가 의도인지 사고인지 코드에서 구분되지 않는다 — openForUpdate() 로 명시한다.
+            assignment.updateDetails(
+                    request.requiredProblemUrl(), request.practiceProblemUrl(), request.minProblemCount());
+            assignment.openForUpdate();
         }
-
-        Assignment assignment = Assignment.create(
-                request.requiredProblemUrl(), request.practiceProblemUrl(), request.minProblemCount());
-
-        lecture.updateAssignment(assignment);
         lectureRepository.save(lecture);
     }
 
@@ -390,7 +394,7 @@ public class InstructorStudyService {
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
-    public void checkBojAssignmentStatus(Long studyId, Integer round) {
+    public void checkAssignmentStatus(Long studyId, Integer round) {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
@@ -404,6 +408,12 @@ public class InstructorStudyService {
             throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
         }
 
-        studyAsyncService.scrapeAndProcessAssignments(round, assignment, study);
+        // V11 이전에 등록된 과제는 파싱된 ID 가 없다. 채점은 @Async 라 거기서 실패하면 강사에게 아무것도 돌아가지
+        // 않으므로, 여기서 동기적으로 막아 "과제를 다시 등록하라"는 신호를 400 으로 준다.
+        if (assignment.getRequiredAssignmentId() == null || assignment.getPracticeAssignmentId() == null) {
+            throw new GeneralException(ErrorStatus.INVALID_ASSIGNMENT_URL);
+        }
+
+        studyAsyncService.fetchAndProcessAssignments(round, assignment, study);
     }
 }
