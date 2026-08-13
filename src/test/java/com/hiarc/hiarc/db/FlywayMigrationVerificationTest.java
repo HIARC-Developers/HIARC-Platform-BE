@@ -242,8 +242,12 @@ class FlywayMigrationVerificationTest {
      * <b>아무것도 없는 상태에서</b> 성립하는지를 본다 — 과거 {@code ddl-auto: update} 가 만들어 둔 객체에 우연히 기대는 마이그레이션은
      * 시나리오 A 를 통과해도 여기서 걸린다.
      *
-     * <p>{@code V1__baseline_schema.sql} 은 V7 시점 스키마 스냅샷이다. V2~V7 이 전부 멱등이라 빈 DB 에서 V1 이 전체를 만들고
-     * 나머지는 no-op 으로 지나간다.
+     * <p>{@code V1__baseline_schema.sql} 은 <b>Flyway 도입 직전(2026-08-05) 운영 스키마</b>다. 따라서 여기서는 V2~V7 이
+     * 전부 <b>실제로 실행된다</b> — V2 가 감사 컬럼을 붙이고, V3 가 {@code event_publication} 을 만들고, V4 가 OIDC 컬럼과
+     * 유니크 인덱스를 얹고, V6 가 {@code boj_handle} 을 개명하고, V7 이 함수 인덱스를 만든다.
+     *
+     * <p>그래서 이 시나리오가 통과한다는 것은 <b>"운영 스냅샷 + 전체 마이그레이션 = 현재 엔티티 매핑"</b> 이 성립한다는 뜻이다
+     * (Hibernate {@code ddl-auto: validate} 가 마지막에 검증한다).
      */
     @Nested
     @Tag("migration")
@@ -317,11 +321,11 @@ class FlywayMigrationVerificationTest {
             // V5 가 event_publication 에 얹은 상태 컬럼
             assertThat(columnExists("event_publication", "status")).isTrue();
 
-            // V6 의 결과 — 개명이 반영된 컬럼만 있고 옛 이름은 없어야 한다.
-            // (V1 이 이미 개명 후 스키마라 V6 는 no-op 이다. 그래도 최종 상태는 같아야 한다.)
+            // V6 의 결과 — V1 은 boj_handle 을 가진 pre-Flyway 스키마이므로,
+            // 여기서 개명이 실제로 수행돼야만 이 단언이 통과한다.
             assertThat(columnExists("member", "linear_solve_handle")).isTrue();
             assertThat(columnExists("member", "boj_handle"))
-                    .as("V1 은 V7 시점 스냅샷이라 boj_handle 이 존재해서는 안 된다")
+                    .as("V6 가 실제로 개명을 수행했어야 한다 — 옛 이름이 남아 있으면 rename 이 돌지 않은 것이다")
                     .isFalse();
             assertThat(columnExists("semester_member", "linear_solve_handle")).isTrue();
 

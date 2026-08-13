@@ -1,38 +1,37 @@
--- V1 — 베이스라인 스키마 (public 스키마 전체)
+-- V1 — 베이스라인 스키마 (Flyway 도입 직전 운영 스키마 전체)
 --
--- ⚠️ 출처: 이 파일은 "Flyway 도입 직전 운영 스키마" 가 아니다.
+-- 출처: db/schema.sql — 2026-08-05 운영 스냅샷. repo 밖·git 밖에 있는 파일이라
+--       이 마이그레이션이 사실상 유일한 추적본이다.
 --
---   원래 계획은 2026-08-05 pre-Flyway 덤프(db/schema.sql)를 쓰는 것이었으나 그 파일과
---   같은 시점 스냅샷 DB 가 모두 소실됐다. 대신 **V7 까지 적용된 로컬 검증 DB(dev 사본)의
---   스키마를 그대로 덤프**해 이 자리에 넣었다.
+--       이 스냅샷은 V2~V5 커밋(85778e1 = 08-06, 30d93a0 = 08-07)보다 앞선다.
+--       실제로 member 에 oauth_provider·email_verified_at 이 없고(V4 미반영),
+--       semester 에 감사 컬럼이 없고(V2), event_publication 이 없고(V3·V5),
+--       핸들 컬럼이 아직 boj_handle 이다(V6). 즉 진짜 pre-Flyway 상태다.
 --
---   그래도 성립하는 이유: V2~V7 이 전부 멱등이다.
---     V2 ADD COLUMN IF NOT EXISTS      V3 CREATE TABLE/INDEX IF NOT EXISTS
---     V4 ADD COLUMN / CREATE INDEX IF NOT EXISTS
---     V5 ADD COLUMN IF NOT EXISTS      V6 DO $$ ... IF EXISTS boj_handle
---     V7 CREATE UNIQUE INDEX IF NOT EXISTS
---   따라서 빈 DB 에서는 이 파일이 스키마 전체를 만들고 V2~V7 은 전부 no-op 으로 지나간다.
---   순서는 V1 → V2 → ... → V7 그대로 성립하며, 이후 V8+ 도 정상 적용된다.
+-- 이 파일 뒤에 V2~V7 이 **실제로 적용된다**(no-op 이 아니다).
+--   V2 semester·semester_member 감사 컬럼 8개 + FK 4개
+--   V3 event_publication 생성        V4 member OIDC 컬럼 2개 + ux_member_oauth
+--   V5 event_publication 상태 컬럼   V6 boj_handle -> linear_solve_handle
+--   V7 lower(linear_solve_handle) 유니크 인덱스
+-- 그 결과가 현재 엔티티 매핑과 일치하는지는 Hibernate ddl-auto: validate 가 검증한다
+-- (FlywayMigrationVerificationTest 시나리오 B).
 --
--- 어디에 쓰이나
---   · 빈 DB 부트스트랩 — 재해복구, 신규 환경(staging 등), 스크래치 검증
---   · FlywayMigrationVerificationTest 의 "시나리오 B"
+-- 누가 이 파일을 실행하나
+--   · 빈 DB 뿐이다 — 재해복구, 신규 환경(staging 등), 스크래치 검증.
+--   · dev·prod 에서는 **읽히지도 않는다.** application-datasource.yml 의
+--     baseline-version: 1 때문에 Flyway 가 version <= baseline 인 마이그레이션을
+--     체크섬을 읽기 전에 걸러낸다(실측 확인). 그쪽엔 이미 V1 BASELINE 행이 있다.
 --
---   dev·prod 에서는 **읽히지도 않는다.** application-datasource.yml 의
---   baseline-version: 1 때문에 Flyway 가 version <= baseline 인 마이그레이션을
---   체크섬을 읽기 전에 걸러낸다(실측 확인). 그쪽엔 이미 V1 BASELINE 행이 있다.
+-- 원본에서 걷어낸 것 3종 (그 외에는 한 글자도 고치지 않았다)
+--   ① \restrict / \unrestrict  — psql 메타커맨드라 Flyway 가 파싱하지 못한다.
+--                                 이것이 유일한 실질 blocker 였다.
+--   ② SET ... 헤더 전부
+--   ③ SELECT pg_catalog.set_config('search_path', '', false);
+--      ← 제일 위험하다. is_local=false 라 세션에 남아, 남겨 뒀다면 뒤따르는
+--        V2 의 unqualified ALTER TABLE semester 가 실패했을 것이다.
 --
--- 생성 방법 (다시 떠야 한다면)
---   docs/local-db/reset.sh && ./gradlew migrationTest      # 최신 버전까지 적용
---   docker exec local-pg pg_dump --schema-only --no-owner --no-privileges \
---     -n public --exclude-table=flyway_schema_history -U postgres -d postgres
---   그 뒤 아래 3종을 반드시 걷어낸다:
---     ① \restrict / \unrestrict  — psql 메타커맨드라 Flyway 가 파싱하지 못한다
---     ② SET ... 헤더 전부
---     ③ SELECT pg_catalog.set_config('search_path', '', false);
---        ← 이게 제일 위험하다. is_local=false 라 세션에 남아,
---          남겨 두면 뒤따르는 V2 의 unqualified ALTER TABLE semester 가 실패한다.
---   flyway_schema_history 는 --exclude-table 로 제외한다(Flyway 가 직접 관리).
+--   그대로 둔 것: public. 접두어, ALTER SEQUENCE ... OWNED BY 32건,
+--                ADD CONSTRAINT 44건(CHECK 포함).
 --
 -- 이 파일은 한 번 적용된 뒤에는 수정 금지 — 체크섬이 바뀌면 기동이 실패한다.
 
@@ -42,22 +41,7 @@
 
 
 -- Dumped from database version 17.10 (Debian 17.10-1.pgdg13+1)
--- Dumped by pg_dump version 17.10 (Debian 17.10-1.pgdg13+1)
-
-
---
--- Name: public; Type: SCHEMA; Schema: -; Owner: -
---
-
--- 새로 만든 DB 에도 public 은 이미 있다. 완전히 비어 있는 경우까지 대비해 멱등하게 둔다.
-CREATE SCHEMA IF NOT EXISTS public;
-
-
---
--- Name: SCHEMA public; Type: COMMENT; Schema: -; Owner: -
---
-
-COMMENT ON SCHEMA public IS 'standard public schema';
+-- Dumped by pg_dump version 18.4
 
 
 
@@ -212,23 +196,6 @@ ALTER SEQUENCE public.event_event_id_seq OWNED BY public.event.event_id;
 
 
 --
--- Name: event_publication; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.event_publication (
-    id uuid NOT NULL,
-    completion_date timestamp(6) with time zone,
-    event_type text,
-    listener_id text,
-    publication_date timestamp(6) with time zone,
-    serialized_event text,
-    status text,
-    completion_attempts integer DEFAULT 0,
-    last_resubmission_date timestamp(6) with time zone
-);
-
-
---
 -- Name: event_score; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -339,7 +306,7 @@ CREATE TABLE public.member (
     member_id bigint NOT NULL,
     absence_status character varying(255),
     admin_role character varying(255),
-    linear_solve_handle character varying(255),
+    boj_handle character varying(255),
     department character varying(255),
     email character varying(255),
     expected_activity character varying(500),
@@ -356,8 +323,6 @@ CREATE TABLE public.member (
     phone_address character varying(255),
     student_id character varying(255),
     rating_id bigint,
-    oauth_provider character varying(20) DEFAULT 'GOOGLE'::character varying NOT NULL,
-    email_verified_at timestamp(6) without time zone,
     CONSTRAINT member_absence_status_check CHECK (((absence_status)::text = ANY (ARRAY[('ENROLLED'::character varying)::text, ('ON_LEAVE'::character varying)::text, ('MILITARY_LEAVE'::character varying)::text]))),
     CONSTRAINT member_admin_role_check CHECK (((admin_role)::text = ANY (ARRAY[('PRESIDENT'::character varying)::text, ('VICE_PRESIDENT'::character varying)::text, ('SECRETARY'::character varying)::text, ('STAFF'::character varying)::text, ('NONE'::character varying)::text]))),
     CONSTRAINT member_grade_check CHECK (((grade)::text = ANY (ARRAY[('FRESHMAN'::character varying)::text, ('SOPHOMORE'::character varying)::text, ('JUNIOR'::character varying)::text, ('SENIOR'::character varying)::text, ('OVER'::character varying)::text]))),
@@ -506,10 +471,6 @@ CREATE TABLE public.semester (
     semester_status character varying(255),
     semester_type character varying(255),
     semester_year integer,
-    created_at timestamp(6) without time zone,
-    last_modified_at timestamp(6) without time zone,
-    created_member_id bigint,
-    modified_member_id bigint,
     CONSTRAINT semester_semester_status_check CHECK (((semester_status)::text = ANY (ARRAY[('PREPARING'::character varying)::text, ('PRE_OPEN'::character varying)::text, ('RECRUITING'::character varying)::text, ('IN_PROGRESS'::character varying)::text, ('CLOSED'::character varying)::text]))),
     CONSTRAINT semester_semester_type_check CHECK (((semester_type)::text = ANY (ARRAY[('FIRST'::character varying)::text, ('SECOND'::character varying)::text])))
 );
@@ -525,7 +486,7 @@ CREATE TABLE public.semester_member (
     admin_role character varying(255),
     admin_started_at date,
     application_status character varying(255),
-    linear_solve_handle character varying(255),
+    boj_handle character varying(255),
     department character varying(255),
     email character varying(255),
     grade character varying(255),
@@ -536,10 +497,6 @@ CREATE TABLE public.semester_member (
     student_id character varying(255),
     member_id bigint,
     semester_id bigint,
-    created_at timestamp(6) without time zone,
-    last_modified_at timestamp(6) without time zone,
-    created_member_id bigint,
-    modified_member_id bigint,
     CONSTRAINT semester_member_absence_status_check CHECK (((absence_status)::text = ANY (ARRAY[('ENROLLED'::character varying)::text, ('ON_LEAVE'::character varying)::text, ('MILITARY_LEAVE'::character varying)::text]))),
     CONSTRAINT semester_member_admin_role_check CHECK (((admin_role)::text = ANY (ARRAY[('PRESIDENT'::character varying)::text, ('VICE_PRESIDENT'::character varying)::text, ('SECRETARY'::character varying)::text, ('STAFF'::character varying)::text, ('NONE'::character varying)::text]))),
     CONSTRAINT semester_member_application_status_check CHECK (((application_status)::text = ANY (ARRAY[('PENDING_APPROVAL'::character varying)::text, ('APPROVED'::character varying)::text, ('REJECTED'::character varying)::text]))),
@@ -844,14 +801,6 @@ ALTER TABLE ONLY public.event
 
 
 --
--- Name: event_publication event_publication_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.event_publication
-    ADD CONSTRAINT event_publication_pkey PRIMARY KEY (id);
-
-
---
 -- Name: event_score event_score_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -956,27 +905,6 @@ ALTER TABLE ONLY public.study
 
 
 --
--- Name: ix_event_publication_completion; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_event_publication_completion ON public.event_publication USING btree (completion_date);
-
-
---
--- Name: ux_member_linear_solve_handle; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX ux_member_linear_solve_handle ON public.member USING btree (lower((linear_solve_handle)::text));
-
-
---
--- Name: ux_member_oauth; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX ux_member_oauth ON public.member USING btree (oauth_provider, oauth_id);
-
-
---
 -- Name: attachment fk12w0loi0ekay1jfqjjsw3362s; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -985,27 +913,11 @@ ALTER TABLE ONLY public.attachment
 
 
 --
--- Name: semester_member fk1lfiyyfnfny7y7f4uxwe1l98s; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.semester_member
-    ADD CONSTRAINT fk1lfiyyfnfny7y7f4uxwe1l98s FOREIGN KEY (created_member_id) REFERENCES public.member(member_id);
-
-
---
 -- Name: student fk445al81r3umky7e7wlkou8up1; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.student
     ADD CONSTRAINT fk445al81r3umky7e7wlkou8up1 FOREIGN KEY (member_id) REFERENCES public.member(member_id);
-
-
---
--- Name: semester fk57odx2efiqtwpovkfilb4x5c1; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.semester
-    ADD CONSTRAINT fk57odx2efiqtwpovkfilb4x5c1 FOREIGN KEY (created_member_id) REFERENCES public.member(member_id);
 
 
 --
@@ -1081,14 +993,6 @@ ALTER TABLE ONLY public.semester_member
 
 
 --
--- Name: semester_member fkk94huhos2kxpr213jls9k8w3j; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.semester_member
-    ADD CONSTRAINT fkk94huhos2kxpr213jls9k8w3j FOREIGN KEY (modified_member_id) REFERENCES public.member(member_id);
-
-
---
 -- Name: award fkkew62b71et9u3midpa3et68rc; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1110,14 +1014,6 @@ ALTER TABLE ONLY public.semester_member
 
 ALTER TABLE ONLY public.lecture
     ADD CONSTRAINT fklbyq2rb1l97n86ap8vffj0i5e FOREIGN KEY (study_id) REFERENCES public.study(study_id);
-
-
---
--- Name: semester fkm78rykle2e1of89ieimoo5551; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.semester
-    ADD CONSTRAINT fkm78rykle2e1of89ieimoo5551 FOREIGN KEY (modified_member_id) REFERENCES public.member(member_id);
 
 
 --

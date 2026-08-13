@@ -30,39 +30,39 @@ Flyway 마이그레이션. 기동 시 `FlywayMigrationInitializer` 가 `EntityMa
 
 ## V1 (베이스라인)
 
-`V1__baseline_schema.sql` 은 **public 스키마 전체를 만드는 파일**이다. 빈 DB 에서만 실행된다.
+`V1__baseline_schema.sql` = **Flyway 도입 직전(2026-08-05) 운영 스키마 전체**.
+출처는 `db/schema.sql` 로, repo 밖·git 밖에 있는 파일이라 **이 마이그레이션이 사실상 유일한
+추적본**이다.
 
+- **빈 DB 에서만 소비된다** — 재해복구, 신규 환경(staging 등), 스크래치 검증.
 - **dev·prod 에서는 읽히지도 않는다.** `baseline-version: 1` 때문에 Flyway 가
   `version <= baseline` 인 마이그레이션을 체크섬을 읽기 전에 걸러낸다(실측 확인). 그쪽엔
   이미 `V1 BASELINE` 행이 있다.
-- **빈 DB 에서만 소비된다** — 재해복구, 신규 환경(staging 등), 스크래치 검증.
-
-> ⚠️ 이 파일은 "Flyway 도입 직전 운영 스키마" 가 아니다. 원래 소스(2026-08-05 pre-Flyway
-> 덤프)가 소실돼 **V7 시점 스키마 스냅샷**으로 대체했다. 그래도 성립하는 이유는 V2~V7 이
-> 전부 멱등이기 때문이다 — 빈 DB 에서 V1 이 전체를 만들고 나머지는 no-op 으로 지나간다.
-> 자세한 경위는 파일 상단 주석 참고.
+- V1 뒤에 **V2~V7 이 실제로 적용된다**(no-op 이 아니다). 빈 DB 시나리오가 통과한다는 것은
+  **"운영 스냅샷 + 전체 마이그레이션 = 현재 엔티티 매핑"** 이 성립한다는 뜻이다.
 
 ### 다시 떠야 한다면
 
-엔티티 생성 DDL 로 대체하지 말 것 — 엔티티에 `@Table` 이 하나도 없어 물리명이 전부 Hibernate
-암묵 네이밍이고 MySQL → PostgreSQL 이관 이력도 있다. 실물 스키마를 덤프한다.
+원본이 있으면 그대로 복사한다. 없으면 **Flyway 도입 이전 시점 스냅샷**을 구해야 한다 —
+현재 운영 DB 를 뜨면 V2 이후가 이미 반영돼 있어 같은 파일이 되지 않는다.
 
-```bash
-docs/local-db/reset.sh && ./gradlew migrationTest   # 최신 버전까지 적용된 상태로 만든 뒤
-docker exec local-pg pg_dump --schema-only --no-owner --no-privileges \
-  -n public --exclude-table=flyway_schema_history -U postgres -d postgres
-```
+엔티티 생성 DDL 로 대체하지 말 것 — 엔티티에 `@Table` 이 하나도 없어 물리명이 전부 Hibernate
+암묵 네이밍이고 MySQL → PostgreSQL 이관 이력도 있다. 반드시 실물 스키마를 덤프한다.
 
 덤프에서 **반드시 걷어낼 것 3종**:
 
 | 대상 | 이유 |
 |---|---|
-| `\restrict` / `\unrestrict` | psql 메타커맨드라 **Flyway 가 파싱하지 못한다** |
+| `\restrict` / `\unrestrict` | psql 메타커맨드라 **Flyway 가 파싱하지 못한다** — 유일한 실질 blocker |
 | `SET ...` 헤더 전부 | 불필요 |
 | `SELECT pg_catalog.set_config('search_path', '', false);` | **제일 위험하다.** `is_local=false` 라 세션에 남아, 남겨 두면 뒤따르는 V2 의 unqualified `ALTER TABLE semester` 가 실패한다 |
 
-`CREATE SCHEMA public;` 은 `IF NOT EXISTS` 로 바꾼다 — 새로 만든 DB 에도 `public` 은 이미 있다.
-컨테이너 내부 `pg_dump` 를 쓰는 이유는 호스트(18.x)와 서버(17.x) 버전을 맞추기 위해서다.
+`CREATE SCHEMA public;` 이 들어 있으면 `IF NOT EXISTS` 로 바꾼다 — 새로 만든 DB 에도 `public` 은
+이미 있다. (2026-08-05 스냅샷에는 없다.)
+
+> **부득이하게 현재 스키마로 대체해야 한다면** 그것도 동작은 한다 — V2~V7 이 전부 멱등이라
+> 빈 DB 에서 V1 이 전체를 만들고 나머지가 no-op 으로 지나간다. 다만 그 경우 **빈 DB 시나리오가
+> V2~V7 을 한 줄도 실행하지 않게 되어** 검증 가치가 크게 떨어진다. 최후의 수단으로만 쓴다.
 
 ## 검증
 
