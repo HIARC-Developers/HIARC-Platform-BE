@@ -46,10 +46,14 @@ public class LectureCommandService {
         List<Student> students = studentRepository.findAllByStudy(before.getStudy());
         for (Student student : students) {
             WeeklyStatus assignment = student.getAssignment();
-            assignment.updateStatus(after.getRound(), assignment.isActive(before.getRound()));
-            assignment.updateStatus(before.getRound(), false);
             WeeklyStatus attendance = student.getAttendance();
-            attendance.updateStatus(after.getRound(), assignment.isActive(before.getRound()));
+            // 옮길 값은 before 비트를 지우기 전에 모두 읽어 둔다 — 지운 뒤 읽으면 항상 false 가 옮겨진다.
+            boolean assignmentDone = assignment.isActive(before.getRound());
+            boolean attended = attendance.isActive(before.getRound());
+
+            assignment.updateStatus(after.getRound(), assignmentDone);
+            assignment.updateStatus(before.getRound(), false);
+            attendance.updateStatus(after.getRound(), attended);
             attendance.updateStatus(before.getRound(), false);
         }
     }

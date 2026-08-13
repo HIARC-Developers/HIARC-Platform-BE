@@ -17,7 +17,6 @@ import com.hiarc.hiarc.support.fixture.StudyFixture;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -136,24 +135,7 @@ class LectureCommandServiceTest {
         }
 
         @Test
-        @DisplayName("출석 비트는 새 회차로 이동되지 않고 소실된다 — 현재 동작 고정(M2-4 이관 시 재검토)")
-        void attendanceBitIsDropped_pinnedCurrentBehavior() {
-            // LectureCommandService.moveWeeklyStatus:51이 attendance 대신 assignment.isActive(before)를 참조하는데,
-            // 그 시점에는 과제 비트가 이미 꺼져 있어 출석 비트가 항상 false로 복사된다.
-            Lecture before = lecture(study, 2);
-            Lecture after = lecture(study, 5);
-            student.updateAttendanceStatus(2, true);
-            when(studentRepository.findAllByStudy(study)).thenReturn(List.of(student));
-
-            lectureCommandService.moveWeeklyStatus(before, after);
-
-            assertThat(student.getAttendance().isActive(2)).isFalse();
-            assertThat(student.getAttendance().isActive(5)).isFalse();
-        }
-
-        @Test
-        @Disabled("M0-2에서 수정")
-        @DisplayName("[버그 재현] 출석 비트도 과제 비트처럼 새 회차로 이동해야 한다")
+        @DisplayName("출석 비트도 이전 회차에서 새 회차로 이동한다")
         void movesAttendanceBit() {
             Lecture before = lecture(study, 2);
             Lecture after = lecture(study, 5);
@@ -167,8 +149,7 @@ class LectureCommandServiceTest {
         }
 
         @Test
-        @Disabled("M0-2에서 수정")
-        @DisplayName("[버그 재현] 출석·과제 비트가 서로 섞이지 않고 각각 이동한다")
+        @DisplayName("출석·과제 비트는 서로 섞이지 않고 각각 이동한다")
         void movesAttendanceAndAssignmentIndependently() {
             Lecture before = lecture(study, 2);
             Lecture after = lecture(study, 5);
