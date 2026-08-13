@@ -34,7 +34,9 @@ class MemberTest {
             assertThat(member.getMemberRole()).isEqualTo(MemberRole.GUEST);
             assertThat(member.getAdminRole()).isEqualTo(AdminRole.NONE);
             assertThat(member.getIsSignupCompleted()).isFalse();
-            assertThat(member.getRating()).isNotNull();
+            assertThat(member.getRatingV2())
+                    .as("레이팅은 더 이상 cascade 로 딸려 오지 않는다 — MemberService 가 RatingV2 를 명시적으로 저장한다")
+                    .isNull();
         }
 
         @Test

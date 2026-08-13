@@ -3,12 +3,9 @@ package com.hiarc.hiarc.support;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Event;
-import com.hiarc.hiarc.domain.rating.domain.EventScore;
 import com.hiarc.hiarc.domain.rating.domain.EventScoreV2;
-import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.domain.Season;
-import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
 import com.hiarc.hiarc.domain.rating.domain.SeasonScoreV2;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -26,15 +23,15 @@ public final class EntityPersister {
 
     private EntityPersister() {}
 
-    /** 주어진 티어(→디비전)와 총점을 가진 REGULAR 회원 + Rating(cascade)을 영속화한다. */
+    /**
+     * REGULAR 회원을 영속화한다.
+     *
+     * <p>구 {@code Rating} 은 더 이상 cascade 로 딸려 오지 않으므로, 레이팅이 필요한 테스트는
+     * {@link #ratingV2(TestEntityManager, Member, Tier, int)} 를 이어서 부른다. 티어·총점 인자는 호출부의 의도를 읽기 쉽게
+     * 남겨 두지만 회원 자체에는 쓰이지 않는다.
+     */
     public static Member member(TestEntityManager em, String name, Tier tier, int totalScore) {
-        Member member = MemberFixture.regularNamed(name);
-        Rating rating = member.getRating();
-        rating.updateTierAndDivision(tier);
-        if (totalScore > 0) {
-            rating.increaseScore(totalScore);
-        }
-        return em.persistAndFlush(member);
+        return em.persistAndFlush(MemberFixture.regularNamed(name));
     }
 
     public static Semester semester(TestEntityManager em, int year) {
@@ -51,31 +48,10 @@ public final class EntityPersister {
                 "시즌", LocalDateTime.now().minusDays(1), LocalDateTime.now().plusDays(30), semester));
     }
 
-    public static SeasonScore seasonScore(TestEntityManager em, Season season, Member member, int score) {
-        SeasonScore seasonScore = SeasonScore.createSeasonScore(season, member.getRating());
-        if (score > 0) {
-            seasonScore.increaseScore(score);
-        }
-        return em.persistAndFlush(seasonScore);
-    }
-
     public static Event event(TestEntityManager em, Season season) {
         return em.persistAndFlush(Event.createEvent(
                 "이벤트", 2, LocalDateTime.now().minusDays(1), LocalDateTime.now().plusDays(30), season));
     }
-
-    public static EventScore eventScore(TestEntityManager em, Event event, Member member, int score) {
-        EventScore eventScore = EventScore.createEventScore(event, member.getRating());
-        if (score > 0) {
-            eventScore.increaseScore(score);
-        }
-        return em.persistAndFlush(eventScore);
-    }
-
-    // --- 레이팅 v2 ---
-    //
-    // 구 헬퍼와 나란히 둔다. 전환이 끝날 때까지 두 그래프가 공존하고(구 3테이블은 아카이브),
-    // 두 벌을 같은 파일에서 보면 "무엇이 무엇으로 바뀌었는지" 가 드러난다.
 
     /** 주어진 티어(→디비전)와 총점을 가진 {@link RatingV2} 를 영속화한다. {@code member} 는 이미 영속 상태여야 한다. */
     public static RatingV2 ratingV2(TestEntityManager em, Member member, Tier tier, int totalScore) {

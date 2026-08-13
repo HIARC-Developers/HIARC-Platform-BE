@@ -24,8 +24,8 @@ public record MemberProfileResponse(
         return new MemberProfileResponse(
                 member.getLinearSolveHandle(),
                 member.getName(),
-                member.getRating() != null ? member.getRating().getDivision() : null,
-                member.getRating() != null ? member.getRating().getTier() : null,
+                member.getRatingV2() != null ? member.getRatingV2().getDivision() : null,
+                member.getRatingV2() != null ? member.getRatingV2().getTier() : null,
                 member.getIntroduction(),
                 rating,
                 streak,

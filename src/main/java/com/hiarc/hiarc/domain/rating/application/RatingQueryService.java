@@ -7,15 +7,12 @@ import com.hiarc.hiarc.domain.member.dto.MemberRatingRecordDto;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.EventScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
-import com.hiarc.hiarc.domain.rating.dao.SeasonScoreRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.EventScoreV2;
-import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.domain.Season;
-import com.hiarc.hiarc.domain.rating.domain.SeasonScore;
 import com.hiarc.hiarc.domain.rating.domain.SeasonScoreV2;
 import com.hiarc.hiarc.domain.rating.dto.StreakInfoDto;
 import java.util.ArrayList;
@@ -31,7 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class RatingQueryService {
 
     private final SeasonRepository seasonRepository;
-    private final SeasonScoreRepository seasonScoreRepository;
     private final EventRepository eventRepository;
     private final SeasonScoreV2Repository seasonScoreV2Repository;
     private final EventScoreV2Repository eventScoreV2Repository;
@@ -45,63 +41,6 @@ public class RatingQueryService {
     public Optional<Event> getCurrentEvent() {
         return eventRepository.findAll().stream().filter(Event::isInProgress).findFirst();
     }
-
-    @Transactional
-    public MemberRatingDto getMemberRatingDto(Rating rating) {
-        Integer currentSeasonScore = getCurrentSeason()
-                .flatMap(season -> seasonScoreRepository.findByRatingAndSeason(rating, season))
-                .map(SeasonScore::getScore)
-                .orElse(null); // null 대신 기본값(예: 0) 가능
-
-        List<SeasonScore> seasonScores = seasonScoreRepository.findAllByRating(rating).stream()
-                .filter(seasonScore -> seasonScore.getSeason().getSeasonStatus() == ActiveStatus.CLOSED)
-                .toList();
-
-        List<MemberRatingRecordDto> ratingRecords = getMemberTop10RatingRecords(seasonScores);
-
-        return new MemberRatingDto(currentSeasonScore, rating.getTotalScore(), rating.getDailyScore(), ratingRecords);
-    }
-
-    @Transactional
-    public StreakInfoDto getStreakInfoDto(Rating rating) {
-        return StreakInfoDto.of(rating.getStreak(), getCurrentSeason().orElse(null));
-    }
-
-    private List<MemberRatingRecordDto> getMemberTop10RatingRecords(List<SeasonScore> seasonScores) {
-        List<MemberRatingRecordDto> memberTop10RatingRecords = new ArrayList<>();
-        for (SeasonScore seasonScore : seasonScores) {
-            if (seasonScore.getRanking() == null) {
-                updateSeasonRanking(seasonScore.getSeason(), seasonScore.getDivision());
-            }
-            if (seasonScore.getRanking() <= 10) {
-                memberTop10RatingRecords.add(MemberRatingRecordDto.from(seasonScore));
-            }
-        }
-        return memberTop10RatingRecords;
-    }
-
-    // 랭킹 미산정 시즌 점수의 지연 채움(lazy-fill) — 호출 트랜잭션(getMemberRatingDto) 안에서 변이가 일어난다.
-    private void updateSeasonRanking(Season season, Division division) {
-        List<SeasonScore> seasonScores =
-                seasonScoreRepository.findAllBySeasonAndDivisionOrderByScoreDesc(season, division);
-
-        int ranking = 1;
-        int prevScore = Integer.MIN_VALUE; // 존재할 수 없는 점수 값
-        int count = 0;
-
-        for (SeasonScore seasonScore : seasonScores) {
-            count++;
-            if (seasonScore.getScore() != prevScore) {
-                ranking = count;
-                prevScore = seasonScore.getScore();
-            }
-            seasonScore.updateRanking(ranking);
-        }
-    }
-
-    // --- v2 ---
-    //
-    // 구 메서드와 나란히 둔다. 호출자 전환은 M3-4 이고, 그 뒤 구 메서드는 참조가 0 이 된다.
 
     /**
      * 프로필의 레이팅 블록 — v2.
@@ -128,7 +67,7 @@ public class RatingQueryService {
                 currentSeasonScore,
                 rating.getTotalScore(),
                 rating.getDailyScore(),
-                getMemberTop10RatingRecordsV2(closedSeasonScores));
+                getMemberTop10RatingRecords(closedSeasonScores));
     }
 
     @Transactional
@@ -136,11 +75,11 @@ public class RatingQueryService {
         return StreakInfoDto.of(rating.getStreak(), getCurrentSeason().orElse(null));
     }
 
-    private List<MemberRatingRecordDto> getMemberTop10RatingRecordsV2(List<SeasonScoreV2> seasonScores) {
+    private List<MemberRatingRecordDto> getMemberTop10RatingRecords(List<SeasonScoreV2> seasonScores) {
         List<MemberRatingRecordDto> records = new ArrayList<>();
         for (SeasonScoreV2 seasonScore : seasonScores) {
             if (seasonScore.getRanking() == null) {
-                updateSeasonRankingV2(seasonScore.getSeason(), seasonScore.getDivision());
+                updateSeasonRanking(seasonScore.getSeason(), seasonScore.getDivision());
             }
             if (seasonScore.getRanking() != null && seasonScore.getRanking() <= 10) {
                 records.add(MemberRatingRecordDto.from(seasonScore));
@@ -154,7 +93,7 @@ public class RatingQueryService {
      *
      * <p>{@code division} 이 {@code null} 인 점수는 건너뛴다. 디비전 스냅샷이 아직 확정되지 않은 행이라 어느 랭킹에 속하는지 알 수 없다.
      */
-    private void updateSeasonRankingV2(Season season, Division division) {
+    private void updateSeasonRanking(Season season, Division division) {
         if (division == null) {
             return;
         }

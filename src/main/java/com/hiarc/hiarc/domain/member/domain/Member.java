@@ -2,7 +2,6 @@ package com.hiarc.hiarc.domain.member.domain;
 
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
-import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.security.oauth2.OidcMemberInfo;
@@ -56,10 +55,6 @@ public class Member {
 
     private String introduction;
 
-    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-    @JoinColumn(name = "rating_id")
-    private Rating rating;
-
     /**
      * 레이팅 v2 역참조. FK({@code rating_v2.member_id})는 {@link RatingV2} 가 소유한다.
      *
@@ -72,6 +67,9 @@ public class Member {
      * 비용이며, 대신 <b>레이팅 조회에 별도 왕복이 필요 없어지는</b> 이득과 맞바꾼다.
      *
      * <p>이 필드로 값을 바꾸지 않는다. 생성·저장은 {@code RatingV2Repository} 를 통한다.
+     *
+     * <p><b>구 {@code rating} 매핑은 제거됐다.</b> {@code member.rating_id} 컬럼과 데이터는 DB 에 그대로 남아 있다 — 아카이브
+     * 테이블로 가는 연결고리다. Hibernate {@code validate} 는 매핑되지 않은 여분 컬럼을 문제 삼지 않는다.
      */
     @OneToOne(mappedBy = "member", fetch = FetchType.LAZY)
     private RatingV2 ratingV2;
@@ -147,7 +145,6 @@ public class Member {
             Boolean isDoubleMajor,
             AbsenceStatus absenceStatus,
             String introduction,
-            Rating rating,
             List<String> languagesList,
             String languageLevel,
             List<String> motivationsList,
@@ -168,7 +165,6 @@ public class Member {
         this.isDoubleMajor = isDoubleMajor;
         this.absenceStatus = absenceStatus;
         this.introduction = introduction;
-        this.rating = rating;
         this.setLanguagesList(languagesList);
         this.languageLevel = languageLevel;
         this.setMotivationsList(motivationsList);
@@ -189,7 +185,6 @@ public class Member {
                 .memberRole(MemberRole.GUEST)
                 .adminRole(AdminRole.NONE)
                 .isSignupCompleted(false)
-                .rating(Rating.createEmptyRating())
                 .build();
     }
 

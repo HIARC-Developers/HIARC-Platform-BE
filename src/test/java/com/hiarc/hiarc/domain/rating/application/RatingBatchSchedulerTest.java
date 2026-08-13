@@ -419,13 +419,6 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
                 .as("이 크론이 없으면 일일 점수가 리셋되지 않아 스트릭 판정이 무너진다")
                 .isZero();
         assertThat(reloaded.getTotalScore()).as("총점은 건드리지 않는다").isEqualTo(50);
-        assertThat(memberRepository
-                        .findById(member.getId())
-                        .orElseThrow()
-                        .getRating()
-                        .getDailyScore())
-                .as("구 rating 테이블은 아카이브다 — 더 이상 갱신하지 않는다")
-                .isZero();
     }
 
     @Test
