@@ -13,6 +13,7 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.boj.BojService;
 import com.hiarc.hiarc.global.boj.dto.BojAssignmentScoreboardDto;
 import com.hiarc.hiarc.global.boj.dto.BojScoreboardResponseDto;
+import com.hiarc.hiarc.support.fixture.AssignmentFixture;
 import com.hiarc.hiarc.support.fixture.StudyFixture;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -47,8 +48,8 @@ import org.springframework.scheduling.annotation.Async;
 class StudyAsyncServiceTest {
 
     private static final Integer ROUND = 3;
-    private static final String REQUIRED_URL = "https://boj.example/group/required";
-    private static final String PRACTICE_URL = "https://boj.example/group/practice";
+    private static final String REQUIRED_URL = AssignmentFixture.REQUIRED_URL;
+    private static final String PRACTICE_URL = AssignmentFixture.PRACTICE_URL;
 
     @Mock
     private BojService bojService;
@@ -112,23 +113,10 @@ class StudyAsyncServiceTest {
         inOrder.verify(studyAssignmentService).updateAssignmentStatus(any(), any(), any(), any());
     }
 
-    /**
-     * 현 동작: URL 검증이 전혀 없다.
-     *
-     * <p>과제가 URL 없이 만들어졌으면 {@code null} 이 그대로 스크래핑으로 넘어간다. 여기서 막지 않는다는 사실 자체를 고정한다 —
-     * 교체 이슈가 검증을 넣기로 하면 이 테스트가 깨져 <b>의도된 변경</b>임을 드러낸다.
-     */
-    @Test
-    @DisplayName("URL 이 null 이어도 그대로 넘긴다 (검증 없음)")
-    void passesNullUrlsThrough() {
-        Study study = StudyFixture.withId(1L);
-        Assignment assignment = Assignment.create(null, null, 0);
-        when(bojService.scrapeBojAssignmentScoreboards(null, null)).thenReturn(scoreboards());
-
-        studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment, study);
-
-        verify(bojService).scrapeBojAssignmentScoreboards(null, null);
-    }
+    // 여기 있던 passesNullUrlsThrough("URL 이 null 이어도 그대로 넘긴다 — 검증 없음")는 삭제됐다.
+    // 그 테스트가 고정하던 "검증이 전혀 없다"는 현 동작을 M0-3 이 의도적으로 바꿨다 — Assignment.create 가
+    // 등록 시점에 URL 을 파싱하므로 URL 없는 과제는 애초에 만들어지지 않는다.
+    // 대체 검증은 AssignmentTest 로 옮겼다(등록 시점 거부).
 
     /**
      * 현 동작: 스크래핑이 실패하면 채점은 아예 일어나지 않는다.

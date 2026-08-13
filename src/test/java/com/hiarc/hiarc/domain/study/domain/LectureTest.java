@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.study.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hiarc.hiarc.support.fixture.AssignmentFixture;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -87,7 +88,7 @@ class LectureTest {
         void updatableAssignment() {
             Lecture lecture = newLecture();
 
-            lecture.updateAssignment(Assignment.create("req", "prac", 3));
+            lecture.updateAssignment(AssignmentFixture.create());
 
             assertThat(lecture.isAssignmentExist()).isTrue();
             assertThat(lecture.isAssignmentUpdatable()).isTrue();
@@ -97,7 +98,7 @@ class LectureTest {
         @DisplayName("과제가 존재하고 lockUpdate()되면 수정 불가하다")
         void nonUpdatableAssignment() {
             Lecture lecture = newLecture();
-            Assignment assignment = Assignment.create("req", "prac", 3);
+            Assignment assignment = AssignmentFixture.create();
             assignment.lockUpdate();
             lecture.updateAssignment(assignment);
 
@@ -107,7 +108,7 @@ class LectureTest {
         @Test
         @DisplayName("잠긴 과제를 openForUpdate()하면 다시 수정 가능하다")
         void reopenAssignment() {
-            Assignment assignment = Assignment.create("req", "prac", 3);
+            Assignment assignment = AssignmentFixture.create();
             assignment.lockUpdate();
 
             assignment.openForUpdate();
@@ -119,7 +120,7 @@ class LectureTest {
         @DisplayName("과제를 제거하면 더 이상 존재하지 않는다")
         void removeAssignment() {
             Lecture lecture = newLecture();
-            lecture.updateAssignment(Assignment.create("req", "prac", 3));
+            lecture.updateAssignment(AssignmentFixture.create());
 
             lecture.removeAssignment();
 

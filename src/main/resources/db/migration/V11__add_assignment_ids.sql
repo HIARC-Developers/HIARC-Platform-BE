@@ -1,0 +1,31 @@
+-- lecture 에 LinearSolve 과제 ID 두 개를 추가한다
+--
+-- 왜 필요한가
+--   과제 채점이 BOJ 스크래핑에서 LinearSolve 스코어보드 조회로 바뀐다.
+--   스코어보드는 GET /assignments/{id}/scoreboard 로 조회하므로 과제 ID 가 필요하다.
+--   지금 lecture 가 들고 있는 것은 스터디장이 붙여 넣은 URL 문자열뿐이다.
+--
+-- 왜 URL 을 두고 컬럼을 더하는가
+--   URL 은 스터디장이 복사해 등록하는 운영 플로우와 화면 표시에 그대로 쓴다.
+--   파싱은 등록 시점에 1회 하고 결과를 여기 저장한다 — 채점은 @Async 경로라
+--   그 시점에 파싱이 실패하면 예외가 아무에게도 도달하지 않는다.
+--
+-- Assignment 는 @Embeddable 이라 lecture 테이블에 인라인된다 (V1 baseline 269-270 참고).
+--
+-- 기존 행은 NULL 이다
+--   백필하지 않는다. 과거 URL 이 LinearSolve 형식(?assignment=/?event=)이라는 보장이 없고,
+--   잘못 파싱한 ID 로 조용히 오채점하는 것보다 명시적으로 실패하는 편이 낫다.
+--   해당 회차는 채점 시 INVALID_ASSIGNMENT_URL 로 실패하며, 강사가 과제를 다시 등록하면 채워진다.
+--
+--   로컬 검증 DB(dev 사본) 실측: lecture 48건 중 required_problem_url 이 NOT NULL 인 것은 1건.
+--   나머지 47건은 애초에 과제가 등록돼 있지 않아 재등록 대상이 아니다.
+--   배포 전 운영 DB 에서 다시 확인할 것:
+--     SELECT count(*) FROM lecture WHERE required_problem_url IS NOT NULL;
+--
+-- 길이는 varchar(255)
+--   URL 컬럼과 같은 폭이다. 명세상 값은 UUID(36자)지만 v0.4 초안이라 여유를 둔다.
+--
+-- 멱등: IF NOT EXISTS. additive 라 롤백해도 무해하다.
+
+ALTER TABLE lecture ADD COLUMN IF NOT EXISTS required_assignment_id character varying(255);
+ALTER TABLE lecture ADD COLUMN IF NOT EXISTS practice_assignment_id character varying(255);

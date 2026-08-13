@@ -15,6 +15,7 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.boj.dto.BojAssignmentScoreboardDto;
 import com.hiarc.hiarc.global.boj.dto.BojScoreboardResponseDto;
 import com.hiarc.hiarc.global.boj.dto.ScoreboardUserDto;
+import com.hiarc.hiarc.support.fixture.AssignmentFixture;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.StudyFixture;
 import java.time.LocalDateTime;
@@ -94,7 +95,7 @@ class StudyAssignmentServiceTest {
 
     private Assignment assignment() {
         if (assignment == null) {
-            assignment = Assignment.create("required-url", "practice-url", MIN_PRACTICE);
+            assignment = AssignmentFixture.create(MIN_PRACTICE);
         }
         return assignment;
     }

@@ -21,6 +21,7 @@ import com.hiarc.hiarc.global.boj.BojService;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
+import com.hiarc.hiarc.support.fixture.AssignmentFixture;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.StudyFixture;
 import java.time.LocalDateTime;
@@ -222,8 +223,7 @@ class InstructorStudyServiceTest {
         void assignmentNotUpdatable() {
             Study study = StudyFixture.recruiting();
             Lecture lecture = lecture();
-            Assignment assignment = Assignment.create("req", "prac", 3);
-            assignment.lockUpdate();
+            Assignment assignment = AssignmentFixture.locked();
             lecture.updateAssignment(assignment);
             when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
