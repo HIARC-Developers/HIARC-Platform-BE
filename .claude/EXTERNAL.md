@@ -110,7 +110,7 @@ aws:
 
 서버-투-서버 REST 호출입니다.
 
-**호출자는 둘입니다** — 레이팅 배치와 스터디 과제 채점.
+**호출자는 넷입니다** — 레이팅 배치, 스터디 과제 채점, 스터디 프로비저닝, 공지 동기화.
 
 `RatingBatchScheduler`가 15분마다 두 메서드를 부릅니다 ([SCHEDULER.md](SCHEDULER.md)):
 
@@ -125,13 +125,36 @@ aws:
 |---|---|---|
 | `fetchScoreboard(assignmentId)` | 스터디 과제 채점 | **회차당 2회** — 필수·선택 문제셋이 LinearSolve 에서 과제 2건이다. 과제 ID는 등록 시점에 URL에서 파싱해 `Assignment`에 저장해 둔다 |
 
-공지 경로(`notices`)와 스터디 동기화(`studies`)는 아직 호출자가 없습니다 — 이후 이슈에서 붙습니다.
+`StudyProvisionEventListener`가 스터디 구성 변경 이벤트마다 부릅니다 ([EVENT.md](EVENT.md)):
+
+| 호출 | 목적 | 비고 |
+|---|---|---|
+| `createStudy(request)` | 스터디·조·스터디원 최초 생성 | `external_id`(우리 study id) 기준 **멱등** — 재시도해도 중복 생성되지 않습니다 |
+| `syncStudyMembers(studyId, request)` | 조 편성·명단 갱신 | ⚠️ **full-sync.** 보낸 명단이 최종 상태가 되고 빠진 사람은 스터디에서 **제외**됩니다. 항상 전체 명단을 재구성해 보내야 합니다 (`StudyRosterAssembler`) |
+
+`AnnouncementSyncEventListener`가 공지 변경 이벤트마다 부릅니다:
+
+| 호출 | 목적 | 비고 |
+|---|---|---|
+| `upsertNotice(studyId, externalId, request)` | 스터디 공지 생성·갱신 | `externalId`는 **우리 공지 id**이자 멱등 키 |
+| `deleteNotice(studyId, externalId)` | 공지 회수 | 삭제·비공개 전환·스터디 공지 해제가 모두 여기로 |
+
+> **경로의 `studyId`는 우리 id가 아닙니다.** `createStudy` 응답으로 받은 LinearSolve의 `study_id`이며
+> `Study.linearSolveStudyId`에 저장해 둡니다. 공지 경로도 같은 값을 씁니다.
+
+> **공지는 하이아크가 원본입니다.** 단방향 push만 하고 LinearSolve에서 읽어오지 않습니다 — **조회 API가 없습니다.**
+> 따라서 무엇이 올라가 있는지는 `Announcement`의 동기화 상태(`linear_solve_*` 컬럼)가 유일한 근거이고,
+> LinearSolve 화면에서의 수정을 막는 팀 설정 토글이 전제 조건입니다 (`docs/linearsolve-study-sync/OPERATIONS.md`).
+
+**재시도**: 두 리스너 모두 실패 시 예외를 던져 `event_publication` 미완료로 남기고 `EventRetryManager`의 재시도를
+받습니다. 단 재시도해도 결과가 같은 오류(`LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH` 등)는 `LinearSolveRetryPolicy`가
+걸러 내 무한 재제출을 막습니다 — 분류표는 [EVENT.md](EVENT.md) 「핸들러 멱등 규칙」 4번.
 
 | 구성요소 | 역할 |
 |---|---|
 | `global/linearsolve/LinearSolvePartnerService` | **도메인이 쓰는 유일한 진입점**. 제약 검증·분할 병합·누락 핸들 처리·응답 스키마 검증 |
 | `global/linearsolve/api/` | `@HttpExchange` 인터페이스 4종 (users · scoreboard · studies · notices). 도메인에서 직접 주입하지 마세요 |
-| `global/linearsolve/support/` | `LinearSolveErrorHandler`(오류 변환), `LinearSolveRequestGuard`(사전 검증·청크), `LinearSolveRateLimitLogger`, `LinearSolveJsonMappers`(snake_case) |
+| `global/linearsolve/support/` | `LinearSolveErrorHandler`(오류 변환), `LinearSolveRequestGuard`(사전 검증·청크), `LinearSolveRateLimitLogger`, `LinearSolveJsonMappers`(snake_case), `LinearSolveRetryPolicy`(재시도 가치 판정) |
 | `global/config/LinearSolveClientConfig` | `@ImportHttpServices` 그룹 등록 + 토큰 인증 + 컨버터·에러 핸들러 배선 |
 
 ### 인증 — `client_credentials`

@@ -32,7 +32,10 @@ domain/study/
 ├── api/            AdminStudyController, CommonStudyController,
 │                   InstructorStudyController, StudentStudyController, StudyExcelController
 ├── application/    AdminStudyService, CommonStudyService, InstructorStudyService,
-│                   StudentStudyService, StudyAsyncService, StudyExcelService, StudyPermissionEvaluator
+│                   StudentStudyService, StudyAsyncService, StudyExcelService, StudyPermissionEvaluator,
+│                   LectureCommandService, StudyProvisionService
+│   ├── handler/    StudyProvisionEventListener (외부 연동 — LinearSolve)
+│   └── support/    AssignmentUrlParser, StudyRosterAssembler
 ├── dao/            StudyRepository(+Custom/+Impl), StudentRepository(+Custom/+Impl),
 │                   LectureRepository, StudyGroupRepository
 ├── domain/         Study, Student, Lecture, Assignment, StudyGroup, StudyRecruitment
@@ -51,10 +54,28 @@ domain/study/
 - 크로스 모듈 **조회**는 다른 모듈의 리포지토리/QueryService를 직접 호출합니다 (사유 주석 권장).
 - 크로스 모듈 **상태 전파(쓰기)**는 Spring Modulith 이벤트 레지스트리 기반 도메인 이벤트로 처리합니다 —
   `domain/<ctx>/domain/event/`의 record 발행 → `application/handler/*EventHandler`의 `@ApplicationModuleListener`가 수신.
+  핸들러 이름은 성격에 따라 갈립니다 — 크로스 도메인 내부 전파는 `*EventHandler`, **외부 시스템 연동은 `*EventListener`**
+  (`StudyProvisionEventListener`, `AnnouncementSyncEventListener`).
 - 구 `global/util` 공유 커널은 해체되어 각 모듈로 이동했습니다: `SemesterQueryService`(semester),
   `RatingQueryService`/`RatingScoreService`(rating), `StudyAssignmentService`/`LectureCommandService`(study),
   `RecruitmentValidator`(recruitment). **`global/util`에는 SecurityContext 현재 사용자 조회기인 `MemberUtil`만 잔류**합니다.
 - `@Async` 사용처는 `StudyAsyncService`와 `@ApplicationModuleListener` 핸들러입니다.
+
+#### 회차(`Lecture`) 소유권 — announcement → study
+
+`Lecture`는 study 도메인의 엔티티지만, 회차를 만드는 컨트롤러가 따로 없어 **생명주기가 오랫동안 announcement
+쪽에 흩어져 있었습니다.** 회차는 지금도 STUDY 타입 공지를 `lectureRound`와 함께 생성·수정할 때만 만들어집니다.
+
+이제 명령은 전부 `LectureCommandService`(study)가 소유하고, `AdminAnnounceService`는 **위임만** 합니다:
+
+```
+[before]  AdminAnnounceService ──직접──> Lecture.create / lectureRepository.save / delete
+[after]   AdminAnnounceService ──위임──> LectureCommandService.createLecture / deleteLecture / moveWeeklyStatus
+```
+
+`AdminAnnounceService`에서 `LectureRepository` 주입이 사라졌습니다 — announcement 모듈은 더 이상 회차를 직접
+만들거나 지우지 않습니다. **API 계약(URL·요청·응답)은 한 글자도 바뀌지 않았습니다**(클라이언트 무변경이 전제였습니다).
+따라서 announcement → study 방향은 여전히 쓰기를 포함하지만, 그 쓰기가 **service 경계 하나로 좁혀졌습니다.**
 
 ---
 

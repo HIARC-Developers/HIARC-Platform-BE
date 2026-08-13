@@ -267,8 +267,8 @@ Modulith의 `ApplicationModules.verify()`는 순환을 허용하지 않으므로
 
 | 방향 | 성격 | 비고 |
 |---|---|---|
-| announcement → study | 읽기(권한 검사·조회) + 쓰기(LectureCommandService 호출) | 공지가 스터디에 종속되는 도메인 관계 |
-| study → announcement | **읽기만** (공지 목록·상세 조합) | 쓰기는 M5에서 announcement로 이관 완료 |
+| announcement → study | 읽기(권한 검사·조회) + 쓰기(**`LectureCommandService` 위임만**) | 공지가 스터디에 종속되는 도메인 관계. 이슈 4에서 `LectureRepository` 직접 주입을 제거해 쓰기 경로를 서비스 하나로 좁혔다 |
+| study → announcement | **읽기만** (공지 목록·상세 조합, 프로비저닝 직후 밀린 공지 id 조회) | 쓰기는 M5에서 announcement로 이관 완료. 공지 동기화도 직접 쓰지 않고 `AnnouncementSyncRequestedEvent` 발행으로 위임한다 |
 | member ← semester | 이벤트 (Semester*Event 3종) | 등급 파생은 member 모듈 핸들러가 소유 |
 | member → semester | `SemesterMember` 직접 쓰기 + semester 컨텍스트 이벤트 **발행** | `AdminMemberService`가 학기별 운영진 직책을 기록하고, `Member` 반영은 이벤트로 위임 |
 | study → semester | `SemesterMember` 생성 + 이벤트 **발행** | 스터디장 자동 승급 (`AdminStudyService`) |
