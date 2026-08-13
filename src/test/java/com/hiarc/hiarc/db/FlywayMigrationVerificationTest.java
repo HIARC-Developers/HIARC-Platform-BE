@@ -200,6 +200,35 @@ class FlywayMigrationVerificationTest {
         }
 
         /**
+         * V10 백필 검증. <b>실데이터가 든 dev 사본에서만 의미가 있다</b> — 빈 DB(시나리오 B)에서는 양쪽 다 0 이라 자명하게 통과한다.
+         *
+         * <p>행 수를 상수(343)로 박지 않는 이유: 사본을 다시 뜨면 회원 수가 달라진다. 고정하려는 성질은 "343 건" 이 아니라 <b>"빠짐없이 만들어졌다"</b>
+         * 이므로 member 테이블과 대조한다.
+         */
+        @Test
+        @DisplayName("V10 백필이 모든 회원에게 rating_v2 를 만든다")
+        void backfillCoversEveryMember() {
+            Integer members = jdbcTemplate.queryForObject("SELECT count(*) FROM member", Integer.class);
+            Integer ratings = jdbcTemplate.queryForObject("SELECT count(*) FROM rating_v2", Integer.class);
+
+            assertThat(members).isPositive();
+            assertThat(ratings)
+                    .as("rating_v2 가 없는 회원이 있으면 첫 배치에서 그 회원만 조용히 누락된다")
+                    .isEqualTo(members);
+
+            Integer uncounted = jdbcTemplate.queryForObject("""
+                    SELECT count(*) FROM member m
+                    WHERE NOT EXISTS (SELECT 1 FROM rating_v2 r WHERE r.member_id = m.member_id)
+                    """, Integer.class);
+            assertThat(uncounted).isZero();
+
+            // 백필된 행은 "아직 한 번도 집계하지 않은" 상태여야 한다 — 커서 NULL 이 첫 배치의 학기 시작 집계를 유발한다.
+            Integer withCursor = jdbcTemplate.queryForObject(
+                    "SELECT count(*) FROM rating_v2 WHERE stats_cursor_at IS NOT NULL", Integer.class);
+            assertThat(withCursor).isZero();
+        }
+
+        /**
          * drift 가드 — 이 하니스가 복제한 {@code spring.flyway.*} 가 운영 설정과 같은지 대조한다.
          *
          * <p>이 검증이 없으면 {@code application-datasource.yml} 이 바뀌었을 때 하니스만 옛 값으로 남아, "로컬에서 통과했는데 배포에서
@@ -284,7 +313,7 @@ class FlywayMigrationVerificationTest {
         }
 
         @Test
-        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V9 체인이 전부 적용된다")
+        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V10 체인이 전부 적용된다")
         void contextLoads() {
             assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
         }
@@ -303,11 +332,11 @@ class FlywayMigrationVerificationTest {
                     history.stream().map(row -> (String) row.get("version")).toList();
             assertThat(versions)
                     .as("클래스패스의 모든 마이그레이션이 순서대로 적용돼야 한다. " + "새 버전을 추가했다면 이 기대값도 함께 늘린다")
-                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
+                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
         }
 
         @Test
-        @DisplayName("V1 이 만든 스키마 위에 V2~V9 가 얹힌다")
+        @DisplayName("V1 이 만든 스키마 위에 V2~V10 이 얹힌다")
         void schemaChainIsComplete() {
             if (!tableExists("member")) {
                 fail("member 테이블이 없다 — V1 이 적용되지 않았다");

@@ -13,6 +13,8 @@ import com.hiarc.hiarc.domain.member.dto.MemberRatingDto;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.member.dto.response.*;
 import com.hiarc.hiarc.domain.rating.application.RatingQueryService;
+import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
+import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.dto.StreakInfoDto;
 import com.hiarc.hiarc.domain.recruitment.dto.response.MemberIdResponse;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
@@ -40,6 +42,7 @@ public class MemberService {
     private final AwardRepository awardRepository;
     private final MemberUtil memberUtil;
     private final RatingQueryService ratingQueryService;
+    private final RatingV2Repository ratingV2Repository;
 
     /**
      * OIDC 신원으로 회원을 조회하거나 생성한다 (PLAN §3.3).
@@ -51,6 +54,12 @@ public class MemberService {
      *       closed).
      *   <li>아무것도 없으면 새 게스트를 만든다. 이메일은 이 시점에 확보되지 않는다.
      * </ol>
+     *
+     * <p>새 게스트에게는 {@link RatingV2} 도 함께 만든다. 구 {@code Rating} 은 {@code Member.createGuestOf} 안에서 cascade
+     * 로 딸려 오지만, v2 는 <b>일부러 명시적으로 저장한다</b> — 레이팅이 어디서 생기는지 코드에서 보이게 하기 위해서다. 구 구조에서는
+     * {@code RatingRepository.save} 가 코드 어디에도 없어 생성 지점을 찾으려면 엔티티 cascade 설정을 읽어야 했다.
+     *
+     * <p>재바인딩 경로(2번)의 회원은 <b>이미 존재하던 회원</b>이라 V10 백필이 이미 {@code rating_v2} 를 만들어 뒀다.
      */
     @Transactional
     public Member fetchOrCreateFromOidc(OidcMemberInfo oidcMemberInfo) {
@@ -86,7 +95,9 @@ public class MemberService {
             return member;
         }
 
-        return memberRepository.save(Member.createGuestOf(oidcMemberInfo));
+        Member guest = memberRepository.save(Member.createGuestOf(oidcMemberInfo));
+        ratingV2Repository.save(RatingV2.createFor(guest));
+        return guest;
     }
 
     @Transactional
