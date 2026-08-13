@@ -17,6 +17,7 @@ import com.hiarc.hiarc.support.fixture.StudyFixture;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -147,6 +148,36 @@ class LectureCommandServiceTest {
             lectureCommandService.moveWeeklyStatus(before, after);
 
             assertThat(student.getAttendance().isActive(2)).isFalse();
+            assertThat(student.getAttendance().isActive(5)).isFalse();
+        }
+
+        @Test
+        @Disabled("M0-2에서 수정")
+        @DisplayName("[버그 재현] 출석 비트도 과제 비트처럼 새 회차로 이동해야 한다")
+        void movesAttendanceBit() {
+            Lecture before = lecture(study, 2);
+            Lecture after = lecture(study, 5);
+            student.updateAttendanceStatus(2, true);
+            when(studentRepository.findAllByStudy(study)).thenReturn(List.of(student));
+
+            lectureCommandService.moveWeeklyStatus(before, after);
+
+            assertThat(student.getAttendance().isActive(2)).isFalse();
+            assertThat(student.getAttendance().isActive(5)).isTrue();
+        }
+
+        @Test
+        @Disabled("M0-2에서 수정")
+        @DisplayName("[버그 재현] 출석·과제 비트가 서로 섞이지 않고 각각 이동한다")
+        void movesAttendanceAndAssignmentIndependently() {
+            Lecture before = lecture(study, 2);
+            Lecture after = lecture(study, 5);
+            student.updateAssignmentStatus(2, true); // 과제만 true, 출석은 false
+            when(studentRepository.findAllByStudy(study)).thenReturn(List.of(student));
+
+            lectureCommandService.moveWeeklyStatus(before, after);
+
+            assertThat(student.getAssignment().isActive(5)).isTrue();
             assertThat(student.getAttendance().isActive(5)).isFalse();
         }
     }
