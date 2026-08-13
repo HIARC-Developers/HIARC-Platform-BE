@@ -242,9 +242,10 @@ class FlywayMigrationVerificationTest {
      * <b>아무것도 없는 상태에서</b> 성립하는지를 본다 — 과거 {@code ddl-auto: update} 가 만들어 둔 객체에 우연히 기대는 마이그레이션은
      * 시나리오 A 를 통과해도 여기서 걸린다.
      *
-     * <p>{@code V1__baseline_schema.sql} 은 <b>Flyway 도입 직전(2026-08-05) 운영 스키마</b>다. 따라서 여기서는 V2~V7 이
+     * <p>{@code V1__baseline_schema.sql} 은 <b>Flyway 도입 직전(2026-08-05) 운영 스키마</b>다. 따라서 여기서는 V2~V8 이
      * 전부 <b>실제로 실행된다</b> — V2 가 감사 컬럼을 붙이고, V3 가 {@code event_publication} 을 만들고, V4 가 OIDC 컬럼과
-     * 유니크 인덱스를 얹고, V6 가 {@code boj_handle} 을 개명하고, V7 이 함수 인덱스를 만든다.
+     * 유니크 인덱스를 얹고, V6 가 {@code boj_handle} 을 개명하고, V7 이 함수 인덱스를 만들고, V8 이 {@code rating_v2} 를
+     * 만든다.
      *
      * <p>그래서 이 시나리오가 통과한다는 것은 <b>"운영 스냅샷 + 전체 마이그레이션 = 현재 엔티티 매핑"</b> 이 성립한다는 뜻이다
      * (Hibernate {@code ddl-auto: validate} 가 마지막에 검증한다).
@@ -283,7 +284,7 @@ class FlywayMigrationVerificationTest {
         }
 
         @Test
-        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V7 체인이 전부 적용된다")
+        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V8 체인이 전부 적용된다")
         void contextLoads() {
             assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
         }
@@ -302,11 +303,11 @@ class FlywayMigrationVerificationTest {
                     history.stream().map(row -> (String) row.get("version")).toList();
             assertThat(versions)
                     .as("클래스패스의 모든 마이그레이션이 순서대로 적용돼야 한다. " + "새 버전을 추가했다면 이 기대값도 함께 늘린다")
-                    .containsExactly("1", "2", "3", "4", "5", "6", "7");
+                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8");
         }
 
         @Test
-        @DisplayName("V1 이 만든 스키마 위에 V2~V7 이 얹힌다")
+        @DisplayName("V1 이 만든 스키마 위에 V2~V8 이 얹힌다")
         void schemaChainIsComplete() {
             if (!tableExists("member")) {
                 fail("member 테이블이 없다 — V1 이 적용되지 않았다");
@@ -331,6 +332,14 @@ class FlywayMigrationVerificationTest {
 
             // V7 의 결과 — lower(linear_solve_handle) 유니크 인덱스
             assertThat(indexExists("ux_member_linear_solve_handle")).isTrue();
+
+            // V8 의 결과 — 레이팅 v2 테이블. 구 rating 은 손대지 않은 아카이브라 함께 남아 있어야 한다.
+            assertThat(tableExists("rating_v2")).isTrue();
+            assertThat(columnExists("rating_v2", "stats_cursor_at")).isTrue();
+            assertThat(indexExists("ux_rating_v2_member")).isTrue();
+            assertThat(tableExists("rating"))
+                    .as("구 rating 은 아카이브다 — v2 도입이 이를 지우지 않는다")
+                    .isTrue();
         }
 
         private boolean indexExists(String indexName) {
