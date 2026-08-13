@@ -16,6 +16,7 @@ import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.domain.StudyRecruitment;
+import com.hiarc.hiarc.domain.study.domain.event.StudyProvisionRequestedEvent;
 import com.hiarc.hiarc.domain.study.domain.vo.ScheduledDay;
 import com.hiarc.hiarc.domain.study.dto.request.CreateStudyRequest;
 import com.hiarc.hiarc.domain.study.dto.request.UpdateStudyRequest;
@@ -108,6 +109,9 @@ public class AdminStudyService {
                 request.isPublic());
 
         studyRepository.save(study);
+
+        // 공개 스터디면 LinearSolve 에 프로비저닝한다. 비공개면 리스너가 걸러 낸다(D28).
+        eventPublisher.publishEvent(new StudyProvisionRequestedEvent(study.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -142,6 +146,10 @@ public class AdminStudyService {
                 study.getRecruitment().getStartDate(),
                 study.getRecruitment().getEndDate(),
                 study.getSemester());
+
+        // 이름·소개가 바뀌었을 수도, 비공개→공개로 전환됐을 수도 있다. 후자가 이 스터디의 유일한 공개 전환 경로이며
+        // 프로비저닝이 여기서 처음 걸린다 — 놓치면 그 스터디의 공지도 영영 동기화되지 않는다(M3-4).
+        eventPublisher.publishEvent(new StudyProvisionRequestedEvent(study.getId()));
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")

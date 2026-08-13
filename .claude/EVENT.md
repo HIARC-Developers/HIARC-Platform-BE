@@ -36,11 +36,13 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
 | `SemesterStartedEvent` | `semesterId` | `SemesterRolloverScheduler` (서비스 publishEvent) | `member/application/handler/SemesterEventHandler` | 전량 재계산 — 재실행 안전 |
 | `SemesterMemberStatusChangedEvent` | `semesterMemberId, memberId, status` | `SemesterMember.updateApplicationStatus` (registerEvent + 호출부 명시적 save)<br>`AdminStudyService.createStudy` (서비스 publishEvent — 스터디장 자동 승급) | `SemesterEventHandler` | `role = f(adminRole, status)` 순수 파생 — 재실행 안전 |
 | `SemesterMemberAdminRoleChangedEvent` | `semesterMemberId, memberId` | `AdminMemberService.createAdmin/updateAdmin/deleteAdmin` (서비스 publishEvent) | `SemesterEventHandler` | 동일 순수 파생 + 직책 복사 — 재실행 안전 |
+| `StudyProvisionRequestedEvent` | `studyId` | `AdminStudyService.createStudy/updateStudyByAdmin`, `InstructorStudyService.createStudyGroup/updateStudyGroup/withdrawStudent`, `CommonStudyService.applyToStudy` (서비스 publishEvent) | `study/application/handler/StudyProvisionEventListener` (**외부 연동**) | `POST /studies` 는 `external_id` 멱등, `PUT .../members` 는 full-sync — 현재 DB 로 전체 명단을 재구성하므로 재실행 안전 |
 
 - 이벤트 record 위치: `domain/<ctx>/domain/event/`, 네이밍: `[엔티티][과거형동사]Event`.
 - **페이로드는 ID만** 담는다(엔티티 금지). 실질적 제약이기도 하다 — `event_publication.serialized_event`가
   **varchar(255)** 로 생성되므로 큰 페이로드는 저장이 실패한다.
-- 핸들러 네이밍: 크로스 도메인 내부 핸들러는 `*EventHandler`, 외부 시스템 연동 리스너는 `*EventListener`(현재 없음).
+- 핸들러 네이밍: 크로스 도메인 내부 핸들러는 `*EventHandler`, 외부 시스템 연동 리스너는 `*EventListener`
+  (실례: `StudyProvisionEventListener` — LinearSolve 파트너 API 호출).
 
 ### 이벤트로 만들지 않는 것 (명시 목록 — 추가 이벤트화 금지)
 
