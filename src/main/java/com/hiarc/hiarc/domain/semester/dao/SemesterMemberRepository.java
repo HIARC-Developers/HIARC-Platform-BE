@@ -36,6 +36,27 @@ public interface SemesterMemberRepository extends JpaRepository<SemesterMember, 
     List<SemesterMember> findBySemesterAndApplicationStatusOrderById(
             Semester semester, ApplicationStatus applicationStatus);
 
+    /**
+     * 레이팅 배치의 대상 명단. {@code findAllMemberBySemesterOrderById} 와 조건은 같지만 <b>{@link SemesterMember} 를
+     * 돌려준다</b> — 점수 v2 가 {@code Rating} 이 아니라 이 엔티티를 참조하기 때문이다.
+     *
+     * <p>{@code JOIN FETCH} 로 회원을 함께 읽는다. 배치가 곧바로 {@code member.linearSolveHandle} 을 전원분 훑으므로 지연 로딩으로
+     * 두면 N+1 이 된다.
+     */
+    @Query("""
+            SELECT sm
+            FROM SemesterMember sm
+            JOIN FETCH sm.member m
+            WHERE sm.semester = :semester
+                AND sm.applicationStatus = :applicationStatus
+                AND m.memberRole IN :roles
+            ORDER BY sm.id
+            """)
+    List<SemesterMember> findAllWithMemberBySemesterAndRoles(
+            @Param("semester") Semester semester,
+            @Param("applicationStatus") ApplicationStatus applicationStatus,
+            @Param("roles") List<MemberRole> roles);
+
     Page<SemesterMember> findBySemesterOrderById(Semester semester, Pageable pageable);
 
     Optional<SemesterMember> findBySemesterAndMember(Semester semester, Member member);
