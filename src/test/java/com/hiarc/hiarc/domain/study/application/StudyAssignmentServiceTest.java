@@ -12,18 +12,17 @@ import com.hiarc.hiarc.domain.study.domain.Assignment;
 import com.hiarc.hiarc.domain.study.domain.Lecture;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
-import com.hiarc.hiarc.global.boj.dto.BojAssignmentScoreboardDto;
-import com.hiarc.hiarc.global.boj.dto.BojScoreboardResponseDto;
-import com.hiarc.hiarc.global.boj.dto.ScoreboardUserDto;
+import com.hiarc.hiarc.global.linearsolve.dto.ScoreboardResponse;
+import com.hiarc.hiarc.global.linearsolve.dto.ScoreboardUser;
 import com.hiarc.hiarc.support.fixture.AssignmentFixture;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.StudyFixture;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -33,24 +32,26 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
- * {@link StudyAssignmentService} <b>특성화 테스트</b>.
+ * {@link StudyAssignmentService} 테스트.
  *
- * <p><b>목적은 결함을 고치는 것이 아니라 현 동작을 있는 그대로 못박는 것이다.</b> 이 채점 경로는 지금까지 테스트가 한 줄도 없었고, LinearSolve
- * 스코어보드 도입 이슈가 이 경로를 <b>통째로 교체</b>한다. 교체가 동작을 바꿨는지 판별하려면 교체 전 동작이 먼저 기록돼 있어야 한다.
+ * <p>원래는 <b>특성화 테스트</b>였다 — 교체 전 동작을 있는 그대로 못박아, LinearSolve 스코어보드 도입이 무엇을 바꿨는지 드러내는 것이 목적이었다. 그
+ * 교체가 이 커밋이다. 판정 로직(필수 전량 + 선택 {@code minProblemCount} 이상)은 그대로 살아 있으므로 대부분의 케이스는 손대지 않았고, <b>의도적으로
+ * 바꾼 두 곳</b>만 기대값이 달라졌다.
  *
- * <p>따라서 아래 테스트는 "이게 옳다" 가 아니라 <b>"지금은 이렇게 동작한다"</b> 를 기술한다. 알려진 결함도 결함째로 고정한다.
- *
- * <h2>알려진 결함 (여기서 고치지 않는다)</h2>
+ * <h2>의도적으로 바뀐 동작</h2>
  *
  * <ul>
- *   <li><b>NPE</b> — required 에는 있고 practice 에는 없는 핸들이면 {@code practiceScoreboard.users().get(handle)} 이
- *       null 인 채 역참조된다. 호출부가 {@code @Async} 라 예외가 조용히 삼켜진다. → {@link KnownDefects}
- *   <li><b>과제 영구 잠김</b> — 채점 1회 후 {@code lockUpdate()} 를 걸지만 {@code openForUpdate()} 를 호출하는 코드가 어디에도
- *       없다. → {@link #locksAssignmentPermanently()}
+ *   <li><b>핸들 대소문자</b> — 예전엔 맵 키 정확 일치라 대소문자가 어긋나면 조용히 누락됐다. 이제 소문자 정규화 맵으로 매칭한다. →
+ *       {@link #matchesStudent_whenHandleCaseDiffers()}
+ *   <li><b>NPE</b> — required 에는 있고 practice 에는 없는 핸들이면 null 을 역참조해 NPE 가 났다. 이제 선택 과제 미참여를 0문제로 본다. →
+ *       {@link FixedDefects}
  * </ul>
+ *
+ * <p>남은 결함 <b>과제 영구 잠김</b>({@link #locksAssignmentPermanently()})은 M2-1 이 다룬다 — 잠금은 여기 있지만 해제는 과제 재등록
+ * 경로의 일이다.
  */
 @ExtendWith(MockitoExtension.class)
-@DisplayName("StudyAssignmentService — 채점 경로 특성화")
+@DisplayName("StudyAssignmentService — LinearSolve 스코어보드 채점")
 class StudyAssignmentServiceTest {
 
     private static final Long STUDY_ID = 1L;
@@ -109,16 +110,18 @@ class StudyAssignmentServiceTest {
         return lecture;
     }
 
-    private static BojScoreboardResponseDto scoreboard(int totalProblems, Map<String, Integer> handleToSolvedCount) {
-        Map<String, ScoreboardUserDto> users = new LinkedHashMap<>();
-        handleToSolvedCount.forEach((handle, count) -> users.put(handle, new ScoreboardUserDto(List.of(), count)));
-        return new BojScoreboardResponseDto(totalProblems, List.of(), users);
+    private static ScoreboardResponse scoreboard(int totalProblems, Map<String, Integer> handleToSolvedCount) {
+        Map<String, ScoreboardUser> users = new LinkedHashMap<>();
+        handleToSolvedCount.forEach((handle, count) -> users.put(handle, new ScoreboardUser(List.of(), count)));
+        return new ScoreboardResponse("assignment-id", totalProblems, List.of(), users, OffsetDateTime.now());
     }
 
-    private static BojAssignmentScoreboardDto scoreboards(
-            Map<String, Integer> requiredSolved, Map<String, Integer> practiceSolved) {
-        return new BojAssignmentScoreboardDto(
-                scoreboard(TOTAL_REQUIRED, requiredSolved), scoreboard(0, practiceSolved));
+    private static ScoreboardResponse requiredScoreboard(Map<String, Integer> solvedByHandle) {
+        return scoreboard(TOTAL_REQUIRED, solvedByHandle);
+    }
+
+    private static ScoreboardResponse practiceScoreboard(Map<String, Integer> solvedByHandle) {
+        return scoreboard(0, solvedByHandle);
     }
 
     /** 채점에 필요한 최소 스텁 — 학생 목록만 케이스별로 바꾼다. */
@@ -128,8 +131,9 @@ class StudyAssignmentServiceTest {
         when(lectureRepository.findByStudyAndRound(study(), ROUND)).thenReturn(Optional.of(lecture()));
     }
 
-    private void run(BojAssignmentScoreboardDto scoreboards) {
-        studyAssignmentService.updateAssignmentStatus(ROUND, assignment(), study(), scoreboards);
+    private void run(Map<String, Integer> requiredSolved, Map<String, Integer> practiceSolved) {
+        studyAssignmentService.updateAssignmentStatus(
+                ROUND, assignment(), study(), requiredScoreboard(requiredSolved), practiceScoreboard(practiceSolved));
     }
 
     // ── ① 완료 처리 ───────────────────────────────────────────────────────
@@ -140,7 +144,7 @@ class StudyAssignmentServiceTest {
         Student student = student(HANDLE);
         givenStudents(student);
 
-        run(scoreboards(Map.of(HANDLE, TOTAL_REQUIRED), Map.of(HANDLE, MIN_PRACTICE)));
+        run(Map.of(HANDLE, TOTAL_REQUIRED), Map.of(HANDLE, MIN_PRACTICE));
 
         assertThat(student.getAssignment().isActive(ROUND)).isTrue();
     }
@@ -151,7 +155,7 @@ class StudyAssignmentServiceTest {
         Student student = student(HANDLE);
         givenStudents(student);
 
-        run(scoreboards(Map.of(HANDLE, TOTAL_REQUIRED), Map.of(HANDLE, MIN_PRACTICE + 5)));
+        run(Map.of(HANDLE, TOTAL_REQUIRED), Map.of(HANDLE, MIN_PRACTICE + 5));
 
         assertThat(student.getAssignment().isActive(ROUND)).isTrue();
     }
@@ -164,7 +168,7 @@ class StudyAssignmentServiceTest {
         Student student = student(HANDLE);
         givenStudents(student);
 
-        run(scoreboards(Map.of(HANDLE, TOTAL_REQUIRED - 1), Map.of(HANDLE, MIN_PRACTICE)));
+        run(Map.of(HANDLE, TOTAL_REQUIRED - 1), Map.of(HANDLE, MIN_PRACTICE));
 
         assertThat(student.getAssignment().isActive(ROUND)).isFalse();
     }
@@ -175,7 +179,7 @@ class StudyAssignmentServiceTest {
         Student student = student(HANDLE);
         givenStudents(student);
 
-        run(scoreboards(Map.of(HANDLE, TOTAL_REQUIRED), Map.of(HANDLE, MIN_PRACTICE - 1)));
+        run(Map.of(HANDLE, TOTAL_REQUIRED), Map.of(HANDLE, MIN_PRACTICE - 1));
 
         assertThat(student.getAssignment().isActive(ROUND)).isFalse();
     }
@@ -192,7 +196,7 @@ class StudyAssignmentServiceTest {
         Student student = student(HANDLE);
         givenStudents(student);
 
-        run(scoreboards(Map.of(HANDLE, TOTAL_REQUIRED + 1), Map.of(HANDLE, MIN_PRACTICE)));
+        run(Map.of(HANDLE, TOTAL_REQUIRED + 1), Map.of(HANDLE, MIN_PRACTICE));
 
         assertThat(student.getAssignment().isActive(ROUND)).isFalse();
     }
@@ -205,31 +209,33 @@ class StudyAssignmentServiceTest {
         Student student = student(HANDLE);
         givenStudents(student);
 
-        assertThatCode(() -> run(scoreboards(Map.of("someone_else", TOTAL_REQUIRED), Map.of("someone_else", 9))))
+        assertThatCode(() -> run(Map.of("someone_else", TOTAL_REQUIRED), Map.of("someone_else", 9)))
                 .doesNotThrowAnyException();
 
         assertThat(student.getAssignment().isActive(ROUND)).isFalse();
     }
 
     /**
-     * <b>현 동작: 핸들 매칭이 대소문자를 구분한다.</b>
+     * <b>기대값이 뒤집힌 케이스다 — 예전에는 "건너뜀"이 정답이었다.</b>
      *
-     * <p>맵 키 정확 일치(`users().containsKey(handle)`)라 대소문자가 어긋나면 그냥 건너뛴다 — 조용한 채점 누락이다. 회원 조회는 이미
-     * {@code findByLinearSolveHandleIgnoreCase} 로 일원화했지만 <b>이 경로만 정확 일치로 남아 있다.</b>
+     * <p>예전 구현은 맵 키 정확 일치({@code users().containsKey(handle)})라, 스코어보드가 준 핸들과 우리 DB 의 핸들이 대소문자만 달라도 그냥
+     * 건너뛰었다. 예외도 로그도 없이 그 학생만 채점에서 빠지는, 알아채기 가장 어려운 형태의 누락이다.
      *
-     * <p>스코어보드 교체 이슈가 정규화 매칭으로 바꿀 지점이다. 바뀌면 이 테스트가 깨지고, 그것이 <b>의도된 동작 변경</b>의 신호가 된다.
+     * <p>LinearSolve 는 조회를 대소문자 무관으로 받고 <b>응답에는 정규화된 핸들</b>을 준다(명세 §4.3). 회원 조회도 이미
+     * {@code findByLinearSolveHandleIgnoreCase} 로 일원화돼 있다. 그래서 이 경로도 소문자 정규화 맵으로 축을 맞췄다 — 이제 대소문자가 달라도
+     * 정상 채점된다.
      */
     @Test
-    @DisplayName("핸들 대소문자가 다르면 매칭되지 않아 건너뛴다 (교체 시 바뀔 지점)")
-    void skipsStudent_whenHandleCaseDiffers() {
+    @DisplayName("핸들 대소문자가 달라도 정규화되어 매칭된다")
+    void matchesStudent_whenHandleCaseDiffers() {
         Student student = student(HANDLE);
         givenStudents(student);
 
-        run(scoreboards(Map.of(HANDLE.toUpperCase(), TOTAL_REQUIRED), Map.of(HANDLE.toUpperCase(), MIN_PRACTICE)));
+        run(Map.of(HANDLE.toUpperCase(), TOTAL_REQUIRED), Map.of(HANDLE.toUpperCase(), MIN_PRACTICE));
 
         assertThat(student.getAssignment().isActive(ROUND))
-                .as("현재는 대소문자가 다르면 채점되지 않는다")
-                .isFalse();
+                .as("LinearSolve 는 정규화된 핸들을 돌려주므로 대소문자로 갈리면 안 된다")
+                .isTrue();
     }
 
     @Test
@@ -237,7 +243,7 @@ class StudyAssignmentServiceTest {
     void completesWithoutStudents() {
         givenStudents();
 
-        assertThatCode(() -> run(scoreboards(Map.of(), Map.of()))).doesNotThrowAnyException();
+        assertThatCode(() -> run(Map.of(), Map.of())).doesNotThrowAnyException();
     }
 
     // ── ⑤ 잠금 ────────────────────────────────────────────────────────────
@@ -255,7 +261,7 @@ class StudyAssignmentServiceTest {
         givenStudents(student);
         assertThat(lecture().getAssignment().isUpdatable()).as("채점 전에는 수정 가능").isTrue();
 
-        run(scoreboards(Map.of(HANDLE, TOTAL_REQUIRED), Map.of(HANDLE, MIN_PRACTICE)));
+        run(Map.of(HANDLE, TOTAL_REQUIRED), Map.of(HANDLE, MIN_PRACTICE));
 
         assertThat(lecture().getAssignment().isUpdatable()).isFalse();
     }
@@ -266,42 +272,51 @@ class StudyAssignmentServiceTest {
         Student student = student(HANDLE);
         givenStudents(student);
 
-        run(scoreboards(Map.of(HANDLE, 0), Map.of(HANDLE, 0)));
+        run(Map.of(HANDLE, 0), Map.of(HANDLE, 0));
 
         assertThat(student.getAssignment().isActive(ROUND)).isFalse();
         assertThat(lecture().getAssignment().isUpdatable()).isFalse();
     }
 
-    // ── ⑥ 알려진 결함 ─────────────────────────────────────────────────────
+    // ── ⑥ 고쳐진 결함 ─────────────────────────────────────────────────────
 
     @Nested
-    @DisplayName("알려진 결함 — 교체 이슈로 인계")
-    class KnownDefects {
+    @DisplayName("고쳐진 결함 — 선택 과제 미참여")
+    class FixedDefects {
 
         /**
-         * <b>이 테스트는 지금 실패한다. 그래서 비활성이다.</b>
+         * <b>이슈 1이 {@code @Disabled} 로 남겨 둔 케이스다. 이 커밋에서 활성화됐다.</b>
          *
-         * <p>기술하는 것은 <b>고쳐진 뒤의 동작</b>이다 — required 에는 있는데 practice 에는 없는 핸들이면, 지금은
-         * {@code practiceScoreboard.users().get(handle)} 이 null 인 채 {@code .solvedCount()} 로 역참조돼
-         * <b>NPE</b> 가 난다({@code StudyAssignmentService} 의 practice 조회에는 required 와 달리
-         * {@code containsKey} 검사가 없다).
+         * <p>예전에는 required 에는 있는데 practice 에는 없는 핸들이면 {@code practiceScoreboard.users().get(handle)} 이
+         * null 인 채 {@code .solvedCount()} 로 역참조돼 <b>NPE</b> 가 났다 — required 쪽에만 {@code containsKey} 검사가
+         * 있었다. 호출부가 {@code @Async} 라 그 예외는 아무 로그도 없이 삼켜지고, 그 학생 이후의 학생들은 채점되지 않은 채 과제만 잠겼다.
          *
-         * <p>호출부가 {@code @Async} 라 이 예외는 <b>아무 로그도 없이 삼켜지고</b>, 그 학생 이후의 학생들은 채점되지 않은 채 과제만
-         * 잠긴다 — 가장 나쁜 형태의 조용한 실패다.
-         *
-         * <p><b>교체 이슈에서 이 케이스를 고친 뒤 {@code @Disabled} 를 제거할 것.</b> 그때 이 테스트가 통과하면 수정이 끝난 것이다.
+         * <p>이제 선택 과제 스코어보드에 없으면 <b>0문제로 본다</b>(참여하지 않았다 = 0개 풀었다). 필수 과제 쪽에 없으면 예전처럼 건너뛴다 — 그건
+         * 스터디에는 있으나 과제에 참여하지 않은 학생이다.
          */
         @Test
-        @Disabled("이슈 3에서 수정 — required 에 있고 practice 에 없는 핸들이면 NPE. 고쳐진 뒤 이 애너테이션을 제거한다")
-        @DisplayName("practice 스코어보드에 없는 핸들이어도 NPE 없이 건너뛴다")
-        void shouldSkipInsteadOfThrowing_whenHandleAbsentFromPracticeScoreboard() {
+        @DisplayName("practice 스코어보드에 없는 핸들은 0문제로 보고 NPE 없이 진행한다")
+        void treatsAbsenceFromPracticeScoreboardAsZeroSolved() {
             Student student = student(HANDLE);
             givenStudents(student);
 
-            assertThatCode(() -> run(scoreboards(Map.of(HANDLE, TOTAL_REQUIRED), Map.of())))
-                    .doesNotThrowAnyException();
+            assertThatCode(() -> run(Map.of(HANDLE, TOTAL_REQUIRED), Map.of())).doesNotThrowAnyException();
 
-            assertThat(student.getAssignment().isActive(ROUND)).isFalse();
+            assertThat(student.getAssignment().isActive(ROUND))
+                    .as("선택 과제 0문제라 minProblemCount 를 못 채운다 — 완료가 아니다")
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("minProblemCount 가 0이면 선택 과제 미참여여도 완료된다")
+        void completesWithoutPractice_whenNoPracticeRequired() {
+            Student student = student(HANDLE);
+            assignment = AssignmentFixture.create(0);
+            givenStudents(student);
+
+            run(Map.of(HANDLE, TOTAL_REQUIRED), Map.of());
+
+            assertThat(student.getAssignment().isActive(ROUND)).isTrue();
         }
     }
 }

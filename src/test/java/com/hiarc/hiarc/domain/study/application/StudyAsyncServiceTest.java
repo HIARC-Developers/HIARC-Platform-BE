@@ -10,12 +10,12 @@ import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.study.domain.Assignment;
 import com.hiarc.hiarc.domain.study.domain.Study;
-import com.hiarc.hiarc.global.boj.BojService;
-import com.hiarc.hiarc.global.boj.dto.BojAssignmentScoreboardDto;
-import com.hiarc.hiarc.global.boj.dto.BojScoreboardResponseDto;
+import com.hiarc.hiarc.global.linearsolve.LinearSolvePartnerService;
+import com.hiarc.hiarc.global.linearsolve.dto.ScoreboardResponse;
 import com.hiarc.hiarc.support.fixture.AssignmentFixture;
 import com.hiarc.hiarc.support.fixture.StudyFixture;
 import java.lang.reflect.Method;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -29,30 +29,29 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.scheduling.annotation.Async;
 
 /**
- * {@link StudyAsyncService} <b>특성화 테스트</b>.
+ * {@link StudyAsyncService} 위임 계약 테스트.
  *
- * <p>이 클래스가 하는 일은 위임 하나뿐이다 — 과제의 두 URL 을 스크래핑에 넘기고, 받은 스코어보드를 채점에 넘긴다.
- * <b>그 연결 자체가 스코어보드 교체 이슈의 교체 지점</b>이므로, 지금의 연결 방식을 정확히 못박는다.
+ * <p>이 클래스가 하는 일은 위임 하나뿐이다 — 과제의 두 <b>과제 ID</b> 로 스코어보드를 각각 조회하고, 받은 두 응답을 채점에 넘긴다. 예전에는 두 <b>URL</b>
+ * 을 BOJ 스크래핑에 넘겼다.
  *
- * <p>특히 <b>인자 순서</b>를 고정한다. {@code scrapeBojAssignmentScoreboards(requiredUrl, practiceUrl)} 의 두 인자는
- * 타입이 같은 {@code String} 이라, 뒤바뀌어도 컴파일은 되고 예외도 나지 않는다. 대신 필수/연습 채점이 통째로 뒤집힌다 —
- * 컴파일러가 잡아 주지 못하는 종류의 사고라 테스트로 막는다.
+ * <p>특히 <b>인자 순서</b>를 고정한다. 두 조회는 인자 타입이 같은 {@code String} 이라, 뒤바뀌어도 컴파일은 되고 예외도 나지 않는다. 대신 필수/선택 채점이
+ * 통째로 뒤집힌다 — 컴파일러가 잡아 주지 못하는 종류의 사고라 테스트로 막는다.
  *
- * <p><b>동기 실행 방식에 대하여.</b> {@code @Async} 는 Spring 프록시가 가로챌 때만 동작한다. 이 테스트는 프록시 없이 대상 객체의
- * 메서드를 <b>직접 호출</b>하므로 자연히 동기 실행되고, 별도 executor 설정이 필요 없다. 통합 테스트 쪽에서는
- * {@code app.async.enabled=false} + {@link com.hiarc.hiarc.support.TestSyncExecutorConfig}(SyncTaskExecutor) 조합이
- * 같은 결정성을 만들어 준다 — 두 경로 모두 비동기 타이밍에 의존하지 않는다.
+ * <p><b>동기 실행 방식에 대하여.</b> {@code @Async} 는 Spring 프록시가 가로챌 때만 동작한다. 이 테스트는 프록시 없이 대상 객체의 메서드를 <b>직접
+ * 호출</b>하므로 자연히 동기 실행되고, 별도 executor 설정이 필요 없다. 통합 테스트 쪽에서는 {@code app.async.enabled=false} +
+ * {@link com.hiarc.hiarc.support.TestSyncExecutorConfig}(SyncTaskExecutor) 조합이 같은 결정성을 만들어 준다 — 두 경로 모두 비동기
+ * 타이밍에 의존하지 않는다.
  */
 @ExtendWith(MockitoExtension.class)
-@DisplayName("StudyAsyncService — 스크래핑→채점 위임 계약")
+@DisplayName("StudyAsyncService — 스코어보드 조회→채점 위임 계약")
 class StudyAsyncServiceTest {
 
     private static final Integer ROUND = 3;
-    private static final String REQUIRED_URL = AssignmentFixture.REQUIRED_URL;
-    private static final String PRACTICE_URL = AssignmentFixture.PRACTICE_URL;
+    private static final String REQUIRED_ID = AssignmentFixture.REQUIRED_ASSIGNMENT_ID;
+    private static final String PRACTICE_ID = AssignmentFixture.PRACTICE_ASSIGNMENT_ID;
 
     @Mock
-    private BojService bojService;
+    private LinearSolvePartnerService linearSolvePartnerService;
 
     @Mock
     private StudyAssignmentService studyAssignmentService;
@@ -61,56 +60,60 @@ class StudyAsyncServiceTest {
     private StudyAsyncService studyAsyncService;
 
     private static Assignment assignment() {
-        return Assignment.create(REQUIRED_URL, PRACTICE_URL, 2);
+        return AssignmentFixture.create(2);
     }
 
-    private static BojAssignmentScoreboardDto scoreboards() {
-        BojScoreboardResponseDto empty = new BojScoreboardResponseDto(0, List.of(), Map.of());
-        return new BojAssignmentScoreboardDto(empty, empty);
+    private static ScoreboardResponse scoreboard(String assignmentId) {
+        return new ScoreboardResponse(assignmentId, 0, List.of(), Map.of(), OffsetDateTime.now());
     }
 
-    @Test
-    @DisplayName("과제의 두 URL 을 그대로 스크래핑에 넘긴다 — required 가 첫 인자, practice 가 두 번째")
-    void passesBothUrlsInOrder() {
-        Study study = StudyFixture.withId(1L);
-        Assignment assignment = assignment();
-        when(bojService.scrapeBojAssignmentScoreboards(REQUIRED_URL, PRACTICE_URL))
-                .thenReturn(scoreboards());
-
-        studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment, study);
-
-        // 인자 순서가 뒤바뀌면 이 검증이 실패한다 (타입이 같아 컴파일러는 잡지 못한다)
-        verify(bojService).scrapeBojAssignmentScoreboards(REQUIRED_URL, PRACTICE_URL);
+    /** 두 조회를 모두 성공으로 스텁한다. 반환값은 어느 쪽인지 구분 가능하도록 과제 ID 를 심어 둔다. */
+    private void givenBothScoreboards() {
+        when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID)).thenReturn(scoreboard(REQUIRED_ID));
+        when(linearSolvePartnerService.fetchScoreboard(PRACTICE_ID)).thenReturn(scoreboard(PRACTICE_ID));
     }
 
     @Test
-    @DisplayName("스크래핑 결과를 그대로 채점에 넘긴다 — round·assignment·study 도 동일 객체로 전달")
-    void forwardsScoreboardsToAssignmentService() {
+    @DisplayName("두 과제 ID 로 스코어보드를 각각 조회한다 — 필수·선택은 LinearSolve 에서 과제 2건이다")
+    void fetchesBothScoreboards() {
         Study study = StudyFixture.withId(1L);
-        Assignment assignment = assignment();
-        BojAssignmentScoreboardDto scoreboards = scoreboards();
-        when(bojService.scrapeBojAssignmentScoreboards(REQUIRED_URL, PRACTICE_URL))
-                .thenReturn(scoreboards);
+        givenBothScoreboards();
 
-        studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment, study);
+        studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment(), study);
 
-        // 가공 없이 그대로 넘어가야 한다 — 동일 인스턴스인지까지 확인한다
-        verify(studyAssignmentService).updateAssignmentStatus(ROUND, assignment, study, scoreboards);
+        verify(linearSolvePartnerService).fetchScoreboard(REQUIRED_ID);
+        verify(linearSolvePartnerService).fetchScoreboard(PRACTICE_ID);
     }
 
     @Test
-    @DisplayName("스크래핑이 먼저, 채점이 나중이다")
-    void scrapesBeforeGrading() {
+    @DisplayName("조회 결과를 그대로 채점에 넘긴다 — required 가 넷째 인자, practice 가 다섯째")
+    void forwardsScoreboardsInOrder() {
         Study study = StudyFixture.withId(1L);
         Assignment assignment = assignment();
-        when(bojService.scrapeBojAssignmentScoreboards(REQUIRED_URL, PRACTICE_URL))
-                .thenReturn(scoreboards());
+        ScoreboardResponse required = scoreboard(REQUIRED_ID);
+        ScoreboardResponse practice = scoreboard(PRACTICE_ID);
+        when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID)).thenReturn(required);
+        when(linearSolvePartnerService.fetchScoreboard(PRACTICE_ID)).thenReturn(practice);
 
         studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment, study);
 
-        InOrder inOrder = inOrder(bojService, studyAssignmentService);
-        inOrder.verify(bojService).scrapeBojAssignmentScoreboards(REQUIRED_URL, PRACTICE_URL);
-        inOrder.verify(studyAssignmentService).updateAssignmentStatus(any(), any(), any(), any());
+        // 가공 없이 그대로 넘어가야 한다 — 동일 인스턴스인지까지 확인한다.
+        // 순서가 뒤바뀌면 필수/선택 채점이 통째로 뒤집힌다(타입이 같아 컴파일러는 잡지 못한다).
+        verify(studyAssignmentService).updateAssignmentStatus(ROUND, assignment, study, required, practice);
+    }
+
+    @Test
+    @DisplayName("조회가 먼저, 채점이 나중이다")
+    void fetchesBeforeGrading() {
+        Study study = StudyFixture.withId(1L);
+        givenBothScoreboards();
+
+        studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment(), study);
+
+        InOrder inOrder = inOrder(linearSolvePartnerService, studyAssignmentService);
+        inOrder.verify(linearSolvePartnerService).fetchScoreboard(REQUIRED_ID);
+        inOrder.verify(linearSolvePartnerService).fetchScoreboard(PRACTICE_ID);
+        inOrder.verify(studyAssignmentService).updateAssignmentStatus(any(), any(), any(), any(), any());
     }
 
     // 여기 있던 passesNullUrlsThrough("URL 이 null 이어도 그대로 넘긴다 — 검증 없음")는 삭제됐다.
@@ -119,26 +122,48 @@ class StudyAsyncServiceTest {
     // 대체 검증은 AssignmentTest 로 옮겼다(등록 시점 거부).
 
     /**
-     * 현 동작: 스크래핑이 실패하면 채점은 아예 일어나지 않는다.
+     * 첫 조회가 실패하면 채점은 아예 일어나지 않는다.
      *
-     * <p>예외를 잡지 않으므로 그대로 전파된다 — 다만 호출부가 {@code @Async} 라 <b>호출자에게는 도달하지 않는다</b>({@link
-     * AsyncContract}). 즉 스크래핑 실패 시 과제 상태도, 과제 잠금도 바뀌지 않는다.
+     * <p>아직 이 클래스는 예외를 잡지 않으므로 그대로 전파된다 — 다만 호출부가 {@code @Async} 라 <b>호출자에게는 도달하지 않는다</b>({@link
+     * AsyncContract}). 실패를 로그로 남기는 것은 M1-2 의 일이다.
      */
     @Test
-    @DisplayName("스크래핑이 실패하면 채점을 호출하지 않는다")
-    void skipsGrading_whenScrapingThrows() {
+    @DisplayName("첫 조회가 실패하면 채점을 호출하지 않는다")
+    void skipsGrading_whenFirstFetchThrows() {
         Study study = StudyFixture.withId(1L);
-        Assignment assignment = assignment();
-        when(bojService.scrapeBojAssignmentScoreboards(REQUIRED_URL, PRACTICE_URL))
-                .thenThrow(new IllegalStateException("스크래핑 실패"));
+        when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID))
+                .thenThrow(new IllegalStateException("스코어보드 조회 실패"));
 
         try {
-            studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment, study);
+            studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment(), study);
         } catch (IllegalStateException expected) {
-            // 이 클래스는 예외를 잡지 않는다 — 현 동작 그대로
+            // 이 클래스는 아직 예외를 잡지 않는다 — M1-2 에서 try/catch 로 감싼다
         }
 
-        verify(studyAssignmentService, never()).updateAssignmentStatus(any(), any(), any(), any());
+        verify(studyAssignmentService, never()).updateAssignmentStatus(any(), any(), any(), any(), any());
+    }
+
+    /**
+     * <b>부분 실패에서도 아무것도 반영되지 않는다.</b>
+     *
+     * <p>필수 스코어보드는 받았지만 선택 조회가 실패한 경우다. 두 응답을 <b>모두 받은 뒤에</b> 채점을 호출하므로 절반만 반영되는 일도, 과제가 잠기는 일도
+     * 없다 — 강사가 같은 버튼을 다시 눌러 재시도할 수 있어야 한다.
+     */
+    @Test
+    @DisplayName("두 번째 조회가 실패하면 아무것도 반영하지 않는다")
+    void skipsGrading_whenSecondFetchThrows() {
+        Study study = StudyFixture.withId(1L);
+        when(linearSolvePartnerService.fetchScoreboard(REQUIRED_ID)).thenReturn(scoreboard(REQUIRED_ID));
+        when(linearSolvePartnerService.fetchScoreboard(PRACTICE_ID))
+                .thenThrow(new IllegalStateException("스코어보드 조회 실패"));
+
+        try {
+            studyAsyncService.scrapeAndProcessAssignments(ROUND, assignment(), study);
+        } catch (IllegalStateException expected) {
+            // M1-2 에서 try/catch 로 감싼다
+        }
+
+        verify(studyAssignmentService, never()).updateAssignmentStatus(any(), any(), any(), any(), any());
     }
 
     @Nested
@@ -149,10 +174,9 @@ class StudyAsyncServiceTest {
          * {@code @Async} 가 붙어 있다는 사실 자체를 고정한다.
          *
          * <p>사소해 보이지만 이 애너테이션이 <b>채점 경로의 예외가 조용히 사라지는 이유</b>다. 반환형이 {@code void} 라 예외를 받아 볼
-         * {@code Future} 조차 없고, 호출부는 실패를 알 방법이 없다 — {@code StudyAssignmentService} 의 NPE 가 아무 로그 없이
-         * 삼켜지는 것도 이 때문이다.
+         * {@code Future} 조차 없고, 호출부는 실패를 알 방법이 없다. 그래서 M1-2 가 이 안에서 직접 로그를 남긴다.
          *
-         * <p>떼어 내면 요청 스레드가 스크래핑(최대 5회 재시도 + Lambda 호출) 동안 묶이므로, 제거는 의도적 결정이어야 한다.
+         * <p>떼어 내면 요청 스레드가 스코어보드 조회 2회 동안 묶이므로, 제거는 의도적 결정이어야 한다.
          */
         @Test
         @DisplayName("scrapeAndProcessAssignments 는 @Async 이고 반환형이 void 다 — 실패가 호출부에 도달하지 않는다")
@@ -161,7 +185,7 @@ class StudyAsyncServiceTest {
                     "scrapeAndProcessAssignments", Integer.class, Assignment.class, Study.class);
 
             assertThat(method.isAnnotationPresent(Async.class))
-                    .as("@Async 가 사라지면 요청 스레드가 스크래핑 동안 블로킹된다")
+                    .as("@Async 가 사라지면 요청 스레드가 스코어보드 조회 동안 블로킹된다")
                     .isTrue();
             assertThat(method.getReturnType())
                     .as("void 라 Future 로 예외를 회수할 수단이 없다 — 실패가 조용히 사라지는 근본 원인")
@@ -171,7 +195,7 @@ class StudyAsyncServiceTest {
         @Test
         @DisplayName("아무것도 호출하지 않으면 두 협력자 모두 건드리지 않는다")
         void noInteractionsWithoutInvocation() {
-            verifyNoInteractions(bojService, studyAssignmentService);
+            verifyNoInteractions(linearSolvePartnerService, studyAssignmentService);
         }
     }
 }
