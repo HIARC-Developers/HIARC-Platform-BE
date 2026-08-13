@@ -47,8 +47,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
  *       {@link FixedDefects}
  * </ul>
  *
- * <p>남은 결함 <b>과제 영구 잠김</b>({@link #locksAssignmentPermanently()})은 M2-1 이 다룬다 — 잠금은 여기 있지만 해제는 과제 재등록
- * 경로의 일이다.
+ * <p>결함 <b>과제 영구 잠김</b>은 M2-1 이 해소했다 — 잠금은 여기({@link #locksAssignmentAfterGrading()}), 해제는 과제 재등록
+ * 경로다.
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("StudyAssignmentService — LinearSolve 스코어보드 채점")
@@ -249,14 +249,14 @@ class StudyAssignmentServiceTest {
     // ── ⑤ 잠금 ────────────────────────────────────────────────────────────
 
     /**
-     * 현 동작: 채점이 끝나면 과제가 잠기고 <b>다시 열리지 않는다.</b>
+     * 채점이 끝나면 과제가 잠긴다.
      *
-     * <p>{@code Assignment.openForUpdate()} 를 호출하는 코드가 프로덕션 어디에도 없다. 즉 한 번 채점하면 그 회차 과제는 영구히 수정
-     * 불가다. 결함으로 보이나 이 이슈에서 고치지 않는다 — 교체 이슈로 인계한다.
+     * <p>예전에는 이 잠금이 <b>영구</b>였다 — {@code openForUpdate()} 를 호출하는 코드가 프로덕션 어디에도 없었다. 이제 과제 재등록이
+     * 잠금 해제 경로다({@code InstructorStudyService.createOrUpdateAssignment}, M2-1).
      */
     @Test
-    @DisplayName("채점 후 과제가 잠긴다 — 그리고 다시 열리지 않는다(영구 잠김)")
-    void locksAssignmentPermanently() {
+    @DisplayName("채점 후 과제가 잠긴다 — 해제는 과제 재등록으로만 된다")
+    void locksAssignmentAfterGrading() {
         Student student = student(HANDLE);
         givenStudents(student);
         assertThat(lecture().getAssignment().isUpdatable()).as("채점 전에는 수정 가능").isTrue();

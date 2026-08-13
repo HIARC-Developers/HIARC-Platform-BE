@@ -64,9 +64,21 @@ public class Assignment {
                 .build();
     }
 
+    /**
+     * 과제 내용을 갱신한다. 파싱된 과제 ID 도 함께 바뀐다 — URL 만 갈아 끼우고 ID 를 두면 새 URL 로 옛 과제를 채점하게 된다.
+     *
+     * <p>파싱을 먼저 끝낸 뒤에 대입한다. 잘못된 URL 이 들어와도 <b>이 객체는 갱신 전 상태 그대로</b> 남는다.
+     *
+     * @throws com.hiarc.hiarc.global.common.exception.GeneralException 어느 URL 이든 과제 ID 를 뽑을 수 없을 때
+     */
     public void updateDetails(String requiredProblemUrl, String practiceProblemUrl, int minProblemCount) {
+        String parsedRequiredId = AssignmentUrlParser.parse(requiredProblemUrl);
+        String parsedPracticeId = AssignmentUrlParser.parse(practiceProblemUrl);
+
         this.requiredProblemUrl = requiredProblemUrl;
         this.practiceProblemUrl = practiceProblemUrl;
+        this.requiredAssignmentId = parsedRequiredId;
+        this.practiceAssignmentId = parsedPracticeId;
         this.minProblemCount = minProblemCount;
     }
 
