@@ -112,7 +112,7 @@ OIDC 개편으로 추가된 변수:
 | `MAIL_SMTP_PORT` | `587` | SMTP 포트 |
 | `MAIL_SMTP_USERNAME` / `MAIL_SMTP_PASSWORD` | (빈 값) | SMTP 자격증명 |
 | `MAIL_FROM` | (빈 값) | 발신자 주소. 비우면 SMTP 기본 발신자 사용 |
-| `HIARC_OFFICIAL_BOJ_HANDLE` | `hiarc_official` | 학기 롤오버 강등에서 제외할 공식 계정 핸들 |
+| `HIARC_OFFICIAL_LINEARSOLVE_HANDLE` | `hiarc_official` | 학기 롤오버 강등에서 제외할 공식 계정 핸들. 구 이름 `HIARC_OFFICIAL_BOJ_HANDLE` 에서 개명됨 |
 
 파트너 API 연동으로 추가된 변수 (전부 비어 있어도 컨텍스트는 기동하며, 실제 호출 시점에만 실패):
 
@@ -129,7 +129,7 @@ OIDC 개편으로 추가된 변수:
 > ⚠️ **`LINEARSOLVE_OIDC_ISSUER_URI`는 빈 값을 허용하지 않습니다.** 비어 있으면
 > `IllegalArgumentException: issuer cannot be empty`로 애플리케이션이 **기동 실패**합니다(실측 확인).
 > 나머지 신규 변수는 비어 있어도 컨텍스트가 뜨며, 실제 사용 시점에만 실패합니다.
-> `HIARC_OFFICIAL_BOJ_HANDLE`은 기본값이 실제 핸들과 다르면 롤오버 시 공식 계정이 강등되므로 반드시 확인하세요.
+> `HIARC_OFFICIAL_LINEARSOLVE_HANDLE`은 기본값이 실제 핸들과 다르면 롤오버 시 공식 계정이 강등되므로 반드시 확인하세요.
 
 > **보안 주의**: 저장소 루트의 `.env.dev`/`.env.prod`는 실제 시크릿을 담은 로컬 전용 파일입니다 (`.gitignore`의 `.env*` 패턴으로 git 추적 제외 — 커밋 금지). 이 파일들의 값을 문서·코드·로그로 복사하지 마세요.
 

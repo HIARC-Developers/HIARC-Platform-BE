@@ -239,10 +239,10 @@ CORS: `localhost:3000/5173`, `https://hiarc-official.com`, `https://*.hiarc-offi
 - **회원 탈퇴**(`AdminMemberService.withdrawMember`) — `SemesterMember`(APPROVED 유지)와 **의도적으로 어긋나는**
   명령이므로 정책을 적용하지 않고 `ASSOCIATE`로 직접 강등합니다.
 
-공식 계정은 needSignup 판정과 학기 롤오버 강등에서 제외됩니다. 판정 축은 **`hiarc.official-account.boj-handle`
-프로퍼티(BOJ 핸들, 대소문자 무시)** 입니다 — OIDC 로그인 직후에는 email이 null이라 기존 이메일 하드코딩은 NPE였고,
+공식 계정은 needSignup 판정과 학기 롤오버 강등에서 제외됩니다. 판정 축은 **`hiarc.official-account.linear-solve-handle`
+프로퍼티(LinearSolve 핸들, 대소문자 무시)** 입니다 — OIDC 로그인 직후에는 email이 null이라 기존 이메일 하드코딩은 NPE였고,
 그 주소(`gmail.com`)는 홍익대 이메일 인증을 통과할 수 없어 영원히 채워지지 않기 때문입니다.
-값이 틀리면 롤오버 때 공식 계정도 강등되므로 `HIARC_OFFICIAL_BOJ_HANDLE` 주입을 확인하세요.
+값이 틀리면 롤오버 때 공식 계정도 강등되므로 `HIARC_OFFICIAL_LINEARSOLVE_HANDLE` 주입을 확인하세요.
 
 ---
 
