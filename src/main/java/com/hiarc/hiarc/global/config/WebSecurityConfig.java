@@ -92,6 +92,11 @@ public class WebSecurityConfig {
                         .requestMatchers("/admin/**")
                         .hasRole("ADMIN")
 
+                        // 헬스체크 - 공개 (로드밸런서·배포 스크립트가 인증 없이 호출한다)
+                        // 다른 actuator 경로는 열지 않는다. application.yml 이 노출 자체를 health 하나로 제한한다.
+                        .requestMatchers("/actuator/health")
+                        .permitAll()
+
                         // Swagger, OAuth2 - 공개
                         .requestMatchers(
                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-resources/**", "/oauth2/**", "/login/**")
