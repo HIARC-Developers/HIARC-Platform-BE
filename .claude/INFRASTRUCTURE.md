@@ -135,9 +135,29 @@ OIDC 개편으로 추가된 변수:
 
 ## 로깅 / 모니터링 현황
 
-- 커스텀 logback 설정 없음 — Spring Boot 기본 로깅. 유일한 오버라이드는 `application.yml`의 `com.hiarc.hiarc.global.crawling: debug`
-- HTTP 요청 로깅 필터·MDC 없음. 예외 발생 시 `GlobalExceptionHandler`가 `[METHOD] URI`와 함께 로깅하는 것이 전부
-- Actuator, Prometheus, Sentry 등 모니터링 스택 **없음**
+상세는 [LOGGING.md](LOGGING.md)를 보세요. 요약하면:
+
+**있는 것**
+
+- **프로필별 logback 설정** — `src/main/resources/logback-spring.xml`. `<springProfile>` 세 블록(`local`/`test`/`prod`)이
+  레벨만 가릅니다. appender는 CONSOLE 하나뿐이고 커스텀 패턴·파일 appender·`AsyncAppender`는 없습니다
+  (Boot 기본 패턴의 ISO-8601 타임스탬프가 awslogs multiline 정규식의 기준이라 손대면 스택트레이스가 쪼개집니다).
+- **HTTP 요청 로깅** — `global/logging/RequestLoggingFilter`가 모든 요청을 `[REQUEST] GET /studies/1 200 (0.123s)` 한 줄로
+  남깁니다. `@Order(HIGHEST_PRECEDENCE)`라 Security 필터 체인보다 앞에 섭니다. 본문은 읽지 않습니다.
+  제외 경로는 `/actuator`·`/swagger-ui`·`/v3/api-docs`·`/favicon.ico` 접두사.
+- **Actuator health** — `spring-boot-starter-actuator`. `health` **하나만** 노출하고 `show-details: never`입니다.
+  `WebSecurityConfig`에서 `/actuator/health`만 permitAll.
+- **CloudWatch Logs 연동** — `docker-compose.{dev,prod}.yml`의 `server` 서비스가 **awslogs 도커 로그 드라이버**로
+  stdout을 `/hiarc/dev/server`·`/hiarc/prod/server`에 보냅니다. 인증은 도커 데몬이 EC2 인스턴스 역할로 처리하며
+  **앱에는 AWS 의존성이 없습니다**. `redis` 컨테이너는 기본 `json-file` 드라이버 그대로입니다.
+  > ⚠️ awslogs 전환 후에는 `docker logs`가 동작하지 않습니다. 로그 조회는 CloudWatch뿐입니다.
+
+**없는 것**
+
+- MDC / traceId — 요청 단위 상관관계 없음
+- 메트릭 스택 — Micrometer·Prometheus·Sentry 없음 (Actuator는 health만)
+- CloudWatch 메트릭 필터·알람 — 에러율/5xx 알람 없음
+- JSON 구조화 로깅 — 사람이 읽는 텍스트 포맷
 
 ---
 
@@ -150,4 +170,5 @@ OIDC 개편으로 추가된 변수:
 관련 문서:
 
 - [DEPLOYMENT.md](DEPLOYMENT.md) - CI/CD 파이프라인
+- [LOGGING.md](LOGGING.md) - 로깅 체계, CloudWatch Logs 연동, AWS 사전 작업
 - [SECURITY.md](SECURITY.md) - 프로필별 Security 구성 차이
