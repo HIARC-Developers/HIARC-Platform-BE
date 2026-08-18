@@ -3,6 +3,12 @@ spring:
     activate:
       on-profile: test
 
+  # ANSI 이스케이프가 CloudWatch Logs 에 그대로 박히지 않도록 못 박는다.
+  # 컨테이너에 TTY 가 없어 기본값(DETECT)으로도 꺼지지만, compose 에 tty: true 가 켜지면 조용히 깨진다.
+  output:
+    ansi:
+      enabled: never
+
   jpa:
     hibernate:
       # 스키마는 Flyway 가 소유한다. 개발 서버에서 먼저 마이그레이션 누락을 잡기 위해 prod 와 동일하게 validate.
