@@ -231,6 +231,67 @@ class FlywayMigrationVerificationTest {
         }
 
         /**
+         * V14 검증. <b>실데이터가 든 dev 사본에서만 의미가 있다</b> — 빈 DB(시나리오 B)에서는 대상이 0건이라 자명하게 통과한다.
+         *
+         * <p>고정하려는 성질은 세 가지다. ① 레거시 Google 행에 빠짐없이 접두사가 붙었다 ② 이중 부착이 없다 ③ <b>백업에서 원값을 되찾을 수
+         * 있다</b>. ③ 이 가장 중요하다 — Flyway 는 undo 를 하지 않으므로 이 테이블이 유일한 복구 경로다.
+         */
+        @Test
+        @DisplayName("V14 가 레거시 Google 값에 접두사를 붙이고 원값을 백업한다")
+        void legacyGoogleValuesArePrefixedAndBackedUp() {
+            Integer legacy = jdbcTemplate.queryForObject(
+                    "SELECT count(*) FROM member WHERE oauth_provider = 'GOOGLE'", Integer.class);
+            assertThat(legacy).as("이관이 끝나 GOOGLE 잔여가 0건이면 이 검증은 의미를 잃는다").isPositive();
+
+            // ① 접두사 누락 0건. NULL 은 대상이 아니다.
+            Integer unprefixed = jdbcTemplate.queryForObject("""
+                    SELECT count(*) FROM member
+                    WHERE oauth_provider = 'GOOGLE'
+                      AND (linear_solve_handle IS NOT NULL AND linear_solve_handle NOT LIKE '[GOOGLE]%'
+                        OR email               IS NOT NULL AND email               NOT LIKE '[GOOGLE]%'
+                        OR phone_address       IS NOT NULL AND phone_address       NOT LIKE '[GOOGLE]%'
+                        OR student_id          IS NOT NULL AND student_id          NOT LIKE '[GOOGLE]%')
+                    """, Integer.class);
+            assertThat(unprefixed).as("접두사가 빠진 행이 남으면 그 값으로 중복 가입이 그대로 막힌다").isZero();
+
+            // ② 이중 부착 0건 — 멱등 가드가 실제로 동작했는지.
+            Integer doublePrefixed = jdbcTemplate.queryForObject("""
+                    SELECT count(*) FROM member
+                    WHERE linear_solve_handle LIKE '[GOOGLE][GOOGLE]%'
+                       OR email               LIKE '[GOOGLE][GOOGLE]%'
+                       OR phone_address       LIKE '[GOOGLE][GOOGLE]%'
+                       OR student_id          LIKE '[GOOGLE][GOOGLE]%'
+                    """, Integer.class);
+            assertThat(doublePrefixed).isZero();
+
+            // LINEARSOLVE 행은 오염되지 않아야 한다 — WHERE 절이 실제로 걸러내는지.
+            Integer collateral = jdbcTemplate.queryForObject("""
+                    SELECT count(*) FROM member
+                    WHERE oauth_provider <> 'GOOGLE'
+                      AND (linear_solve_handle LIKE '[GOOGLE]%' OR email LIKE '[GOOGLE]%'
+                        OR phone_address LIKE '[GOOGLE]%' OR student_id LIKE '[GOOGLE]%')
+                    """, Integer.class);
+            assertThat(collateral).isZero();
+
+            // ③ 백업이 전원을 담았고, 접두사를 떼면 원값과 정확히 일치한다.
+            Integer backedUp =
+                    jdbcTemplate.queryForObject("SELECT count(*) FROM member_legacy_google_backup", Integer.class);
+            assertThat(backedUp).isEqualTo(legacy);
+
+            Integer notRestorable = jdbcTemplate.queryForObject("""
+                    SELECT count(*)
+                    FROM member m JOIN member_legacy_google_backup b USING (member_id)
+                    WHERE substr(m.linear_solve_handle, 9) IS DISTINCT FROM b.linear_solve_handle
+                       OR substr(m.email, 9)               IS DISTINCT FROM b.email
+                       OR substr(m.phone_address, 9)       IS DISTINCT FROM b.phone_address
+                       OR substr(m.student_id, 9)          IS DISTINCT FROM b.student_id
+                    """, Integer.class);
+            assertThat(notRestorable)
+                    .as("백업에서 원값을 되찾지 못하면 되돌릴 방법이 없다 — Flyway 는 undo 하지 않는다")
+                    .isZero();
+        }
+
+        /**
          * drift 가드 — 이 하니스가 복제한 {@code spring.flyway.*} 가 운영 설정과 같은지 대조한다.
          *
          * <p>이 검증이 없으면 {@code application-datasource.yml} 이 바뀌었을 때 하니스만 옛 값으로 남아, "로컬에서 통과했는데 배포에서
@@ -315,7 +376,7 @@ class FlywayMigrationVerificationTest {
         }
 
         @Test
-        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V11 체인이 전부 적용된다")
+        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V14 체인이 전부 적용된다")
         void contextLoads() {
             assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
         }
@@ -334,11 +395,11 @@ class FlywayMigrationVerificationTest {
                     history.stream().map(row -> (String) row.get("version")).toList();
             assertThat(versions)
                     .as("클래스패스의 모든 마이그레이션이 순서대로 적용돼야 한다. " + "새 버전을 추가했다면 이 기대값도 함께 늘린다")
-                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13");
+                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14");
         }
 
         @Test
-        @DisplayName("V1 이 만든 스키마 위에 V2~V11 이 얹힌다")
+        @DisplayName("V1 이 만든 스키마 위에 V2~V14 가 얹힌다")
         void schemaChainIsComplete() {
             if (!tableExists("member")) {
                 fail("member 테이블이 없다 — V1 이 적용되지 않았다");
@@ -388,6 +449,12 @@ class FlywayMigrationVerificationTest {
             assertThat(columnExists("lecture", "practice_assignment_id")).isTrue();
             assertThat(columnExists("lecture", "required_problem_url"))
                     .as("URL 은 표시·수정용으로 남는다 — ID 컬럼이 URL 을 대체하지 않는다")
+                    .isTrue();
+
+            // V14 의 결과 — 접두사 부착 전 원값 백업. 빈 DB 에서는 비어 있지만 테이블은 있어야 한다.
+            // 이 테이블이 Hibernate 매핑에 없다는 점도 함께 검증된다 — 컨텍스트가 ddl-auto:validate 로 떴다.
+            assertThat(tableExists("member_legacy_google_backup")).isTrue();
+            assertThat(columnExists("member_legacy_google_backup", "backed_up_at"))
                     .isTrue();
         }
 
