@@ -112,7 +112,7 @@ OIDC 개편으로 추가된 변수:
 | `MAIL_SMTP_PORT` | `587` | SMTP 포트 |
 | `MAIL_SMTP_USERNAME` / `MAIL_SMTP_PASSWORD` | (빈 값) | SMTP 자격증명 |
 | `MAIL_FROM` | (빈 값) | 발신자 주소. 비우면 SMTP 기본 발신자 사용 |
-| `HIARC_OFFICIAL_BOJ_HANDLE` | `hiarc_official` | 학기 롤오버 강등에서 제외할 공식 계정 핸들 |
+| `HIARC_OFFICIAL_LINEARSOLVE_HANDLE` | `hiarc_official` | 학기 롤오버 강등에서 제외할 공식 계정 핸들. 구 이름 `HIARC_OFFICIAL_BOJ_HANDLE` 에서 개명됨 |
 
 파트너 API 연동으로 추가된 변수 (전부 비어 있어도 컨텍스트는 기동하며, 실제 호출 시점에만 실패):
 
@@ -129,15 +129,35 @@ OIDC 개편으로 추가된 변수:
 > ⚠️ **`LINEARSOLVE_OIDC_ISSUER_URI`는 빈 값을 허용하지 않습니다.** 비어 있으면
 > `IllegalArgumentException: issuer cannot be empty`로 애플리케이션이 **기동 실패**합니다(실측 확인).
 > 나머지 신규 변수는 비어 있어도 컨텍스트가 뜨며, 실제 사용 시점에만 실패합니다.
-> `HIARC_OFFICIAL_BOJ_HANDLE`은 기본값이 실제 핸들과 다르면 롤오버 시 공식 계정이 강등되므로 반드시 확인하세요.
+> `HIARC_OFFICIAL_LINEARSOLVE_HANDLE`은 기본값이 실제 핸들과 다르면 롤오버 시 공식 계정이 강등되므로 반드시 확인하세요.
 
 > **보안 주의**: 저장소 루트의 `.env.dev`/`.env.prod`는 실제 시크릿을 담은 로컬 전용 파일입니다 (`.gitignore`의 `.env*` 패턴으로 git 추적 제외 — 커밋 금지). 이 파일들의 값을 문서·코드·로그로 복사하지 마세요.
 
 ## 로깅 / 모니터링 현황
 
-- 커스텀 logback 설정 없음 — Spring Boot 기본 로깅. 유일한 오버라이드는 `application.yml`의 `com.hiarc.hiarc.global.crawling: debug`
-- HTTP 요청 로깅 필터·MDC 없음. 예외 발생 시 `GlobalExceptionHandler`가 `[METHOD] URI`와 함께 로깅하는 것이 전부
-- Actuator, Prometheus, Sentry 등 모니터링 스택 **없음**
+상세는 [LOGGING.md](LOGGING.md)를 보세요. 요약하면:
+
+**있는 것**
+
+- **프로필별 logback 설정** — `src/main/resources/logback-spring.xml`. `<springProfile>` 세 블록(`local`/`test`/`prod`)이
+  레벨만 가릅니다. appender는 CONSOLE 하나뿐이고 커스텀 패턴·파일 appender·`AsyncAppender`는 없습니다
+  (Boot 기본 패턴의 ISO-8601 타임스탬프가 awslogs multiline 정규식의 기준이라 손대면 스택트레이스가 쪼개집니다).
+- **HTTP 요청 로깅** — `global/logging/RequestLoggingFilter`가 모든 요청을 `[REQUEST] GET /studies/1 200 (0.123s)` 한 줄로
+  남깁니다. `@Order(HIGHEST_PRECEDENCE)`라 Security 필터 체인보다 앞에 섭니다. 본문은 읽지 않습니다.
+  제외 경로는 `/actuator`·`/swagger-ui`·`/v3/api-docs`·`/favicon.ico` 접두사.
+- **Actuator health** — `spring-boot-starter-actuator`. `health` **하나만** 노출하고 `show-details: never`입니다.
+  `WebSecurityConfig`에서 `/actuator/health`만 permitAll.
+- **CloudWatch Logs 연동** — `docker-compose.{dev,prod}.yml`의 `server` 서비스가 **awslogs 도커 로그 드라이버**로
+  stdout을 `/hiarc/dev/server`·`/hiarc/prod/server`에 보냅니다. 인증은 도커 데몬이 EC2 인스턴스 역할로 처리하며
+  **앱에는 AWS 의존성이 없습니다**. `redis` 컨테이너는 기본 `json-file` 드라이버 그대로입니다.
+  > ⚠️ awslogs 전환 후에는 `docker logs`가 동작하지 않습니다. 로그 조회는 CloudWatch뿐입니다.
+
+**없는 것**
+
+- MDC / traceId — 요청 단위 상관관계 없음
+- 메트릭 스택 — Micrometer·Prometheus·Sentry 없음 (Actuator는 health만)
+- CloudWatch 메트릭 필터·알람 — 에러율/5xx 알람 없음
+- JSON 구조화 로깅 — 사람이 읽는 텍스트 포맷
 
 ---
 
@@ -150,4 +170,5 @@ OIDC 개편으로 추가된 변수:
 관련 문서:
 
 - [DEPLOYMENT.md](DEPLOYMENT.md) - CI/CD 파이프라인
+- [LOGGING.md](LOGGING.md) - 로깅 체계, CloudWatch Logs 연동, AWS 사전 작업
 - [SECURITY.md](SECURITY.md) - 프로필별 Security 구성 차이

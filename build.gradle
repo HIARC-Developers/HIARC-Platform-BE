@@ -37,6 +37,9 @@ dependencies {
 	//   RestClientCustomizerHttpServiceGroupConfigurer — 그룹 RestClient 에 앱의 Jackson 3 컨버터 연결
 	// spring-boot-http-client / spring-boot-http-converter 를 전이로 끌어온다.
 	implementation 'org.springframework.boot:spring-boot-restclient'
+	// 헬스체크 전용. health 엔드포인트 하나만 노출한다(application.yml 의 management.*).
+	// Micrometer/Prometheus 메트릭 스택은 이번 범위가 아니다.
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	runtimeOnly 'org.postgresql:postgresql'
 
 	runtimeOnly 'com.h2database:h2'

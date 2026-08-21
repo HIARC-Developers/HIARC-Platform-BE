@@ -46,10 +46,12 @@ public class GeneralException extends RuntimeException {
     public GeneralException(BaseErrorCode code) {
         super(code.getReason().message());
         this.code = code;
-        log.warn("GeneralException 생성: code={}, message={}", ...);  // 생성 시점에 로깅
     }
 }
 ```
+
+> **생성자에서 로깅하지 않습니다.** 기록 여부와 레벨은 예외를 처리하는 쪽(`GlobalExceptionHandler`)의 판단입니다.
+> 생성 시점에 찍으면 잡아서 정상 흐름으로 되돌린 예외까지 남고, 핸들러까지 올라간 예외는 같은 사건이 두 번 기록됩니다.
 
 ## ErrorStatus
 
@@ -101,21 +103,30 @@ public enum ErrorStatus implements BaseErrorCode {
 
 `global/common/exception/GlobalExceptionHandler.java` — `@RestControllerAdvice`. 요청 정보(`[METHOD] URI`)와 함께 로깅 후 `ApiResponse`로 응답합니다.
 
-| 예외 | 처리 |
-|------|------|
-| `GeneralException` | 해당 `ErrorStatus`의 HttpStatus로 응답 |
-| `MethodArgumentNotValidException` | 필드 오류 메시지들을 모아 400 + `ofValidationErrors` |
-| `ConstraintViolationException` | 위와 동일 (`@Validated` 파라미터 검증) |
-| `HttpRequestMethodNotSupportedException` | 400 + 지원 메서드 안내 |
-| `MissingRequestCookieException` | 400 + 누락 쿠키명 안내 |
-| `AccessDeniedException` | 403 `FORBIDDEN` |
-| `RuntimeException` (catch-all) | 500 `INTERNAL_SERVER_ERROR`, `log.error`로 스택트레이스 기록 |
+| 예외 | 처리 | 로그 레벨 |
+|------|------|------|
+| `GeneralException` | 해당 `ErrorStatus`의 HttpStatus로 응답 | **HttpStatus로 분기** — 5xx는 `error` + throwable, 4xx는 `info` |
+| `MethodArgumentNotValidException` | 필드 오류 메시지들을 모아 400 + `ofValidationErrors` | `info` |
+| `ConstraintViolationException` | 위와 동일 (`@Validated` 파라미터 검증) | `info` |
+| `HttpRequestMethodNotSupportedException` | 400 + 지원 메서드 안내 | `info` |
+| `MissingRequestCookieException` | 400 + 누락 쿠키명 안내 | `info` |
+| `AccessDeniedException` | 403 `FORBIDDEN` | **`warn`** — 인가 실패는 공격일 수 있어 눈에 띄어야 합니다 |
+| `RuntimeException` (catch-all) | 500 `INTERNAL_SERVER_ERROR` | `error` + throwable |
 
-Security 필터 체인에서 발생하는 인증/인가 실패는 `@RestControllerAdvice`에 도달하지 않으므로, `WebSecurityConfig`에 동일한 `ApiResponse` 형식의 `AccessDeniedHandler`(403 FORBIDDEN)와 `AuthenticationEntryPoint`(401 JWT_TOKEN_MISSING)가 별도로 등록되어 있습니다. JWT 파싱 예외는 `global/security/jwt/JwtExceptionFilter.java`가 처리합니다.
+4xx가 `info`인 이유: 검증 실패·없는 리소스·만료 토큰은 정상 운영 이벤트입니다. `warn`으로 두면 앞으로 만들
+에러율 알람의 신호가 평상시 클라이언트 트래픽으로 미리 오염됩니다. 레벨 규율 전체는 [LOGGING.md](LOGGING.md) §4를 보세요.
+
+> 예외를 로깅할 때는 **throwable을 항상 마지막 인자로** 넘깁니다 (`log.error("...: {}", arg, e)`).
+> `e.getStackTrace()`를 포맷 인자로 넘기면 배열의 `toString()`이 메시지에 박히고 스택트레이스가 두 번 찍힙니다.
+
+Security 필터 체인에서 발생하는 인증/인가 실패는 `@RestControllerAdvice`에 도달하지 않으므로, `WebSecurityConfig`에 동일한 `ApiResponse` 형식의 `AccessDeniedHandler`(403 FORBIDDEN)와 `AuthenticationEntryPoint`(401 JWT_TOKEN_MISSING)가 별도로 등록되어 있습니다. JWT 파싱 예외는 `global/security/jwt/JwtExceptionFilter.java`가 처리하며, 만료·형식 오류·미지원 토큰은 `info`, **서명 오류(`SignatureException`)만 `warn`** 입니다 — 서명 불일치는 위조 시도일 수 있습니다.
 
 ## GlobalAsyncExceptionHandler
 
 `@Async` 메서드에서 던져진 예외는 호출자에게 전파되지 않으므로, `AsyncUncaughtExceptionHandler` 구현체가 로깅만 수행합니다 (`global/config/AsyncConfig.java`에서 등록). `@Scheduled` 메서드는 자체적으로 try-catch 하거나 예외 발생 시 다음 주기에 재시도되는 구조에 의존합니다.
+
+> **파라미터 값을 찍지 않습니다.** 비동기 메서드의 인자는 엔티티·DTO인 경우가 많고 그 `toString()` 안에는 이메일 주소 같은
+> PII가 들어 있습니다. 선언 클래스명·메서드명·**파라미터 개수**만 남기고 원인 추적은 throwable에 맡깁니다.
 
 ---
 

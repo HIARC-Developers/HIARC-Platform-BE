@@ -115,6 +115,7 @@ fix/120-rating-count-query
 |------|------|
 | [SCHEDULER.md](./.claude/SCHEDULER.md) | 스케줄러 (레이팅 15분 배치, 학기 롤오버), 비동기 처리 |
 | [EXTERNAL.md](./.claude/EXTERNAL.md) | 외부 연동 (LinearSolve 파트너 API, AWS S3) |
+| [LOGGING.md](./.claude/LOGGING.md) | 로깅 체계 (프로필별 레벨, 요청 로깅, 레벨 규율), CloudWatch Logs 연동 |
 
 ### Infra & Deploy
 
