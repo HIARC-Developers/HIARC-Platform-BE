@@ -139,6 +139,19 @@ test {
 	useJUnitPlatform {
 		excludeTags 'migration'
 	}
+
+	// 테스트 JVM 의 기본 시간대를 운영과 동일하게 고정한다.
+	//
+	// HiarcApplication 의 @PostConstruct 가 TimeZone.setDefault("Asia/Seoul") 을 호출하는데,
+	// 이건 JVM 전역 상태를 "기동 도중에" 바꾸는 것이다. 개발자 로컬(macOS, Asia/Seoul)은 값이 같아
+	// 무해하지만 GitHub Actions 러너는 UTC 라 컨텍스트가 뜨는 순간 기본 시간대가 UTC → Asia/Seoul 로
+	// 갈아끼워진다. 이미 UTC 로 세션 시간대를 잡아 둔 H2 와 어긋나면서 LocalDate 바인딩이 하루씩
+	// 밀렸다(2026-01-01 을 쓰고 2025-12-31 을 읽음 — RatingV2RepositoryTest 스트릭 케이스 3건).
+	//
+	// 여기서 시작 시점에 못 박으면 setDefault 는 같은 값으로의 no-op 이 되어 갈아끼움 자체가 사라진다.
+	// 운영 컨테이너는 Dockerfile·docker-compose 의 TZ=Asia/Seoul 로 이미 같은 시간대다.
+	systemProperty 'user.timezone', 'Asia/Seoul'
+
 	finalizedBy jacocoTestReport
 }
 
@@ -159,6 +172,9 @@ tasks.register('migrationTest', Test) {
 	useJUnitPlatform {
 		includeTags 'migration'
 	}
+
+	// test 태스크와 같은 이유로 고정한다 — 마이그레이션도 날짜·시각 컬럼을 다루므로 러너 시간대를 타면 안 된다.
+	systemProperty 'user.timezone', 'Asia/Seoul'
 
 	// 커버리지 산정 대상이 아니다. test 태스크의 exec 파일을 건드리지 않도록 계측을 끈다.
 	jacoco {
