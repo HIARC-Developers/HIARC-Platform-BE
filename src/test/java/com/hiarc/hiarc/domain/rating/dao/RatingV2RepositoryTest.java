@@ -209,12 +209,19 @@ class RatingV2RepositoryTest {
         }
     }
 
+    /**
+     * 커서 왕복.
+     *
+     * <p><b>마이크로초로 잘라서 넣는 이유:</b> 커서 컬럼은 {@code timestamp(6) with time zone} 이라 저장 정밀도가 마이크로초다
+     * (PostgreSQL·H2 동일). 반면 {@code OffsetDateTime.now()} 의 정밀도는 OS 를 탄다 — macOS 는 마이크로초까지지만 리눅스는
+     * 나노초까지 준다. 자르지 않으면 CI(리눅스)에서만 DB 가 반올림한 값과 어긋나 깨진다.
+     */
     @Test
     @DisplayName("커서는 저장·조회를 왕복해도 보존된다")
     void persistsCursor() {
         Member member = EntityPersister.member(em, "커서회원", Tier.GOLD_5, 0);
         RatingV2 rating = EntityPersister.ratingV2(em, member, Tier.GOLD_5, 0);
-        var cursor = java.time.OffsetDateTime.now().minusHours(1);
+        var cursor = java.time.OffsetDateTime.now().minusHours(1).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         rating.advanceCursorTo(cursor);
         em.flush();
         em.clear();
