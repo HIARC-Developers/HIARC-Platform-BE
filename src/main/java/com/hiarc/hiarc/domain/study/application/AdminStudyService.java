@@ -5,6 +5,7 @@ import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
@@ -49,6 +50,7 @@ public class AdminStudyService {
     private final SemesterMemberRepository semesterMemberRepository;
     private final SemesterQueryService semesterQueryService;
     private final ApplicationEventPublisher eventPublisher;
+    private final SemesterMemberApprovalPublisher approvalPublisher;
 
     @Transactional(readOnly = true)
     public Page<AllStudyResponse> getAllStudies(Long semesterId, Pageable pageable) {
@@ -92,6 +94,8 @@ public class AdminStudyService {
                 eventPublisher.publishEvent(new SemesterMemberStatusChangedEvent(
                         created.getId(), instructor.getId(), ApplicationStatus.APPROVED));
             }
+            // LinearSolve 팀 가입은 현재 학기 가드 밖이다 — 팀 소속은 학기와 무관하다(PLAN §3.1).
+            approvalPublisher.publishIfApproved(created);
         }
 
         Study study = Study.createStudy(

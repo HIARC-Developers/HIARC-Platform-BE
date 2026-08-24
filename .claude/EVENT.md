@@ -36,6 +36,7 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
 | `SemesterStartedEvent` | `semesterId` | `SemesterRolloverScheduler` (서비스 publishEvent) | `member/application/handler/SemesterEventHandler` | 전량 재계산 — 재실행 안전 |
 | `SemesterMemberStatusChangedEvent` | `semesterMemberId, memberId, status` | `SemesterMember.updateApplicationStatus` (registerEvent + 호출부 명시적 save)<br>`AdminStudyService.createStudy` (서비스 publishEvent — 스터디장 자동 승급) | `SemesterEventHandler` | `role = f(adminRole, status)` 순수 파생 — 재실행 안전 |
 | `SemesterMemberAdminRoleChangedEvent` | `semesterMemberId, memberId` | `AdminMemberService.createAdmin/updateAdmin/deleteAdmin` (서비스 publishEvent) | `SemesterEventHandler` | 동일 순수 파생 + 직책 복사 — 재실행 안전 |
+| `SemesterMemberApprovedEvent` | `semesterMemberId, memberId` | `SemesterMemberApprovalPublisher.publishIfApproved` 를 통해<br>`AdminRecruitmentService.updateRecruitingMember`, `AdminMemberService.createAdmin`, `AdminStudyService.createStudy`, `AuthService.signup` (서비스 publishEvent) | `member/application/handler/LinearSolveTeamEventListener` (**외부 연동**) | `POST /team/members/` 가 이미 팀원이면 역할·권한을 건드리지 않고 무변경 성공 — 재실행 안전 |
 | `StudyProvisionRequestedEvent` | `studyId` | `AdminStudyService.createStudy/updateStudyByAdmin`, `InstructorStudyService.createStudyGroup/updateStudyGroup/withdrawStudent`, `CommonStudyService.applyToStudy` (서비스 publishEvent) | `study/application/handler/StudyProvisionEventListener` (**외부 연동**) | `POST /studies` 는 `external_id` 멱등, `PUT .../members` 는 full-sync — 현재 DB 로 전체 명단을 재구성하므로 재실행 안전 |
 | `AnnouncementSyncRequestedEvent` | `announcementId` | `AdminAnnounceService.createAnnouncement/updateAnnouncement` (서비스 publishEvent) | `announcement/application/handler/AnnouncementSyncEventListener` (**외부 연동**) | `PUT .../notices/{external_id}` 가 우리 공지 id 를 멱등 키로 사용 — 재전송해도 공지 1건으로 수렴 |
 | `AnnouncementSyncRevokedEvent` | `announcementId, linearSolveStudyId, noticeId` | `AdminAnnounceService.deleteAnnouncement` (서비스 publishEvent, **삭제 전에 식별자 확보**) | `AnnouncementSyncEventListener` (**외부 연동**) | `DELETE` 반복은 안전 |
@@ -47,7 +48,7 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
   예외는 `AnnouncementSyncRevokedEvent` 하나다 — 리스너가 도는 시점에 엔티티가 이미 삭제돼 조회할 수 없어
   회수에 필요한 식별자를 함께 싣는다. **엔티티가 아니라 식별자**이므로 컨벤션에 어긋나지 않는다.
 - 핸들러 네이밍: 크로스 도메인 내부 핸들러는 `*EventHandler`, 외부 시스템 연동 리스너는 `*EventListener`
-  (실례: `StudyProvisionEventListener` — LinearSolve 파트너 API 호출).
+  (실례: `StudyProvisionEventListener`, `LinearSolveTeamEventListener` — LinearSolve 파트너 API 호출).
 
 ### 이벤트로 만들지 않는 것 (명시 목록 — 추가 이벤트화 금지)
 
@@ -56,6 +57,9 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
 3. **조회 집계** (`ScheduleService`, `MemberService` 프로필 조합 등) — 읽기는 직접 리포지토리 호출 유지.
 4. **회원 생성 시 Rating 생성** — JPA cascade 유지.
 5. **가입 완료 시 SemesterMember 생성** (`AuthService`) — 사용자가 응답에서 즉시 결과를 봐야 하는 동기 흐름.
+   단 이는 **생성 자체를 동기로 두라는 뜻**이며, 생성 뒤에 얹는 부수효과까지 금지하지는 않는다 — 군휴학 자동 승인은
+   `SemesterMemberApprovalPublisher.publishIfApproved` 로 `SemesterMemberApprovedEvent` 를 발행한다(응답 값에
+   영향을 주지 않는 별개의 외부 연동이다).
 6. **레이팅 갱신 큐** (`RatingUpdateWaitingQueue`) — 인메모리 유지(D4): 30분 주기 재충전으로 유실 자가치유,
    이벤트화 시 completion-mode: update의 행 보존으로 event_publication 폭증.
 
@@ -116,6 +120,13 @@ eventPublisher.publishEvent(new SemesterClosedEvent(current.getId()));
 > 호출부에서 dirty checking으로만 갱신한 엔티티라도 핸들러는 커밋 후 별도 트랜잭션에서 **DB를 재조회**하므로
 > 최신 값을 읽는다 — 서비스 레벨 발행 시에는 명시적 save가 필요 없다.
 
+> **예외 — `SemesterMemberApprovedEvent` 에는 이 가드를 두지 않는다.** 가드의 근거는 "회원 등급이 현재 학기 기록에서만
+> 파생되어야 한다"이지, 학기 밖 상태 변화를 숨기라는 뜻이 아니다. 이 이벤트의 소비자는 등급이 아니라 **LinearSolve 팀
+> 소속**이고 팀 소속은 학기와 무관하다 — 요구도 "임의의 학기에 승인되면 팀에 가입시킨다"이다. 가드를 얹으면 과거·미래
+> 학기 승인이 통째로 누락되고, 반대로 기존 `SemesterMemberStatusChangedEvent` 의 가드를 풀면 과거 학기 기록으로
+> `Member.memberRole` 이 오염된다. 그래서 **이벤트를 분리**했고, 발행 판정은 `SemesterMemberApprovalPublisher`
+> 한 곳에만 둔다(발행 지점이 4개 서비스 11곳이라 판단이 흩어지면 되돌려진다).
+
 ---
 
 ## 이벤트 처리 (@ApplicationModuleListener)
@@ -150,7 +161,7 @@ public void handleSemesterStarted(SemesterStartedEvent event) { ... }
    | 부류 | 예 | 처리 |
    |---|---|---|
    | 재시도한다 | `LINEARSOLVE_RATE_LIMITED`, `LINEARSOLVE_API_ERROR`(5xx·네트워크), `LINEARSOLVE_UNAUTHORIZED`(토큰 만료), 그 밖의 모르는 예외 | 예외를 던져 미완료로 남긴다 |
-   | 재시도하지 않는다 | `LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH`, `LINEARSOLVE_FORBIDDEN`, `LINEARSOLVE_NOT_FOUND`, `LINEARSOLVE_TOO_MANY_HANDLES`, `LINEARSOLVE_INVALID_RANGE` | 실패를 기록하고 `error` 로그만 남긴 뒤 정상 반환 |
+   | 재시도하지 않는다 | `LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH`, `LINEARSOLVE_FORBIDDEN`, `LINEARSOLVE_NOT_FOUND`, `LINEARSOLVE_INVALID_REQUEST`(422), `LINEARSOLVE_CONFLICT`(409), `LINEARSOLVE_ENDPOINT_UNAVAILABLE`, `LINEARSOLVE_TOO_MANY_HANDLES`, `LINEARSOLVE_INVALID_RANGE` | 실패를 기록하고 `error` 로그만 남긴 뒤 정상 반환 |
 
    모르는 예외를 재시도 쪽에 두는 것은 의도적이다 — 재시도는 낭비로 끝나지만 잘못 포기하면 동기화가 조용히 빠진다.
 

@@ -16,6 +16,7 @@ import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.request.AdminCreateRequest;
 import com.hiarc.hiarc.domain.member.dto.request.AdminDeleteRequest;
 import com.hiarc.hiarc.domain.member.dto.request.AdminUpdateRequest;
+import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -69,6 +71,9 @@ class AdminMemberServiceTest {
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private SemesterMemberApprovalPublisher approvalPublisher;
 
     @InjectMocks
     private AdminMemberService adminMemberService;
@@ -447,6 +452,89 @@ class AdminMemberServiceTest {
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+        }
+    }
+
+    /**
+     * 운영진 임명은 곧 학회원 승인이다 — {@code createAdmin} 의 4개 지점 모두에서 승인 이벤트가 나가야 한다.
+     *
+     * <p>기존 {@code SemesterMemberAdminRoleChangedEvent} 와 달리 <b>현재 학기가 아니어도</b> 발행된다: 등급 파생과 달리
+     * LinearSolve 팀 소속은 학기와 무관하기 때문이다(PLAN §3.1).
+     */
+    @Nested
+    @DisplayName("createAdmin() — 승인 이벤트 발행")
+    class CreateAdminPublishesApproval {
+
+        private AdminCreateRequest request() {
+            return new AdminCreateRequest(SEMESTER_ID, "handle", AdminRole.STAFF);
+        }
+
+        private void givenMember(Semester target, Member member, SemesterMember existing, Semester current) {
+            when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(target));
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
+            when(semesterMemberRepository.findBySemesterAndMember(target, member))
+                    .thenReturn(Optional.ofNullable(existing));
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.ofNullable(current));
+            if (existing == null) {
+                when(semesterMemberRepository.save(any(SemesterMember.class)))
+                        .thenAnswer(invocation -> withId(invocation.getArgument(0, SemesterMember.class)));
+            }
+        }
+
+        private void assertApprovalPublished() {
+            ArgumentCaptor<SemesterMember> captor = ArgumentCaptor.forClass(SemesterMember.class);
+            verify(approvalPublisher).publishIfApproved(captor.capture());
+            assertThat(captor.getValue().getApplicationStatus()).isEqualTo(ApplicationStatus.APPROVED);
+            // 신규 생성 경로는 save 반환값을 넘겨야 id 가 non-null 이다
+            assertThat(captor.getValue().getId()).isNotNull();
+        }
+
+        @Test
+        @DisplayName("현재 학기 + 기존 SemesterMember → 발행")
+        void currentSemesterExisting() {
+            Semester current = currentSemester();
+            Member member = MemberFixture.associate(MEMBER_ID);
+            givenMember(current, member, withId(SemesterMember.createPendingSemesterMember(current, member)), current);
+
+            adminMemberService.createAdmin(request());
+
+            assertApprovalPublished();
+        }
+
+        @Test
+        @DisplayName("현재 학기 + 신규 생성 → 저장된 엔티티로 발행")
+        void currentSemesterNew() {
+            Semester current = currentSemester();
+            Member member = MemberFixture.associate(MEMBER_ID);
+            givenMember(current, member, null, current);
+
+            adminMemberService.createAdmin(request());
+
+            assertApprovalPublished();
+        }
+
+        @Test
+        @DisplayName("현재 학기가 아님 + 기존 SemesterMember → 발행 (요구: 임의의 학기)")
+        void otherSemesterExisting() {
+            Semester target = SemesterFixture.closed(2L);
+            Member member = MemberFixture.associate(MEMBER_ID);
+            givenMember(target, member, withId(SemesterMember.createPendingSemesterMember(target, member)), null);
+
+            adminMemberService.createAdmin(request());
+
+            assertApprovalPublished();
+        }
+
+        @Test
+        @DisplayName("현재 학기가 아님 + 신규 생성 → 저장된 엔티티로 발행 (요구: 임의의 학기)")
+        void otherSemesterNew() {
+            Semester target = SemesterFixture.closed(2L);
+            Member member = MemberFixture.associate(MEMBER_ID);
+            givenMember(target, member, null, null);
+
+            adminMemberService.createAdmin(request());
+
+            assertApprovalPublished();
         }
     }
 }

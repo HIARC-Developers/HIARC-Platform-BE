@@ -13,7 +13,10 @@ import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.linearsolve.api.LinearSolveNoticeApi;
 import com.hiarc.hiarc.global.linearsolve.api.LinearSolveScoreboardApi;
 import com.hiarc.hiarc.global.linearsolve.api.LinearSolveStudyApi;
+import com.hiarc.hiarc.global.linearsolve.api.LinearSolveTeamApi;
 import com.hiarc.hiarc.global.linearsolve.api.LinearSolveUserApi;
+import com.hiarc.hiarc.global.linearsolve.dto.JoinTeamRequest;
+import com.hiarc.hiarc.global.linearsolve.dto.JoinTeamResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerTierDto;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerUserResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.ScoreboardProblem;
@@ -62,12 +65,16 @@ class LinearSolvePartnerServiceTest {
     @Mock
     private LinearSolveNoticeApi noticeApi;
 
+    @Mock
+    private LinearSolveTeamApi teamApi;
+
     private LinearSolvePartnerService service() {
         return new LinearSolvePartnerService(
                 userApi,
                 scoreboardApi,
                 studyApi,
                 noticeApi,
+                teamApi,
                 new LinearSolveRequestGuard(new LinearSolvePartnerProperties(200, Duration.ofDays(1))));
     }
 
@@ -209,6 +216,52 @@ class LinearSolvePartnerServiceTest {
 
         assertThatThrownBy(() ->
                         service().upsertNotice("3a2e", "123", new UpsertNoticeRequest("제목", "본문", null, false, null)))
+                .isInstanceOf(GeneralException.class)
+                .extracting(e -> ((GeneralException) e).getCode())
+                .isEqualTo(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH);
+    }
+
+    // --- 팀 (§3.6) -------------------------------------------------------------
+
+    @Test
+    @DisplayName("sub 를 그대로 실어 가입 요청을 보내고 created 를 돌려준다")
+    void joinsTeam() {
+        given(teamApi.joinTeam(any())).willReturn(new JoinTeamResponse(true, 42));
+
+        JoinTeamResponse response = service().joinTeam("42");
+
+        ArgumentCaptor<JoinTeamRequest> captor = ArgumentCaptor.forClass(JoinTeamRequest.class);
+        verify(teamApi).joinTeam(captor.capture());
+        assertThat(captor.getValue().sub()).isEqualTo("42");
+        assertThat(response.created()).isTrue();
+        assertThat(response.teamMemberCount()).isEqualTo(42);
+    }
+
+    @Test
+    @DisplayName("이미 팀원이면 created=false 를 그대로 성공으로 돌려준다 — 재동기화가 안전하다")
+    void treatsAlreadyMemberAsSuccess() {
+        given(teamApi.joinTeam(any())).willReturn(new JoinTeamResponse(false, 41));
+
+        assertThat(service().joinTeam("42").created()).isFalse();
+    }
+
+    @Test
+    @DisplayName("sub 가 비면 호출조차 하지 않는다 — 어차피 422 라 왕복이 레이트 리밋만 태운다")
+    void rejectsBlankSubBeforeCall() {
+        assertThatThrownBy(() -> service().joinTeam("  "))
+                .isInstanceOf(GeneralException.class)
+                .extracting(e -> ((GeneralException) e).getCode())
+                .isEqualTo(ErrorStatus.LINEARSOLVE_INVALID_REQUEST);
+
+        verifyNoInteractions(teamApi);
+    }
+
+    @Test
+    @DisplayName("created 가 없는 응답은 스키마 불일치다 — 신규 가입과 무변경 성공을 가르는 유일한 신호다")
+    void rejectsJoinResponseWithoutCreated() {
+        given(teamApi.joinTeam(any())).willReturn(new JoinTeamResponse(null, 42));
+
+        assertThatThrownBy(() -> service().joinTeam("42"))
                 .isInstanceOf(GeneralException.class)
                 .extracting(e -> ((GeneralException) e).getCode())
                 .isEqualTo(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH);
