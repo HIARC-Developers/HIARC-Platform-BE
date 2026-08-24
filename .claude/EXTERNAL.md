@@ -110,7 +110,7 @@ aws:
 
 서버-투-서버 REST 호출입니다.
 
-**호출자는 넷입니다** — 레이팅 배치, 스터디 과제 채점, 스터디 프로비저닝, 공지 동기화.
+**호출자는 다섯입니다** — 레이팅 배치, 스터디 과제 채점, 스터디 프로비저닝, 공지 동기화, 학회원 팀 가입.
 
 `RatingBatchScheduler`가 15분마다 두 메서드를 부릅니다 ([SCHEDULER.md](SCHEDULER.md)):
 
@@ -139,6 +139,12 @@ aws:
 | `upsertNotice(studyId, externalId, request)` | 스터디 공지 생성·갱신 | `externalId`는 **우리 공지 id**이자 멱등 키 |
 | `deleteNotice(studyId, externalId)` | 공지 회수 | 삭제·비공개 전환·스터디 공지 해제가 모두 여기로 |
 
+`LinearSolveTeamEventListener`가 학회원 승인 이벤트마다 부릅니다 ([EVENT.md](EVENT.md)):
+
+| 호출 | 목적 | 비고 |
+|---|---|---|
+| `joinTeam(sub)` | 승인된 학회원을 HI-ARC 팀에 가입 | 팀은 **파트너 토큰 바인딩**이 정하므로 팀 식별자를 보내지 않습니다. 이미 팀원이면 역할·권한을 건드리지 않고 `created=false` 로 무변경 성공 — **재동기화가 안전**합니다. 식별자는 `sub` 전용이며 `oauthProvider == LINEARSOLVE` 인 회원만 보냅니다(레거시 GOOGLE 회원의 `oauthId` 는 Google sub 라 보내면 엉뚱한 사람이 편입됩니다) |
+
 > **경로의 `studyId`는 우리 id가 아닙니다.** `createStudy` 응답으로 받은 LinearSolve의 `study_id`이며
 > `Study.linearSolveStudyId`에 저장해 둡니다. 공지 경로도 같은 값을 씁니다.
 
@@ -153,7 +159,7 @@ aws:
 | 구성요소 | 역할 |
 |---|---|
 | `global/linearsolve/LinearSolvePartnerService` | **도메인이 쓰는 유일한 진입점**. 제약 검증·분할 병합·누락 핸들 처리·응답 스키마 검증 |
-| `global/linearsolve/api/` | `@HttpExchange` 인터페이스 4종 (users · scoreboard · studies · notices). 도메인에서 직접 주입하지 마세요 |
+| `global/linearsolve/api/` | `@HttpExchange` 인터페이스 5종 (users · scoreboard · studies · notices · team). 도메인에서 직접 주입하지 마세요 |
 | `global/linearsolve/support/` | `LinearSolveErrorHandler`(오류 변환), `LinearSolveRequestGuard`(사전 검증·청크), `LinearSolveRateLimitLogger`, `LinearSolveJsonMappers`(snake_case), `LinearSolveRetryPolicy`(재시도 가치 판정) |
 | `global/config/LinearSolveClientConfig` | `@ImportHttpServices` 그룹 등록 + 토큰 인증 + 컨버터·에러 핸들러 배선 |
 
@@ -209,7 +215,13 @@ spring:
 
 > 참조 명세는 `docs/LinearSolve-Partner-API-개발명세서-초안-v0.5.2.md` (`/docs`는 gitignore 대상).
 > v0.5.2가 §3.6 **팀 멤버 관리**(`POST`/`DELETE /api/partner/v1/team/members/`, 신규 스코프 `partner.members.write`)를
-> 추가했으나 아직 연동하지 않았습니다 — 별도 이슈 대상입니다.
+> 추가했고, **가입(`POST`)은 연동을 마쳤습니다** — 학회원 승인 이벤트가 `LinearSolveTeamEventListener` 를 거쳐
+> `joinTeam(sub)` 을 부릅니다. **탈퇴·제명용 `DELETE` 는 아직 연동하지 않았습니다**(후속 이슈).
+>
+> ⚠️ 스코프 `partner.members.write` 는 registration scope 목록에 **아직 넣지 않았습니다.** LinearSolve 가 우리
+> `client_id` 에 부여하기 전에 넣으면 django-oauth-toolkit 이 토큰 발급 자체를 `invalid_scope` 로 거절해
+> **파트너 연동 전체가 죽습니다.** 부여 확인 후 `application-linearsolve.yml` · `src/test/resources/application.yml` 에
+> 추가하세요. 그전까지 팀 가입 실호출만 `403 insufficient_scope` 가 됩니다.
 
 ---
 
