@@ -9,6 +9,7 @@ import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentCreateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentUpdateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.response.AdminRecruitmentDetailResponse;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitingMemberResponse;
+import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
@@ -42,6 +43,7 @@ public class AdminRecruitmentService {
     private final SemesterRepository semesterRepository;
     private final SemesterQueryService semesterQueryService;
     private final RecruitmentValidator recruitmentValidator;
+    private final SemesterMemberApprovalPublisher approvalPublisher;
 
     @Transactional
     public void createRecruitment(Long semesterId, RecruitmentCreateRequest request) {
@@ -162,6 +164,10 @@ public class AdminRecruitmentService {
                 semesterMemberRepository.save(semesterMember); // registerEvent 발행은 명시적 save 시점에만 일어난다
             }
         }
+
+        // 승인은 학기와 무관하게 LinearSolve 팀 가입으로 이어진다. 위 5개 분기(현재 학기 발행 경로 2개 + 미래·과거 미발행 경로 3개)가
+        // 모두 여기로 모이므로 한 번만 호출한다 — 과거 학기 PREVIOUS_RECRUITMENT_ERROR 는 이미 예외로 빠져나간 뒤다.
+        approvalPublisher.publishIfApproved(semesterMember);
     }
 
     @Transactional(readOnly = true)
