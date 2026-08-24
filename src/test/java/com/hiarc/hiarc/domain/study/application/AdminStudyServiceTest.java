@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.study.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -10,6 +11,7 @@ import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
@@ -36,6 +38,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -76,6 +79,9 @@ class AdminStudyServiceTest {
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private SemesterMemberApprovalPublisher approvalPublisher;
 
     @InjectMocks
     private AdminStudyService adminStudyService;
@@ -261,6 +267,35 @@ class AdminStudyServiceTest {
 
             verify(eventPublisher)
                     .publishEvent(new SemesterMemberStatusChangedEvent(9L, 2L, ApplicationStatus.APPROVED));
+            verify(approvalPublisher).publishIfApproved(any(SemesterMember.class));
+        }
+
+        @Test
+        @DisplayName("현재 학기가 아니어도 스터디장 승인 이벤트는 발행한다 — 팀 소속은 학기와 무관하다")
+        void newInstructorSemesterMember_notCurrentSemester_publishesApproval() {
+            Semester semester = semesterWithId();
+            Member instructor = MemberFixture.instructor(2L);
+            when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
+            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(instructor));
+            when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
+                    .thenReturn(Optional.empty());
+            when(semesterMemberRepository.save(any(SemesterMember.class))).thenAnswer(invocation -> {
+                SemesterMember saved = invocation.getArgument(0, SemesterMember.class);
+                ReflectionTestUtils.setField(saved, "id", 9L);
+                return saved;
+            });
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
+
+            adminStudyService.createStudy(createRequest(
+                    LocalDate.of(2025, 4, 1),
+                    LocalDate.of(2025, 5, 1),
+                    LocalDate.of(2025, 3, 10),
+                    LocalDate.of(2025, 3, 20)));
+
+            ArgumentCaptor<SemesterMember> captor = ArgumentCaptor.forClass(SemesterMember.class);
+            verify(approvalPublisher).publishIfApproved(captor.capture());
+            assertThat(captor.getValue().getId()).isEqualTo(9L);
+            assertThat(captor.getValue().getApplicationStatus()).isEqualTo(ApplicationStatus.APPROVED);
         }
 
         @Test

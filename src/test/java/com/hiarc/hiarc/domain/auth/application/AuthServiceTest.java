@@ -7,11 +7,13 @@ import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Grade;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.domain.service.MemberRolePolicy;
+import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -32,6 +34,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -70,6 +73,9 @@ class AuthServiceTest {
 
     @Mock
     private SignupDraftService signupDraftService;
+
+    @Mock
+    private SemesterMemberApprovalPublisher approvalPublisher;
 
     /** 순수 정책이므로 목킹하지 않고 실제 규칙을 주입한다 — 등급 파생이 정책과 일치하는지 함께 검증하기 위함. */
     @Spy
@@ -209,6 +215,10 @@ class AuthServiceTest {
 
             assertThat(currentMember.getMemberRole()).isEqualTo(MemberRole.REGULAR);
             assertThat(currentMember.getIsSignupCompleted()).isTrue();
+            // 군휴학 자동 승인도 LinearSolve 팀 가입 대상이다
+            ArgumentCaptor<SemesterMember> captor = ArgumentCaptor.forClass(SemesterMember.class);
+            verify(approvalPublisher).publishIfApproved(captor.capture());
+            assertThat(captor.getValue().getApplicationStatus()).isEqualTo(ApplicationStatus.APPROVED);
         }
 
         @Test
@@ -226,6 +236,10 @@ class AuthServiceTest {
             authService.signup(signupRequest());
 
             assertThat(currentMember.getMemberRole()).isEqualTo(MemberRole.GUEST);
+            // PENDING_APPROVAL 이라 발행 판정 컴포넌트가 걸러낸다
+            ArgumentCaptor<SemesterMember> captor = ArgumentCaptor.forClass(SemesterMember.class);
+            verify(approvalPublisher).publishIfApproved(captor.capture());
+            assertThat(captor.getValue().getApplicationStatus()).isEqualTo(ApplicationStatus.PENDING_APPROVAL);
         }
 
         @Test

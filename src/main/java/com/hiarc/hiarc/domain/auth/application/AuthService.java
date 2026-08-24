@@ -7,6 +7,7 @@ import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.domain.service.MemberRolePolicy;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentApplyResponse;
+import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -38,6 +39,7 @@ public class AuthService {
     private final SemesterMemberRepository semesterMemberRepository;
     private final MemberRolePolicy memberRolePolicy;
     private final SignupDraftService signupDraftService;
+    private final SemesterMemberApprovalPublisher approvalPublisher;
 
     @Transactional
     public RecruitmentApplyResponse signup(SignupRequest request) {
@@ -103,6 +105,10 @@ public class AuthService {
         }
 
         semesterMemberRepository.save(semesterMember);
+        // 군휴학 자동 승인도 학회원 승인이라 LinearSolve 팀 가입 대상이다. EVENT.md 예외 5 는 "SemesterMember 생성 자체를
+        // 동기로 두라"는 뜻이고, 여기서 얹는 것은 응답 값에 영향을 주지 않는 별개의 외부 연동 부수효과다.
+        // PENDING 이면 발행 판정 컴포넌트가 걸러낸다.
+        approvalPublisher.publishIfApproved(semesterMember);
         currentMember.completeSignup();
 
         // 가입이 확정되면 draft 는 역할을 다한다. 트랜잭션이 뒤에서 롤백되면 Redis 삭제는 되돌아오지 않지만,
