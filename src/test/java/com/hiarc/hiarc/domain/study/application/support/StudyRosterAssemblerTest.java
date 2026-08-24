@@ -274,8 +274,23 @@ class StudyRosterAssemblerTest {
     }
 
     @Nested
-    @DisplayName("⑥ 핸들 없는 스터디원 제외")
+    @DisplayName("⑥ 보낼 수 없는 핸들 제외")
     class MissingHandle {
+
+        @Test
+        @DisplayName("V14 가 접두사를 붙인 레거시 Google 핸들은 뺀다 — 보내면 요청 전체가 거부된다")
+        void legacyGooglePrefixedHandleIsExcluded() {
+            List<Student> students = List.of(
+                    student(memberWithHandle(2L, "alice"), null),
+                    student(memberWithHandle(3L, "[GOOGLE]bob"), null),
+                    student(memberWithHandle(4L, "[google]carol"), null));
+
+            List<StudyGroupPayload> payloads = StudyRosterAssembler.assemble(study, students, List.of());
+
+            assertThat(allHandles(payloads))
+                    .as("대괄호가 섞인 핸들이 하나라도 남으면 POST /studies/ 가 통째로 실패한다")
+                    .containsExactly("alice");
+        }
 
         @Test
         @DisplayName("핸들이 null 이면 명단에서 뺀다")

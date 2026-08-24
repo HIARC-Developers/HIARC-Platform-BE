@@ -176,11 +176,22 @@ public enum ErrorStatus implements BaseErrorCode {
     LINEARSOLVE_TOO_MANY_HANDLES(HttpStatus.BAD_REQUEST, "LS4001", "한 번에 조회할 수 있는 핸들 수를 초과했습니다."),
     LINEARSOLVE_NOT_FOUND(HttpStatus.NOT_FOUND, "LS4041", "LinearSolve 에서 대상을 찾을 수 없습니다."),
     LINEARSOLVE_INVALID_RANGE(HttpStatus.BAD_REQUEST, "LS4221", "조회 기간이 허용 범위(최대 1일)를 벗어났습니다."),
+    // 같은 422 라도 code 가 invalid_range 가 아니라 invalid_request 인 경우다(명세서 v0.5.2 §3.6).
+    // 기간이 아니라 요청 형식이 거부된 것이라 "조회 기간" 메시지를 쓰면 원인을 가린다.
+    LINEARSOLVE_INVALID_REQUEST(HttpStatus.BAD_REQUEST, "LS4222", "LinearSolve 가 요청 형식을 거부했습니다."),
+    // 409 계열: group_title_conflict · not_partner_managed · already_in_another_team 등(명세서 v0.5.2 §3.4 · §3.6).
+    // 상태가 바뀌기 전에는 같은 요청이 같은 답을 받으므로 재시도 대상이 아니다.
+    LINEARSOLVE_CONFLICT(HttpStatus.CONFLICT, "LS4091", "LinearSolve 의 기존 상태와 충돌합니다."),
     LINEARSOLVE_API_ERROR(HttpStatus.BAD_GATEWAY, "LS5020", "LinearSolve 파트너 API 호출에 실패했습니다."),
     LINEARSOLVE_UNAUTHORIZED(HttpStatus.BAD_GATEWAY, "LS5021", "LinearSolve 파트너 토큰이 유효하지 않습니다."),
     LINEARSOLVE_FORBIDDEN(HttpStatus.BAD_GATEWAY, "LS5022", "LinearSolve 파트너 스코프가 부족하거나 팀 범위 밖입니다."),
     LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH(HttpStatus.BAD_GATEWAY, "LS5023", "LinearSolve 응답이 명세와 다릅니다."),
-    LINEARSOLVE_RATE_LIMITED(HttpStatus.BAD_GATEWAY, "LS5029", "LinearSolve 파트너 API 레이트 리밋을 초과했습니다.");
+    LINEARSOLVE_RATE_LIMITED(HttpStatus.BAD_GATEWAY, "LS5029", "LinearSolve 파트너 API 레이트 리밋을 초과했습니다."),
+    // 응답 본문이 파트너 오류 봉투가 아니다 — 파트너 API 가 보낸 응답이 아니라는 뜻이다.
+    // 명세서 v0.5.2 §03 은 미제공 엔드포인트조차 JSON 404 봉투를 준다고 못박았으므로,
+    // HTML 404 는 "대상 없음" 이 아니라 라우팅·프록시 문제다. 상태코드로 의미를 추측하지 않는다.
+    LINEARSOLVE_ENDPOINT_UNAVAILABLE(
+            HttpStatus.BAD_GATEWAY, "LS5024", "LinearSolve 응답이 파트너 API 형식이 아닙니다(라우팅·프록시 확인 필요).");
 
     private final HttpStatus httpStatus;
     private final String code;

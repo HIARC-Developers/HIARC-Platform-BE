@@ -23,7 +23,7 @@ class LinearSolveNoticeApiTest {
     void upsertsNotice() {
         LinearSolveApiTestSupport.Fixture fixture = LinearSolveApiTestSupport.newFixture();
         fixture.server()
-                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/studies/3a2e/notices/123"))
+                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/studies/3a2e/notices/123/"))
                 .andExpect(method(HttpMethod.PUT))
                 .andExpect(content().json("""
                         {
@@ -61,7 +61,7 @@ class LinearSolveNoticeApiTest {
     void mapsAuthorFallback() {
         LinearSolveApiTestSupport.Fixture fixture = LinearSolveApiTestSupport.newFixture();
         fixture.server()
-                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/studies/3a2e/notices/123"))
+                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/studies/3a2e/notices/123/"))
                 .andRespond(withSuccess("""
                         { "notice_id": "5d2f…", "created": true, "updated_at": "2026-07-26T14:00:00+09:00",
                           "author_fallback": "handle_not_in_team" }
@@ -79,7 +79,7 @@ class LinearSolveNoticeApiTest {
     void deletesNotice() {
         LinearSolveApiTestSupport.Fixture fixture = LinearSolveApiTestSupport.newFixture();
         fixture.server()
-                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/studies/3a2e/notices/123"))
+                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/studies/3a2e/notices/123/"))
                 .andExpect(method(HttpMethod.DELETE))
                 .andRespond(withNoContent());
 

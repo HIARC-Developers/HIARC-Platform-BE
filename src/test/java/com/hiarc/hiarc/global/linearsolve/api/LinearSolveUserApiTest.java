@@ -59,7 +59,7 @@ class LinearSolveUserApiTest {
     void getsUser() {
         LinearSolveApiTestSupport.Fixture fixture = LinearSolveApiTestSupport.newFixture();
         fixture.server()
-                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/users/gildong"))
+                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/users/gildong/"))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess(USER_PAYLOAD, MediaType.APPLICATION_JSON));
 
@@ -82,7 +82,7 @@ class LinearSolveUserApiTest {
         // RestClient 는 파라미터 값의 쉼표를 %2C 로 인코딩한다. 명세서 §4.1 의 표기는 `?handles=a,b,c` 지만
         // 퍼센트 디코딩 후 서버가 받는 값은 동일한 "gildong,chulsoo" 다 — 인코딩된 형태를 계약으로 고정한다.
         fixture.server()
-                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/users?handles=gildong%2Cchulsoo"))
+                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/users/?handles=gildong%2Cchulsoo"))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess("{\"results\": [" + USER_PAYLOAD + "]}", MediaType.APPLICATION_JSON));
 
@@ -98,7 +98,7 @@ class LinearSolveUserApiTest {
     void serializesSolvedStatsRequest() {
         LinearSolveApiTestSupport.Fixture fixture = LinearSolveApiTestSupport.newFixture();
         fixture.server()
-                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/users/solved-stats"))
+                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/users/solved-stats/"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().json("""
                         {
@@ -124,7 +124,7 @@ class LinearSolveUserApiTest {
     void mapsSolvedStatsResponse() {
         LinearSolveApiTestSupport.Fixture fixture = LinearSolveApiTestSupport.newFixture();
         fixture.server()
-                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/users/solved-stats"))
+                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/users/solved-stats/"))
                 .andRespond(withSuccess(SOLVED_STATS_PAYLOAD, MediaType.APPLICATION_JSON));
 
         SolvedStatsResponse response = fixture.createClient(LinearSolveUserApi.class)

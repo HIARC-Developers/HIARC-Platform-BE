@@ -107,6 +107,43 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("V14 가 접두사를 붙인 레거시 Google 핸들은 전송 목록에서 빠진다")
+    void excludesLegacyGooglePrefixedHandles() {
+        // 접두사 핸들을 그대로 보내면 대괄호 때문에 요청 형식 검증에서 걸려 422 가 되고,
+        // 같은 청크에 실린 정상 핸들까지 함께 실패한다 — 2026-08-23 운영 장애의 원인이다.
+        Semester semester = currentSemester();
+        List<Member> normal = approvedMembers(semester, 2);
+        Member legacy = memberRepository.save(MemberFixture.regularNamed("[GOOGLE]legacy"));
+        ratingV2Repository.save(RatingV2.createFor(legacy));
+        semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, legacy));
+        when(linearSolvePartnerService.fetchTiers(anyList())).thenReturn(List.of());
+
+        scheduler.refreshTiers();
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<String>> captor = ArgumentCaptor.forClass(List.class);
+        verify(linearSolvePartnerService).fetchTiers(captor.capture());
+        assertThat(captor.getValue())
+                .as("정상 핸들만 남아야 한다 — 하나라도 섞이면 청크 전체가 422 로 죽는다")
+                .containsExactlyInAnyOrderElementsOf(normal.stream()
+                        .map(m -> m.getLinearSolveHandle().toLowerCase(Locale.ROOT))
+                        .toList());
+    }
+
+    @Test
+    @DisplayName("대상이 전부 레거시 접두사 핸들이면 파트너 API 를 아예 호출하지 않는다")
+    void skipsCallWhenEveryHandleIsLegacyPrefixed() {
+        Semester semester = currentSemester();
+        Member legacy = memberRepository.save(MemberFixture.regularNamed("[GOOGLE]onlyone"));
+        ratingV2Repository.save(RatingV2.createFor(legacy));
+        semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, legacy));
+
+        scheduler.refreshTiers();
+
+        verify(linearSolvePartnerService, never()).fetchTiers(anyList());
+    }
+
+    @Test
     @DisplayName("200명이면 한 번만 호출한다 — 경계에서 쪼개지 않는다")
     void doesNotSplitAtExactlyTwoHundred() {
         Semester semester = currentSemester();
