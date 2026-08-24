@@ -5,11 +5,14 @@ import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.linearsolve.api.LinearSolveNoticeApi;
 import com.hiarc.hiarc.global.linearsolve.api.LinearSolveScoreboardApi;
 import com.hiarc.hiarc.global.linearsolve.api.LinearSolveStudyApi;
+import com.hiarc.hiarc.global.linearsolve.api.LinearSolveTeamApi;
 import com.hiarc.hiarc.global.linearsolve.api.LinearSolveUserApi;
 import com.hiarc.hiarc.global.linearsolve.dto.AssignmentListResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.AssignmentSummary;
 import com.hiarc.hiarc.global.linearsolve.dto.CreateStudyRequest;
 import com.hiarc.hiarc.global.linearsolve.dto.CreateStudyResponse;
+import com.hiarc.hiarc.global.linearsolve.dto.JoinTeamRequest;
+import com.hiarc.hiarc.global.linearsolve.dto.JoinTeamResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerUserListResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerUserResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.ScoreboardProblem;
@@ -32,6 +35,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
 /**
  * LinearSolve 파트너 API 의 도메인 진입점. 명세서 §4.
@@ -58,6 +62,7 @@ public class LinearSolvePartnerService {
     private final LinearSolveScoreboardApi scoreboardApi;
     private final LinearSolveStudyApi studyApi;
     private final LinearSolveNoticeApi noticeApi;
+    private final LinearSolveTeamApi teamApi;
     private final LinearSolveRequestGuard requestGuard;
 
     // --- 사용자 (§4.1 · §4.2) -------------------------------------------------
@@ -199,6 +204,33 @@ public class LinearSolvePartnerService {
     /** 스터디 공지 삭제. 명세서 §4.5. */
     public void deleteNotice(String studyId, String externalId) {
         noticeApi.deleteNotice(studyId, externalId);
+    }
+
+    // --- 팀 (§3.6) -------------------------------------------------------------
+
+    /**
+     * 학회원을 HI-ARC 팀에 가입시킨다. 명세서 §3.6.
+     *
+     * <p><b>재동기화해도 안전하다</b> — 이미 팀원이면 역할·권한을 건드리지 않고 {@code created=false} 로 무변경 성공을 준다. 호출부는 성공/실패만
+     * 보면 되고 중복 호출을 걱정하지 않아도 된다.
+     *
+     * <p>팀은 파트너 토큰 바인딩이 정하므로 팀 식별자를 넘기지 않는다. 가입은 항상 일반 멤버로 이뤄진다.
+     *
+     * @param sub OIDC 로그인 세션에서 얻은 값이어야 한다. 사용자가 입력한 값을 그대로 넘기면 엉뚱한 사람이 팀에 편입되고, LinearSolve 는 한 사람이
+     *     팀 하나에만 속할 수 있어 그 사람이 자기 팀 활동을 못 하게 된다(명세서 §3.6 경고).
+     * @throws GeneralException {@code sub} 가 비었을 때({@code LINEARSOLVE_INVALID_REQUEST}) — 어차피 {@code 422} 라
+     *     왕복이 레이트 리밋만 태운다. {@link LinearSolveRequestGuard} 와 같은 철학이다.
+     */
+    public JoinTeamResponse joinTeam(String sub) {
+        if (!StringUtils.hasText(sub)) {
+            throw new GeneralException(ErrorStatus.LINEARSOLVE_INVALID_REQUEST);
+        }
+        JoinTeamResponse response = teamApi.joinTeam(new JoinTeamRequest(sub));
+        // created 는 신규 가입과 무변경 성공을 가르는 유일한 신호다. team_member_count 는 부가 정보라 검증하지 않는다.
+        if (response == null || response.created() == null) {
+            throw schemaMismatch("POST /team/members/ 응답에 created 가 없다");
+        }
+        return response;
     }
 
     // --- 공통 -----------------------------------------------------------------
