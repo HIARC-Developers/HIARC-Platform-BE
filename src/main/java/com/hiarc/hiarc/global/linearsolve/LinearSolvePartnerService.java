@@ -77,7 +77,7 @@ public class LinearSolvePartnerService {
         requestGuard.validateHandleCount(handles);
         PartnerUserListResponse response = userApi.getUsers(String.join(",", handles));
         if (response == null || response.results() == null) {
-            throw schemaMismatch("GET /users 응답에 results 가 없다");
+            throw schemaMismatch("GET /users/ 응답에 results 가 없다");
         }
         return response.results().stream().map(this::validateUser).toList();
     }
@@ -100,7 +100,7 @@ public class LinearSolvePartnerService {
             SolvedStatsResponse response =
                     userApi.getSolvedStats(SolvedStatsRequest.withTierBreakdown(chunk, from, to));
             if (response == null || response.users() == null) {
-                throw schemaMismatch("POST /users/solved-stats 응답에 users 가 없다");
+                throw schemaMismatch("POST /users/solved-stats/ 응답에 users 가 없다");
             }
             mergedUsers.putAll(response.users());
             if (!CollectionUtils.isEmpty(response.missingHandles())) {
@@ -151,9 +151,9 @@ public class LinearSolvePartnerService {
     public CreateStudyResponse createStudy(CreateStudyRequest request) {
         CreateStudyResponse response = studyApi.createStudy(request);
         if (response == null || response.studyId() == null) {
-            throw schemaMismatch("POST /studies 응답에 study_id 가 없다");
+            throw schemaMismatch("POST /studies/ 응답에 study_id 가 없다");
         }
-        warnUnknownHandles("POST /studies", response.unknownHandles(), null);
+        warnUnknownHandles("POST /studies/", response.unknownHandles(), response.ambiguousHandles());
         return response;
     }
 
@@ -165,10 +165,10 @@ public class LinearSolvePartnerService {
     public SyncStudyMembersResponse syncStudyMembers(String studyId, SyncStudyMembersRequest request) {
         SyncStudyMembersResponse response = studyApi.syncMembers(studyId, request);
         if (response == null) {
-            throw schemaMismatch("PUT /studies/%s/members 응답이 비었다".formatted(studyId));
+            throw schemaMismatch("PUT /studies/%s/members/ 응답이 비었다".formatted(studyId));
         }
         warnUnknownHandles(
-                "PUT /studies/%s/members".formatted(studyId), response.unknownHandles(), response.conflictHandles());
+                "PUT /studies/%s/members/".formatted(studyId), response.unknownHandles(), response.ambiguousHandles());
         return response;
     }
 
@@ -214,12 +214,18 @@ public class LinearSolvePartnerService {
         return user;
     }
 
-    private void warnUnknownHandles(String context, List<String> unknown, List<String> conflict) {
+    /**
+     * 스킵된 핸들을 드러낸다. 명세서 v0.5.2 §3.4 는 스킵된 사람 때문에 요청 전체를 실패시키지 않으므로, 로그가 유일한 신호다.
+     *
+     * <p>두 목록의 의미가 다르다: {@code unknown} 은 가입되지 않았거나 팀 밖인 계정이고, {@code ambiguous} 는 대소문자 변형
+     * 계정이 여럿이라 한 사람으로 특정할 수 없는 경우다. 후자는 명단이 아니라 <b>계정 정리</b>가 필요하다.
+     */
+    private void warnUnknownHandles(String context, List<String> unknown, List<String> ambiguous) {
         if (!CollectionUtils.isEmpty(unknown)) {
-            log.warn("LinearSolve {} — 가입되지 않은 핸들 {}건: {}", context, unknown.size(), unknown);
+            log.warn("LinearSolve {} — 가입되지 않았거나 팀 밖이라 추가되지 않은 핸들 {}건: {}", context, unknown.size(), unknown);
         }
-        if (!CollectionUtils.isEmpty(conflict)) {
-            log.warn("LinearSolve {} — 다른 팀 소속이라 추가되지 않은 핸들 {}건: {}", context, conflict.size(), conflict);
+        if (!CollectionUtils.isEmpty(ambiguous)) {
+            log.warn("LinearSolve {} — 대소문자 변형 계정이 여럿이라 특정할 수 없는 핸들 {}건: {}", context, ambiguous.size(), ambiguous);
         }
     }
 

@@ -17,7 +17,7 @@ import org.springframework.web.service.annotation.PutExchange;
 public interface LinearSolveStudyApi {
 
     /** 스터디 생성·갱신. 명세서 §4.4 — 요청의 {@code external_id} 가 멱등 키다. */
-    @PostExchange("/studies")
+    @PostExchange("/studies/")
     CreateStudyResponse createStudy(@RequestBody CreateStudyRequest request);
 
     /**
@@ -28,6 +28,6 @@ public interface LinearSolveStudyApi {
      * @param studyId LinearSolve 가 부여한 스터디 ID({@link CreateStudyResponse#studyId()}). 하이아크의
      *     {@code external_id} 가 아니다.
      */
-    @PutExchange("/studies/{studyId}/members")
+    @PutExchange("/studies/{studyId}/members/")
     SyncStudyMembersResponse syncMembers(@PathVariable String studyId, @RequestBody SyncStudyMembersRequest request);
 }

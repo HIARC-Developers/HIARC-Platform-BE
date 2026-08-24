@@ -45,7 +45,7 @@ class LinearSolveScoreboardApiTest {
     void getsAssignments() {
         LinearSolveApiTestSupport.Fixture fixture = LinearSolveApiTestSupport.newFixture();
         fixture.server()
-                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/assignments"))
+                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/assignments/"))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess(ASSIGNMENTS_PAYLOAD, MediaType.APPLICATION_JSON));
 
@@ -68,7 +68,7 @@ class LinearSolveScoreboardApiTest {
     void getsScoreboard() {
         LinearSolveApiTestSupport.Fixture fixture = LinearSolveApiTestSupport.newFixture();
         fixture.server()
-                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/assignments/9f1c/scoreboard"))
+                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/assignments/9f1c/scoreboard/"))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess(SCOREBOARD_PAYLOAD, MediaType.APPLICATION_JSON));
 

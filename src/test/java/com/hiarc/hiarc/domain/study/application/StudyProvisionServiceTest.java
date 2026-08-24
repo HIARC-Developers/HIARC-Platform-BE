@@ -114,11 +114,11 @@ class StudyProvisionServiceTest {
     }
 
     private static CreateStudyResponse createResponse(List<String> unknownHandles) {
-        return new CreateStudyResponse(LINEAR_SOLVE_STUDY_ID, true, List.of(), unknownHandles);
+        return new CreateStudyResponse(LINEAR_SOLVE_STUDY_ID, true, List.of(), unknownHandles, List.of());
     }
 
-    private static SyncStudyMembersResponse syncResponse(List<String> unknownHandles, List<String> conflictHandles) {
-        return new SyncStudyMembersResponse(List.of(), unknownHandles, conflictHandles);
+    private static SyncStudyMembersResponse syncResponse(List<String> unknownHandles, List<String> ambiguousHandles) {
+        return new SyncStudyMembersResponse(List.of(), unknownHandles, ambiguousHandles);
     }
 
     @Nested
@@ -273,8 +273,8 @@ class StudyProvisionServiceTest {
         }
 
         @Test
-        @DisplayName("conflictHandles(타 팀 소속)가 있어도 명단 동기화는 성공으로 처리한다")
-        void conflictHandlesDoNotFailSync() {
+        @DisplayName("ambiguousHandles(특정 불가 계정)가 있어도 명단 동기화는 성공으로 처리한다")
+        void ambiguousHandlesDoNotFailSync() {
             Study study = StudyFixture.provisioned(STUDY_ID, instructor, LINEAR_SOLVE_STUDY_ID);
             stubStudy(study);
             stubRoster(study, List.of(student(study, memberWithHandle(2L, "alice"), null)), List.of());

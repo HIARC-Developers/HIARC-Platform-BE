@@ -23,11 +23,11 @@ public interface LinearSolveNoticeApi {
      *
      * @param externalId 하이아크 측 공지 ID이자 멱등 키. 같은 값으로 다시 호출하면 갱신된다.
      */
-    @PutExchange("/studies/{studyId}/notices/{externalId}")
+    @PutExchange("/studies/{studyId}/notices/{externalId}/")
     UpsertNoticeResponse upsertNotice(
             @PathVariable String studyId, @PathVariable String externalId, @RequestBody UpsertNoticeRequest request);
 
     /** 공지 삭제. 명세서 §4.5 — upsert 와 같은 경로. */
-    @DeleteExchange("/studies/{studyId}/notices/{externalId}")
+    @DeleteExchange("/studies/{studyId}/notices/{externalId}/")
     void deleteNotice(@PathVariable String studyId, @PathVariable String externalId);
 }

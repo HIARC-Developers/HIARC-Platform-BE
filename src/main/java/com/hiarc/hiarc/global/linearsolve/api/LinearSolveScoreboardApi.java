@@ -13,7 +13,7 @@ import org.springframework.web.service.annotation.GetExchange;
 public interface LinearSolveScoreboardApi {
 
     /** 과제·이벤트 목록. 명세서 §4.3. */
-    @GetExchange("/assignments")
+    @GetExchange("/assignments/")
     AssignmentListResponse getAssignments();
 
     /**
@@ -21,6 +21,6 @@ public interface LinearSolveScoreboardApi {
      *
      * <p>필수·선택 두 문제셋은 <b>과제 2건을 각각 조회</b>해야 한다.
      */
-    @GetExchange("/assignments/{assignmentId}/scoreboard")
+    @GetExchange("/assignments/{assignmentId}/scoreboard/")
     ScoreboardResponse getScoreboard(@PathVariable String assignmentId);
 }

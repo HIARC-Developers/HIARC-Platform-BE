@@ -140,23 +140,24 @@ public class StudyProvisionService {
                 study.getLinearSolveStudyId(),
                 groups.size(),
                 countMembers(groups));
-        warnSkippedHandles(study.getId(), response.unknownHandles(), response.conflictHandles());
+        warnSkippedHandles(study.getId(), response.unknownHandles(), response.ambiguousHandles());
     }
 
     /**
      * 파사드가 이미 핸들 목록을 경고 로그로 남긴다. 여기서는 <b>건수</b>를 스터디 단위로 한 번 더 남긴다 — 운영자가 보는 것은
      * "이 스터디에서 몇 명이 빠졌나" 이고, 그 숫자가 0 이 아니면 사전 확인(OPERATIONS.md)이 덜 된 것이다.
      */
-    private void warnSkippedHandles(Long studyId, List<String> unknownHandles, List<String> conflictHandles) {
+    private void warnSkippedHandles(Long studyId, List<String> unknownHandles, List<String> ambiguousHandles) {
         int unknown = unknownHandles == null ? 0 : unknownHandles.size();
-        int conflict = conflictHandles == null ? 0 : conflictHandles.size();
-        if (unknown + conflict > 0) {
+        int ambiguous = ambiguousHandles == null ? 0 : ambiguousHandles.size();
+        if (unknown + ambiguous > 0) {
             log.warn(
-                    "[StudyProvision] LinearSolve 가 받아들이지 않은 계정이 있습니다. studyId={} unknown={} conflict={}"
-                            + " — 타 팀 소속이거나 존재하지 않는 핸들입니다. 동기화는 성공으로 처리합니다.",
+                    "[StudyProvision] LinearSolve 가 받아들이지 않은 계정이 있습니다. studyId={} unknown={} ambiguous={}"
+                            + " — 팀에 없거나 존재하지 않는 핸들, 또는 대소문자 변형 계정이 여럿이라 특정할 수 없는 핸들입니다."
+                            + " 동기화는 성공으로 처리합니다.",
                     studyId,
                     unknown,
-                    conflict);
+                    ambiguous);
         }
     }
 
