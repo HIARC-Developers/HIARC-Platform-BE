@@ -30,7 +30,10 @@ class LinearSolveRetryPolicyTest {
                 "LINEARSOLVE_FORBIDDEN",
                 "LINEARSOLVE_NOT_FOUND",
                 "LINEARSOLVE_TOO_MANY_HANDLES",
-                "LINEARSOLVE_INVALID_RANGE"
+                "LINEARSOLVE_INVALID_RANGE",
+                "LINEARSOLVE_INVALID_REQUEST",
+                "LINEARSOLVE_CONFLICT",
+                "LINEARSOLVE_ENDPOINT_UNAVAILABLE"
             })
     @DisplayName("우리가 고치거나 상대가 바뀌어야 하는 오류는 재시도하지 않는다")
     void permanentErrorsAreNotRetryable(ErrorStatus status) {
