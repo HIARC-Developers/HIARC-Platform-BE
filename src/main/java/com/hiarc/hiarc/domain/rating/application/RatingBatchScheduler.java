@@ -18,6 +18,7 @@ import com.hiarc.hiarc.global.linearsolve.LinearSolvePartnerService;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerUserResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.SolvedStatsResult;
 import com.hiarc.hiarc.global.linearsolve.dto.UserSolvedStats;
+import com.hiarc.hiarc.global.linearsolve.support.LinearSolveHandles;
 import com.hiarc.hiarc.global.properties.LinearSolvePartnerProperties;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -343,6 +344,10 @@ public class RatingBatchScheduler {
      * {@code lower(linear_solve_handle)} 유니크 인덱스로 DB 축까지 맞춰 뒀으므로 소문자 키는 회원과 1:1 이다.
      *
      * <p>핸들이 없는 회원(OIDC 이전 계정 등)은 조회할 방법이 없어 제외한다.
+     *
+     * <p><b>V14 가 접두사를 붙인 레거시 Google 회원도 제외한다</b>({@link LinearSolveHandles}). 그 값은 LinearSolve 계정이
+     * 아니라 중복 판정을 무력화하려고 만든 표식이고, 보내면 <b>요청 전체가 {@code 422} 로 거부되어</b> 같은 청크의 정상
+     * 핸들까지 함께 잃는다. 이들은 도달 불가능한 고아 행이라 재가입·수동 병합 전까지 갱신 대상이 될 수 없다.
      */
     private Map<String, SemesterMember> targetMembersByNormalizedHandle(Semester semester) {
         List<SemesterMember> members = semesterMemberRepository.findAllWithMemberBySemesterAndRoles(
@@ -350,16 +355,26 @@ public class RatingBatchScheduler {
 
         Map<String, SemesterMember> byHandle = new LinkedHashMap<>();
         int withoutHandle = 0;
+        int legacyPrefixed = 0;
         for (SemesterMember semesterMember : members) {
             String handle = semesterMember.getMember().getLinearSolveHandle();
             if (!StringUtils.hasText(handle)) {
                 withoutHandle++;
                 continue;
             }
+            // 회원마다 로그를 남기지 않는다 — 15분마다 수백 줄이 쌓인다. 아래에서 건수만 집계한다.
+            if (LinearSolveHandles.isLegacyGooglePrefixed(handle)) {
+                legacyPrefixed++;
+                continue;
+            }
             byHandle.putIfAbsent(normalize(handle), semesterMember);
         }
         if (withoutHandle > 0) {
             log.info("레이팅 배치: 핸들이 없어 제외한 학회원 {}명.", withoutHandle);
+        }
+        if (legacyPrefixed > 0) {
+            // 배치가 죽은 것으로 오독되지 않도록 남은 대상 수를 함께 보여 준다.
+            log.info("레이팅 배치: 레거시 Google 접두사 핸들이라 제외한 학회원 {}명. 남은 대상 {}명.", legacyPrefixed, byHandle.size());
         }
         return byHandle;
     }

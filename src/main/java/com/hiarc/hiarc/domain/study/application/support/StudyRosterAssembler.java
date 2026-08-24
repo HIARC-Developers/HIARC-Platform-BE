@@ -6,6 +6,7 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.domain.StudyGroup;
 import com.hiarc.hiarc.global.linearsolve.dto.StudyGroupPayload;
 import com.hiarc.hiarc.global.linearsolve.dto.StudyMemberPayload;
+import com.hiarc.hiarc.global.linearsolve.support.LinearSolveHandles;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -114,7 +115,13 @@ public final class StudyRosterAssembler {
         return List.of(new StudyGroupPayload(defaultGroupExternalId(study), study.getName(), List.copyOf(members)));
     }
 
-    /** 핸들이 없으면 {@code null} — 호출부가 걸러 낸다. */
+    /**
+     * 파트너 API 로 보낼 수 없는 핸들이면 {@code null} — 호출부가 걸러 낸다.
+     *
+     * <p>두 경우다: 핸들이 아예 없는 회원(OIDC 이전 계정 등)과, V14 가 접두사를 붙인 레거시 Google 회원
+     * ({@link LinearSolveHandles}). 후자를 보내면 대괄호 때문에 요청 형식 검증에서 걸려 <b>스터디 생성 요청 전체가
+     * 거부된다.</b>
+     */
     private static StudyMemberPayload toMemberPayload(Study study, Student student) {
         Member member = student.getMember();
         String handle = member == null ? null : member.getLinearSolveHandle();
@@ -124,6 +131,14 @@ public final class StudyRosterAssembler {
                     study.getId(),
                     student.getId(),
                     member == null ? null : member.getId());
+            return null;
+        }
+        if (LinearSolveHandles.isLegacyGooglePrefixed(handle)) {
+            log.warn(
+                    "레거시 Google 접두사 핸들이라 스터디 명단에서 제외한다. studyId={}, studentId={}, memberId={}",
+                    study.getId(),
+                    student.getId(),
+                    member.getId());
             return null;
         }
         return isInstructor(study, member) ? StudyMemberPayload.leader(handle) : StudyMemberPayload.member(handle);
