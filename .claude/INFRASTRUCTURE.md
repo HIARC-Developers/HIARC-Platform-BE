@@ -120,7 +120,7 @@ OIDC 개편으로 추가된 변수:
 |---|---|---|
 | `LINEARSOLVE_PARTNER_CLIENT_ID` | `default` | 파트너 앱 client_id. **OIDC 로그인용과 별개 자격증명** |
 | `LINEARSOLVE_PARTNER_CLIENT_SECRET` | `default` | 파트너 앱 client_secret. 발급·교체 시 **1회만 노출**되므로 수령 즉시 보관 |
-| `LINEARSOLVE_PARTNER_BASE_URL` | (빈 값) | `https://<host>/api/partner/v1` 형태. 비면 호출이 실패 |
+| `LINEARSOLVE_PARTNER_BASE_URL` | (빈 값) | `https://<host>/api/partner/v1/` 형태. 비면 호출이 실패. 끝 슬래시는 있어도 없어도 되지만(Spring이 정규화), **각 엔드포인트 경로는 반드시 `/`로 끝나야** 합니다 — [EXTERNAL.md](EXTERNAL.md) 규약 참고 |
 
 > ⚠️ `LINEARSOLVE_OIDC_CLIENT_SECRET`과 `LINEARSOLVE_PARTNER_CLIENT_SECRET`을 같은 값으로 채우지 마세요.
 > OIDC client_secret으로는 파트너 API를 호출할 수 없습니다. 로테이션 절차는

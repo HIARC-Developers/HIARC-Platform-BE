@@ -171,10 +171,19 @@ OIDC 로그인과 **별개의 자격증명**입니다 (`LINEARSOLVE_PARTNER_CLIE
 ### 규약
 
 - Base path `/api/partner/v1/`, 시각은 ISO-8601, 기간은 **`[from, to)` 반개구간**
+- **모든 엔드포인트 경로는 `/`로 끝나야 합니다** (명세 v0.5.2 §02). 슬래시를 빼면 Django가 `301`을 돌려주는데,
+  `GET`은 리다이렉트를 따라가 성공하는 것처럼 보이지만 `POST`·`PUT`은 본문이 유실되어 라우팅 미스로 떨어집니다 —
+  2026-08-23에 `POST /studies`가 Django 기본 **HTML** 404를 받아 스터디 프로비저닝이 조용히 실패한 원인입니다.
+  `@HttpExchange` 애너테이션 경로에 슬래시가 빠지지 않았는지 확인하세요
 - `solved-stats`는 **최대 200명/호출 · 기간 최대 1일** (`LinearSolveRequestGuard`가 호출 전에 검증)
 - 요청·응답 JSON은 전부 snake_case — DTO에 `@JsonProperty`를 붙이지 않고 `LinearSolveJsonMappers.snakeCase`가 그룹 단위로 처리합니다
 - **문제 식별자에 `boj_id`가 없습니다.** 매칭은 `id`(UUID) 기준 — BOJ 번호 의존 로직은 이식 불가
-- 오류는 `{"error":{"code","message","detail"}}` → `ErrorStatus.LINEARSOLVE_*` (외부 장애는 502, 사전 검증 실패만 4xx)
+- 오류는 `{"error":{"code","message","detail"}}` → `ErrorStatus.LINEARSOLVE_*` (외부 장애는 502, 사전 검증 실패만 4xx).
+  매핑은 **상태 코드가 아니라 봉투의 `code`를 먼저** 봅니다 — 같은 422에 `invalid_range`와 `invalid_request`가 함께 오기
+  때문입니다. **4xx인데 본문이 봉투가 아니면**(예: HTML) 요청이 API에 닿지도 못한 것이라
+  `LINEARSOLVE_ENDPOINT_UNAVAILABLE`로 넘기고 `Content-Type`·`Server` 헤더를 로그에 남깁니다
+- **`[GOOGLE]` 접두사가 붙은 핸들은 파트너 API로 보내지 않습니다** (`LinearSolveHandles`). V14가 레거시 Google 회원의
+  `linear_solve_handle`에 붙인 표식이며, 보내면 요청 **전체가 422로 거부**되어 같은 청크의 정상 핸들까지 함께 실패합니다
 - **429 자동 재시도는 없습니다.** 호출자가 스케줄러라 다음 주기에 재시도됩니다. 레이팅 배치는 실패한 회원의
   커서를 전진시키지 않는 방식으로 재시도를 보장합니다 ([SCHEDULER.md](SCHEDULER.md))
 
@@ -194,7 +203,13 @@ spring:
 
 > `spring.http.serviceclient.*` 지원은 `spring-boot-restclient` 모듈에 있습니다. `spring-boot-starter-webmvc`만으로는 붙지 않아 build.gradle에 별도 추가했습니다.
 
-> **명세 공백 2건** (LinearSolve 확인 필요): `GET /users?handles=`의 응답 형태, `PUT /studies/{id}/members`의 요청 바디 스키마. 코드에 가정과 주석을 남겨 뒀습니다.
+> **명세 공백 1건** (LinearSolve 확인 필요): `GET /users/?handles=`의 응답 형태. 코드에 가정과 주석을 남겨 뒀습니다.
+> `PUT /studies/{id}/members/`의 요청 바디 스키마는 **v0.5.2에서 해소**됐습니다 — `{"groups": []}`로 전원 해제가
+> 명시되어 기존 가정(`SyncStudyMembersRequest(groups)`)이 맞았음이 확인됐습니다.
+
+> 참조 명세는 `docs/LinearSolve-Partner-API-개발명세서-초안-v0.5.2.md` (`/docs`는 gitignore 대상).
+> v0.5.2가 §3.6 **팀 멤버 관리**(`POST`/`DELETE /api/partner/v1/team/members/`, 신규 스코프 `partner.members.write`)를
+> 추가했으나 아직 연동하지 않았습니다 — 별도 이슈 대상입니다.
 
 ---
 
