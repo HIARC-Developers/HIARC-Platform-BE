@@ -13,6 +13,7 @@ import com.hiarc.hiarc.domain.member.dto.request.MemberSearchRequest;
 import com.hiarc.hiarc.domain.member.dto.response.AdminListResponse;
 import com.hiarc.hiarc.domain.member.dto.response.InstructorListResponse;
 import com.hiarc.hiarc.domain.member.dto.response.MemberSearchResponse;
+import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
@@ -49,6 +50,7 @@ public class AdminMemberService {
     private final SemesterRepository semesterRepository;
     private final SemesterQueryService semesterQueryService;
     private final ApplicationEventPublisher eventPublisher;
+    private final SemesterMemberApprovalPublisher approvalPublisher;
 
     @Transactional(readOnly = true)
     public Page<MemberSearchResponse> searchMembers(MemberSearchRequest request, Pageable pageable) {
@@ -128,12 +130,15 @@ public class AdminMemberService {
 
                 // 해당 Member의 등급·직책은 핸들러가 MemberRolePolicy로 파생한다
                 publishAdminRoleChanged(semesterMember, member);
+                // 운영진 임명은 곧 학회원 승인이다 — LinearSolve 팀 가입은 학기와 무관하게 나간다
+                approvalPublisher.publishIfApproved(semesterMember);
 
             } else { // SemesterMember가 존재하지 않을 경우
                 SemesterMember created = semesterMemberRepository.save(
                         SemesterMember.createAdminSemesterMember(semester, member, request.adminRole()));
 
                 publishAdminRoleChanged(created, member);
+                approvalPublisher.publishIfApproved(created);
             }
         } else { // 요청 학기가 미래 학기, 또는 과거 학기일 경우
             if (semesterMemberOpt.isPresent()) {
@@ -149,9 +154,15 @@ public class AdminMemberService {
                 semesterMember.updateApplicationStatusOnly(ApplicationStatus.APPROVED);
                 semesterMember.updateAdminRole(request.adminRole());
 
+                // 등급 파생은 현재 학기 기록에서만 하지만, 팀 소속은 학기와 무관하다
+                approvalPublisher.publishIfApproved(semesterMember);
+
             } else { // SemesterMember가 존재하지 않을 경우
-                semesterMemberRepository.save(
+                SemesterMember created = semesterMemberRepository.save(
                         SemesterMember.createAdminSemesterMember(semester, member, request.adminRole()));
+
+                // save 반환값을 써야 id 가 non-null 이다
+                approvalPublisher.publishIfApproved(created);
             }
         }
     }
