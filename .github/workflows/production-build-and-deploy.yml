@@ -2,8 +2,8 @@ name: Build and Deploy to Production
 
 on:
   push:
-    branches:
-      - main
+    tags:
+      - 'v*.*.*'
 
 env:
   DEPLOY_DIR: /home/ec2-user/prod
@@ -19,12 +19,12 @@ jobs:
       - name: Checkout a Git repository
         uses: actions/checkout@v7
 
-      # JDK 17 버전으로 세팅
-      - name: Set up JDK 17
+      # JDK 25 버전으로 세팅
+      - name: Set up JDK 25
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '25'
 
       # Gradlew 실행 허용
       - name: Run chmod to make gradlew executable
@@ -41,7 +41,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # Docker 메타데이터 추출
+      # Docker 메타데이터 추출 (릴리스 태그 vX.Y.Z → 이미지 태그 X.Y.Z, latest 미사용)
       - name: Extract Docker metadata
         id: metadata
         uses: docker/metadata-action@v6
@@ -49,8 +49,10 @@ jobs:
           IMAGE_REPOSITORY: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
         with:
           images: ${{ env.IMAGE_REPOSITORY }}
+          flavor: |
+            latest=false
           tags: |
-            type=sha,prefix=
+            type=semver,pattern={{version}}
 
       # 멀티 아키텍처 지원을 위한 QEMU 설정
       - name: Set up QEMU

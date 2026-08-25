@@ -3,7 +3,7 @@ package com.hiarc.hiarc.domain.member.dto;
 public record MemberExcelDto(
         // 기본 개인 정보
         String name,
-        String bojHandle,
+        String linearSolveHandle,
         String studentId,
         String phoneAddress,
         String email,

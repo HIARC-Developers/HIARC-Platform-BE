@@ -1,10 +1,9 @@
 package com.hiarc.hiarc;
 
+import com.hiarc.hiarc.support.IntegrationTestSupport;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class HiarcApplicationTests {
+class HiarcApplicationTests extends IntegrationTestSupport {
 
     @Test
     void contextLoads() {}

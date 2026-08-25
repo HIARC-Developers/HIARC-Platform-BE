@@ -12,15 +12,14 @@ import jakarta.persistence.Column;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.*;
 
 @Getter
 @Entity
-@Builder
-@AllArgsConstructor
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Study {
 
     @Id
@@ -67,13 +66,79 @@ public class Study {
     })
     private StudyRecruitment recruitment;
 
-    @Builder.Default
+    /**
+     * LinearSolve 가 부여한 스터디 UUID. {@code null} 이면 아직 프로비저닝되지 않았다.
+     *
+     * <p>우리 {@code id} 를 {@code external_id} 로 보내면 LinearSolve 가 자기 {@code study_id} 를 돌려주는데,
+     * 이후 명단 동기화·공지 upsert 는 <b>우리 id 가 아니라 그 값</b>을 경로에 쓴다. 그래서 따로 들고 있어야 한다.
+     */
+    private String linearSolveStudyId;
+
+    /** 스터디원 명단을 LinearSolve 와 마지막으로 맞춘 시각. 운영 가시성용이며 동기화 여부 판정에는 쓰지 않는다. */
+    private OffsetDateTime membersSyncedAt;
+
     @OneToMany(mappedBy = "study", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Student> students = new ArrayList<>();
 
-    @Builder.Default
     @OneToMany(mappedBy = "study", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Lecture> lectures = new ArrayList<>();
+
+    @Builder(access = AccessLevel.PRIVATE)
+    private Study(
+            String name,
+            Member instructor,
+            Boolean isGroupStudy,
+            Semester semester,
+            DateRange dateRange,
+            ScheduledDay scheduledDay,
+            LocalTime startTime,
+            Boolean isOnline,
+            String lang,
+            String introduction,
+            StudyRecruitment recruitment,
+            Boolean isPublic) {
+        this.name = name;
+        this.instructor = instructor;
+        this.isGroupStudy = isGroupStudy;
+        this.semester = semester;
+        this.dateRange = dateRange;
+        this.scheduledDay = scheduledDay;
+        this.startTime = startTime;
+        this.isOnline = isOnline;
+        this.lang = lang;
+        this.introduction = introduction;
+        this.recruitment = recruitment;
+        this.isPublic = isPublic;
+    }
+
+    public static Study createStudy(
+            String name,
+            Member instructor,
+            Boolean isGroupStudy,
+            Semester semester,
+            DateRange dateRange,
+            ScheduledDay scheduledDay,
+            LocalTime startTime,
+            Boolean isOnline,
+            String lang,
+            String introduction,
+            StudyRecruitment recruitment,
+            Boolean isPublic) {
+        return Study.builder()
+                .name(name)
+                .instructor(instructor)
+                .isGroupStudy(isGroupStudy)
+                .semester(semester)
+                .dateRange(dateRange)
+                .scheduledDay(scheduledDay)
+                .startTime(startTime)
+                .isOnline(isOnline)
+                .lang(lang)
+                .introduction(introduction)
+                .recruitment(recruitment)
+                .isPublic(isPublic)
+                .build();
+    }
 
     public ActiveStatus getStudyStatus() {
         if (isPublic == null || !isPublic) {
@@ -191,21 +256,31 @@ public class Study {
 
     public void addMember(Student student) {
         this.students.add(student);
-        student.setStudy(this);
+        student.assignTo(this);
     }
 
     public void removeMember(Student student) {
         this.students.remove(student);
-        student.setStudy(null);
+        student.assignTo(null);
     }
 
-    public void addLecture(Lecture lecture) {
-        this.lectures.add(lecture);
-        lecture.setStudy(this);
+    /** LinearSolve 프로비저닝이 처음 끝났을 때 부여받은 스터디 id 를 기록한다. */
+    public void markProvisioned(String linearSolveStudyId) {
+        this.linearSolveStudyId = linearSolveStudyId;
     }
 
-    public void removeLecture(Lecture lecture) {
-        this.lectures.remove(lecture);
-        lecture.setStudy(null);
+    /** 명단 동기화 완료 시각을 기록한다. */
+    public void markMembersSynced(OffsetDateTime syncedAt) {
+        this.membersSyncedAt = syncedAt;
+    }
+
+    /** LinearSolve 에 스터디가 만들어져 있는가 — 공지 동기화의 전제 조건이다(PLAN §3.5-④). */
+    public boolean isProvisionedToLinearSolve() {
+        return linearSolveStudyId != null && !linearSolveStudyId.isBlank();
+    }
+
+    /** 공개 스터디만 LinearSolve 로 보낸다(부록 A D28). */
+    public boolean isPublicStudy() {
+        return isPublic != null && isPublic;
     }
 }

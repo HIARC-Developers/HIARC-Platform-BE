@@ -1,0 +1,64 @@
+name: Redeploy Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '재배포할 릴리스 버전 (예: 1.2.3 또는 v1.2.3)'
+        required: true
+        type: string
+
+env:
+  DEPLOY_DIR: /home/ec2-user/prod
+  COMPOSE_FILE: docker-compose.prod.yml
+  IMAGE_NAME: hiarc-platform-server
+
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      # 버전 입력 검증 + v 접두사 정규화
+      - name: Validate version input
+        run: |
+          VERSION="${{ inputs.version }}"
+          VERSION="${VERSION#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::잘못된 버전 형식입니다: '${{ inputs.version }}' (예: 1.2.3)"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      # 해당 릴리스 시점의 컴포즈 파일을 배포하기 위해 릴리스 태그를 체크아웃 (없는 버전이면 여기서 실패)
+      - name: Checkout the release tag
+        uses: actions/checkout@v7
+        with:
+          ref: v${{ env.VERSION }}
+
+      # docker-compose.yml 파일을 EC2에 복사
+      - name: Copy docker-compose.yml to EC2 via SSH
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          source: ${{ env.COMPOSE_FILE }}
+          target: ${{ env.DEPLOY_DIR }}
+          overwrite: true
+
+      # EC2로 재배포 (빌드 없이 Docker Hub의 기존 이미지 pull)
+      - name: Deploy to EC2 Server
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          IMAGE_REFERENCE: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:${{ env.VERSION }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          envs: IMAGE_REFERENCE
+          script: |
+            cd ${{ env.DEPLOY_DIR }}
+            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+            docker pull ${{ env.IMAGE_REFERENCE }}
+            docker compose -f ${{ env.COMPOSE_FILE }} -p prod up -d
+            docker image prune -a -f

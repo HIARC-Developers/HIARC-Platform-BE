@@ -6,7 +6,6 @@ import com.hiarc.hiarc.domain.semester.dto.response.SemesterInfoResponse;
 import com.hiarc.hiarc.domain.semester.dto.response.SemesterSimpleResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SemesterService {
 
     private final SemesterRepository semesterRepository;
-    private final SemesterUtil semesterUtil;
+    private final SemesterQueryService semesterQueryService;
 
     @Transactional
     public List<SemesterSimpleResponse> getAllSemesters() {
@@ -31,10 +30,10 @@ public class SemesterService {
 
     @Transactional
     public SemesterInfoResponse getCurrentSemesterInfo() {
-        Semester currentSemester = semesterUtil
+        Semester currentSemester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.CURRENT_SEMESTER_NOT_FOUND));
-        return semesterUtil
+        return semesterQueryService
                 .getCurrentRecruitingSemester()
                 .map(recruitingSemester -> SemesterInfoResponse.from(currentSemester, recruitingSemester))
                 .orElseGet(() -> SemesterInfoResponse.from(currentSemester));

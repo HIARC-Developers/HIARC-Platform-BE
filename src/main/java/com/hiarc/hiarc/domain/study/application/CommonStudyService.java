@@ -15,6 +15,7 @@ import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
@@ -22,16 +23,17 @@ import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Lecture;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
+import com.hiarc.hiarc.domain.study.domain.event.StudyProvisionRequestedEvent;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.domain.study.dto.response.LectureSimpleResponse;
 import com.hiarc.hiarc.global.aws.S3Service;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
-import com.hiarc.hiarc.global.util.SemesterUtil;
 import java.util.*;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -44,19 +46,22 @@ public class CommonStudyService {
     private final MemberRepository memberRepository;
     private final StudyRepository studyRepository;
     private final StudentRepository studentRepository;
-    private final SemesterUtil semesterUtil;
+    private final SemesterQueryService semesterQueryService;
     private final MemberUtil memberUtil;
     private final LectureRepository lectureRepository;
+    // 크로스 모듈 읽기 의존(§1 허용 방향): 스터디 화면의 공지 목록·상세 조합 조회 전용.
+    // 공지 쓰기(CRUD)는 M5-1부터 announcement 모듈(InstructorAnnounceService)이 소유한다.
     private final AnnouncementRepository announcementRepository;
     private final AttachmentRepository attachmentRepository;
     private final ImageRepository imageRepository;
     private final S3Service s3Service;
+    private final ApplicationEventPublisher eventPublisher;
 
     // 로그인하지 않은 사용자라면 isEnrolled == null
     // 로그인 한 사용자라면 수강 상태에 따라 isEnrolled 달라짐.
     @Transactional(readOnly = true)
     public List<PublicStudyResponse> getPublicStudy() {
-        Semester currentSemester = semesterUtil
+        Semester currentSemester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
@@ -89,7 +94,7 @@ public class CommonStudyService {
                 .collect(Collectors.toSet());
         studySet.addAll(studyRepository.findByInstructorId(memberId));
 
-        Semester currentSemester = semesterUtil
+        Semester currentSemester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
         Member currentMember = memberUtil.getCurrentMember().orElse(null);
@@ -125,7 +130,7 @@ public class CommonStudyService {
             return StudyDetailResponse.from(study, false, false);
         }
 
-        Semester currentSemester = semesterUtil
+        Semester currentSemester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
@@ -180,6 +185,9 @@ public class CommonStudyService {
         }
 
         studentRepository.save(Student.createStudent(member, study));
+
+        // 스터디원이 늘었으니 LinearSolve 명단을 다시 보낸다. 비공개 스터디면 리스너가 걸러 낸다(D28).
+        eventPublisher.publishEvent(new StudyProvisionRequestedEvent(studyId));
     }
 
     @Transactional(readOnly = true)

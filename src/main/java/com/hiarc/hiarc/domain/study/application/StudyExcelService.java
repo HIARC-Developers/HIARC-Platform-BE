@@ -63,7 +63,7 @@ public class StudyExcelService {
                 List<String> rowData = new ArrayList<>(List.of(
                         String.valueOf(i + 1),
                         member.memberName(),
-                        member.bojHandle(),
+                        member.linearSolveHandle(),
                         member.studentId(),
                         member.phoneAddress(),
                         member.email(),

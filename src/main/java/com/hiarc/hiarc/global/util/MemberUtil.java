@@ -17,6 +17,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+/** SecurityContext 기반 현재 사용자 조회기 — 전 모듈 공통 인증 횡단 관심사라 global/util에 의도적으로 잔류(M2-4 결정). */
 @Component
 @RequiredArgsConstructor
 public class MemberUtil {

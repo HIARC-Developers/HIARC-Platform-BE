@@ -38,9 +38,6 @@ public class Streak {
     }
 
     public void completeDailyStreak() {
-        //        if (!this.dataBasedAt.equals(Rating.currentServiceDate())) {
-        //            this.advanceOneDay();
-        //        }
         if (isSolvedToday()) {
             return;
         }
@@ -50,21 +47,5 @@ public class Streak {
 
     public boolean isSolvedToday() {
         return streakData.charAt(0) == '1';
-    }
-
-    public void advanceOneDay() {
-        boolean yesterdaySolved = streakData.charAt(0) == '1';
-
-        // 어제 안풀었었다면 startedAt 오늘로 갱신, currentStreak 0으로 초기화.
-        if (!yesterdaySolved) {
-            currentStreak = 0;
-            startedAt = Rating.currentServiceDate();
-        }
-
-        // streakData 오른쪽으로 쉬프트.
-        streakData = "0" + streakData.substring(0, 364);
-
-        // 기준일 갱신
-        dataBasedAt = Rating.currentServiceDate();
     }
 }

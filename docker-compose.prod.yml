@@ -1,3 +1,7 @@
+# ⚠️ 이 파일의 logging: 블록은 .claude/LOGGING.md §6 의 사전 작업이 끝난 뒤에만 배포할 수 있다.
+#    CloudWatch 로그 그룹(/hiarc/{dev,prod}/server)과 EC2 인스턴스 역할의 logs:* 권한이 없으면
+#    awslogs 드라이버가 컨테이너를 기동시키지 못한다. 롤백은 logging: 블록 제거 후 재기동.
+
 services:
   server:
     image: ${IMAGE_REFERENCE}
@@ -9,6 +13,20 @@ services:
     environment:
       - TZ=Asia/Seoul
       - SPRING_PROFILES_ACTIVE=prod
+
+    # 컨테이너 stdout → CloudWatch Logs. 인증은 도커 데몬이 EC2 인스턴스 역할로 처리한다(앱은 AWS 를 모른다).
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: "ap-northeast-2"
+        # 로그 그룹 이름은 하드코딩한다 — dev 서버의 프로필은 'test' 라 프로필에서 유도하면 오해를 부른다.
+        awslogs-group: "/hiarc/prod/server"
+        # 반드시 작은따옴표. 큰따옴표 안에서 \d 는 유효한 이스케이프가 아니라 YAML 파싱이 깨진다.
+        # 이 정규식이 자바 스택트레이스를 한 이벤트로 묶는다 (Boot 기본 콘솔 패턴의 ISO-8601 타임스탬프 기준).
+        awslogs-multiline-pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}'
+        # 스트림 이름을 컨테이너명(prod-server-1)으로. 미설정 시 64자 컨테이너 ID 라 재배포마다 새 스트림이 생긴다.
+        tag: "{{.Name}}"
+        # awslogs-create-group 을 켜지 않는다 — 자동 생성된 그룹은 보존 기간이 무기한이 된다.
 
   redis:
     image: redis:alpine

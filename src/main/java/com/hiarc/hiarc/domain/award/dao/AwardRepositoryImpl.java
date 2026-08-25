@@ -31,7 +31,7 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
                         award.id,
                         award.member.id,
                         award.studentName,
-                        member.bojHandle,
+                        member.linearSolveHandle,
                         award.organization,
                         award.name,
                         award.awardDetail,
@@ -87,7 +87,7 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
     }
 
     private BooleanExpression handleContains(String handle) {
-        return StringUtils.hasText(handle) ? member.bojHandle.contains(handle) : null;
+        return StringUtils.hasText(handle) ? member.linearSolveHandle.contains(handle) : null;
     }
 
     private BooleanExpression awardDateInSemester(Semester semester) {

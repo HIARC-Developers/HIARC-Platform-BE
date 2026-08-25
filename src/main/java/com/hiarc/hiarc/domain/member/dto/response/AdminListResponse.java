@@ -4,4 +4,4 @@ import com.hiarc.hiarc.domain.common.role.AdminRole;
 import java.time.LocalDate;
 
 public record AdminListResponse(
-        Long memberId, String memberName, String bojHandle, AdminRole adminRole, LocalDate adminStartedAt) {}
+        Long memberId, String memberName, String linearSolveHandle, AdminRole adminRole, LocalDate adminStartedAt) {}

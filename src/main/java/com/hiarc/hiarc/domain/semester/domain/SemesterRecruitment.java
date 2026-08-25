@@ -77,8 +77,7 @@ public class SemesterRecruitment {
     }
 
     public static SemesterRecruitment createSemesterRecruitment(DateRange dateRange) {
-        String generalDescription =
-                """
+        String generalDescription = """
                 학회 가입 절차가 거의 완료되었습니다!
 
                 학회비 20,000원(한 학기 기준)을 아래 계좌로 입금해 주세요.
@@ -90,14 +89,12 @@ public class SemesterRecruitment {
                 입금이 확인되면 회원 가입이 자동으로 완료됩니다.
                 """;
 
-        String militaryDescription =
-                """
+        String militaryDescription = """
                 학회 가입 절차가 완료되었습니다!
                 (군 휴학 중이신 분들은 학회비가 면제됩니다.)
                 """;
 
-        String greetingDescription =
-                """
+        String greetingDescription = """
                 00/00일 이후, 공지사항 페이지에서
                 - HI-ARC 디스코드 커뮤니티 초대 링크
                 - 카카오톡 공지 오픈채팅방 링크

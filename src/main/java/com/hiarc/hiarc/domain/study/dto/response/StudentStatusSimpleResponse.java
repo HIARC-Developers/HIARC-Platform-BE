@@ -6,7 +6,7 @@ import java.util.List;
 public record StudentStatusSimpleResponse(
         Long memberId,
         String memberName,
-        String bojHandle,
+        String linearSolveHandle,
         Integer attendanceCount,
         Integer assignmentCount,
         List<RoundStatusDto> roundStatuses,
@@ -17,7 +17,7 @@ public record StudentStatusSimpleResponse(
         return new StudentStatusSimpleResponse(
                 student.getMember().getId(),
                 student.getMember().getName(),
-                student.getMember().getBojHandle(),
+                student.getMember().getLinearSolveHandle(),
                 student.getAttendance().getActiveCount(),
                 student.getAssignment().getActiveCount(),
                 roundStatuses,

@@ -1,14 +1,14 @@
 package com.hiarc.hiarc.global.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hiarc.hiarc.global.common.apiPayload.ApiResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.BaseErrorCode;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFilter;
 import com.hiarc.hiarc.global.security.jwt.JwtExceptionFilter;
+import com.hiarc.hiarc.global.security.oauth2.CookieOAuth2AuthorizationRequestRepository;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2AuthorizationRequestResolver;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2SuccessHandler;
-import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2UserService;
+import com.hiarc.hiarc.global.security.oauth2.CustomOidcUserService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -28,8 +28,6 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -37,6 +35,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
 @Configuration
@@ -46,12 +45,28 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @RequiredArgsConstructor
 public class WebSecurityConfig {
 
-    private final CustomOAuth2UserService customOAuth2UserService;
+    /**
+     * 프론트엔드 오리진 허용목록.
+     *
+     * <p>CORS 설정과 로그인 후 복귀 주소({@code target_url}) 검증이 <b>같은 목록</b>을 봐야 한다 — 한쪽만 넓히면 열린 리다이렉트가 생긴다. {@code
+     * *} 와일드카드는 {@code PatternMatchUtils.simpleMatch} 규칙을 따르며, 검증 측은 경로를 제거한 origin 문자열만 비교한다.
+     */
+    public static final List<String> ALLOWED_FRONTEND_ORIGIN_PATTERNS = List.of(
+            "http://localhost:3000",
+            "https://localhost:3000",
+            "http://localhost:5173",
+            "https://localhost:5173",
+            "https://hiarc-official.com",
+            "https://*.hiarc-official.com",
+            "https://local.test.hiarc-official.com:3000");
+
+    private final CustomOidcUserService customOidcUserService;
     private final CustomOAuth2SuccessHandler customOAuthSuccessHandler;
     private final JwtExceptionFilter jwtExceptionFilter;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final ObjectMapper objectMapper;
-    private final ClientRegistrationRepository clientRegistrationRepository;
+    private final CustomOAuth2AuthorizationRequestResolver customOAuth2AuthorizationRequestResolver;
+    private final CookieOAuth2AuthorizationRequestRepository cookieAuthorizationRequestRepository;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -61,10 +76,13 @@ public class WebSecurityConfig {
                 .cors(corsConfigurer -> corsConfigurer.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .oauth2Login(
-                        oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.userService(customOAuth2UserService))
+                        // openid 스코프를 요청하므로 principal 은 항상 OidcUser 다 — OAuth2 userinfo 경로는 존재하지 않는다.
+                        oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.oidcUserService(customOidcUserService))
                                 .successHandler(customOAuthSuccessHandler)
-                                .authorizationEndpoint(authorization -> authorization.authorizationRequestResolver(
-                                        customOAuth2AuthorizationRequestResolver(clientRegistrationRepository))))
+                                .authorizationEndpoint(authorization -> authorization
+                                        .authorizationRequestResolver(customOAuth2AuthorizationRequestResolver)
+                                        // STATELESS 세션이라 기본 세션 저장소를 쓸 수 없다 — PKCE code_verifier·state 를 쿠키로 보존한다.
+                                        .authorizationRequestRepository(cookieAuthorizationRequestRepository)))
                 .authorizeHttpRequests(authorize -> authorize
                         // OPTIONS 요청 명시적 허용 (CORS preflight)
                         .requestMatchers(HttpMethod.OPTIONS, "/**")
@@ -73,6 +91,11 @@ public class WebSecurityConfig {
                         // 관리자 전용 API - ADMIN 권한 필요
                         .requestMatchers("/admin/**")
                         .hasRole("ADMIN")
+
+                        // 헬스체크 - 공개 (로드밸런서·배포 스크립트가 인증 없이 호출한다)
+                        // 다른 actuator 경로는 열지 않는다. application.yml 이 노출 자체를 health 하나로 제한한다.
+                        .requestMatchers("/actuator/health")
+                        .permitAll()
 
                         // Swagger, OAuth2 - 공개
                         .requestMatchers(
@@ -100,7 +123,7 @@ public class WebSecurityConfig {
                         // Member API
                         .requestMatchers("/members/my-signup-info")
                         .hasAnyRole("GUEST", "ASSOCIATE", "REGULAR", "ADMIN")
-                        .requestMatchers("members/me/**")
+                        .requestMatchers("/members/me/**")
                         .hasAnyRole("ASSOCIATE", "REGULAR", "ADMIN")
                         .requestMatchers("/members/**")
                         .hasAnyRole("REGULAR", "ADMIN")
@@ -134,12 +157,6 @@ public class WebSecurityConfig {
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtExceptionFilter, JwtAuthenticationFilter.class)
                 .build();
-    }
-
-    @Bean
-    public CustomOAuth2AuthorizationRequestResolver customOAuth2AuthorizationRequestResolver(
-            ClientRegistrationRepository clientRegistrationRepository) {
-        return new CustomOAuth2AuthorizationRequestResolver(clientRegistrationRepository);
     }
 
     @Bean
@@ -203,14 +220,7 @@ public class WebSecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowCredentials(true); // 자격 증명 요청 허용
-        configuration.setAllowedOriginPatterns(List.of(
-                "http://localhost:3000",
-                "https://localhost:3000",
-                "http://localhost:5173",
-                "https://localhost:5173",
-                "https://hiarc-official.com",
-                "https://*.hiarc-official.com",
-                "https://local.test.hiarc-official.com:3000")); // 클라이언트 오리진 허용
+        configuration.setAllowedOriginPatterns(ALLOWED_FRONTEND_ORIGIN_PATTERNS); // 클라이언트 오리진 허용
         configuration.addAllowedHeader("*"); // 클라이언트의 모든 헤더 허용
         configuration.addAllowedMethod("*"); // 클라이언트의 모든 http 메서드 허용
         configuration.addExposedHeader("Set-Cookie"); // 서버가 노출할 헤더 설정
@@ -219,10 +229,5 @@ public class WebSecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration); // 모든 경로에 configuration 적용
         return source;
-    }
-
-    @Bean
-    public BCryptPasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
     }
 }

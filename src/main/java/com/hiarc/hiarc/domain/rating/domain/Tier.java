@@ -44,12 +44,38 @@ public enum Tier {
     private final String tier;
     private final Integer tierRating;
 
+    /**
+     * 레벨에 해당하는 티어.
+     *
+     * @throws GeneralException 존재하지 않는 레벨이면 {@link ErrorStatus#TIER_LEVEL_INVALID}({@code ENUM4001}).
+     *     이전에는 {@code BAD_REQUEST} 를 던졌으나, 삭제된 {@code TierCategory.fromLeveltoTierRating} 이 쓰던 전용 코드로
+     *     통일했다 — 티어 레벨 오류를 일반 요청 오류와 구분할 수 있어야 한다.
+     */
     public static Tier getTier(Integer level) {
         for (Tier tier : Tier.values()) {
             if (tier.getLevel().equals(level)) {
                 return tier;
             }
         }
-        throw new GeneralException(ErrorStatus.BAD_REQUEST);
+        throw new GeneralException(ErrorStatus.TIER_LEVEL_INVALID);
+    }
+
+    /**
+     * 티어가 속한 디비전.
+     *
+     * <p>임계값의 <b>단일 출처</b>다. 이전에는 {@code Rating.updateTierAndDivision} 과
+     * {@code SeasonScore.updateDivision} 에 같은 3분기가 한 벌씩 있었다 — 한쪽만 고치면 두 값이 조용히 어긋난다.
+     *
+     * <p>경계는 {@link #PLATINUM_5} 이상이 {@code DIV_1}, {@link #GOLD_5} 이상이 {@code DIV_2}, 나머지가
+     * {@code DIV_3} 이다. {@link #UNRATED} 는 최하위이므로 {@code DIV_3} 이다.
+     */
+    public Division toDivision() {
+        if (this.level >= PLATINUM_5.level) {
+            return Division.DIV_1;
+        }
+        if (this.level >= GOLD_5.level) {
+            return Division.DIV_2;
+        }
+        return Division.DIV_3;
     }
 }

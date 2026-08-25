@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  HIARC 로깅 설정 (이슈 #134).
+
+  설계 원칙 — 자세한 배경은 .claude/LOGGING.md 참고:
+  1. Spring Boot 기본 콘솔 패턴을 그대로 쓴다. 커스텀 <pattern> 을 정의하지 않는다.
+     기본 패턴의 ISO-8601 타임스탬프(yyyy-MM-dd'T'HH:mm:ss.SSSXXX)가 docker-compose 의
+     awslogs-multiline-pattern 정규식 기준이라, 패턴을 바꾸면 CloudWatch 에서
+     자바 스택트레이스가 여러 이벤트로 쪼개진다.
+  2. appender 는 CONSOLE 하나뿐이다. 파일 appender·롤링 정책을 만들지 않는다 —
+     컨테이너 stdout 이 유일한 출구이고, 파일로 쓰면 awslogs 드라이버가 보지 못한다.
+  3. AsyncAppender 를 쓰지 않는다. 이 트래픽 규모에서 얻는 게 없고 종료 시 로그 유실만 는다.
+  4. 프로필별로 "레벨만" 가른다.
+-->
+<configuration>
+
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <!--
+      local — 개발자 로컬. 앱 로그와 SQL 을 DEBUG 로 본다.
+      환경변수로 개별 조정 가능: LOG_LEVEL_SQL=off ./gradlew bootRun
+      (테스트도 spring.profiles.active=local 이라 이 블록을 탄다.)
+    -->
+    <springProfile name="local">
+        <logger name="com.hiarc.hiarc" level="${LOG_LEVEL_APP:-DEBUG}"/>
+        <logger name="org.hibernate.SQL" level="${LOG_LEVEL_SQL:-DEBUG}"/>
+        <logger name="org.springframework.web" level="${LOG_LEVEL_WEB:-INFO}"/>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <!-- test — 개발 서버(dev). stdout → awslogs → CloudWatch /hiarc/dev/server -->
+    <springProfile name="test">
+        <logger name="com.hiarc.hiarc" level="INFO"/>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <!-- prod — 운영 서버. stdout → awslogs → CloudWatch /hiarc/prod/server -->
+    <springProfile name="prod">
+        <logger name="com.hiarc.hiarc" level="INFO"/>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+</configuration>

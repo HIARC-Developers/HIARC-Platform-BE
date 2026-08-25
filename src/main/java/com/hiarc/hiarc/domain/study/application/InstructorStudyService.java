@@ -1,14 +1,6 @@
 package com.hiarc.hiarc.domain.study.application;
 
-import com.hiarc.hiarc.domain.announcement.application.AdminAnnounceService;
-import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
-import com.hiarc.hiarc.domain.announcement.domain.Announcement;
-import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
-import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateRequest;
-import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementUpdateRequest;
-import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
-import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
-import com.hiarc.hiarc.domain.auth.dto.request.BojHandleValidationRequest;
+import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
@@ -18,12 +10,12 @@ import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyGroupRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.*;
+import com.hiarc.hiarc.domain.study.domain.event.StudyProvisionRequestedEvent;
 import com.hiarc.hiarc.domain.study.dto.StudyGroupDto;
 import com.hiarc.hiarc.domain.study.dto.StudyMemberDto;
 import com.hiarc.hiarc.domain.study.dto.request.*;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.domain.study.dto.response.RoundStatusDto;
-import com.hiarc.hiarc.global.boj.BojService;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
@@ -31,6 +23,7 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,11 +38,9 @@ public class InstructorStudyService {
     private final SemesterRepository semesterRepository;
     private final LectureRepository lectureRepository;
     private final MemberUtil memberUtil;
-    private final AdminAnnounceService adminAnnounceService;
-    private final AnnouncementRepository announcementRepository;
-    private final BojService bojService;
     private final StudyGroupRepository studyGroupRepository;
     private final StudyAsyncService studyAsyncService;
+    private final ApplicationEventPublisher eventPublisher;
 
     // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
@@ -200,7 +191,7 @@ public class InstructorStudyService {
 
                     return new StudyMemberDto(
                             member.getName(),
-                            member.getBojHandle(),
+                            member.getLinearSolveHandle(),
                             member.getStudentId(),
                             member.getPhoneAddress(),
                             member.getEmail(),
@@ -237,14 +228,20 @@ public class InstructorStudyService {
                 .findByStudyAndRound(study, round)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ASSIGNED));
 
-        if (!lecture.isAssignmentUpdatable()) {
-            throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_UPDATABLE);
+        // 잠긴 과제도 재등록할 수 있다. 예전에는 여기서 isAssignmentUpdatable() 로 막았는데, 채점이 끝나면
+        // 잠기고 잠금을 푸는 코드가 어디에도 없어 그 회차 과제가 영구히 고정됐다 — 강사가 URL 을 잘못 넣고
+        // 채점을 돌린 순간 되돌릴 방법이 없었다. 재등록을 잠금 해제 경로로 삼아 순환을 닫는다.
+        Assignment assignment = lecture.getAssignment();
+        if (assignment == null) {
+            lecture.updateAssignment(Assignment.create(
+                    request.requiredProblemUrl(), request.practiceProblemUrl(), request.minProblemCount()));
+        } else {
+            // 새 객체로 갈아 끼우지 않고 기존 인스턴스를 갱신한다. 갈아 끼우면 isUpdatable 이 조용히 true 로
+            // 되살아나, 잠금 해제가 의도인지 사고인지 코드에서 구분되지 않는다 — openForUpdate() 로 명시한다.
+            assignment.updateDetails(
+                    request.requiredProblemUrl(), request.practiceProblemUrl(), request.minProblemCount());
+            assignment.openForUpdate();
         }
-
-        Assignment assignment = Assignment.create(
-                request.requiredProblemUrl(), request.practiceProblemUrl(), request.minProblemCount());
-
-        lecture.updateAssignment(assignment);
         lectureRepository.save(lecture);
     }
 
@@ -288,111 +285,6 @@ public class InstructorStudyService {
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
-    public PresignedUrlResponse generatePresignedUrl(Long studyId, String contentType) {
-        // 스터디 강사 권한 검증
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        Member author = memberRepository
-                .findById(currentMemberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-
-        memberUtil.validateStudyAdmin(author, study);
-
-        return adminAnnounceService.getPresignedUrl(contentType);
-    }
-
-    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
-    @Transactional
-    public AdminAnnouncementSimpleResponse createAnnouncement(Long studyId, AnnouncementCreateRequest request) {
-        // 스터디 강사 권한 검증
-        validateStudyAdminOrInstructor(studyId);
-
-        // announcementType이 Study인 경우만 허용
-        if (request.announcementType() != AnnouncementType.STUDY) {
-            throw new GeneralException(ErrorStatus.FORBIDDEN);
-        }
-
-        // Todo: studyId를 프론트에서 두번 받는 문제가 있음.
-        // request에 studyId 설정
-        AnnouncementCreateRequest requestWithStudyId = new AnnouncementCreateRequest(
-                request.title(),
-                request.place(),
-                request.scheduleStartAt(),
-                request.scheduleEndAt(),
-                request.content(),
-                request.announcementType(),
-                request.applicationUrl(),
-                request.applicationStartAt(),
-                request.applicationEndAt(),
-                request.isPublic(),
-                studyId, // studyId 설정
-                request.lectureRound(),
-                request.imageKeys(),
-                request.attachmentUrls());
-
-        return adminAnnounceService.createAnnouncement(requestWithStudyId);
-    }
-
-    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
-    @Transactional
-    public AdminAnnouncementSimpleResponse updateAnnouncement(
-            Long studyId, Long announcementId, AnnouncementUpdateRequest request) {
-        // 스터디 강사 권한 검증
-        validateStudyAdminOrInstructor(studyId);
-
-        // announcementType이 Study인 경우만 허용
-        if (request.announcementType() != AnnouncementType.STUDY) {
-            throw new GeneralException(ErrorStatus.FORBIDDEN);
-        }
-
-        // Todo: studyId를 프론트에서 두번 받는 문제가 있음.
-        // request에 studyId 설정
-        AnnouncementUpdateRequest requestWithStudyId = new AnnouncementUpdateRequest(
-                request.title(),
-                request.place(),
-                request.scheduleStartAt(),
-                request.scheduleEndAt(),
-                request.content(),
-                request.announcementType(),
-                request.applicationUrl(),
-                request.applicationStartAt(),
-                request.applicationEndAt(),
-                request.isPublic(),
-                studyId, // studyId 설정
-                request.lectureRound(),
-                request.imageKeys(),
-                request.attachmentUrls());
-
-        return adminAnnounceService.updateAnnouncement(announcementId, requestWithStudyId);
-    }
-
-    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
-    @Transactional
-    public void deleteAnnouncement(Long studyId, Long announcementId) {
-        // 스터디 강사 권한 검증
-        validateStudyAdminOrInstructor(studyId);
-
-        // 기존 공지가 해당 스터디에 속하는지 확인
-        Announcement announcement = announcementRepository
-                .findById(announcementId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
-        if (!studyId.equals(announcement.getStudy().getId())) {
-            throw new GeneralException(ErrorStatus.FORBIDDEN);
-        }
-
-        // 기존 공지의 타입이 Study인지 확인
-        if (!announcement.isStudyAnnouncement()) {
-            throw new GeneralException(ErrorStatus.FORBIDDEN);
-        }
-
-        adminAnnounceService.deleteAnnouncement(announcementId);
-    }
-
-    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
-    @Transactional
     public void withdrawStudent(Long studyId, Long memberId) {
         // 스터디 존재 여부 확인
         Study study =
@@ -408,19 +300,9 @@ public class InstructorStudyService {
 
         // Student 엔티티 삭제
         studentRepository.delete(student);
-    }
 
-    private void validateStudyAdminOrInstructor(Long studyId) {
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        Member author = memberRepository
-                .findById(currentMemberId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
-
-        // memberUtil의 기존 검증 로직을 그대로 활용
-        memberUtil.validateStudyAdmin(author, study);
+        // full-sync 라 제외된 스터디원은 명단을 다시 보내야 LinearSolve 에서도 빠진다.
+        eventPublisher.publishEvent(new StudyProvisionRequestedEvent(studyId));
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
@@ -436,9 +318,9 @@ public class InstructorStudyService {
         StudyGroup studyGroup = StudyGroup.createStudyGroup(request.groupName(), study);
         studyGroupRepository.save(studyGroup);
 
-        for (String bojHandle : request.bojHandles()) {
+        for (String linearSolveHandle : request.linearSolveHandles()) {
             Member member = memberRepository
-                    .findByBojHandle(bojHandle)
+                    .findByLinearSolveHandleIgnoreCase(linearSolveHandle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
             Student student = studentRepository
@@ -451,11 +333,21 @@ public class InstructorStudyService {
 
             student.updateStudentGroup(studyGroup);
         }
+
+        eventPublisher.publishEvent(new StudyProvisionRequestedEvent(studyId));
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void updateStudyGroup(Long studyId, Long groupId, StudyGroupUpdateRequest request) {
+        applyStudyGroupUpdate(studyId, groupId, request);
+
+        // 조 이름 변경·조 삭제·조원 재배정 — 어느 분기로 빠져나가든 LinearSolve 명단이 달라진다.
+        // 조기 반환이 여러 개라 본문을 분리하고 발행은 여기 한 곳에서만 한다.
+        eventPublisher.publishEvent(new StudyProvisionRequestedEvent(studyId));
+    }
+
+    private void applyStudyGroupUpdate(Long studyId, Long groupId, StudyGroupUpdateRequest request) {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
@@ -469,20 +361,20 @@ public class InstructorStudyService {
 
         studyGroup.updateGroupName(request.groupName());
 
-        if (request.bojHandles() == null) {
+        if (request.linearSolveHandles() == null) {
             return;
         }
 
         studentRepository.findAllByStudyGroup(studyGroup).forEach(student -> student.updateStudentGroup(null));
 
-        if (request.bojHandles().isEmpty()) {
+        if (request.linearSolveHandles().isEmpty()) {
             studyGroupRepository.delete(studyGroup);
             return;
         }
 
-        for (String bojHandle : request.bojHandles()) {
+        for (String linearSolveHandle : request.linearSolveHandles()) {
             Member member = memberRepository
-                    .findByBojHandle(bojHandle)
+                    .findByLinearSolveHandleIgnoreCase(linearSolveHandle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
             Student student = studentRepository
@@ -499,9 +391,9 @@ public class InstructorStudyService {
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
-    public void validateStudentHandle(Long studyId, BojHandleValidationRequest request) {
+    public void validateStudentHandle(Long studyId, HandleValidationRequest request) {
         Member member = memberRepository
-                .findByBojHandle(request.bojHandle())
+                .findByLinearSolveHandleIgnoreCase(request.linearSolveHandle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         Study study =
@@ -518,7 +410,7 @@ public class InstructorStudyService {
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
-    public void checkBojAssignmentStatus(Long studyId, Integer round) {
+    public void checkAssignmentStatus(Long studyId, Integer round) {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
@@ -532,6 +424,12 @@ public class InstructorStudyService {
             throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
         }
 
-        studyAsyncService.scrapeAndProcessAssignments(round, assignment, study);
+        // V11 이전에 등록된 과제는 파싱된 ID 가 없다. 채점은 @Async 라 거기서 실패하면 강사에게 아무것도 돌아가지
+        // 않으므로, 여기서 동기적으로 막아 "과제를 다시 등록하라"는 신호를 400 으로 준다.
+        if (assignment.getRequiredAssignmentId() == null || assignment.getPracticeAssignmentId() == null) {
+            throw new GeneralException(ErrorStatus.INVALID_ASSIGNMENT_URL);
+        }
+
+        studyAsyncService.fetchAndProcessAssignments(round, assignment, study);
     }
 }

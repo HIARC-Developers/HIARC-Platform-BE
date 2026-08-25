@@ -8,7 +8,7 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 public record RecruitingMemberResponse(
         Long memberId,
         String memberName,
-        String bojHandle,
+        String linearSolveHandle,
         String phoneAddress,
         String studentId,
         String department,
@@ -21,7 +21,7 @@ public record RecruitingMemberResponse(
         return new RecruitingMemberResponse(
                 semesterMember.getMember().getId(),
                 semesterMember.getMember().getName(),
-                semesterMember.getMember().getBojHandle(),
+                semesterMember.getMember().getLinearSolveHandle(),
                 semesterMember.getMember().getPhoneAddress(),
                 semesterMember.getMember().getStudentId(),
                 semesterMember.getMember().getDepartment(),

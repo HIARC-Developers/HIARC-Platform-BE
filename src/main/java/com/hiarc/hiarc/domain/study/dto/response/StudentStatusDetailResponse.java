@@ -7,7 +7,7 @@ import java.util.List;
 public record StudentStatusDetailResponse(
         String studyName,
         String memberName,
-        String bojHandle, // 유저 핸들(아이디)
+        String linearSolveHandle, // 유저 핸들(아이디)
         List<RoundStatusDto> roundStatuses,
         Integer totalRounds) {
 
@@ -15,7 +15,7 @@ public record StudentStatusDetailResponse(
         return new StudentStatusDetailResponse(
                 study.getName(),
                 student.getMember().getName(),
-                student.getMember().getBojHandle(),
+                student.getMember().getLinearSolveHandle(),
                 roundStatuses,
                 roundStatuses.size());
     }

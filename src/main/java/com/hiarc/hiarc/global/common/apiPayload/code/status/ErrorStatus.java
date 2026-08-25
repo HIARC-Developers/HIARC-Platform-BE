@@ -36,10 +36,6 @@ public enum ErrorStatus implements BaseErrorCode {
     STUDENTID_CONFLICT(HttpStatus.CONFLICT, "MEMBER4008", "학번이 중복되었습니다."),
     MEMBER_NOT_REGULAR(HttpStatus.BAD_REQUEST, "MEMBER4009", "현재 학회원이 아닙니다."),
 
-    // solvedAC정보 불러오기 관련
-    OPEN_API_FAIL(HttpStatus.INTERNAL_SERVER_ERROR, "OPENAPI5001", "오픈 API 정보 불러오기 실패"),
-    BOJ_HANDLE_NOT_FOUND(HttpStatus.NOT_FOUND, "OPENAPI5002", "백준에서 핸들을 찾을 수 없습니다"),
-
     // 날짜 관련
     INVALID_DATE_FORMAT(HttpStatus.BAD_REQUEST, "DATE4001", "날짜 형식이 올바르지 않습니다."),
     DATE_NOT_FOUND(HttpStatus.NOT_FOUND, "DATE4002", "DATE entity가 존재하지 않습니다."),
@@ -111,6 +107,19 @@ public enum ErrorStatus implements BaseErrorCode {
 
     // 인증 관련 추가
     ALREADY_SERVICE_MEMBER(HttpStatus.CONFLICT, "AUTH4010", "이미 서비스 회원입니다."),
+    EMAIL_DOMAIN_NOT_ALLOWED(
+            HttpStatus.BAD_REQUEST, "AUTH4011", "홍익대학교 이메일(mail.hongik.ac.kr, g.hongik.ac.kr)만 사용할 수 있습니다."),
+    EMAIL_VERIFICATION_CODE_NOT_FOUND(HttpStatus.BAD_REQUEST, "AUTH4012", "인증 코드가 존재하지 않거나 만료되었습니다."),
+    EMAIL_VERIFICATION_CODE_MISMATCH(HttpStatus.BAD_REQUEST, "AUTH4013", "인증 코드가 일치하지 않습니다."),
+    EMAIL_VERIFICATION_ATTEMPT_EXCEEDED(HttpStatus.BAD_REQUEST, "AUTH4014", "인증 시도 횟수를 초과했습니다. 코드를 다시 발급받아 주세요."),
+    EMAIL_VERIFICATION_COOLDOWN(HttpStatus.TOO_MANY_REQUESTS, "AUTH4015", "잠시 후 다시 시도해 주세요."),
+    EMAIL_VERIFICATION_DAILY_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "AUTH4016", "하루 인증 메일 발송 한도를 초과했습니다."),
+    EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT, "AUTH4017", "이미 다른 계정에서 사용 중인 이메일입니다."),
+    EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "AUTH4018", "이메일 인증을 먼저 완료해 주세요."),
+    EMAIL_SEND_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "AUTH5001", "인증 메일 발송에 실패했습니다."),
+    OIDC_HANDLE_CLAIM_MISSING(HttpStatus.UNAUTHORIZED, "AUTH4019", "인증 서버에서 핸들 정보를 받지 못했습니다."),
+    HANDLE_ALREADY_LINKED(HttpStatus.CONFLICT, "AUTH4020", "이미 다른 계정에 연결된 핸들입니다."),
+    INVALID_TARGET_URL(HttpStatus.BAD_REQUEST, "AUTH4021", "허용되지 않은 리다이렉트 주소입니다."),
 
     // 관리자 관련
     ADMIN_ALREADY_EXISTS(HttpStatus.CONFLICT, "ADMIN4001", "이미 관리자인 회원입니다."),
@@ -135,11 +144,11 @@ public enum ErrorStatus implements BaseErrorCode {
     INVALID_JWT_TOKEN(HttpStatus.UNAUTHORIZED, "COMMON4012", "유효하지 않은 JWT 토큰입니다."),
     JWT_TOKEN_MISSING_FROM_COOKIE(HttpStatus.UNAUTHORIZED, "COMMON4013", "쿠키에서 JWT 토큰을 찾을 수 없습니다."),
 
-    // BOJ 관련 에러
-    BOJ_USER_NOT_FOUND(HttpStatus.NOT_FOUND, "BOJ4001", "찾을 수 없는 solved.ac 유저입니다."),
-    BOJ_USER_HAS_NO_ORGANIZATION(HttpStatus.BAD_REQUEST, "BOJ4002", "홍익대학교 소속이 없습니다."),
-    BOJ_HANDLE_DUPLICATED(HttpStatus.BAD_REQUEST, "BOJ4003", "중복된 핸들입니다."),
-    INVALID_BOJ_PRACTICE_URL(HttpStatus.BAD_REQUEST, "BOJ4004", "유효하지 않은 백준 URL입니다."),
+    // 과제 URL 관련 에러
+    // BOJ4001~4003(핸들 미존재·홍익대 소속 없음·핸들 중복)은 solved.ac 소속 검증과 함께 제거됐다.
+    // 소속 확인은 홍익대 이메일 인증(AUTH4011~)이, 핸들 중복은 OIDC 재바인딩 규칙이 대신한다.
+    // 코드 문자열 BOJ4004 는 프론트가 분기에 쓸 수 있어 그대로 둔다 — 상수명·메시지만 LinearSolve 기준으로 고쳤다.
+    INVALID_ASSIGNMENT_URL(HttpStatus.BAD_REQUEST, "BOJ4004", "유효하지 않은 과제 URL입니다."),
 
     // Rating 도메인 에러
     RATING_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4001", "레이팅 엔티티가 존재하지 않습니다."),
@@ -160,7 +169,29 @@ public enum ErrorStatus implements BaseErrorCode {
     RATING_SEASON_START_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4016", "시즌 시작일시가 현재 이전일 수 없습니다."),
     RATING_EVENT_START_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4017", "이벤트 시작일시가 현재 이전일 수 없습니다."),
     RATING_SEASON_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4018", "시즌 종료일시가 현재 이전일 수 없습니다."),
-    RATING_EVENT_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4019", "이벤트 종료일시가 현재 이전일 수 없습니다.");
+    RATING_EVENT_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4019", "이벤트 종료일시가 현재 이전일 수 없습니다."),
+
+    // LinearSolve 파트너 API 관련
+    // 외부 시스템 장애는 우리 잘못이 아니므로 502 로 노출한다. 사전 검증 실패(호출 전에 잡히는 것)만 4xx 다.
+    LINEARSOLVE_TOO_MANY_HANDLES(HttpStatus.BAD_REQUEST, "LS4001", "한 번에 조회할 수 있는 핸들 수를 초과했습니다."),
+    LINEARSOLVE_NOT_FOUND(HttpStatus.NOT_FOUND, "LS4041", "LinearSolve 에서 대상을 찾을 수 없습니다."),
+    LINEARSOLVE_INVALID_RANGE(HttpStatus.BAD_REQUEST, "LS4221", "조회 기간이 허용 범위(최대 1일)를 벗어났습니다."),
+    // 같은 422 라도 code 가 invalid_range 가 아니라 invalid_request 인 경우다(명세서 v0.5.2 §3.6).
+    // 기간이 아니라 요청 형식이 거부된 것이라 "조회 기간" 메시지를 쓰면 원인을 가린다.
+    LINEARSOLVE_INVALID_REQUEST(HttpStatus.BAD_REQUEST, "LS4222", "LinearSolve 가 요청 형식을 거부했습니다."),
+    // 409 계열: group_title_conflict · not_partner_managed · already_in_another_team 등(명세서 v0.5.2 §3.4 · §3.6).
+    // 상태가 바뀌기 전에는 같은 요청이 같은 답을 받으므로 재시도 대상이 아니다.
+    LINEARSOLVE_CONFLICT(HttpStatus.CONFLICT, "LS4091", "LinearSolve 의 기존 상태와 충돌합니다."),
+    LINEARSOLVE_API_ERROR(HttpStatus.BAD_GATEWAY, "LS5020", "LinearSolve 파트너 API 호출에 실패했습니다."),
+    LINEARSOLVE_UNAUTHORIZED(HttpStatus.BAD_GATEWAY, "LS5021", "LinearSolve 파트너 토큰이 유효하지 않습니다."),
+    LINEARSOLVE_FORBIDDEN(HttpStatus.BAD_GATEWAY, "LS5022", "LinearSolve 파트너 스코프가 부족하거나 팀 범위 밖입니다."),
+    LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH(HttpStatus.BAD_GATEWAY, "LS5023", "LinearSolve 응답이 명세와 다릅니다."),
+    LINEARSOLVE_RATE_LIMITED(HttpStatus.BAD_GATEWAY, "LS5029", "LinearSolve 파트너 API 레이트 리밋을 초과했습니다."),
+    // 응답 본문이 파트너 오류 봉투가 아니다 — 파트너 API 가 보낸 응답이 아니라는 뜻이다.
+    // 명세서 v0.5.2 §03 은 미제공 엔드포인트조차 JSON 404 봉투를 준다고 못박았으므로,
+    // HTML 404 는 "대상 없음" 이 아니라 라우팅·프록시 문제다. 상태코드로 의미를 추측하지 않는다.
+    LINEARSOLVE_ENDPOINT_UNAVAILABLE(
+            HttpStatus.BAD_GATEWAY, "LS5024", "LinearSolve 응답이 파트너 API 형식이 아닙니다(라우팅·프록시 확인 필요).");
 
     private final HttpStatus httpStatus;
     private final String code;

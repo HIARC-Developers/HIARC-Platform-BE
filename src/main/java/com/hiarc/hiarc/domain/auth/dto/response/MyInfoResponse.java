@@ -6,27 +6,36 @@ import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 
+/**
+ * 로그인한 사용자의 렌더링용 정보.
+ *
+ * <p>{@code needEmailVerification}·{@code isSignupCompleted}·{@code hasSignupDraft} 는 가입 단계를 판정하기 위한
+ * 값이다. 이 값들이 없으면, OAuth 콜백 쿼리로 한 번 받은 뒤 AT 쿠키만 들고 SPA 에 재진입한 사용자가 자신이 어느 단계인지 알 수 없어 이어서 작성할 수 없다.
+ */
 public record MyInfoResponse(
         Long memberId,
-        String bojHandle,
+        String linearSolveHandle,
         MemberRole memberRole,
         AdminRole adminRole,
+        boolean needEmailVerification,
+        boolean isSignupCompleted,
+        boolean hasSignupDraft,
         ApprovedNotificationDto approvedNotification) {
 
-    public static MyInfoResponse of(Member member, SemesterMember semesterMember) {
+    public static MyInfoResponse of(Member member, SemesterMember semesterMember, boolean hasSignupDraft) {
 
-        if (semesterMember != null
+        boolean showApprovedNotification = semesterMember != null
                 && semesterMember.getHasApprovedNotification() != null
-                && semesterMember.getHasApprovedNotification()) {
-            return new MyInfoResponse(
-                    member.getId(),
-                    member.getBojHandle(),
-                    member.getMemberRole(),
-                    member.getAdminRole(),
-                    ApprovedNotificationDto.from(semesterMember.getSemester()));
-        }
+                && semesterMember.getHasApprovedNotification();
 
         return new MyInfoResponse(
-                member.getId(), member.getBojHandle(), member.getMemberRole(), member.getAdminRole(), null);
+                member.getId(),
+                member.getLinearSolveHandle(),
+                member.getMemberRole(),
+                member.getAdminRole(),
+                member.getEmailVerifiedAt() == null,
+                Boolean.TRUE.equals(member.getIsSignupCompleted()),
+                hasSignupDraft,
+                showApprovedNotification ? ApprovedNotificationDto.from(semesterMember.getSemester()) : null);
     }
 }
