@@ -218,10 +218,13 @@ spring:
 > 추가했고, **가입(`POST`)은 연동을 마쳤습니다** — 학회원 승인 이벤트가 `LinearSolveTeamEventListener` 를 거쳐
 > `joinTeam(sub)` 을 부릅니다. **탈퇴·제명용 `DELETE` 는 아직 연동하지 않았습니다**(후속 이슈).
 >
-> ⚠️ 스코프 `partner.members.write` 는 registration scope 목록에 **아직 넣지 않았습니다.** LinearSolve 가 우리
-> `client_id` 에 부여하기 전에 넣으면 django-oauth-toolkit 이 토큰 발급 자체를 `invalid_scope` 로 거절해
-> **파트너 연동 전체가 죽습니다.** 부여 확인 후 `application-linearsolve.yml` · `src/test/resources/application.yml` 에
-> 추가하세요. 그전까지 팀 가입 실호출만 `403 insufficient_scope` 가 됩니다.
+> 스코프는 명세서 §2 기준 **4종이 전부**이고 registration scope 목록에 모두 올라가 있습니다 —
+> `partner.users.read` · `partner.scoreboard.read` · `partner.studies.write` · `partner.members.write`.
+>
+> ⚠️ 스코프를 늘릴 때는 **LinearSolve 가 우리 `client_id` 에 부여했는지 먼저 확인**하세요. 부여 전에 넣으면
+> django-oauth-toolkit 이 토큰 발급 자체를 `invalid_scope` 로 거절해 **파트너 연동 전체가 죽습니다.**
+> `partner.members.write` 는 이 순서 때문에 #173 에서 일부러 비워 뒀고, 그 사이 팀 가입 호출이
+> `403 insufficient_scope` 로 실패했습니다. 부여 확인 후 #174 에서 채웠습니다.
 
 ---
 

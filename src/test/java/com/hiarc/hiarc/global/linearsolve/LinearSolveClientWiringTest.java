@@ -6,6 +6,7 @@ import com.hiarc.hiarc.global.config.LinearSolveClientConfig;
 import com.hiarc.hiarc.global.linearsolve.api.LinearSolveNoticeApi;
 import com.hiarc.hiarc.global.linearsolve.api.LinearSolveScoreboardApi;
 import com.hiarc.hiarc.global.linearsolve.api.LinearSolveStudyApi;
+import com.hiarc.hiarc.global.linearsolve.api.LinearSolveTeamApi;
 import com.hiarc.hiarc.global.linearsolve.api.LinearSolveUserApi;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +35,7 @@ class LinearSolveClientWiringTest extends IntegrationTestSupport {
     private ClientRegistrationRepository clientRegistrationRepository;
 
     @Test
-    @DisplayName("@HttpExchange 인터페이스 4종이 linearsolve-partner 그룹으로 등록된다")
+    @DisplayName("@HttpExchange 인터페이스 5종이 linearsolve-partner 그룹으로 등록된다")
     void registersAllApisInGroup() {
         assertThat(proxyRegistry.getGroupNames()).contains(LinearSolveClientConfig.GROUP_NAME);
         assertThat(proxyRegistry.getClientTypesInGroup(LinearSolveClientConfig.GROUP_NAME))
@@ -42,7 +43,8 @@ class LinearSolveClientWiringTest extends IntegrationTestSupport {
                         LinearSolveUserApi.class,
                         LinearSolveScoreboardApi.class,
                         LinearSolveStudyApi.class,
-                        LinearSolveNoticeApi.class);
+                        LinearSolveNoticeApi.class,
+                        LinearSolveTeamApi.class);
         assertThat(proxyRegistry.getClient(LinearSolveClientConfig.GROUP_NAME, LinearSolveUserApi.class))
                 .isNotNull();
     }
@@ -57,7 +59,11 @@ class LinearSolveClientWiringTest extends IntegrationTestSupport {
         assertThat(partner.getAuthorizationGrantType()).isEqualTo(AuthorizationGrantType.CLIENT_CREDENTIALS);
         assertThat(partner.getClientAuthenticationMethod()).isEqualTo(ClientAuthenticationMethod.CLIENT_SECRET_POST);
         assertThat(partner.getScopes())
-                .containsExactlyInAnyOrder("partner.users.read", "partner.scoreboard.read", "partner.studies.write");
+                .containsExactlyInAnyOrder(
+                        "partner.users.read",
+                        "partner.scoreboard.read",
+                        "partner.studies.write",
+                        "partner.members.write");
 
         // OIDC 로그인 등록은 그대로 살아 있어야 한다 — 파트너 등록 추가가 로그인을 건드리면 안 된다.
         ClientRegistration login = clientRegistrationRepository.findByRegistrationId("linearsolve");
