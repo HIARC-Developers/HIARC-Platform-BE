@@ -88,6 +88,12 @@ fix/120-rating-count-query
 - PR은 **Squash and Merge**로 병합되며 PR 제목이 커밋 메시지가 됩니다.
 - PR 제목/본문은 `pull_request_auto_fill.yml` 워크플로가 브랜치명과 연결 이슈로부터 자동 생성합니다. PR 템플릿의 `{github-issue-placeholder-do-not-modify}` 토큰을 수정하지 마세요 — `close #이슈번호`로 자동 치환됩니다.
 
+### Release (운영 배포)
+
+- develop → main 릴리스 PR: 제목은 버전(`vX.Y.Z`), **Create a merge commit**으로 병합합니다. 일반 PR의 Squash와 다릅니다 — 릴리스 PR을 Squash하면 main이 develop과 영구 분기합니다.
+- 병합 후 GitHub Release 발행(태그 `vX.Y.Z`, **target `main`**, Generate release notes) → 태그 push가 운영 배포를 트리거합니다. main push 자체는 아무것도 배포하지 않습니다.
+- git 태그가 버전의 SSOT입니다 — `build.gradle`의 `version`은 bump하지 않습니다. 상세 절차·핫픽스·롤백은 [DEPLOYMENT.md](./.claude/DEPLOYMENT.md)를 따르세요.
+
 ---
 
 ## Related Docs

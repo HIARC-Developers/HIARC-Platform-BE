@@ -8,9 +8,9 @@ Flyway 마이그레이션. 기동 시 `FlywayMigrationInitializer` 가 `EntityMa
 - 파일명은 `V{번호}__{설명}.sql`. 번호는 이어서 올린다.
 - **한 번 적용된 파일은 절대 수정하지 않는다.** `validate-on-migrate: true` 라 체크섬이
   바뀌면 기동이 실패한다. 고칠 게 있으면 새 버전 파일을 추가한다.
-- 롤백은 이미지 태그를 되돌리는 것뿐이고 **DB 는 되돌아가지 않는다**(롤백 워크플로 없음,
-  [.claude/DEPLOYMENT.md](../../../../.claude/DEPLOYMENT.md)). 따라서 이전 이미지에서도
-  동작하는 **additive 변경**만 넣는다.
+- 롤백은 이미지 태그를 되돌리는 것뿐이고 **DB 는 되돌아가지 않는다**(`production-redeploy.yml`
+  워크플로가 되돌리는 것도 이미지뿐이다 — [.claude/DEPLOYMENT.md](../../../../.claude/DEPLOYMENT.md)).
+  따라서 이전 이미지에서도 동작하는 **additive 변경**만 넣는다.
 - 개발 서버 DB 는 과거 `ddl-auto: update` 로 운영돼 일부 객체가 이미 존재한다.
   `IF NOT EXISTS` / `DO $$ ... EXCEPTION WHEN duplicate_object THEN NULL; END $$;` 로
   **멱등하게** 작성한다.
