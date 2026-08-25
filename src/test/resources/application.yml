@@ -33,6 +33,7 @@ spring:
                 partner.users.read,
                 partner.scoreboard.read,
                 partner.studies.write,
+                partner.members.write,
               ]
         provider:
           linearsolve:
