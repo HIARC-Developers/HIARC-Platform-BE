@@ -29,6 +29,7 @@ import com.hiarc.hiarc.domain.study.dto.response.LectureSimpleResponse;
 import com.hiarc.hiarc.global.aws.S3Service;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFailure;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -86,8 +87,7 @@ public class CommonStudyService {
 
     @Transactional(readOnly = true)
     public List<MyStudyResponse> getMyStudyInfo(Boolean isCurrent) {
-        Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long memberId = memberUtil.getCurrentMemberIdOrThrow();
 
         Set<Study> studySet = studentRepository.findByMemberId(memberId).stream()
                 .map(Student::getStudy)
@@ -122,10 +122,10 @@ public class CommonStudyService {
 
         Member currentMember = memberUtil.getCurrentMember().orElse(null);
 
-        // 로그인 안함
+        // 로그인 안함 — 준비 중 스터디 접근 차단은 인가가 아니라 인증 문제라 401
         if (currentMember == null) {
             if (study.getStudyStatus() == ActiveStatus.PREPARING) {
-                throw new GeneralException(ErrorStatus.FORBIDDEN);
+                throw JwtAuthenticationFailure.unauthorized();
             }
             return StudyDetailResponse.from(study, false, false);
         }
@@ -170,8 +170,7 @@ public class CommonStudyService {
             throw new GeneralException(ErrorStatus.STUDY_NOT_RECRUITING);
         }
 
-        Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long memberId = memberUtil.getCurrentMemberIdOrThrow();
         Member member = memberRepository
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));

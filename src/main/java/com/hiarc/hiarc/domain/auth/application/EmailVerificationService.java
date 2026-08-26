@@ -94,7 +94,7 @@ public class EmailVerificationService {
     }
 
     private Long currentMemberId() {
-        return memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
+        return memberUtil.getCurrentMemberIdOrThrow();
     }
 
     private void validateEmailNotTakenByOthers(String email, Long memberId) {

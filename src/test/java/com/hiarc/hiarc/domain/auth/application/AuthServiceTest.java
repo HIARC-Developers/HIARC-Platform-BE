@@ -124,15 +124,15 @@ class AuthServiceTest {
         }
 
         @Test
-        @DisplayName("로그인 회원이 없으면 MEMBER_NOT_FOUND")
+        @DisplayName("로그인 회원이 없으면 JWT_TOKEN_MISSING")
         void noMember() {
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.empty());
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
             assertThatThrownBy(() -> authService.signup(signupRequest()))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
         }
 
         @Test
@@ -141,7 +141,7 @@ class AuthServiceTest {
             Member currentMember = MemberFixture.guest(1L);
             ReflectionTestUtils.setField(currentMember, "emailVerifiedAt", null);
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
 
             assertThatThrownBy(() -> authService.signup(signupRequest()))
@@ -156,7 +156,7 @@ class AuthServiceTest {
             Semester semester = SemesterFixture.recruitingNow(1L);
             Member currentMember = MemberFixture.regular(1L, "login_handle");
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
                     .thenReturn(Optional.empty());
@@ -172,7 +172,7 @@ class AuthServiceTest {
         void alreadyApplied() {
             Member currentMember = MemberFixture.regular(1L);
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(recruitingSemester, currentMember))
                     .thenReturn(
@@ -190,7 +190,7 @@ class AuthServiceTest {
             Member currentMember = MemberFixture.regular(1L);
             Member otherMember = MemberFixture.regular(2L);
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(recruitingSemester, currentMember))
                     .thenReturn(Optional.empty());
@@ -208,7 +208,7 @@ class AuthServiceTest {
             Semester semester = SemesterFixture.recruitingNow(1L);
             Member currentMember = MemberFixture.guest(1L);
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
                     .thenReturn(Optional.empty());
@@ -230,7 +230,7 @@ class AuthServiceTest {
             Semester semester = SemesterFixture.recruitingNow(1L);
             Member currentMember = MemberFixture.guest(1L);
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
                     .thenReturn(Optional.empty());
@@ -251,7 +251,7 @@ class AuthServiceTest {
             Semester semester = SemesterFixture.recruitingNow(1L);
             Member currentMember = MemberFixture.guest(1L);
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
                     .thenReturn(Optional.empty());
@@ -273,7 +273,7 @@ class AuthServiceTest {
             assertThat(previousApplication).isNotNull();
 
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(current));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(returning));
             when(semesterMemberRepository.findBySemesterAndMember(current, returning))
                     .thenReturn(Optional.empty());
@@ -301,7 +301,7 @@ class AuthServiceTest {
             Semester recruiting = SemesterFixture.recruitingNow(2L, 2026, SemesterType.SECOND);
             SemesterMember approved = SemesterMember.createApprovedSemesterMember(recruiting, member);
 
-            when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
+            when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
             when(semesterMemberRepository.findByMemberAndHasApprovedNotificationTrue(member))
                     .thenReturn(List.of(approved));
@@ -321,7 +321,7 @@ class AuthServiceTest {
             SemesterMember currentRow = SemesterMember.createApprovedSemesterMember(current, member);
             SemesterMember recruitingRow = SemesterMember.createApprovedSemesterMember(recruiting, member);
 
-            when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
+            when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
             when(semesterMemberRepository.findByMemberAndHasApprovedNotificationTrue(member))
                     .thenReturn(List.of(currentRow, recruitingRow));
@@ -341,7 +341,7 @@ class AuthServiceTest {
                     new DateRange(TODAY.minusDays(14), TODAY.minusDays(4))));
             SemesterMember staleRow = SemesterMember.createApprovedSemesterMember(past, member);
 
-            when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
+            when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
             when(semesterMemberRepository.findByMemberAndHasApprovedNotificationTrue(member))
                     .thenReturn(List.of(staleRow));
@@ -358,7 +358,7 @@ class AuthServiceTest {
             Semester recruiting = SemesterFixture.recruitingNow(2L, 2026, SemesterType.SECOND);
             SemesterMember approved = SemesterMember.createApprovedSemesterMember(recruiting, member);
 
-            when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
+            when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
             when(semesterMemberRepository.findByMemberAndHasApprovedNotificationTrue(member))
                     .thenReturn(List.of(approved));
@@ -375,14 +375,14 @@ class AuthServiceTest {
     class Misc {
 
         @Test
-        @DisplayName("getMyInfo - 로그인 회원이 없으면 MEMBER_NOT_FOUND")
+        @DisplayName("getMyInfo - 로그인 회원이 없으면 JWT_TOKEN_MISSING")
         void getMyInfo_noMember() {
-            when(memberUtil.getCurrentMember()).thenReturn(Optional.empty());
+            when(memberUtil.getCurrentMemberOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
             assertThatThrownBy(() -> authService.getMyInfo())
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
         }
 
         @Test

@@ -113,8 +113,7 @@ public class AdminAnnounceService {
 
     @Transactional
     public AdminAnnouncementSimpleResponse createAnnouncement(AnnouncementCreateRequest request) {
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
         Member author = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -228,8 +227,7 @@ public class AdminAnnounceService {
 
     @Transactional
     public AdminAnnouncementSimpleResponse updateAnnouncement(Long announcementId, AnnouncementUpdateRequest request) {
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
         Member author = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));

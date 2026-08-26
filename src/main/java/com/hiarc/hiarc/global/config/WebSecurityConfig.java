@@ -1,43 +1,29 @@
 package com.hiarc.hiarc.global.config;
 
-import com.hiarc.hiarc.global.common.apiPayload.ApiResponse;
-import com.hiarc.hiarc.global.common.apiPayload.code.BaseErrorCode;
-import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.security.handler.JsonAccessDeniedHandler;
+import com.hiarc.hiarc.global.security.handler.JsonAuthenticationEntryPoint;
 import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFilter;
-import com.hiarc.hiarc.global.security.jwt.JwtExceptionFilter;
 import com.hiarc.hiarc.global.security.oauth2.CookieOAuth2AuthorizationRequestRepository;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2AuthorizationRequestResolver;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2SuccessHandler;
 import com.hiarc.hiarc.global.security.oauth2.CustomOidcUserService;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import tools.jackson.databind.ObjectMapper;
 
-@Slf4j
 @Configuration
 @Profile("!local")
 @EnableWebSecurity
@@ -62,11 +48,11 @@ public class WebSecurityConfig {
 
     private final CustomOidcUserService customOidcUserService;
     private final CustomOAuth2SuccessHandler customOAuthSuccessHandler;
-    private final JwtExceptionFilter jwtExceptionFilter;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
-    private final ObjectMapper objectMapper;
     private final CustomOAuth2AuthorizationRequestResolver customOAuth2AuthorizationRequestResolver;
     private final CookieOAuth2AuthorizationRequestRepository cookieAuthorizationRequestRepository;
+    private final JsonAccessDeniedHandler jsonAccessDeniedHandler;
+    private final JsonAuthenticationEntryPoint jsonAuthenticationEntryPoint;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -152,67 +138,10 @@ public class WebSecurityConfig {
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(exceptionHandling -> exceptionHandling
-                        .accessDeniedHandler(accessDeniedHandler())
-                        .authenticationEntryPoint(authenticationEntryPoint()))
+                        .accessDeniedHandler(jsonAccessDeniedHandler)
+                        .authenticationEntryPoint(jsonAuthenticationEntryPoint))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(jwtExceptionFilter, JwtAuthenticationFilter.class)
                 .build();
-    }
-
-    @Bean
-    public AccessDeniedHandler accessDeniedHandler() {
-        return new AccessDeniedHandler() {
-            @Override
-            public void handle(
-                    HttpServletRequest request,
-                    HttpServletResponse response,
-                    AccessDeniedException accessDeniedException)
-                    throws IOException, ServletException {
-                // GlobalExceptionHandler와 동일한 로직
-                String requestInfo = String.format("[%s] %s", request.getMethod(), request.getRequestURI());
-
-                // 로그 기록 (GlobalExceptionHandler와 동일한 형식)
-                log.warn("AccessDeniedException 발생: {} - message={}", requestInfo, accessDeniedException.getMessage());
-
-                // ApiResponse 형식으로 응답 (GlobalExceptionHandler와 동일한 형식)
-                BaseErrorCode errorCode = ErrorStatus.FORBIDDEN;
-                ApiResponse<Void> errorResponse = ApiResponse.of(errorCode, null);
-
-                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                response.setCharacterEncoding("UTF-8");
-
-                String jsonResponse = objectMapper.writeValueAsString(errorResponse);
-                response.getWriter().write(jsonResponse);
-            }
-        };
-    }
-
-    @Bean
-    public AuthenticationEntryPoint authenticationEntryPoint() {
-        return new AuthenticationEntryPoint() {
-            @Override
-            public void commence(
-                    HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
-                    throws IOException, ServletException {
-                // GlobalExceptionHandler와 동일한 로직
-                String requestInfo = String.format("[%s] %s", request.getMethod(), request.getRequestURI());
-
-                // 로그 기록 (GlobalExceptionHandler와 동일한 형식)
-                log.warn("AuthenticationException 발생: {} - message={}", requestInfo, authException.getMessage());
-
-                // ApiResponse 형식으로 응답 (GlobalExceptionHandler와 동일한 형식)
-                BaseErrorCode errorCode = ErrorStatus.JWT_TOKEN_MISSING;
-                ApiResponse<Void> errorResponse = ApiResponse.of(errorCode, null);
-
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                response.setCharacterEncoding("UTF-8");
-
-                String jsonResponse = objectMapper.writeValueAsString(errorResponse);
-                response.getWriter().write(jsonResponse);
-            }
-        };
     }
 
     @Bean

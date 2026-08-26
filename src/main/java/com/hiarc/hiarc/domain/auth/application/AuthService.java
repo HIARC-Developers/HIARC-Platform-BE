@@ -48,8 +48,7 @@ public class AuthService {
                 .getCurrentRecruitingSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS));
 
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
 
         Member currentMember = memberRepository
                 .findById(currentMemberId)
@@ -125,8 +124,7 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public MyInfoResponse getMyInfo() {
-        Member currentMember =
-                memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member currentMember = memberUtil.getCurrentMemberOrThrow();
 
         // 승인 알림은 현재 학기(IN_PROGRESS)가 아니라 모집 중 학기 행에 붙을 수 있어(#181) 학기 스코프 없이 조회하고,
         // 표시 여부는 도메인 술어가 판정한다. 복수 행이면 최신 학기 것을 보여준다.
@@ -149,7 +147,8 @@ public class AuthService {
             throw new GeneralException(ErrorStatus.INVALID_REFRESH_TOKEN);
         }
         String refreshToken = refreshTokenCookie.getValue();
-        Long memberId = Long.valueOf(jwtService.getClaimsFromToken(refreshToken).getSubject());
+        Long memberId =
+                Long.valueOf(jwtService.getClaimsFromRefreshToken(refreshToken).getSubject());
 
         // 존재하지 않는 Member이면 Exception
         Member member = memberRepository
@@ -179,8 +178,8 @@ public class AuthService {
         try {
             // RT 토큰 검증 시도 (실패해도 로그아웃은 진행)
             String refreshToken = refreshTokenCookie.getValue();
-            Long memberId =
-                    Long.valueOf(jwtService.getClaimsFromToken(refreshToken).getSubject());
+            Long memberId = Long.valueOf(
+                    jwtService.getClaimsFromRefreshToken(refreshToken).getSubject());
             Member member = memberRepository.findById(memberId).orElse(null);
 
             // Redis 토큰이 유효하면 삭제

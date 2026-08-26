@@ -37,14 +37,13 @@ public class InstructorAnnounceService {
     @Transactional
     public PresignedUrlResponse generatePresignedUrl(Long studyId, String contentType) {
         // 스터디 강사 권한 검증
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
         Member author = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
         memberUtil.validateStudyAdmin(author, study);
 
@@ -57,9 +56,9 @@ public class InstructorAnnounceService {
         // 스터디 강사 권한 검증
         validateStudyAdminOrInstructor(studyId);
 
-        // announcementType이 Study인 경우만 허용
+        // announcementType이 Study인 경우만 허용 — 요청 값 검증이라 400
         if (request.announcementType() != AnnouncementType.STUDY) {
-            throw new GeneralException(ErrorStatus.FORBIDDEN);
+            throw new GeneralException(ErrorStatus.ANNOUNCEMENT_TYPE_NOT_STUDY);
         }
 
         // Todo: studyId를 프론트에서 두번 받는 문제가 있음.
@@ -90,9 +89,9 @@ public class InstructorAnnounceService {
         // 스터디 강사 권한 검증
         validateStudyAdminOrInstructor(studyId);
 
-        // announcementType이 Study인 경우만 허용
+        // announcementType이 Study인 경우만 허용 — 요청 값 검증이라 400
         if (request.announcementType() != AnnouncementType.STUDY) {
-            throw new GeneralException(ErrorStatus.FORBIDDEN);
+            throw new GeneralException(ErrorStatus.ANNOUNCEMENT_TYPE_NOT_STUDY);
         }
 
         // Todo: studyId를 프론트에서 두번 받는 문제가 있음.
@@ -126,21 +125,21 @@ public class InstructorAnnounceService {
         Announcement announcement = announcementRepository
                 .findById(announcementId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
+        // 해당 스터디 소속이 아니면 그 스터디 관점에선 존재하지 않는 공지다
         if (!studyId.equals(announcement.getStudy().getId())) {
-            throw new GeneralException(ErrorStatus.FORBIDDEN);
+            throw new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND);
         }
 
         // 기존 공지의 타입이 Study인지 확인
         if (!announcement.isStudyAnnouncement()) {
-            throw new GeneralException(ErrorStatus.FORBIDDEN);
+            throw new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND);
         }
 
         adminAnnounceService.deleteAnnouncement(announcementId);
     }
 
     private void validateStudyAdminOrInstructor(Long studyId) {
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
         Member author = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));

@@ -19,6 +19,7 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.aws.S3Service;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFailure;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.Comparator;
 import java.util.List;
@@ -101,8 +102,8 @@ public class AnnouncementService {
 
     @Transactional(readOnly = true)
     protected void validatePrivateAnnouncementAccess(Announcement announcement, Member currentMember) {
-        if (currentMember == null) { // 로그인 안한 유저일 경우
-            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
+        if (currentMember == null) { // 로그인 안한 유저는 인가가 아니라 인증 실패라 401
+            throw JwtAuthenticationFailure.unauthorized();
         }
         if (announcement.getAnnouncementType() == AnnouncementType.STUDY
                 && announcement.getStudy() != null) { // 스터디 공지인 경우

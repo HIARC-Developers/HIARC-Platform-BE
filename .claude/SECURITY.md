@@ -15,7 +15,8 @@
 ```
 global/security/
 ├── UserPrincipal.java                    # UserDetails 구현
-├── jwt/    JwtProvider, JwtService, JwtAuthenticationFilter, JwtExceptionFilter
+├── jwt/    JwtProvider, JwtService, JwtAuthenticationFilter, JwtAuthenticationFailure
+├── handler/ JsonAuthenticationEntryPoint, JsonAccessDeniedHandler
 ├── oauth2/ MemberPrincipal, CustomOidcUser, CustomOidcUserService, OidcMemberInfo,
 │           CustomOAuth2SuccessHandler, CustomOAuth2AuthorizationRequestResolver,
 │           CookieOAuth2AuthorizationRequestRepository
@@ -156,16 +157,20 @@ provider가 이메일도 학교 소속도 주지 않으므로, 이 인증이 **�
 
 `JwtAuthenticationFilter`(`OncePerRequestFilter`):
 
-- **쿠키에서** access 토큰을 추출 (`JwtProvider.extractTokenFromHeader`가 있지만 실제로는 미사용)
+- **쿠키에서** access 토큰을 추출하고 `type=access` 클레임을 검증 (refresh 토큰을 access 쿠키에 실은 우회 차단)
 - 클레임으로 `UserPrincipal(memberId, handle, "ROLE_"+memberRole, "ROLE_"+adminRole)` 구성 후 `SecurityContext`에 설정
-- 토큰이 없거나 파싱 실패해도 **조용히 통과** — 접근 차단은 뒤의 인가 규칙이 담당
-- 필터 순서: `jwtExceptionFilter` → `jwtAuthenticationFilter` → `UsernamePasswordAuthenticationFilter`
+- 토큰이 없거나 무효해도 **조용히 통과** — 접근 차단은 뒤의 인가 규칙이 담당. 단 실패 사유(만료/형식/서명 등)를
+  `JwtAuthenticationFailure`로 request attribute에 기록해, 401 응답 시점에 코드가 세분화되게 한다
+- 필터 순서: `jwtAuthenticationFilter` → `UsernamePasswordAuthenticationFilter`
 
-인증/인가 실패 응답은 `WebSecurityConfig`에 등록된 `AuthenticationEntryPoint`(401, `JWT_TOKEN_MISSING`)와 `AccessDeniedHandler`(403, `FORBIDDEN`)가 `ApiResponse` JSON으로 반환합니다.
+인증/인가 실패 응답은 `global/security/handler/`의 `JsonAuthenticationEntryPoint`(401 — attribute의 실패 사유를 읽어
+만료 `AUTH4003`·형식 `AUTH4005`·서명 `AUTH4007` 등으로 세분화, 기록이 없으면 누락 `AUTH4008`)와
+`JsonAccessDeniedHandler`(403, `FORBIDDEN`)가 `ApiResponse` JSON으로 반환합니다. 메서드 시큐리티(`@PreAuthorize`) 실패는
+`GlobalExceptionHandler`가 처리하며, 익명 사용자면 403 대신 401로 응답합니다 ([EXCEPTION.md](EXCEPTION.md) §401/403 규율).
 
 ### 토큰 재발급 (RTR)
 
-`POST /auth/refresh` → `AuthService.refreshJwtAndRotate`: 쿠키의 RT를 Redis 저장값과 대조(`JwtService.isRefreshTokenValid`) 후 AT+RT 모두 재발급·회전합니다.
+`POST /auth/refresh` → `AuthService.refreshJwtAndRotate`: 쿠키의 RT를 `JwtService.getClaimsFromRefreshToken`으로 파싱(만료 → 401 `AUTH4004`, 무효/타입 불일치 → 401 `AUTH4001`)하고 Redis 저장값과 대조(`JwtService.isRefreshTokenValid`) 후 AT+RT 모두 재발급·회전합니다.
 
 ## 역할 (Role) 체계
 

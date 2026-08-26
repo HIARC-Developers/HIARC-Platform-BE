@@ -110,14 +110,14 @@ class AdminMemberServiceTest {
         }
 
         @Test
-        @DisplayName("학회원(REGULAR)이 아니면 ACCESS_DENIED")
+        @DisplayName("학회원(REGULAR)이 아니면 MEMBER_NOT_REGULAR")
         void notRegular() {
             when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(MemberFixture.admin(MEMBER_ID)));
 
             assertThatThrownBy(() -> adminMemberService.withdrawMember(MEMBER_ID))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.ACCESS_DENIED);
+                    .isEqualTo(ErrorStatus.MEMBER_NOT_REGULAR);
         }
 
         @Test

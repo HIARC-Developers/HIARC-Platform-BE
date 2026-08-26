@@ -43,8 +43,7 @@ public class AwardService {
 
     @Transactional
     public void createPersonalAward(AwardCreateUpdateRequest request) {
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
         Member currentMember = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -55,8 +54,7 @@ public class AwardService {
 
     @Transactional(readOnly = true)
     public List<AwardResponse> getMyAwards() {
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
         List<Award> myAwards = awardRepository.findByMemberId(currentMemberId);
 
         return myAwards.stream().map(AwardResponse::from).toList();
@@ -64,8 +62,7 @@ public class AwardService {
 
     @Transactional
     public void updateMyAward(Long awardId, AwardCreateUpdateRequest request) {
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
         Member currentMember = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -83,8 +80,7 @@ public class AwardService {
 
     @Transactional
     public void deleteMyAward(Long awardId) {
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
         Member currentMember = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));

@@ -106,18 +106,54 @@ class MemberUtilTest {
     }
 
     @Nested
+    @DisplayName("getCurrentMemberIdOrThrow() / getCurrentMemberOrThrow()")
+    class OrThrow {
+
+        @Test
+        @DisplayName("미인증이면 401 JWT_TOKEN_MISSING")
+        void unauthenticated_throwsUnauthorized() {
+            assertThatThrownBy(() -> memberUtil.getCurrentMemberIdOrThrow())
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
+        }
+
+        @Test
+        @DisplayName("인증됐지만 회원 행이 없으면 404 MEMBER_NOT_FOUND")
+        void authenticatedButRowMissing_throwsNotFound() {
+            setAuthentication("42", true);
+            when(memberRepository.findById(42L)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> memberUtil.getCurrentMemberOrThrow())
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("인증된 회원이면 그대로 반환한다")
+        void authenticated_returnsMember() {
+            Member member = MemberFixture.regular(42L);
+            setAuthentication("42", true);
+            when(memberRepository.findById(42L)).thenReturn(Optional.of(member));
+
+            assertThat(memberUtil.getCurrentMemberOrThrow()).isSameAs(member);
+        }
+    }
+
+    @Nested
     @DisplayName("validateLectureAccess() 분기")
     class ValidateLectureAccess {
 
         @Test
-        @DisplayName("회원이 null이면 NOT_APPLIED_STUDY")
-        void nullMember_denied() {
+        @DisplayName("회원이 null이면 401 JWT_TOKEN_MISSING")
+        void nullMember_unauthorized() {
             Study study = StudyFixture.withInstructor(MemberFixture.instructor(1L));
 
             assertThatThrownBy(() -> memberUtil.validateLectureAccess(null, study))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.NOT_APPLIED_STUDY);
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
         }
 
         @Test
@@ -170,14 +206,14 @@ class MemberUtilTest {
     class ValidateStudyAdmin {
 
         @Test
-        @DisplayName("회원이 null이면 ACCESS_DENIED")
-        void nullMember_denied() {
+        @DisplayName("회원이 null이면 401 JWT_TOKEN_MISSING")
+        void nullMember_unauthorized() {
             Study study = StudyFixture.withInstructor(MemberFixture.instructor(1L));
 
             assertThatThrownBy(() -> memberUtil.validateStudyAdmin(null, study))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.ACCESS_DENIED);
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
         }
 
         @Test
@@ -200,7 +236,7 @@ class MemberUtilTest {
         }
 
         @Test
-        @DisplayName("REGULAR이지만 강사가 아니면 ACCESS_DENIED")
+        @DisplayName("REGULAR이지만 강사가 아니면 FORBIDDEN")
         void regularNotInstructor_denied() {
             Member member = MemberFixture.regular(1L);
             Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
@@ -208,11 +244,11 @@ class MemberUtilTest {
             assertThatThrownBy(() -> memberUtil.validateStudyAdmin(member, study))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.ACCESS_DENIED);
+                    .isEqualTo(ErrorStatus.FORBIDDEN);
         }
 
         @Test
-        @DisplayName("ADMIN도 REGULAR도 아니면 ACCESS_DENIED")
+        @DisplayName("ADMIN도 REGULAR도 아니면 FORBIDDEN")
         void associate_denied() {
             Member associate = MemberFixture.guest(1L); // GUEST (ADMIN/REGULAR 아님)
             Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
@@ -220,7 +256,7 @@ class MemberUtilTest {
             assertThatThrownBy(() -> memberUtil.validateStudyAdmin(associate, study))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.ACCESS_DENIED);
+                    .isEqualTo(ErrorStatus.FORBIDDEN);
         }
     }
 
@@ -236,12 +272,12 @@ class MemberUtilTest {
         }
 
         @Test
-        @DisplayName("ADMIN이 아니면 ACCESS_DENIED")
+        @DisplayName("ADMIN이 아니면 FORBIDDEN")
         void notAdmin_denied() {
             assertThatThrownBy(() -> memberUtil.validateAdmin(MemberFixture.regular(1L)))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.ACCESS_DENIED);
+                    .isEqualTo(ErrorStatus.FORBIDDEN);
         }
     }
 }

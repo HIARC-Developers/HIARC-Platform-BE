@@ -102,8 +102,7 @@ public class MemberService {
 
     @Transactional
     public MemberProfileResponse getMyProfile() {
-        Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
+        Long memberId = memberUtil.getCurrentMemberIdOrThrow();
 
         Member member = findMemberById(memberId);
 
@@ -127,8 +126,7 @@ public class MemberService {
 
     @Transactional(readOnly = true)
     public MySignupInfoResponse getMySignupInfo() {
-        Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
+        Long memberId = memberUtil.getCurrentMemberIdOrThrow();
         Member member = findMemberById(memberId);
         return MySignupInfoResponse.from(member);
     }
@@ -185,20 +183,12 @@ public class MemberService {
 
     @Transactional
     public void updateIntroduction(UpdateIntroductionRequest requestDto) {
-        Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
+        Long memberId = memberUtil.getCurrentMemberIdOrThrow();
 
-        validateSelfAccess(memberId, memberId);
         validateIntroduction(requestDto.introduction());
 
         Member member = findMemberById(memberId);
         member.updateIntroduction(requestDto.introduction());
-    }
-
-    private void validateSelfAccess(Long memberId, Long requesterId) {
-        if (!memberId.equals(requesterId)) {
-            throw new GeneralException(ErrorStatus.FORBIDDEN);
-        }
     }
 
     private void validateIntroduction(String introduction) {
