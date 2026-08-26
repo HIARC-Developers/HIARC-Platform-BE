@@ -110,7 +110,7 @@ public enum ErrorStatus implements BaseErrorCode {
 | `ConstraintViolationException` | 위와 동일 (`@Validated` 파라미터 검증) | `info` |
 | `HttpRequestMethodNotSupportedException` | 400 + 지원 메서드 안내 | `info` |
 | `MissingRequestCookieException` | 400 + 누락 쿠키명 안내 | `info` |
-| `AccessDeniedException` | 403 `FORBIDDEN` | **`warn`** — 인가 실패는 공격일 수 있어 눈에 띄어야 합니다 |
+| `AccessDeniedException` | **인증됨 → 403 `FORBIDDEN` / 익명 → 401** (필터가 기록한 사유, 기본 `JWT_TOKEN_MISSING`) | 403은 **`warn`** — 인가 실패는 공격일 수 있어 눈에 띄어야 합니다. 401은 `info` — 미인증은 정상 클라이언트 이벤트 |
 | `RuntimeException` (catch-all) | 500 `INTERNAL_SERVER_ERROR` | `error` + throwable |
 
 4xx가 `info`인 이유: 검증 실패·없는 리소스·만료 토큰은 정상 운영 이벤트입니다. `warn`으로 두면 앞으로 만들
@@ -119,7 +119,14 @@ public enum ErrorStatus implements BaseErrorCode {
 > 예외를 로깅할 때는 **throwable을 항상 마지막 인자로** 넘깁니다 (`log.error("...: {}", arg, e)`).
 > `e.getStackTrace()`를 포맷 인자로 넘기면 배열의 `toString()`이 메시지에 박히고 스택트레이스가 두 번 찍힙니다.
 
-Security 필터 체인에서 발생하는 인증/인가 실패는 `@RestControllerAdvice`에 도달하지 않으므로, `WebSecurityConfig`에 동일한 `ApiResponse` 형식의 `AccessDeniedHandler`(403 FORBIDDEN)와 `AuthenticationEntryPoint`(401 JWT_TOKEN_MISSING)가 별도로 등록되어 있습니다. JWT 파싱 예외는 `global/security/jwt/JwtExceptionFilter.java`가 처리하며, 만료·형식 오류·미지원 토큰은 `info`, **서명 오류(`SignatureException`)만 `warn`** 입니다 — 서명 불일치는 위조 시도일 수 있습니다.
+Security 필터 체인에서 발생하는 인증/인가 실패는 `@RestControllerAdvice`에 도달하지 않으므로, `WebSecurityConfig`에 동일한 `ApiResponse` 형식의 `JsonAccessDeniedHandler`(403 `FORBIDDEN`)와 `JsonAuthenticationEntryPoint`(401)가 등록되어 있습니다 (`global/security/handler/`). EntryPoint는 `JwtAuthenticationFilter`가 request attribute에 기록한 토큰 실패 사유(`JwtAuthenticationFailure`)를 읽어 만료(`AUTH4003`)·형식 오류(`AUTH4005`)·서명 오류(`AUTH4007`) 등으로 세분화하고, 기록이 없으면 토큰 누락(`AUTH4008`)으로 응답합니다. 필터 로그는 만료·형식 오류·미지원 토큰이 `info`, **서명 오류(`SignatureException`)만 `warn`** 입니다 — 서명 불일치는 위조 시도일 수 있습니다.
+
+### 401/403 규율
+
+- **401 = 인증 실패** (토큰 누락·만료·무효), **403 = 인가 실패** (인증된 사용자의 권한 부족). 메시지가 "권한이 없습니다"인 코드를 미인증 분기에 쓰지 않습니다.
+- 서비스 계층에서 현재 사용자가 필요하면 `MemberUtil.getCurrentMemberIdOrThrow()` / `getCurrentMemberOrThrow()`를 사용합니다 — 미인증이면 401(필터 기록 사유로 세분화), 인증됐지만 회원 행이 없으면(탈퇴자 stale 토큰) 404 `MEMBER_NOT_FOUND`. 익명 허용 경로에서 분기가 필요할 때만 `Optional` 반환형(`getCurrentMember()`)을 씁니다.
+- 코드 없이 즉석 401이 필요하면 `throw JwtAuthenticationFailure.unauthorized()`.
+- 중복이던 `ACCESS_DENIED`(COMMON4009)·`INVALID_JWT_TOKEN`(COMMON4012)·`JWT_TOKEN_MISSING_FROM_COOKIE`(COMMON4013)는 #183에서 삭제됐습니다 — 403은 `FORBIDDEN`(COMMON403), 401은 `AUTH` 그룹 코드만 씁니다.
 
 ## GlobalAsyncExceptionHandler
 

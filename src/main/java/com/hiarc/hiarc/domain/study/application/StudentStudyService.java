@@ -50,7 +50,7 @@ public class StudentStudyService {
 
     @Transactional(readOnly = true)
     public RoundAssignmentResponse getRoundAssignment(Long studyId, Integer round) {
-        Member member = memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+        Member member = memberUtil.getCurrentMemberOrThrow();
 
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
@@ -59,7 +59,7 @@ public class StudentStudyService {
         if (!study.getInstructor().equals(member) && member.getMemberRole() != MemberRole.ADMIN) {
             studentRepository
                     .findByMemberAndStudy(member, study)
-                    .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.NOT_APPLIED_STUDY));
         }
 
         Lecture lecture = lectureRepository
@@ -75,14 +75,14 @@ public class StudentStudyService {
 
     @Transactional
     public void attendRound(Long studyId, Integer round, RoundAttendanceRequest request) {
-        Member member = memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+        Member member = memberUtil.getCurrentMemberOrThrow();
 
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
         Student student = studentRepository
                 .findByMemberAndStudy(member, study)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.NOT_APPLIED_STUDY));
 
         Lecture lecture = lectureRepository
                 .findByStudyAndRound(study, round)
@@ -109,7 +109,7 @@ public class StudentStudyService {
 
     @Transactional(readOnly = true)
     public CurrentStudyForAttendanceResponse findCurrentLectureForAttendance() {
-        Member member = memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+        Member member = memberUtil.getCurrentMemberOrThrow();
 
         // 현재 로그인한 member의 student가 속한 스터디의 강의 중 attendanceDeadline이 현재 시간 이하인 강의 조회
         List<Lecture> currentLectures =
@@ -143,8 +143,7 @@ public class StudentStudyService {
     @Transactional(readOnly = true)
     public MyStudyDetailResponse getMyStudyDetail(Long studyId) {
         // 1. 현재 사용자 정보와 스터디 정보 조회
-        Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long memberId = memberUtil.getCurrentMemberIdOrThrow();
         Member member = memberRepository
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -171,8 +170,7 @@ public class StudentStudyService {
     @Transactional(readOnly = true)
     public AnnouncementDetailResponse getLectureDetail(Long studyId, Integer round) {
         // 1. 현재 사용자 정보와 스터디 정보 조회
-        Long memberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long memberId = memberUtil.getCurrentMemberIdOrThrow();
         Member member = memberRepository
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -193,14 +191,14 @@ public class StudentStudyService {
         boolean isAdmin = member.getMemberRole() == MemberRole.ADMIN;
 
         if (!announcement.getIsPublic() && !isInstructor && !isAdmin) {
-            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
+            throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
 
         // 4. 스터디 참여자라면 접근 가능
         if (!isInstructor && !isAdmin) {
             studentRepository
                     .findByMemberAndStudy(member, study)
-                    .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.NOT_APPLIED_STUDY));
         }
 
         // 5. 첨부파일과 이미지 조회

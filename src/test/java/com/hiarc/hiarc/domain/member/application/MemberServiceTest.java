@@ -190,7 +190,7 @@ class MemberServiceTest {
         @Test
         @DisplayName("getMyProfile - 인증 정보가 없으면 JWT_TOKEN_MISSING")
         void myProfile_noAuth() {
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.empty());
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
             assertThatThrownBy(() -> memberService.getMyProfile())
                     .isInstanceOf(GeneralException.class)
@@ -201,7 +201,7 @@ class MemberServiceTest {
         @Test
         @DisplayName("getMyProfile - 회원이 없으면 MEMBER_NOT_FOUND")
         void myProfile_memberNotFound() {
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> memberService.getMyProfile())
@@ -213,7 +213,7 @@ class MemberServiceTest {
         @Test
         @DisplayName("getMySignupInfo - 인증 정보가 없으면 JWT_TOKEN_MISSING")
         void signupInfo_noAuth() {
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.empty());
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
             assertThatThrownBy(() -> memberService.getMySignupInfo())
                     .isInstanceOf(GeneralException.class)
@@ -224,7 +224,7 @@ class MemberServiceTest {
         @Test
         @DisplayName("getMySignupInfo - 회원이 없으면 MEMBER_NOT_FOUND")
         void signupInfo_memberNotFound() {
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> memberService.getMySignupInfo())
@@ -268,7 +268,7 @@ class MemberServiceTest {
         @Test
         @DisplayName("인증 정보가 없으면 JWT_TOKEN_MISSING")
         void noAuth() {
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.empty());
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
             assertThatThrownBy(() -> memberService.updateIntroduction(new UpdateIntroductionRequest("소개")))
                     .isInstanceOf(GeneralException.class)
@@ -279,7 +279,7 @@ class MemberServiceTest {
         @Test
         @DisplayName("자기소개가 42자를 초과하면 INVALID_MEMBER_INFO")
         void tooLong() {
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
 
             assertThatThrownBy(() -> memberService.updateIntroduction(new UpdateIntroductionRequest("가".repeat(43))))
                     .isInstanceOf(GeneralException.class)
@@ -291,7 +291,7 @@ class MemberServiceTest {
         @DisplayName("정상 요청이면 자기소개가 갱신된다")
         void success() {
             Member member = MemberFixture.regular(1L);
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
 
             memberService.updateIntroduction(new UpdateIntroductionRequest("반갑습니다"));

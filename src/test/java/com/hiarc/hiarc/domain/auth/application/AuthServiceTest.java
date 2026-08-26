@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
+import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Grade;
@@ -18,6 +19,7 @@ import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
@@ -28,6 +30,7 @@ import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.SemesterFixture;
 import jakarta.servlet.http.HttpServletResponse;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -121,15 +124,15 @@ class AuthServiceTest {
         }
 
         @Test
-        @DisplayName("로그인 회원이 없으면 MEMBER_NOT_FOUND")
+        @DisplayName("로그인 회원이 없으면 JWT_TOKEN_MISSING")
         void noMember() {
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.empty());
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
             assertThatThrownBy(() -> authService.signup(signupRequest()))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
         }
 
         @Test
@@ -138,7 +141,7 @@ class AuthServiceTest {
             Member currentMember = MemberFixture.guest(1L);
             ReflectionTestUtils.setField(currentMember, "emailVerifiedAt", null);
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
 
             assertThatThrownBy(() -> authService.signup(signupRequest()))
@@ -153,7 +156,7 @@ class AuthServiceTest {
             Semester semester = SemesterFixture.recruitingNow(1L);
             Member currentMember = MemberFixture.regular(1L, "login_handle");
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
                     .thenReturn(Optional.empty());
@@ -169,7 +172,7 @@ class AuthServiceTest {
         void alreadyApplied() {
             Member currentMember = MemberFixture.regular(1L);
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(recruitingSemester, currentMember))
                     .thenReturn(
@@ -187,7 +190,7 @@ class AuthServiceTest {
             Member currentMember = MemberFixture.regular(1L);
             Member otherMember = MemberFixture.regular(2L);
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(recruitingSemester, currentMember))
                     .thenReturn(Optional.empty());
@@ -205,7 +208,7 @@ class AuthServiceTest {
             Semester semester = SemesterFixture.recruitingNow(1L);
             Member currentMember = MemberFixture.guest(1L);
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
                     .thenReturn(Optional.empty());
@@ -227,7 +230,7 @@ class AuthServiceTest {
             Semester semester = SemesterFixture.recruitingNow(1L);
             Member currentMember = MemberFixture.guest(1L);
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
                     .thenReturn(Optional.empty());
@@ -248,7 +251,7 @@ class AuthServiceTest {
             Semester semester = SemesterFixture.recruitingNow(1L);
             Member currentMember = MemberFixture.guest(1L);
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(currentMember));
             when(semesterMemberRepository.findBySemesterAndMember(semester, currentMember))
                     .thenReturn(Optional.empty());
@@ -270,7 +273,7 @@ class AuthServiceTest {
             assertThat(previousApplication).isNotNull();
 
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(current));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(returning));
             when(semesterMemberRepository.findBySemesterAndMember(current, returning))
                     .thenReturn(Optional.empty());
@@ -285,18 +288,101 @@ class AuthServiceTest {
     }
 
     @Nested
+    @DisplayName("getMyInfo() 승인 알림 — 학기 스코프 없이 조회하고 표시 술어로 판정 (#181)")
+    class GetMyInfo {
+
+        private static final LocalDate TODAY = LocalDate.now();
+
+        @Test
+        @DisplayName("현재 학기(2026-1) 중 모집 학기(2026-2)에서 승인되면 그 학기 알림이 표시된다")
+        void showsNotificationOfRecruitingSemester() {
+            Member member = MemberFixture.regular(1L);
+            Semester current = SemesterFixture.inProgress(1L, 2026, SemesterType.FIRST);
+            Semester recruiting = SemesterFixture.recruitingNow(2L, 2026, SemesterType.SECOND);
+            SemesterMember approved = SemesterMember.createApprovedSemesterMember(recruiting, member);
+
+            when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
+            when(semesterMemberRepository.findByMemberAndHasApprovedNotificationTrue(member))
+                    .thenReturn(List.of(approved));
+
+            var myInfo = authService.getMyInfo();
+
+            assertThat(myInfo.approvedNotification()).isNotNull();
+            assertThat(myInfo.approvedNotification().semesterId()).isEqualTo(2L);
+        }
+
+        @Test
+        @DisplayName("표시 가능한 행이 여럿이면 최신 학기 알림을 보여준다")
+        void picksLatestSemesterAmongVisibleRows() {
+            Member member = MemberFixture.regular(1L);
+            Semester current = SemesterFixture.inProgress(1L, 2026, SemesterType.FIRST);
+            Semester recruiting = SemesterFixture.recruitingNow(2L, 2026, SemesterType.SECOND);
+            SemesterMember currentRow = SemesterMember.createApprovedSemesterMember(current, member);
+            SemesterMember recruitingRow = SemesterMember.createApprovedSemesterMember(recruiting, member);
+
+            when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
+            when(semesterMemberRepository.findByMemberAndHasApprovedNotificationTrue(member))
+                    .thenReturn(List.of(currentRow, recruitingRow));
+
+            var myInfo = authService.getMyInfo();
+
+            assertThat(myInfo.approvedNotification().semesterId()).isEqualTo(2L);
+        }
+
+        @Test
+        @DisplayName("과거 학기의 읽지 않은 알림만 있으면 표시하지 않는다")
+        void hidesStalePastSemesterNotification() {
+            Member member = MemberFixture.regular(1L);
+            Semester current = SemesterFixture.inProgress(1L, 2026, SemesterType.FIRST);
+            Semester past = SemesterFixture.closed(3L);
+            past.updateRecruitment(SemesterRecruitment.createSemesterRecruitment(
+                    new DateRange(TODAY.minusDays(14), TODAY.minusDays(4))));
+            SemesterMember staleRow = SemesterMember.createApprovedSemesterMember(past, member);
+
+            when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
+            when(semesterMemberRepository.findByMemberAndHasApprovedNotificationTrue(member))
+                    .thenReturn(List.of(staleRow));
+
+            var myInfo = authService.getMyInfo();
+
+            assertThat(myInfo.approvedNotification()).isNull();
+        }
+
+        @Test
+        @DisplayName("현재 학기가 없어도 모집 학기 알림은 표시된다")
+        void showsNotificationWithoutCurrentSemester() {
+            Member member = MemberFixture.regular(1L);
+            Semester recruiting = SemesterFixture.recruitingNow(2L, 2026, SemesterType.SECOND);
+            SemesterMember approved = SemesterMember.createApprovedSemesterMember(recruiting, member);
+
+            when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
+            when(semesterMemberRepository.findByMemberAndHasApprovedNotificationTrue(member))
+                    .thenReturn(List.of(approved));
+
+            var myInfo = authService.getMyInfo();
+
+            assertThat(myInfo.approvedNotification()).isNotNull();
+            assertThat(myInfo.approvedNotification().semesterId()).isEqualTo(2L);
+        }
+    }
+
+    @Nested
     @DisplayName("기타 인증")
     class Misc {
 
         @Test
-        @DisplayName("getMyInfo - 로그인 회원이 없으면 MEMBER_NOT_FOUND")
+        @DisplayName("getMyInfo - 로그인 회원이 없으면 JWT_TOKEN_MISSING")
         void getMyInfo_noMember() {
-            when(memberUtil.getCurrentMember()).thenReturn(Optional.empty());
+            when(memberUtil.getCurrentMemberOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
             assertThatThrownBy(() -> authService.getMyInfo())
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
         }
 
         @Test

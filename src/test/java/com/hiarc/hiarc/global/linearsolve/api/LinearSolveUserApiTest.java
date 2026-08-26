@@ -76,20 +76,27 @@ class LinearSolveUserApiTest {
     }
 
     @Test
-    @DisplayName("GET /users?handles= — 쉼표로 이어 붙인 핸들을 쿼리로 보낸다 (쉼표는 %2C 로 인코딩)")
+    @DisplayName("GET /users?handles= — 핸들을 쉼표(%2C)로 이어 보내고, users 맵과 missing_handles 를 매핑한다")
     void getsUsersInBatch() {
         LinearSolveApiTestSupport.Fixture fixture = LinearSolveApiTestSupport.newFixture();
         // RestClient 는 파라미터 값의 쉼표를 %2C 로 인코딩한다. 명세서 §4.1 의 표기는 `?handles=a,b,c` 지만
         // 퍼센트 디코딩 후 서버가 받는 값은 동일한 "gildong,chulsoo" 다 — 인코딩된 형태를 계약으로 고정한다.
+        //
+        // 응답은 명세에 예시가 없어 2026-08-26 dev 실측 원문을 계약으로 고정한다(이슈 #189) —
+        // solved-stats 와 같은 봉투이며 미확인 핸들은 missing_handles 로 내려온다.
         fixture.server()
                 .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/users/?handles=gildong%2Cchulsoo"))
                 .andExpect(method(HttpMethod.GET))
-                .andRespond(withSuccess("{\"results\": [" + USER_PAYLOAD + "]}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess(
+                        "{\"users\": {\"gildong\": " + USER_PAYLOAD + "}, \"missing_handles\": [\"chulsoo\"]}",
+                        MediaType.APPLICATION_JSON));
 
         var response = fixture.createClient(LinearSolveUserApi.class).getUsers("gildong,chulsoo");
 
-        assertThat(response.results()).hasSize(1);
-        assertThat(response.results().getFirst().handle()).isEqualTo("gildong");
+        assertThat(response.users()).containsOnlyKeys("gildong");
+        assertThat(response.users().get("gildong").handle()).isEqualTo("gildong");
+        assertThat(response.users().get("gildong").tier().level()).isEqualTo(13);
+        assertThat(response.missingHandles()).containsExactly("chulsoo");
         fixture.server().verify();
     }
 

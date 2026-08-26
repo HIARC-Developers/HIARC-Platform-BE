@@ -63,9 +63,9 @@ public class AdminMemberService {
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        // 학회원(REGULAR)인 경우에만 탈퇴 처리
+        // 학회원(REGULAR)인 경우에만 탈퇴 처리 — 대상 상태 문제라 400
         if (member.getMemberRole() != MemberRole.REGULAR) {
-            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
+            throw new GeneralException(ErrorStatus.MEMBER_NOT_REGULAR);
         }
 
         // memberRole을 ASSOCIATE로 변경 (준회원으로 전환)

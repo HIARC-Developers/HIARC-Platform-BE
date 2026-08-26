@@ -17,7 +17,7 @@ public enum ErrorStatus implements BaseErrorCode {
     FORBIDDEN(HttpStatus.FORBIDDEN, "COMMON403", "접근 권한이 없습니다"),
 
     // 인증 관련
-    INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4001", "유효하지 않은 redis 토큰입니다."),
+    INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4001", "유효하지 않은 리프레시 토큰입니다."),
     INVALID_ACCESS_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4002", "유효하지 않은 액세스 토큰입니다."),
     EXPIRED_ACCESS_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4003", "만료된 액세스 토큰입니다."),
     EXPIRED_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4004", "만료된 리프레시 토큰입니다."),
@@ -49,6 +49,7 @@ public enum ErrorStatus implements BaseErrorCode {
     TITLE_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4002", "제목은 필수 입력 항목입니다"),
     DESCRIPTION_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4003", "내용은 필수 입력 항목입니다"),
     STUDY_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4004", "내용은 필수 입력 항목입니다"),
+    ANNOUNCEMENT_TYPE_NOT_STUDY(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4005", "스터디 공지 타입만 허용됩니다."),
 
     // 스터디 관련
     STUDY_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4001", "존재하지 않는 스터디입니다"),
@@ -138,11 +139,8 @@ public enum ErrorStatus implements BaseErrorCode {
     // 공통 에러 (RuntimeException 대체용)
     RECRUITMENT_APPLICANT_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMON4007", "신청한 회원이 아닙니다."),
     CURRENT_SEMESTER_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMON4008", "현재 진행중인 학기가 없습니다."),
-    ACCESS_DENIED(HttpStatus.FORBIDDEN, "COMMON4009", "접근 권한이 없습니다."),
     INVALID_MEMBER_INFO(HttpStatus.BAD_REQUEST, "COMMON4010", "자기소개는 42자를 초과할 수 없습니다."),
     CSV_WRITE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON4011", "CSV 파일 작성 중 오류가 발생했습니다."),
-    INVALID_JWT_TOKEN(HttpStatus.UNAUTHORIZED, "COMMON4012", "유효하지 않은 JWT 토큰입니다."),
-    JWT_TOKEN_MISSING_FROM_COOKIE(HttpStatus.UNAUTHORIZED, "COMMON4013", "쿠키에서 JWT 토큰을 찾을 수 없습니다."),
 
     // 과제 URL 관련 에러
     // BOJ4001~4003(핸들 미존재·홍익대 소속 없음·핸들 중복)은 solved.ac 소속 검증과 함께 제거됐다.
@@ -170,6 +168,7 @@ public enum ErrorStatus implements BaseErrorCode {
     RATING_EVENT_START_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4017", "이벤트 시작일시가 현재 이전일 수 없습니다."),
     RATING_SEASON_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4018", "시즌 종료일시가 현재 이전일 수 없습니다."),
     RATING_EVENT_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4019", "이벤트 종료일시가 현재 이전일 수 없습니다."),
+    RATING_SEASON_HAS_EVENT_OUTSIDE(HttpStatus.BAD_REQUEST, "RATING4020", "시즌 기간은 소속 이벤트 기간을 모두 포함해야 합니다."),
 
     // LinearSolve 파트너 API 관련
     // 외부 시스템 장애는 우리 잘못이 아니므로 502 로 노출한다. 사전 검증 실패(호출 전에 잡히는 것)만 4xx 다.

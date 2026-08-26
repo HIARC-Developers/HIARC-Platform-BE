@@ -209,7 +209,9 @@ spring:
 
 > `spring.http.serviceclient.*` 지원은 `spring-boot-restclient` 모듈에 있습니다. `spring-boot-starter-webmvc`만으로는 붙지 않아 build.gradle에 별도 추가했습니다.
 
-> **명세 공백 1건** (LinearSolve 확인 필요): `GET /users/?handles=`의 응답 형태. 코드에 가정과 주석을 남겨 뒀습니다.
+> `GET /users/?handles=`의 응답 형태 **명세 공백은 2026-08-26 dev 실측으로 해소**됐습니다(이슈 #189) —
+> §4.2 solved-stats와 같은 봉투(`users` 핸들 맵 + `missing_handles`)이며, 초기 가정(`{"results": [...]}`)은
+> 틀린 것으로 확인되어 교정했습니다. 명세서에는 아직 예시가 없으므로 LinearSolve에 문서화를 요청해 두세요.
 > `PUT /studies/{id}/members/`의 요청 바디 스키마는 **v0.5.2에서 해소**됐습니다 — `{"groups": []}`로 전원 해제가
 > 명시되어 기존 가정(`SyncStudyMembersRequest(groups)`)이 맞았음이 확인됐습니다.
 

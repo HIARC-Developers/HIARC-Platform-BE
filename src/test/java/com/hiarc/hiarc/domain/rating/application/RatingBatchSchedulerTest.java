@@ -372,6 +372,46 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("전원이 미확인 핸들이면 남은 구간을 조회하지 않는다 — 죽은 핸들이 구간 수만큼 호출을 반복하지 않는다")
+    void stopsQueryingWindowsWhenEveryHandleIsStalled() {
+        Semester semester = currentSemester(); // 커서 null → 7일 상한 → 구간 7개
+        Member member = memberWithCursor(semester, "dead", null);
+        when(linearSolvePartnerService.fetchSolvedStats(anyList(), any(), any()))
+                .thenReturn(new SolvedStatsResult(Map.of(), List.of(member.getLinearSolveHandle())));
+
+        scheduler.refreshScores();
+
+        verify(linearSolvePartnerService, org.mockito.Mockito.times(1)).fetchSolvedStats(anyList(), any(), any());
+        assertThat(cursorOf(member)).as("커서가 그대로라 다음 틱에 처음부터 다시 시도된다").isNull();
+    }
+
+    @Test
+    @DisplayName("앞 구간에서 빠진 회원은 뒤 구간의 요청 명단에서도 빠진다 — 미확인 경고가 구간마다 반복되지 않는다")
+    void excludesStalledHandleFromLaterWindowRequests() {
+        Semester semester = currentSemester();
+        OffsetDateTime cursor = OffsetDateTime.now().minusDays(2);
+        Member dead = memberWithCursor(semester, "dead", cursor);
+        Member alive = memberWithCursor(semester, "alive", cursor);
+        when(linearSolvePartnerService.fetchSolvedStats(anyList(), any(), any()))
+                .thenReturn(new SolvedStatsResult(Map.of(), List.of(dead.getLinearSolveHandle())));
+
+        scheduler.refreshScores();
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<String>> requested = ArgumentCaptor.forClass(List.class);
+        verify(linearSolvePartnerService, org.mockito.Mockito.atLeast(2))
+                .fetchSolvedStats(requested.capture(), any(), any());
+
+        List<List<String>> calls = requested.getAllValues();
+        assertThat(calls.getFirst()).contains(dead.getLinearSolveHandle());
+        for (List<String> later : calls.subList(1, calls.size())) {
+            assertThat(later)
+                    .as("stalled 판정 뒤에는 요청 명단에서 빠져야 미확인 조회가 반복되지 않는다")
+                    .doesNotContain(dead.getLinearSolveHandle());
+        }
+    }
+
+    @Test
     @DisplayName("커서가 밀려 있으면 구간을 1일 이하로 나눠 빈틈없이 이어 호출한다")
     void splitsBackloggedCursorIntoWindows() {
         Semester semester = currentSemester();

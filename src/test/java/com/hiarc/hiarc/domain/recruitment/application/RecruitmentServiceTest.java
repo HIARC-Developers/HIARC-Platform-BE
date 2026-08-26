@@ -68,15 +68,15 @@ class RecruitmentServiceTest {
         }
 
         @Test
-        @DisplayName("로그인 회원이 없으면 MEMBER_NOT_FOUND")
+        @DisplayName("로그인 회원이 없으면 JWT_TOKEN_MISSING")
         void noMember() {
             when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.empty());
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
             assertThatThrownBy(() -> recruitmentService.getApplicationInfo())
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
         }
     }
 
@@ -87,7 +87,7 @@ class RecruitmentServiceTest {
         @Test
         @DisplayName("학기가 없으면 SEMESTER_NOT_FOUND")
         void semesterNotFound() {
-            when(memberUtil.getCurrentMember()).thenReturn(Optional.of(MemberFixture.regular(1L)));
+            when(memberUtil.getCurrentMemberOrThrow()).thenReturn(MemberFixture.regular(1L));
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> recruitmentService.readNotification(SEMESTER_ID))
@@ -101,7 +101,7 @@ class RecruitmentServiceTest {
         void notApproved() {
             Member member = MemberFixture.regular(1L);
             SemesterMember pending = SemesterMember.createPendingSemesterMember(semester, member);
-            when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
+            when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
             when(semesterMemberRepository.findBySemesterAndMember(semester, member))
                     .thenReturn(Optional.of(pending));

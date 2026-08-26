@@ -33,8 +33,7 @@ public class RecruitmentService {
                 .getCurrentRecruitingSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS));
 
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
         Member currentMember = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -53,8 +52,7 @@ public class RecruitmentService {
 
     @Transactional
     public void readNotification(Long semesterId) {
-        Member currentMember =
-                memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member currentMember = memberUtil.getCurrentMemberOrThrow();
 
         Semester semester = semesterRepository
                 .findById(semesterId)

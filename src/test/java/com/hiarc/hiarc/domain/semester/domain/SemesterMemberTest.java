@@ -11,11 +11,12 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * {@link SemesterMember} 엔티티 단위 테스트.
  *
- * <p>지원 상태 전이에 따른 회원 역할 변화, 승인 알림 만료 처리를 검증한다. private builder 이므로 정적 팩토리로 생성한다.
+ * <p>지원 상태 전이에 따른 회원 역할 변화, 승인 알림 만료·표시 판정을 검증한다. private builder 이므로 정적 팩토리로 생성한다.
  */
 class SemesterMemberTest {
 
@@ -115,6 +116,80 @@ class SemesterMemberTest {
             semesterMember.readApprovedNotification();
 
             assertThat(semesterMember.getHasApprovedNotification()).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("isApprovedNotificationVisible() 표시 판정 — 현재 학기 행은 플래그만, 그 외는 모집 마감 +3일 이내만")
+    class IsApprovedNotificationVisible {
+
+        private static final Long CURRENT_SEMESTER_ID = 1L;
+        private static final Long OTHER_SEMESTER_ID = 2L;
+
+        private SemesterMember approvedMemberOf(Semester semester, Long semesterId) {
+            ReflectionTestUtils.setField(semester, "id", semesterId);
+            return SemesterMember.createApprovedSemesterMember(semester, MemberFixture.regular(1L));
+        }
+
+        @Test
+        @DisplayName("플래그가 꺼져 있으면 어느 학기든 표시하지 않는다")
+        void flagOff_notVisible() {
+            Semester semester = semesterWithRecruitmentEnd(TODAY);
+            ReflectionTestUtils.setField(semester, "id", CURRENT_SEMESTER_ID);
+            SemesterMember semesterMember =
+                    SemesterMember.createPendingSemesterMember(semester, MemberFixture.regular(1L));
+
+            assertThat(semesterMember.isApprovedNotificationVisible(CURRENT_SEMESTER_ID))
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("현재 학기 행은 모집이 만료됐어도 표시한다 — 기존 동작 보존")
+        void currentSemester_visibleEvenAfterExpiry() {
+            Semester semester = semesterWithRecruitmentEnd(TODAY.minusDays(10));
+            SemesterMember semesterMember = approvedMemberOf(semester, CURRENT_SEMESTER_ID);
+
+            assertThat(semesterMember.isApprovedNotificationVisible(CURRENT_SEMESTER_ID))
+                    .isTrue();
+        }
+
+        @Test
+        @DisplayName("현재 학기가 아닌 행도 모집 마감 +3일 이내면 표시한다 — 모집 기간 중 승인 알림 (#181)")
+        void otherSemester_withinExpiry_visible() {
+            Semester semester = semesterWithRecruitmentEnd(TODAY);
+            SemesterMember semesterMember = approvedMemberOf(semester, OTHER_SEMESTER_ID);
+
+            assertThat(semesterMember.isApprovedNotificationVisible(CURRENT_SEMESTER_ID))
+                    .isTrue();
+        }
+
+        @Test
+        @DisplayName("현재 학기가 아닌 행은 모집 마감 +3일이 지나면 표시하지 않는다 — 과거 학기 잔존 플래그 차단")
+        void otherSemester_afterExpiry_notVisible() {
+            Semester semester = semesterWithRecruitmentEnd(TODAY.minusDays(4));
+            SemesterMember semesterMember = approvedMemberOf(semester, OTHER_SEMESTER_ID);
+
+            assertThat(semesterMember.isApprovedNotificationVisible(CURRENT_SEMESTER_ID))
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("현재 학기가 아닌 행에 모집 정보가 없으면 표시하지 않는다")
+        void otherSemester_noRecruitment_notVisible() {
+            Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
+            SemesterMember semesterMember = approvedMemberOf(semester, OTHER_SEMESTER_ID);
+
+            assertThat(semesterMember.isApprovedNotificationVisible(CURRENT_SEMESTER_ID))
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("현재 학기가 없어도(null) 모집 마감 +3일 이내면 표시한다")
+        void nullCurrentSemester_withinExpiry_visible() {
+            Semester semester = semesterWithRecruitmentEnd(TODAY);
+            SemesterMember semesterMember = approvedMemberOf(semester, OTHER_SEMESTER_ID);
+
+            assertThat(semesterMember.isApprovedNotificationVisible(null)).isTrue();
         }
     }
 }

@@ -78,7 +78,7 @@ class EmailVerificationServiceTest {
                 mailSender,
                 properties);
 
-        given(memberUtil.getCurrentMemberId()).willReturn(Optional.of(MEMBER_ID));
+        given(memberUtil.getCurrentMemberIdOrThrow()).willReturn(MEMBER_ID);
         given(redisService.generateCode()).willReturn("123456");
         given(redisService.isCoolingDown(MEMBER_ID)).willReturn(false);
         given(redisService.getDailyCount(MEMBER_ID)).willReturn(0L);
@@ -172,7 +172,8 @@ class EmailVerificationServiceTest {
         @Test
         @DisplayName("인증 정보가 없으면 JWT_TOKEN_MISSING")
         void rejectsAnonymous() {
-            given(memberUtil.getCurrentMemberId()).willReturn(Optional.empty());
+            given(memberUtil.getCurrentMemberIdOrThrow())
+                    .willThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
             assertThatThrownBy(() -> service.sendVerificationCode(new EmailVerificationSendRequest(EMAIL)))
                     .isInstanceOf(GeneralException.class)
@@ -304,7 +305,8 @@ class EmailVerificationServiceTest {
         @Test
         @DisplayName("인증 정보가 없으면 JWT_TOKEN_MISSING")
         void rejectsAnonymous() {
-            given(memberUtil.getCurrentMemberId()).willReturn(Optional.empty());
+            given(memberUtil.getCurrentMemberIdOrThrow())
+                    .willThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
             assertThatThrownBy(
                             () -> service.confirmVerificationCode(new EmailVerificationConfirmRequest(EMAIL, "123456")))

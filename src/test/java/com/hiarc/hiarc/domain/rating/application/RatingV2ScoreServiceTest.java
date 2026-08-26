@@ -38,6 +38,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -45,8 +46,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 /**
  * {@link RatingV2ScoreService} 단위 테스트.
  *
- * <p>고정하려는 것은 세 가지다 — <b>이벤트 배율이 시즌·총점에도 전파되는지</b>, <b>점수가 0 이어도 커서가 전진하는지</b>, 그리고 <b>시즌 디비전
- * 스냅샷이 언제 확정되는지</b>(구 초기화 래치의 유일한 잔여 용도).
+ * <p>고정하려는 것은 네 가지다 — <b>이벤트 배율이 시즌·총점에도 전파되는지</b>, <b>점수가 0 이어도 커서가 전진하는지</b>, <b>시즌 디비전
+ * 스냅샷이 언제 확정되는지</b>(구 초기화 래치의 유일한 잔여 용도 — 티어 갱신 경로만 확정한다), 그리고 <b>시즌 중에는 라이브 디비전이
+ * 스냅샷에 동결되는지</b>.
  */
 @ExtendWith(MockitoExtension.class)
 class RatingV2ScoreServiceTest {
@@ -137,7 +139,7 @@ class RatingV2ScoreServiceTest {
         }
 
         @Test
-        @DisplayName("시즌 중이면 시즌 점수 행을 만들어 반영한다")
+        @DisplayName("시즌 중이면 시즌 점수 행을 만들어 반영한다 — 디비전은 확정하지 않는다")
         void createsSeasonScoreWhenAbsent() {
             Season season = inProgressSeason();
             when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
@@ -148,8 +150,30 @@ class RatingV2ScoreServiceTest {
 
             service.applySolvedStats(semesterMember, TWO_GOLD5, WINDOW_END);
 
-            verify(seasonScoreV2Repository).save(any(SeasonScoreV2.class));
+            ArgumentCaptor<SeasonScoreV2> saved = ArgumentCaptor.forClass(SeasonScoreV2.class);
+            verify(seasonScoreV2Repository).save(saved.capture());
+            assertThat(saved.getValue().getDivision())
+                    .as("점수 경로의 rating.getTier() 는 티어 갱신이 실패한 틱에 낡은 값일 수 있어 확정에 쓰지 않는다")
+                    .isNull();
             assertThat(rating.getTotalScore()).isEqualTo(EXPECTED_SCORE);
+        }
+
+        @Test
+        @DisplayName("점수 반영은 미리 만들어진 행의 빈 디비전도 확정하지 않는다 — 확정은 티어 갱신 경로만 한다")
+        void scorePathLeavesDivisionUnconfirmed() {
+            Season season = inProgressSeason();
+            SeasonScoreV2 preCreated = SeasonScoreV2.createFor(season, semesterMember);
+            when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
+            when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.of(season));
+            when(seasonScoreV2Repository.findBySeasonAndSemesterMember(season, semesterMember))
+                    .thenReturn(Optional.of(preCreated));
+
+            service.applySolvedStats(semesterMember, TWO_GOLD5, WINDOW_END);
+
+            assertThat(preCreated.getScore()).isEqualTo(EXPECTED_SCORE);
+            assertThat(preCreated.getDivision())
+                    .as("낡은 티어로 확정되면 null 가드 때문에 영구히 교정되지 않는다 — 다음 성공 티어 틱이 확정한다")
+                    .isNull();
         }
 
         @Test
@@ -267,11 +291,11 @@ class RatingV2ScoreServiceTest {
     }
 
     @Nested
-    @DisplayName("updateTier — 티어 갱신과 시즌 디비전 스냅샷")
+    @DisplayName("updateTier — 티어 갱신·시즌 디비전 스냅샷·디비전 동결")
     class UpdateTier {
 
         @Test
-        @DisplayName("티어와 디비전을 갱신한다")
+        @DisplayName("시즌이 없으면 티어와 디비전을 함께 갱신한다")
         void updatesTierAndDivision() {
             when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.empty());
 
@@ -282,7 +306,7 @@ class RatingV2ScoreServiceTest {
         }
 
         @Test
-        @DisplayName("시즌 중이고 점수 행이 없으면 만들면서 디비전을 확정한다")
+        @DisplayName("시즌 중이고 점수 행이 없으면 만들면서 디비전을 확정하고, 라이브 디비전도 그 값으로 동기화한다")
         void snapshotsDivisionOnFirstObservation() {
             Season season = inProgressSeason();
             when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.of(season));
@@ -293,6 +317,8 @@ class RatingV2ScoreServiceTest {
             service.updateTier(semesterMember, Tier.GOLD_5);
 
             verify(seasonScoreV2Repository).save(any(SeasonScoreV2.class));
+            assertThat(rating.getTier()).isEqualTo(Tier.GOLD_5);
+            assertThat(rating.getDivision()).isEqualTo(Division.DIV_2);
         }
 
         @Test
@@ -309,11 +335,12 @@ class RatingV2ScoreServiceTest {
             assertThat(preCreated.getDivision())
                     .as("행 존재로 '첫 관측' 을 판정하면 미리 만들어진 행은 디비전이 영원히 null 이라 디비전 랭킹에서 통째로 빠진다")
                     .isEqualTo(Division.DIV_1);
+            assertThat(rating.getDivision()).isEqualTo(Division.DIV_1);
         }
 
         @Test
-        @DisplayName("이미 확정된 디비전은 덮어쓰지 않는다 — 시즌 시작 시점 스냅샷이다")
-        void doesNotOverwriteExistingDivision() {
+        @DisplayName("이미 확정된 디비전은 덮어쓰지 않고, 라이브 디비전도 시즌 중에는 스냅샷에 동결된다")
+        void freezesDivisionDuringSeason() {
             Season season = inProgressSeason();
             SeasonScoreV2 existing = SeasonScoreV2.createFor(season, semesterMember);
             existing.updateDivision(Tier.SILVER_5); // DIV_3 로 확정
@@ -321,12 +348,13 @@ class RatingV2ScoreServiceTest {
             when(seasonScoreV2Repository.findBySeasonAndSemesterMember(season, semesterMember))
                     .thenReturn(Optional.of(existing));
 
-            service.updateTier(semesterMember, Tier.RUBY_1); // DIV_1 로 승급
+            service.updateTier(semesterMember, Tier.RUBY_1); // DIV_1 상당으로 승급
 
             assertThat(existing.getDivision()).isEqualTo(Division.DIV_3);
+            assertThat(rating.getTier()).as("티어는 시즌 중에도 자유롭게 오른다").isEqualTo(Tier.RUBY_1);
             assertThat(rating.getDivision())
-                    .as("회원 본인의 디비전은 따라 오른다 — 고정되는 것은 시즌 점수의 스냅샷뿐이다")
-                    .isEqualTo(Division.DIV_1);
+                    .as("디비전은 시즌 동안 바뀌면 안 된다 — 시즌 스냅샷 값에 동결된다")
+                    .isEqualTo(Division.DIV_3);
         }
 
         @Test

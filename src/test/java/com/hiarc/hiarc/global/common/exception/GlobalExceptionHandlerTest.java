@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.global.common.apiPayload.ApiResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFailure;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
@@ -15,12 +16,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestCookieException;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * {@link GlobalExceptionHandler} 단위 테스트.
@@ -104,13 +110,46 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("AccessDeniedException은 403으로 응답한다")
-    void accessDenied_returnsForbidden() {
+    @DisplayName("인증된 사용자의 AccessDeniedException은 403으로 응답한다")
+    void accessDenied_authenticated_returnsForbidden() {
+        SecurityContextHolder.getContext()
+                .setAuthentication(new UsernamePasswordAuthenticationToken("1", null, List.of()));
+        try {
+            ResponseEntity<ApiResponse<Void>> response =
+                    handler.handleAccessDeniedException(new AccessDeniedException("접근 거부"));
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            assertThat(response.getBody().getCode()).isEqualTo("COMMON403");
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
+    @DisplayName("익명 사용자의 AccessDeniedException은 401 토큰 누락으로 응답한다")
+    void accessDenied_anonymous_returnsUnauthorized() {
         ResponseEntity<ApiResponse<Void>> response =
                 handler.handleAccessDeniedException(new AccessDeniedException("접근 거부"));
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(response.getBody().getCode()).isEqualTo("COMMON403");
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getBody().getCode()).isEqualTo("AUTH4008");
+    }
+
+    @Test
+    @DisplayName("익명 사용자라도 필터가 만료를 기록했으면 401 만료 코드로 응답한다")
+    void accessDenied_anonymousWithExpiredToken_returnsExpiredCode() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        JwtAuthenticationFailure.record(request, ErrorStatus.EXPIRED_ACCESS_TOKEN);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        try {
+            ResponseEntity<ApiResponse<Void>> response =
+                    handler.handleAccessDeniedException(new AccessDeniedException("접근 거부"));
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(response.getBody().getCode()).isEqualTo("AUTH4003");
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
     }
 
     @Test

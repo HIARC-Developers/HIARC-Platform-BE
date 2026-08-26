@@ -39,7 +39,11 @@ public class RatingController {
         return ResponseEntity.ok(ratingService.getStreakRanking(pageable));
     }
 
-    @Operation(summary = "메인 페이지", description = "메인 페이지에 필요한 정보를 전달합니다.")
+    @Operation(
+            summary = "메인 페이지",
+            description = "메인 페이지에 필요한 정보를 전달합니다. 시즌 중에는 시즌 점수(currentSeasonScore) 순, "
+                    + "시즌 중이 아니면 총점(totalScore) 순으로 정렬된 랭킹을 내려줍니다. "
+                    + "표시 점수는 currentSeasonScore가 null이 아니면 그 값을, null이면 totalScore를 사용합니다.")
     @GetMapping
     public ResponseEntity<RatingOverviewResponse> getRatingOverview() {
         return ResponseEntity.ok(ratingService.getRatingOverview());

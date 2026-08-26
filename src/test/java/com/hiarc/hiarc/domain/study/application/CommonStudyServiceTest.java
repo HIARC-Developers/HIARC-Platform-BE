@@ -120,20 +120,20 @@ class CommonStudyServiceTest {
     class GetMyStudyInfo {
 
         @Test
-        @DisplayName("로그인 회원이 없으면 MEMBER_NOT_FOUND")
+        @DisplayName("로그인 회원이 없으면 JWT_TOKEN_MISSING")
         void noMember_throws() {
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.empty());
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
             assertThatThrownBy(() -> commonStudyService.getMyStudyInfo(true))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
         }
 
         @Test
         @DisplayName("현재 학기가 없으면 SEMESTER_NOT_FOUND")
         void noSemester_throws() {
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(studentRepository.findByMemberId(1L)).thenReturn(List.of());
             when(studyRepository.findByInstructorId(1L)).thenReturn(List.of());
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
@@ -161,15 +161,15 @@ class CommonStudyServiceTest {
         }
 
         @Test
-        @DisplayName("비로그인 사용자가 준비중(PREPARING) 스터디를 조회하면 FORBIDDEN")
-        void anonymousPreparingStudy_forbidden() {
+        @DisplayName("비로그인 사용자가 준비중(PREPARING) 스터디를 조회하면 401 JWT_TOKEN_MISSING")
+        void anonymousPreparingStudy_unauthorized() {
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(StudyFixture.preparing()));
             when(memberUtil.getCurrentMember()).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> commonStudyService.getStudyDetail(STUDY_ID))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.FORBIDDEN);
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
         }
 
         @Test
@@ -213,22 +213,22 @@ class CommonStudyServiceTest {
         }
 
         @Test
-        @DisplayName("로그인 회원이 없으면 MEMBER_NOT_FOUND")
+        @DisplayName("로그인 회원이 없으면 JWT_TOKEN_MISSING")
         void noMemberId_throws() {
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(StudyFixture.recruiting()));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.empty());
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
             assertThatThrownBy(() -> commonStudyService.applyToStudy(STUDY_ID))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
+                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
         }
 
         @Test
         @DisplayName("회원 엔티티를 찾을 수 없으면 MEMBER_NOT_FOUND")
         void memberEntityMissing_throws() {
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(StudyFixture.recruiting()));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> commonStudyService.applyToStudy(STUDY_ID))
@@ -243,7 +243,7 @@ class CommonStudyServiceTest {
             Member guest = MemberFixture.guest(1L);
             Study study = StudyFixture.recruiting();
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(guest));
 
             assertThatThrownBy(() -> commonStudyService.applyToStudy(STUDY_ID))
@@ -258,7 +258,7 @@ class CommonStudyServiceTest {
             Member member = MemberFixture.regular(1L);
             Study study = StudyFixture.recruiting();
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
             when(studentRepository.findByMemberAndStudy(member, study))
                     .thenReturn(Optional.of(Student.createStudent(member, study)));
@@ -275,7 +275,7 @@ class CommonStudyServiceTest {
             Member member = MemberFixture.regular(1L);
             Study study = StudyFixture.recruiting();
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
             when(studentRepository.findByMemberAndStudy(member, study)).thenReturn(Optional.empty());
 

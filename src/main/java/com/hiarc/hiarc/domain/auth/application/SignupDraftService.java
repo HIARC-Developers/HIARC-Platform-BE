@@ -76,6 +76,6 @@ public class SignupDraftService {
     }
 
     private Long currentMemberId() {
-        return memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
+        return memberUtil.getCurrentMemberIdOrThrow();
     }
 }
