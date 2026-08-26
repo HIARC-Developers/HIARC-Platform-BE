@@ -45,6 +45,11 @@ public class RatingV2 {
     @Enumerated(EnumType.STRING)
     private Tier tier;
 
+    /**
+     * 현재 디비전. 평시에는 티어를 따라가지만({@link #updateTierAndDivision}), <b>시즌 중에는 시즌 스냅샷
+     * ({@code SeasonScoreV2.division})에 동결</b>된다({@link #updateTierWithFrozenDivision}) — 디비전은 시즌 동안
+     * 바뀌면 안 된다.
+     */
     @Enumerated(EnumType.STRING)
     private Division division;
 
@@ -110,10 +115,29 @@ public class RatingV2 {
         }
     }
 
-    /** 디비전 판정은 {@link Tier#toDivision()} 한 벌만 쓴다(이슈 1 통합분). */
+    /**
+     * 디비전 판정은 {@link Tier#toDivision()} 한 벌만 쓴다(이슈 1 통합분). <b>시즌 중에는 이 메서드를 쓰면 안 된다</b> —
+     * {@link #updateTierWithFrozenDivision(Tier, Division)} 로 디비전을 동결한다.
+     */
     public void updateTierAndDivision(Tier tier) {
         this.tier = tier;
         this.division = tier.toDivision();
+    }
+
+    /**
+     * 시즌 중 경로 — 티어만 갱신하고 디비전은 시즌 스냅샷 값으로 동결한다.
+     *
+     * <p>시즌 내내 라이브 디비전과 스냅샷({@code SeasonScoreV2.division})이 같은 값을 가리키게 하는 동기화이기도 하다. 시즌이
+     * 끝나면 다음 틱부터 {@link #updateTierAndDivision(Tier)} 가 티어 기준으로 따라잡는다.
+     *
+     * @param seasonDivision 시즌 스냅샷 디비전. {@code null} 이면(아직 확정 전) 기존 디비전을 유지한다 — NOT NULL 컬럼을
+     *     비우지 않기 위한 방어다.
+     */
+    public void updateTierWithFrozenDivision(Tier tier, Division seasonDivision) {
+        this.tier = tier;
+        if (seasonDivision != null) {
+            this.division = seasonDivision;
+        }
     }
 
     public int getRequireScoreForDailyStreak() {

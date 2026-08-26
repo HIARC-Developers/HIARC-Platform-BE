@@ -69,6 +69,35 @@ class RatingV2Test {
     }
 
     @Nested
+    @DisplayName("updateTierWithFrozenDivision")
+    class UpdateTierWithFrozenDivision {
+
+        @Test
+        @DisplayName("티어는 갱신하되 디비전은 시즌 스냅샷 값으로 동결한다")
+        void freezesDivisionToSeasonSnapshot() {
+            RatingV2 rating = RatingV2.createFor(MemberFixture.regular(1L));
+
+            rating.updateTierWithFrozenDivision(Tier.RUBY_1, Division.DIV_3);
+
+            assertThat(rating.getTier()).isEqualTo(Tier.RUBY_1);
+            assertThat(rating.getDivision())
+                    .as("디비전은 시즌 동안 바뀌면 안 된다 — 티어 기준이면 DIV_1 이 됐을 것이다")
+                    .isEqualTo(Division.DIV_3);
+        }
+
+        @Test
+        @DisplayName("스냅샷이 null 이면 기존 디비전을 유지한다 — NOT NULL 컬럼을 비우지 않는다")
+        void keepsDivisionWhenSnapshotIsNull() {
+            RatingV2 rating = RatingV2.createFor(MemberFixture.regular(1L));
+
+            rating.updateTierWithFrozenDivision(Tier.RUBY_1, null);
+
+            assertThat(rating.getTier()).isEqualTo(Tier.RUBY_1);
+            assertThat(rating.getDivision()).isEqualTo(Division.DIV_3);
+        }
+    }
+
+    @Nested
     @DisplayName("increaseScore")
     class IncreaseScore {
 
