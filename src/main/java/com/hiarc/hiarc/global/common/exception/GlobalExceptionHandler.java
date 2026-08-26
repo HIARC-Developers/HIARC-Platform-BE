@@ -3,6 +3,7 @@ package com.hiarc.hiarc.global.common.exception;
 import com.hiarc.hiarc.global.common.apiPayload.ApiResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.BaseErrorCode;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFailure;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -12,6 +13,9 @@ import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -127,6 +131,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Void>> handleAccessDeniedException(AccessDeniedException e) {
         String requestInfo = getRequestInfo();
+
+        // 메서드 시큐리티(@PreAuthorize) 예외는 ExceptionTranslationFilter의 익명→401 분기를 우회해 여기로 온다.
+        // 익명 사용자의 거부는 인가 실패가 아니라 인증 실패이므로 401로 응답한다 (미인증은 정상 클라이언트 이벤트라 info).
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication instanceof AnonymousAuthenticationToken) {
+            BaseErrorCode errorCode = JwtAuthenticationFailure.resolveCurrent();
+            log.info("미인증 접근 거부: {} - message={}", requestInfo, e.getMessage());
+            return new ResponseEntity<>(
+                    ApiResponse.of(errorCode, null),
+                    errorCode.getReasonHttpStatus().httpStatus());
+        }
+
         log.warn("AccessDeniedException 발생: {} - message={}", requestInfo, e.getMessage());
 
         BaseErrorCode errorCode = ErrorStatus.FORBIDDEN;
