@@ -5,6 +5,7 @@ import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.redis.RefreshTokenRedisService;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -25,17 +26,20 @@ public class JwtService {
         return refreshToken;
     }
 
-    // 예외처리 로직 수정 필요. Java 21에서 pattern matching 적용도 가능.
-    public Claims getClaimsFromToken(String token) {
+    // access 토큰 파싱은 JwtAuthenticationFilter가 담당한다 — 여기서는 재발급/로그아웃용 refresh 토큰만 다룬다.
+    public Claims getClaimsFromRefreshToken(String token) {
         try {
             final Claims claims = jwtProvider.parseToken(token);
-            String tokenType = claims.get("type", String.class);
-            if (tokenType.equals("access") || tokenType.equals("refresh")) {
-                return claims;
+            if (!"refresh".equals(claims.get("type", String.class))) {
+                throw new GeneralException(ErrorStatus.INVALID_REFRESH_TOKEN);
             }
-            throw new GeneralException(ErrorStatus.INVALID_JWT_TOKEN);
+            return claims;
+        } catch (ExpiredJwtException e) {
+            throw new GeneralException(ErrorStatus.EXPIRED_REFRESH_TOKEN);
+        } catch (GeneralException e) {
+            throw e;
         } catch (RuntimeException e) {
-            throw new GeneralException(ErrorStatus.INVALID_JWT_TOKEN);
+            throw new GeneralException(ErrorStatus.INVALID_REFRESH_TOKEN);
         }
     }
 

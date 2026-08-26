@@ -149,7 +149,8 @@ public class AuthService {
             throw new GeneralException(ErrorStatus.INVALID_REFRESH_TOKEN);
         }
         String refreshToken = refreshTokenCookie.getValue();
-        Long memberId = Long.valueOf(jwtService.getClaimsFromToken(refreshToken).getSubject());
+        Long memberId =
+                Long.valueOf(jwtService.getClaimsFromRefreshToken(refreshToken).getSubject());
 
         // 존재하지 않는 Member이면 Exception
         Member member = memberRepository
@@ -179,8 +180,8 @@ public class AuthService {
         try {
             // RT 토큰 검증 시도 (실패해도 로그아웃은 진행)
             String refreshToken = refreshTokenCookie.getValue();
-            Long memberId =
-                    Long.valueOf(jwtService.getClaimsFromToken(refreshToken).getSubject());
+            Long memberId = Long.valueOf(
+                    jwtService.getClaimsFromRefreshToken(refreshToken).getSubject());
             Member member = memberRepository.findById(memberId).orElse(null);
 
             // Redis 토큰이 유효하면 삭제
