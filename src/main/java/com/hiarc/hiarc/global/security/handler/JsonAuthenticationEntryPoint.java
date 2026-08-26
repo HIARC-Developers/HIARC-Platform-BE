@@ -2,7 +2,7 @@ package com.hiarc.hiarc.global.security.handler;
 
 import com.hiarc.hiarc.global.common.apiPayload.ApiResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.BaseErrorCode;
-import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
+import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFailure;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -31,7 +31,8 @@ public class JsonAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
         log.warn("AuthenticationException 발생: {} - message={}", requestInfo, authException.getMessage());
 
-        BaseErrorCode errorCode = ErrorStatus.JWT_TOKEN_MISSING;
+        // 필터가 기록한 실패 사유(만료/변조 등)가 있으면 그 코드로, 없으면 토큰 누락으로 응답
+        BaseErrorCode errorCode = JwtAuthenticationFailure.resolve(request);
         ApiResponse<Void> errorResponse = ApiResponse.of(errorCode, null);
 
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

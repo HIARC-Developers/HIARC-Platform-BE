@@ -3,7 +3,6 @@ package com.hiarc.hiarc.global.config;
 import com.hiarc.hiarc.global.security.handler.JsonAccessDeniedHandler;
 import com.hiarc.hiarc.global.security.handler.JsonAuthenticationEntryPoint;
 import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFilter;
-import com.hiarc.hiarc.global.security.jwt.JwtExceptionFilter;
 import com.hiarc.hiarc.global.security.oauth2.CookieOAuth2AuthorizationRequestRepository;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2AuthorizationRequestResolver;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2SuccessHandler;
@@ -49,7 +48,6 @@ public class WebSecurityConfig {
 
     private final CustomOidcUserService customOidcUserService;
     private final CustomOAuth2SuccessHandler customOAuthSuccessHandler;
-    private final JwtExceptionFilter jwtExceptionFilter;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomOAuth2AuthorizationRequestResolver customOAuth2AuthorizationRequestResolver;
     private final CookieOAuth2AuthorizationRequestRepository cookieAuthorizationRequestRepository;
@@ -143,7 +141,6 @@ public class WebSecurityConfig {
                         .accessDeniedHandler(jsonAccessDeniedHandler)
                         .authenticationEntryPoint(jsonAuthenticationEntryPoint))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(jwtExceptionFilter, JwtAuthenticationFilter.class)
                 .build();
     }
 

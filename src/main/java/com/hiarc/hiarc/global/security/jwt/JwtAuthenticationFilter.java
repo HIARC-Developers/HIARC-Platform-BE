@@ -1,9 +1,15 @@
 package com.hiarc.hiarc.global.security.jwt;
 
+import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.properties.CookieProperties;
 import com.hiarc.hiarc.global.security.UserPrincipal;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.MalformedJwtException;
+import io.jsonwebtoken.UnsupportedJwtException;
+import io.jsonwebtoken.security.SignatureException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,7 +29,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private final JwtService jwtService;
+    private final JwtProvider jwtProvider;
     private final CookieProvider cookieProvider;
     private final CookieProperties cookieProperties;
 
@@ -31,33 +37,49 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
-        try {
-            // 쿠키에서 access 토큰 추출 시도
-            String accessToken = cookieProvider
-                    .extractValueFromCookie(request, cookieProperties.accessCookieName())
-                    .orElse(null);
+        String accessToken = cookieProvider
+                .extractValueFromCookie(request, cookieProperties.accessCookieName())
+                .orElse(null);
 
-            if (accessToken != null) {
-                // 토큰이 존재하면 인증 처리
+        // 토큰이 없거나 무효해도 요청을 끊지 않는다 — 공개 엔드포인트는 만료 쿠키로 깨지면 안 된다.
+        // 실패 사유만 attribute에 남겨, 뒤의 인가 규칙이 차단할 때 401 코드를 세분화한다.
+        if (accessToken != null) {
+            try {
                 Authentication authentication = getAuthentication(accessToken);
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-                log.debug("JWT 토큰 인증 성공: {}", request.getRequestURI());
-            } else {
-                // 토큰이 없으면 조용히 통과 (Spring Security의 authorizeHttpRequests에서 처리)
-                log.debug("JWT 토큰 없음, Spring Security 권한 검증으로 위임: {}", request.getRequestURI());
+            } catch (ExpiredJwtException e) {
+                record(request, ErrorStatus.EXPIRED_ACCESS_TOKEN, e);
+            } catch (MalformedJwtException e) {
+                record(request, ErrorStatus.MALFORMED_JWT_TOKEN, e);
+            } catch (UnsupportedJwtException e) {
+                record(request, ErrorStatus.UNSUPPORTED_JWT_TOKEN, e);
+            } catch (SignatureException e) {
+                // 서명 불일치는 위조 신호일 수 있어 warn
+                log.warn("JWT 서명 검증 실패: {} - {}", request.getRequestURI(), e.getMessage());
+                JwtAuthenticationFailure.record(request, ErrorStatus.JWT_SIGNATURE_EXCEPTION);
+            } catch (JwtException e) {
+                record(request, ErrorStatus.JWT_TOKEN_INVALID, e);
+            } catch (RuntimeException e) {
+                // access 타입이 아니거나 클레임 구조가 어긋난 토큰
+                record(request, ErrorStatus.INVALID_ACCESS_TOKEN, e);
             }
-        } catch (Exception e) {
-            // 토큰 파싱 오류 등이 발생해도 조용히 통과
-            log.debug(
-                    "JWT 토큰 처리 중 오류 발생, Spring Security 권한 검증으로 위임: {} - {}", request.getRequestURI(), e.getMessage());
         }
 
         filterChain.doFilter(request, response);
     }
 
+    private void record(HttpServletRequest request, ErrorStatus status, RuntimeException e) {
+        log.info("JWT 인증 실패({}): {} - {}", status.name(), request.getRequestURI(), e.getMessage());
+        JwtAuthenticationFailure.record(request, status);
+    }
+
     private Authentication getAuthentication(String accessToken) {
-        // JWT 토큰에서 Claims 추출
-        final Claims claims = jwtService.getClaimsFromToken(accessToken);
+        final Claims claims = jwtProvider.parseToken(accessToken);
+
+        // refresh 토큰을 access 쿠키에 실어 보내는 우회를 막는다
+        if (!"access".equals(claims.get("type", String.class))) {
+            throw new IllegalArgumentException("access 타입 토큰이 아닙니다");
+        }
 
         Long memberId = Long.valueOf(claims.getSubject());
         String handle = claims.get("handle", String.class);
