@@ -7,6 +7,7 @@ import com.hiarc.hiarc.global.security.oauth2.CookieOAuth2AuthorizationRequestRe
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2AuthorizationRequestResolver;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2SuccessHandler;
 import com.hiarc.hiarc.global.security.oauth2.CustomOidcUserService;
+import jakarta.servlet.DispatcherType;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -70,6 +71,13 @@ public class WebSecurityConfig {
                                         // STATELESS 세션이라 기본 세션 저장소를 쓸 수 없다 — PKCE code_verifier·state 를 쿠키로 보존한다.
                                         .authorizationRequestRepository(cookieAuthorizationRequestRepository)))
                 .authorizeHttpRequests(authorize -> authorize
+                        // 에러 디스패치(/error 포워드) 허용. JwtAuthenticationFilter 는 OncePerRequestFilter
+                        // 기본값대로 ERROR 디스패치를 건너뛰어 컨텍스트가 항상 비므로, 여기서 막으면 모든
+                        // 미처리 에러(404·500 등)가 인증 여부와 무관하게 401 로 둔갑한다. REQUEST 디스패치로
+                        // /error 를 직접 치는 경우는 이 매처에 걸리지 않아 anyRequest 규칙을 그대로 따른다.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR)
+                        .permitAll()
+
                         // OPTIONS 요청 명시적 허용 (CORS preflight)
                         .requestMatchers(HttpMethod.OPTIONS, "/**")
                         .permitAll()
