@@ -17,7 +17,7 @@
 ```
 [15분마다]  refreshRatings()
             ├─ refreshTiers()   GET /users?handles=      (핸들 200명씩 분할)
-            │                   → RatingV2.tier/division 갱신
+            │                   → RatingV2.tier 갱신 (division 은 시즌 중 동결 — 아래)
             └─ refreshScores()  POST /users/solved-stats (커서가 같은 회원끼리 그룹)
                                 → Σ tierRating × solved 를 점수로 반영, 커서 전진
 ```
@@ -28,6 +28,12 @@
 | `refreshTiers()` | (위에서 호출) | 티어 배치 조회 후 `RatingV2ScoreService.updateTier` |
 | `refreshScores()` | (위에서 호출) | 커서 그룹별 구간 조회 후 `RatingV2ScoreService.applySolvedStats` |
 | `resetDailyStatus()` | cron `0 0 6 * * *` | 일일 점수·스트릭 초기화 — JPQL 벌크 연산 (`RatingV2Repository.resetAllDailyScoreAndStreak`) |
+
+### 디비전 동결 (시즌 중)
+
+티어는 언제든 갱신되지만 **`RatingV2.division`은 시즌 중에는 바뀌지 않습니다.** `RatingV2ScoreService.updateTier`가 시즌 진행 중이면 디비전을 시즌 스냅샷(`SeasonScoreV2.division`)에 동결하고, 시즌이 끝나면 다음 틱부터 티어 기준(`Tier.toDivision()`)으로 따라잡습니다.
+
+시즌 스냅샷 확정은 **티어 갱신 경로에서만** 합니다 — 방금 관측한 티어라 믿을 수 있기 때문입니다. 점수 반영 경로는 티어 배치가 실패한 틱에 낡은 티어를 들고 있을 수 있어, 거기서 확정하면 잘못된 디비전이 영구히 굳습니다. 확정 전(디비전 `null`) 구간은 다음 성공 티어 틱까지 디비전 랭킹에서 잠시 빠집니다. 한 번 확정된 스냅샷은 `SeasonScoreV2.updateDivision`이 엔티티 수준에서 덮어쓰기를 막습니다.
 
 ### 왜 큐를 없앴나
 
