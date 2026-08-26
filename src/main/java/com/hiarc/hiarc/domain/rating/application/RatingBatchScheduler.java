@@ -226,9 +226,10 @@ public class RatingBatchScheduler {
     /**
      * 한 그룹(= 커서가 같은 회원들)의 구간을 순서대로 조회해 반영한다.
      *
-     * <p><b>실패한 회원은 그 그룹의 남은 구간에서도 제외한다.</b> 구간이 여러 개일 때, 1일차에 빠진 회원을 2일차에 반영하면 커서가 2일차 끝으로
-     * 전진해 <b>1일차가 영구히 건너뛰어진다</b>. 점수가 조용히 사라지는 경로라 반드시 막아야 한다. 제외된 회원은 커서가 그대로라 다음 틱에 처음부터
-     * 다시 시도된다.
+     * <p><b>실패한 회원은 그 그룹의 남은 구간에서도 제외한다 — 요청 명단에서도 뺀다.</b> 구간이 여러 개일 때, 1일차에 빠진 회원을 2일차에 반영하면
+     * 커서가 2일차 끝으로 전진해 <b>1일차가 영구히 건너뛰어진다</b>. 점수가 조용히 사라지는 경로라 반드시 막아야 한다. 요청 명단에서 빼는 이유는
+     * 낭비다 — LinearSolve 가 모르는 핸들을 계속 실으면 남은 구간 수만큼 같은 미확인 경고와 호출이 반복된다(커서 null 회원이면 틱마다 백필 상한
+     * 7일치 전부). 전원이 빠지면 남은 구간은 조회하지 않는다. 제외된 회원은 커서가 그대로라 다음 틱에 처음부터 다시 시도된다.
      */
     private void refreshScoreGroup(
             List<String> handles,
@@ -246,28 +247,29 @@ public class RatingBatchScheduler {
         }
 
         Set<String> stalled = new HashSet<>();
-        for (Window window : windows) {
+        for (int i = 0; i < windows.size(); i++) {
+            List<String> active =
+                    handles.stream().filter(handle -> !stalled.contains(handle)).toList();
+            if (active.isEmpty()) {
+                log.info("레이팅 점수 배치: 그룹 전원이 제외되어 남은 구간 {}개를 건너뛴다.", windows.size() - i);
+                return;
+            }
+
+            Window window = windows.get(i);
             SolvedStatsResult result;
             try {
-                result = partnerService.fetchSolvedStats(handles, window.from(), window.to());
+                result = partnerService.fetchSolvedStats(active, window.from(), window.to());
             } catch (RuntimeException e) {
                 // 그룹 전체의 커서를 그대로 둔다 — 명세 §4.2 가 재조회 시 값 불변을 보장하므로 재시도가 안전하다.
                 log.error(
-                        "레이팅 점수 배치: {}명 그룹 구간 [{}, {}) 조회 실패. 커서를 유지한다.",
-                        handles.size(),
-                        window.from(),
-                        window.to(),
-                        e);
+                        "레이팅 점수 배치: {}명 그룹 구간 [{}, {}) 조회 실패. 커서를 유지한다.", active.size(), window.from(), window.to(), e);
                 return;
             }
 
             Map<String, UserSolvedStats> users = normalizeKeys(result.users());
             Set<String> missing = normalizeAll(result.missingHandles());
 
-            for (String handle : handles) {
-                if (stalled.contains(handle)) {
-                    continue;
-                }
+            for (String handle : active) {
                 if (missing.contains(handle)) {
                     // 커서를 전진시키지 않는다. 이 구간을 건너뛰면 그 기간의 풀이가 영영 반영되지 않는다.
                     log.warn("레이팅 점수 배치: LinearSolve 가 모르는 핸들이라 커서를 유지한다. handle={}", handle);
