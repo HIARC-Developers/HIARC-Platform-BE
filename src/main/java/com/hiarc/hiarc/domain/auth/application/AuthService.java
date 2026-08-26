@@ -48,8 +48,7 @@ public class AuthService {
                 .getCurrentRecruitingSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS));
 
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
 
         Member currentMember = memberRepository
                 .findById(currentMemberId)
@@ -125,8 +124,7 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public MyInfoResponse getMyInfo() {
-        Member currentMember =
-                memberUtil.getCurrentMember().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Member currentMember = memberUtil.getCurrentMemberOrThrow();
 
         // 승인 알림은 현재 학기(IN_PROGRESS)가 아니라 모집 중 학기 행에 붙을 수 있어(#181) 학기 스코프 없이 조회하고,
         // 표시 여부는 도메인 술어가 판정한다. 복수 행이면 최신 학기 것을 보여준다.

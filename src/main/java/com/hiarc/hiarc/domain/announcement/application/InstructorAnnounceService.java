@@ -37,8 +37,7 @@ public class InstructorAnnounceService {
     @Transactional
     public PresignedUrlResponse generatePresignedUrl(Long studyId, String contentType) {
         // 스터디 강사 권한 검증
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
         Member author = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -139,8 +138,7 @@ public class InstructorAnnounceService {
     }
 
     private void validateStudyAdminOrInstructor(Long studyId) {
-        Long currentMemberId =
-                memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
         Member author = memberRepository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));

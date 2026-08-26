@@ -50,7 +50,7 @@ class SignupDraftServiceTest {
     @BeforeEach
     void setUp() {
         service = new SignupDraftService(signupDraftRedisService, memberUtil, objectMapper);
-        given(memberUtil.getCurrentMemberId()).willReturn(Optional.of(MEMBER_ID));
+        given(memberUtil.getCurrentMemberIdOrThrow()).willReturn(MEMBER_ID);
     }
 
     private SignupDraftRequest partialDraft() {
@@ -115,7 +115,7 @@ class SignupDraftServiceTest {
     @Test
     @DisplayName("로그인 정보가 없으면 JWT_TOKEN_MISSING")
     void requiresAuthentication() {
-        given(memberUtil.getCurrentMemberId()).willReturn(Optional.empty());
+        given(memberUtil.getCurrentMemberIdOrThrow()).willThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
 
         assertThatThrownBy(() -> service.find())
                 .isInstanceOf(GeneralException.class)

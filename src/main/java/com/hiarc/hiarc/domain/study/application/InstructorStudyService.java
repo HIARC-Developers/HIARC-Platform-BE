@@ -211,7 +211,7 @@ public class InstructorStudyService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void updateStudyIntroduction(Long studyId, UpdateIntroductionRequest request) {
-        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+        Long memberId = memberUtil.getCurrentMemberIdOrThrow();
         Study study = studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
         study.updateIntroduction(request.introduction());
@@ -220,7 +220,7 @@ public class InstructorStudyService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void createOrUpdateAssignment(Long studyId, Integer round, CreateAssignmentRequest request) {
-        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+        Long memberId = memberUtil.getCurrentMemberIdOrThrow();
         Study study = studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 
         // Lecture를 찾아서 Assignment를 업데이트
@@ -268,7 +268,7 @@ public class InstructorStudyService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public AttendanceCodeResponse getAttendanceCode(Long studyId, Integer round) {
-        Long memberId = memberUtil.getCurrentMemberId().orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
+        Long memberId = memberUtil.getCurrentMemberIdOrThrow();
 
         Study study = studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.FORBIDDEN));
 

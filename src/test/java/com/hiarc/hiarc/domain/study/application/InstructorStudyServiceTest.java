@@ -207,7 +207,7 @@ class InstructorStudyServiceTest {
         @DisplayName("강의가 없으면 STUDY_LECTURE_NOT_ASSIGNED")
         void lectureNotAssigned() {
             Study study = StudyFixture.recruiting();
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(lectureRepository.findByStudyAndRound(study, ROUND)).thenReturn(Optional.empty());
 
@@ -222,7 +222,7 @@ class InstructorStudyServiceTest {
         void createsWhenAbsent() {
             Study study = StudyFixture.recruiting();
             Lecture lecture = lecture();
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(lectureRepository.findByStudyAndRound(study, ROUND)).thenReturn(Optional.of(lecture));
 
@@ -250,7 +250,7 @@ class InstructorStudyServiceTest {
             Assignment existing = AssignmentFixture.create();
             lecture.updateAssignment(existing);
             String newUrl = "https://linearsolve.example/team/events?assignment=new-assignment-id";
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(lectureRepository.findByStudyAndRound(study, ROUND)).thenReturn(Optional.of(lecture));
 
@@ -272,7 +272,7 @@ class InstructorStudyServiceTest {
             Lecture lecture = lecture();
             Assignment existing = AssignmentFixture.create();
             lecture.updateAssignment(existing);
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(lectureRepository.findByStudyAndRound(study, ROUND)).thenReturn(Optional.of(lecture));
 
@@ -304,7 +304,7 @@ class InstructorStudyServiceTest {
             Lecture lecture = lecture();
             Assignment locked = AssignmentFixture.locked();
             lecture.updateAssignment(locked);
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(lectureRepository.findByStudyAndRound(study, ROUND)).thenReturn(Optional.of(lecture));
 
@@ -325,7 +325,7 @@ class InstructorStudyServiceTest {
             Lecture lecture = lecture();
             Assignment locked = AssignmentFixture.locked();
             lecture.updateAssignment(locked);
-            when(memberUtil.getCurrentMemberId()).thenReturn(Optional.of(1L));
+            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(lectureRepository.findByStudyAndRound(study, ROUND)).thenReturn(Optional.of(lecture));
 
