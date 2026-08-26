@@ -160,18 +160,36 @@ public class SemesterMember extends BaseEntity {
         this.adminStartedAt = adminRole != AdminRole.NONE ? LocalDate.now() : null;
     }
 
-    public void readApprovedNotification() {
-        LocalDate now = LocalDate.now();
-        if (this.semester.getRecruitment() == null) {
-            this.hasApprovedNotification = false;
-            return;
+    /**
+     * 승인 알림 표시 여부. 현재 학기 행은 플래그만 보고, 그 외(모집 중·미래 학기) 행은 모집 마감 +3일 이내에만 노출한다 — 학기 무관 조회로
+     * 넓어진 범위에서 과거 학기의 읽지 않은 플래그가 되살아나지 않게 하는 안전장치를 겸한다.
+     */
+    public boolean isApprovedNotificationVisible(Long currentSemesterId) {
+        if (!Boolean.TRUE.equals(this.hasApprovedNotification)) {
+            return false;
         }
-        LocalDate expireDate =
-                this.semester.getRecruitment().getDateRange().getEndDate().plusDays(3);
-        if (now.isAfter(expireDate)) {
+        if (currentSemesterId != null && currentSemesterId.equals(this.semester.getId())) {
+            return true;
+        }
+        return !isApprovedNotificationExpired();
+    }
+
+    public void readApprovedNotification() {
+        if (isApprovedNotificationExpired()) {
             this.hasApprovedNotification = false;
         }
         // 모집 마감일 + 3일 이전일 경우, 알림 읽어도 삭제되지 않음.
+    }
+
+    /** 모집 정보가 없거나 모집 마감 +3일이 지났으면 승인 알림은 만료로 본다. */
+    private boolean isApprovedNotificationExpired() {
+        SemesterRecruitment recruitment = this.semester.getRecruitment();
+        if (recruitment == null
+                || recruitment.getDateRange() == null
+                || recruitment.getDateRange().getEndDate() == null) {
+            return true;
+        }
+        return LocalDate.now().isAfter(recruitment.getDateRange().getEndDate().plusDays(3));
     }
 
     public static SemesterMember createAdminSemesterMember(Semester semester, Member member, AdminRole adminRole) {
