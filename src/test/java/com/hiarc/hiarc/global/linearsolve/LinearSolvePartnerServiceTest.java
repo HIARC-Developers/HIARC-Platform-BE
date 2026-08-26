@@ -18,6 +18,7 @@ import com.hiarc.hiarc.global.linearsolve.api.LinearSolveUserApi;
 import com.hiarc.hiarc.global.linearsolve.dto.JoinTeamRequest;
 import com.hiarc.hiarc.global.linearsolve.dto.JoinTeamResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerTierDto;
+import com.hiarc.hiarc.global.linearsolve.dto.PartnerUserListResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerUserResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.ScoreboardProblem;
 import com.hiarc.hiarc.global.linearsolve.dto.ScoreboardResponse;
@@ -171,12 +172,37 @@ class LinearSolvePartnerServiceTest {
     @DisplayName("다건 티어 조회는 핸들을 쉼표로 이어 붙여 넘긴다")
     void joinsHandlesForBatchTier() {
         given(userApi.getUsers(anyString()))
-                .willReturn(new com.hiarc.hiarc.global.linearsolve.dto.PartnerUserListResponse(List.of(
-                        new PartnerUserResponse("gildong", new PartnerTierDto(13, "Gold III", 1742), 320, TO))));
+                .willReturn(new PartnerUserListResponse(
+                        Map.of(
+                                "gildong",
+                                new PartnerUserResponse("gildong", new PartnerTierDto(13, "Gold III", 1742), 320, TO)),
+                        List.of()));
 
         service().fetchTiers(List.of("gildong", "chulsoo"));
 
         verify(userApi).getUsers("gildong,chulsoo");
+    }
+
+    @Test
+    @DisplayName("다건 티어 조회의 미확인 핸들은 실패가 아니다 — 아는 사용자만 돌려준다")
+    void surfacesMissingHandlesInBatchTier() {
+        PartnerUserResponse known =
+                new PartnerUserResponse("gildong", new PartnerTierDto(13, "Gold III", 1742), 320, TO);
+        given(userApi.getUsers(anyString()))
+                .willReturn(new PartnerUserListResponse(Map.of("gildong", known), List.of("chulsoo")));
+
+        assertThat(service().fetchTiers(List.of("gildong", "chulsoo"))).containsExactly(known);
+    }
+
+    @Test
+    @DisplayName("users 가 없는 다건 티어 응답은 스키마 불일치로 즉시 드러낸다")
+    void rejectsBatchTierWithoutUsers() {
+        given(userApi.getUsers(anyString())).willReturn(new PartnerUserListResponse(null, List.of()));
+
+        assertThatThrownBy(() -> service().fetchTiers(List.of("gildong")))
+                .isInstanceOf(GeneralException.class)
+                .extracting(e -> ((GeneralException) e).getCode())
+                .isEqualTo(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH);
     }
 
     // --- 스코어보드 --------------------------------------------------------------

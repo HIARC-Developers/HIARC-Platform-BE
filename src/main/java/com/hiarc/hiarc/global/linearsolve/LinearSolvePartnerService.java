@@ -77,14 +77,23 @@ public class LinearSolvePartnerService {
      *
      * <p>분할 병합을 하지 않는다 — 티어는 {@code solved-stats} 와 달리 배치 크기를 넘길 일이 드물고, 조용히 여러 번 호출하는 것보다 명단이 너무 크다는
      * 사실을 드러내는 편이 낫다.
+     *
+     * <p>응답 봉투는 {@code solved-stats} 와 같다(2026-08-26 실측, 이슈 #189). 미확인 핸들은 요청 실패가 아니라
+     * {@code missing_handles} 로 내려오므로 예외로 만들지 않고 경고로 드러낸다 — §3.4 의 스킵 정책과 같은 태도다.
      */
     public List<PartnerUserResponse> fetchTiers(List<String> handles) {
         requestGuard.validateHandleCount(handles);
         PartnerUserListResponse response = userApi.getUsers(String.join(",", handles));
-        if (response == null || response.results() == null) {
-            throw schemaMismatch("GET /users/ 응답에 results 가 없다");
+        if (response == null || response.users() == null) {
+            throw schemaMismatch("GET /users/ 응답에 users 가 없다");
         }
-        return response.results().stream().map(this::validateUser).toList();
+        if (!CollectionUtils.isEmpty(response.missingHandles())) {
+            log.warn(
+                    "LinearSolve 티어 조회 미확인 핸들 {}건: {}",
+                    response.missingHandles().size(),
+                    response.missingHandles());
+        }
+        return response.users().values().stream().map(this::validateUser).toList();
     }
 
     /**
