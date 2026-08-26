@@ -236,7 +236,7 @@ class MemberUtilTest {
         }
 
         @Test
-        @DisplayName("REGULAR이지만 강사가 아니면 ACCESS_DENIED")
+        @DisplayName("REGULAR이지만 강사가 아니면 FORBIDDEN")
         void regularNotInstructor_denied() {
             Member member = MemberFixture.regular(1L);
             Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
@@ -244,11 +244,11 @@ class MemberUtilTest {
             assertThatThrownBy(() -> memberUtil.validateStudyAdmin(member, study))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.ACCESS_DENIED);
+                    .isEqualTo(ErrorStatus.FORBIDDEN);
         }
 
         @Test
-        @DisplayName("ADMIN도 REGULAR도 아니면 ACCESS_DENIED")
+        @DisplayName("ADMIN도 REGULAR도 아니면 FORBIDDEN")
         void associate_denied() {
             Member associate = MemberFixture.guest(1L); // GUEST (ADMIN/REGULAR 아님)
             Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
@@ -256,7 +256,7 @@ class MemberUtilTest {
             assertThatThrownBy(() -> memberUtil.validateStudyAdmin(associate, study))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.ACCESS_DENIED);
+                    .isEqualTo(ErrorStatus.FORBIDDEN);
         }
     }
 
@@ -272,12 +272,12 @@ class MemberUtilTest {
         }
 
         @Test
-        @DisplayName("ADMIN이 아니면 ACCESS_DENIED")
+        @DisplayName("ADMIN이 아니면 FORBIDDEN")
         void notAdmin_denied() {
             assertThatThrownBy(() -> memberUtil.validateAdmin(MemberFixture.regular(1L)))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.ACCESS_DENIED);
+                    .isEqualTo(ErrorStatus.FORBIDDEN);
         }
     }
 }

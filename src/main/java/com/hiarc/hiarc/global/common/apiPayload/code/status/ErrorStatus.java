@@ -17,7 +17,7 @@ public enum ErrorStatus implements BaseErrorCode {
     FORBIDDEN(HttpStatus.FORBIDDEN, "COMMON403", "접근 권한이 없습니다"),
 
     // 인증 관련
-    INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4001", "유효하지 않은 redis 토큰입니다."),
+    INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4001", "유효하지 않은 리프레시 토큰입니다."),
     INVALID_ACCESS_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4002", "유효하지 않은 액세스 토큰입니다."),
     EXPIRED_ACCESS_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4003", "만료된 액세스 토큰입니다."),
     EXPIRED_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4004", "만료된 리프레시 토큰입니다."),
@@ -139,11 +139,8 @@ public enum ErrorStatus implements BaseErrorCode {
     // 공통 에러 (RuntimeException 대체용)
     RECRUITMENT_APPLICANT_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMON4007", "신청한 회원이 아닙니다."),
     CURRENT_SEMESTER_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMON4008", "현재 진행중인 학기가 없습니다."),
-    ACCESS_DENIED(HttpStatus.FORBIDDEN, "COMMON4009", "접근 권한이 없습니다."),
     INVALID_MEMBER_INFO(HttpStatus.BAD_REQUEST, "COMMON4010", "자기소개는 42자를 초과할 수 없습니다."),
     CSV_WRITE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON4011", "CSV 파일 작성 중 오류가 발생했습니다."),
-    INVALID_JWT_TOKEN(HttpStatus.UNAUTHORIZED, "COMMON4012", "유효하지 않은 JWT 토큰입니다."),
-    JWT_TOKEN_MISSING_FROM_COOKIE(HttpStatus.UNAUTHORIZED, "COMMON4013", "쿠키에서 JWT 토큰을 찾을 수 없습니다."),
 
     // 과제 URL 관련 에러
     // BOJ4001~4003(핸들 미존재·홍익대 소속 없음·핸들 중복)은 solved.ac 소속 검증과 함께 제거됐다.

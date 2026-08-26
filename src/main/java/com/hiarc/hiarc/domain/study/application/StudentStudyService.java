@@ -191,7 +191,7 @@ public class StudentStudyService {
         boolean isAdmin = member.getMemberRole() == MemberRole.ADMIN;
 
         if (!announcement.getIsPublic() && !isInstructor && !isAdmin) {
-            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
+            throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
 
         // 4. 스터디 참여자라면 접근 가능

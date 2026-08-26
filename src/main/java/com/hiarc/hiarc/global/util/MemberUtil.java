@@ -83,10 +83,10 @@ public class MemberUtil {
 
         if (member.getMemberRole() != ADMIN) {
             if (member.getMemberRole() != REGULAR) {
-                throw new GeneralException(ErrorStatus.ACCESS_DENIED);
+                throw new GeneralException(ErrorStatus.FORBIDDEN);
             }
             if (!study.getInstructor().equals(member)) {
-                throw new GeneralException(ErrorStatus.ACCESS_DENIED);
+                throw new GeneralException(ErrorStatus.FORBIDDEN);
             }
         }
     }
@@ -97,7 +97,7 @@ public class MemberUtil {
             throw JwtAuthenticationFailure.unauthorized();
         }
         if (member.getMemberRole() != ADMIN) {
-            throw new GeneralException(ErrorStatus.ACCESS_DENIED);
+            throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
     }
 }
