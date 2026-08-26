@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
+import com.hiarc.hiarc.domain.common.vo.time.DateRange;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Grade;
@@ -18,6 +19,7 @@ import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
@@ -28,6 +30,7 @@ import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.SemesterFixture;
 import jakarta.servlet.http.HttpServletResponse;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -281,6 +284,89 @@ class AuthServiceTest {
             // 기존 Member 행을 그대로 재사용하고, 새 학기 SemesterMember 만 추가한다.
             verify(semesterMemberRepository).save(org.mockito.ArgumentMatchers.any(SemesterMember.class));
             assertThat(returning.getIsSignupCompleted()).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("getMyInfo() 승인 알림 — 학기 스코프 없이 조회하고 표시 술어로 판정 (#181)")
+    class GetMyInfo {
+
+        private static final LocalDate TODAY = LocalDate.now();
+
+        @Test
+        @DisplayName("현재 학기(2026-1) 중 모집 학기(2026-2)에서 승인되면 그 학기 알림이 표시된다")
+        void showsNotificationOfRecruitingSemester() {
+            Member member = MemberFixture.regular(1L);
+            Semester current = SemesterFixture.inProgress(1L, 2026, SemesterType.FIRST);
+            Semester recruiting = SemesterFixture.recruitingNow(2L, 2026, SemesterType.SECOND);
+            SemesterMember approved = SemesterMember.createApprovedSemesterMember(recruiting, member);
+
+            when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
+            when(semesterMemberRepository.findByMemberAndHasApprovedNotificationTrue(member))
+                    .thenReturn(List.of(approved));
+
+            var myInfo = authService.getMyInfo();
+
+            assertThat(myInfo.approvedNotification()).isNotNull();
+            assertThat(myInfo.approvedNotification().semesterId()).isEqualTo(2L);
+        }
+
+        @Test
+        @DisplayName("표시 가능한 행이 여럿이면 최신 학기 알림을 보여준다")
+        void picksLatestSemesterAmongVisibleRows() {
+            Member member = MemberFixture.regular(1L);
+            Semester current = SemesterFixture.inProgress(1L, 2026, SemesterType.FIRST);
+            Semester recruiting = SemesterFixture.recruitingNow(2L, 2026, SemesterType.SECOND);
+            SemesterMember currentRow = SemesterMember.createApprovedSemesterMember(current, member);
+            SemesterMember recruitingRow = SemesterMember.createApprovedSemesterMember(recruiting, member);
+
+            when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
+            when(semesterMemberRepository.findByMemberAndHasApprovedNotificationTrue(member))
+                    .thenReturn(List.of(currentRow, recruitingRow));
+
+            var myInfo = authService.getMyInfo();
+
+            assertThat(myInfo.approvedNotification().semesterId()).isEqualTo(2L);
+        }
+
+        @Test
+        @DisplayName("과거 학기의 읽지 않은 알림만 있으면 표시하지 않는다")
+        void hidesStalePastSemesterNotification() {
+            Member member = MemberFixture.regular(1L);
+            Semester current = SemesterFixture.inProgress(1L, 2026, SemesterType.FIRST);
+            Semester past = SemesterFixture.closed(3L);
+            past.updateRecruitment(SemesterRecruitment.createSemesterRecruitment(
+                    new DateRange(TODAY.minusDays(14), TODAY.minusDays(4))));
+            SemesterMember staleRow = SemesterMember.createApprovedSemesterMember(past, member);
+
+            when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
+            when(semesterMemberRepository.findByMemberAndHasApprovedNotificationTrue(member))
+                    .thenReturn(List.of(staleRow));
+
+            var myInfo = authService.getMyInfo();
+
+            assertThat(myInfo.approvedNotification()).isNull();
+        }
+
+        @Test
+        @DisplayName("현재 학기가 없어도 모집 학기 알림은 표시된다")
+        void showsNotificationWithoutCurrentSemester() {
+            Member member = MemberFixture.regular(1L);
+            Semester recruiting = SemesterFixture.recruitingNow(2L, 2026, SemesterType.SECOND);
+            SemesterMember approved = SemesterMember.createApprovedSemesterMember(recruiting, member);
+
+            when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
+            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
+            when(semesterMemberRepository.findByMemberAndHasApprovedNotificationTrue(member))
+                    .thenReturn(List.of(approved));
+
+            var myInfo = authService.getMyInfo();
+
+            assertThat(myInfo.approvedNotification()).isNotNull();
+            assertThat(myInfo.approvedNotification().semesterId()).isEqualTo(2L);
         }
     }
 
