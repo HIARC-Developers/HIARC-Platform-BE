@@ -22,11 +22,15 @@ public record MyInfoResponse(
         boolean hasSignupDraft,
         ApprovedNotificationDto approvedNotification) {
 
-    public static MyInfoResponse of(Member member, SemesterMember semesterMember, boolean hasSignupDraft) {
+    /**
+     * @param notificationTarget 승인 알림 표시 대상 행. 현재 학기가 아니라 모집 중 학기의 행일 수 있으며, 알림 판정에만 쓰인다 — 등급·역할은
+     *     {@code member} 에서 온다.
+     */
+    public static MyInfoResponse of(Member member, SemesterMember notificationTarget, boolean hasSignupDraft) {
 
-        boolean showApprovedNotification = semesterMember != null
-                && semesterMember.getHasApprovedNotification() != null
-                && semesterMember.getHasApprovedNotification();
+        boolean showApprovedNotification = notificationTarget != null
+                && notificationTarget.getHasApprovedNotification() != null
+                && notificationTarget.getHasApprovedNotification();
 
         return new MyInfoResponse(
                 member.getId(),
@@ -36,6 +40,6 @@ public record MyInfoResponse(
                 member.getEmailVerifiedAt() == null,
                 Boolean.TRUE.equals(member.getIsSignupCompleted()),
                 hasSignupDraft,
-                showApprovedNotification ? ApprovedNotificationDto.from(semesterMember.getSemester()) : null);
+                showApprovedNotification ? ApprovedNotificationDto.from(notificationTarget.getSemester()) : null);
     }
 }

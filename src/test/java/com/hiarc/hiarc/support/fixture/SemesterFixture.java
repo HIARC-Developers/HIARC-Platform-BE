@@ -28,6 +28,11 @@ public final class SemesterFixture {
         return base(id, ActiveStatus.IN_PROGRESS, SemesterRecruitment.createEmptySemesterRecruitment());
     }
 
+    /** 진행중 학기 — 학기 연도·구분 지정. 학기 시작일 비교가 필요한 테스트용. */
+    public static Semester inProgress(Long id, int year, SemesterType type) {
+        return base(id, year, type, ActiveStatus.IN_PROGRESS, SemesterRecruitment.createEmptySemesterRecruitment());
+    }
+
     /** 준비중 학기. */
     public static Semester preparing() {
         return preparing(null);
@@ -57,9 +62,26 @@ public final class SemesterFixture {
         return base(id, ActiveStatus.RECRUITING, SemesterRecruitment.createSemesterRecruitment(recruitingRange));
     }
 
+    /** 현재 모집중인 학기 — 학기 연도·구분 지정 (모집 기간 = 어제~일주일 뒤). */
+    public static Semester recruitingNow(Long id, int year, SemesterType type) {
+        DateRange recruitingRange =
+                new DateRange(LocalDate.now().minusDays(1), LocalDate.now().plusDays(7));
+        return base(
+                id,
+                year,
+                type,
+                ActiveStatus.RECRUITING,
+                SemesterRecruitment.createSemesterRecruitment(recruitingRange));
+    }
+
     private static Semester base(Long id, ActiveStatus status, SemesterRecruitment recruitment) {
-        Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
-        semester.update(2025, SemesterType.FIRST, status);
+        return base(id, 2025, SemesterType.FIRST, status, recruitment);
+    }
+
+    private static Semester base(
+            Long id, int year, SemesterType type, ActiveStatus status, SemesterRecruitment recruitment) {
+        Semester semester = Semester.createSemester(year, type);
+        semester.update(year, type, status);
         semester.updateRecruitment(recruitment);
         if (id != null) {
             ReflectionTestUtils.setField(semester, "id", id);

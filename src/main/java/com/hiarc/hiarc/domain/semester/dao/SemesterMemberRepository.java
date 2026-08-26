@@ -68,4 +68,6 @@ public interface SemesterMemberRepository extends JpaRepository<SemesterMember, 
     List<SemesterMember> findBySemesterAndAdminRoleNone(@Param("semester") Semester semester);
 
     List<SemesterMember> findByMember(Member member);
+
+    List<SemesterMember> findByMemberAndHasApprovedNotificationTrue(Member member);
 }
