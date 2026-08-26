@@ -61,7 +61,7 @@ public class RatingV2ScoreService {
         int scoreDiff = SolvedStatsScorer.score(stats);
         if (scoreDiff > 0) {
             scoreDiff = applyEventMultiplierAndScore(semesterMember, scoreDiff);
-            applySeasonScore(semesterMember, rating, scoreDiff);
+            applySeasonScore(semesterMember, scoreDiff);
             rating.increaseScore(scoreDiff);
         }
 
@@ -69,26 +69,35 @@ public class RatingV2ScoreService {
     }
 
     /**
-     * 티어를 갱신하고, 시즌 디비전 스냅샷이 아직 없으면 이번 관측으로 확정한다.
+     * 티어를 갱신하고, 시즌 중이면 디비전을 시즌 스냅샷에 동결한다.
      *
      * <p>구 코드는 생애 1회 래치로 "첫 관측" 을 판정했다. 래치가 커서로 대체되면서 남은 유일한 용도가 이 디비전 스냅샷 시점인데, v2 는
-     * <b>{@code SeasonScoreV2.division} 이 아직 비어 있는가</b> 로 판정한다.
+     * <b>{@code SeasonScoreV2.division} 이 아직 비어 있는가</b> 로 판정한다 ({@link SeasonScoreV2#updateDivision} 이
+     * 확정 후 호출을 무시한다).
      *
      * <p>"행이 아직 없는가" 가 아니라 "디비전이 아직 비었는가" 인 이유: 관리자 일괄 생성(시즌 개설 시)이 티어 관측보다 먼저 일어날 수 있다. 행 존재로
      * 판정하면 그렇게 미리 만들어진 행은 디비전이 영원히 {@code null} 로 남아 <b>디비전 랭킹에서 통째로 빠진다</b>. 구 코드도 일괄 생성 직후 첫
      * 관측이 디비전을 채웠다 — 같은 결과다.
      *
-     * <p>한 번 채워진 디비전은 덮어쓰지 않는다. 시즌 시작 시점 스냅샷이라는 불변 조건이다.
+     * <p>스냅샷 확정은 <b>이 경로에서만</b> 한다 — 여기의 {@code tier} 는 방금 관측한 값이라 믿을 수 있다. 점수 반영 경로의
+     * {@code rating.getTier()} 는 티어 갱신이 실패한 틱에는 낡은 값이라, 거기서 확정하면 잘못된 디비전이 영구히 굳는다.
+     *
+     * <p>시즌 중에는 {@code RatingV2.division} 도 스냅샷 값으로 동결한다 — 티어는 언제든 바뀌지만 디비전은 시즌 동안 바뀌면 안 된다.
+     * 시즌이 끝나면 다음 틱부터 티어 기준으로 따라잡는다.
      */
     @Transactional
     public void updateTier(SemesterMember semesterMember, Tier tier) {
         RatingV2 rating = findRating(semesterMember);
+        Season currentSeason = ratingQueryService.getCurrentSeason().orElse(null);
 
-        ratingQueryService
-                .getCurrentSeason()
-                .ifPresent(season -> seasonScoreWithDivision(season, semesterMember, tier));
+        if (currentSeason == null) {
+            rating.updateTierAndDivision(tier);
+            return;
+        }
 
-        rating.updateTierAndDivision(tier);
+        SeasonScoreV2 seasonScore = seasonScore(currentSeason, semesterMember);
+        seasonScore.updateDivision(tier);
+        rating.updateTierWithFrozenDivision(tier, seasonScore.getDivision());
     }
 
     private RatingV2 findRating(SemesterMember semesterMember) {
@@ -116,25 +125,18 @@ public class RatingV2ScoreService {
         return multiplied;
     }
 
-    private void applySeasonScore(SemesterMember semesterMember, RatingV2 rating, int scoreDiff) {
-        ratingQueryService.getCurrentSeason().ifPresent(season -> seasonScoreWithDivision(
-                        season, semesterMember, rating.getTier())
+    private void applySeasonScore(SemesterMember semesterMember, int scoreDiff) {
+        ratingQueryService.getCurrentSeason().ifPresent(season -> seasonScore(season, semesterMember)
                 .increaseScore(scoreDiff));
     }
 
     /**
-     * 시즌 점수를 얻고(없으면 만들고) 디비전이 비어 있으면 채운다.
-     *
-     * @param divisionSource 디비전을 확정할 티어. 점수 반영 경로에서는 회원의 현재 티어를, 티어 갱신 경로에서는 <b>방금 관측한</b> 티어를 준다.
+     * 시즌 점수 행을 얻는다(없으면 만든다). 디비전 확정은 여기서 하지 않는다 — {@link #updateTier} 만 방금 관측한 티어로 확정한다.
+     * 대신 확정 전({@code null}) 구간은 다음 성공 티어 틱까지 디비전 랭킹에서 잠시 빠지는 것을 감수한다.
      */
-    private SeasonScoreV2 seasonScoreWithDivision(Season season, SemesterMember semesterMember, Tier divisionSource) {
-        SeasonScoreV2 seasonScore = seasonScoreV2Repository
+    private SeasonScoreV2 seasonScore(Season season, SemesterMember semesterMember) {
+        return seasonScoreV2Repository
                 .findBySeasonAndSemesterMember(season, semesterMember)
                 .orElseGet(() -> seasonScoreV2Repository.save(SeasonScoreV2.createFor(season, semesterMember)));
-
-        if (seasonScore.getDivision() == null) {
-            seasonScore.updateDivision(divisionSource);
-        }
-        return seasonScore;
     }
 }

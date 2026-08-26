@@ -1,13 +1,16 @@
 package com.hiarc.hiarc.domain.rating.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
+import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.domain.Season;
@@ -49,6 +52,9 @@ class AdminRatingSeasonServiceTest {
 
     @Mock
     private SeasonRepository seasonRepository;
+
+    @Mock
+    private EventRepository eventRepository;
 
     @Mock
     private SemesterMemberRepository semesterMemberRepository;
@@ -255,6 +261,69 @@ class AdminRatingSeasonServiceTest {
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.RATING_SEASON_CLOSED_DATE_UNMODIFIABLE);
+        }
+
+        @Test
+        @DisplayName("시즌 기간을 줄여 소속 이벤트가 밖으로 밀려나면 RATING_SEASON_HAS_EVENT_OUTSIDE")
+        void hasEventOutsideNewRange() {
+            Season preparing = Season.createSeason(
+                    "준비중",
+                    LocalDateTime.now().plusDays(1),
+                    LocalDateTime.now().plusDays(10),
+                    semesterSpanning(
+                            LocalDate.now().minusYears(1), LocalDate.now().plusYears(1)));
+            when(seasonRepository.findById(SEASON_ID)).thenReturn(Optional.of(preparing));
+            when(seasonRepository.existsOverlapExcludeSelf(any(), any(), any(), any()))
+                    .thenReturn(false);
+            when(eventRepository.existsOutsideRange(any(), any(), eq(preparing)))
+                    .thenReturn(true);
+
+            assertThatThrownBy(() -> service.updateRatingSeason(
+                            SEASON_ID,
+                            new RatingSeasonUpdateRequest(
+                                    null, null, LocalDateTime.now().plusDays(5))))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.RATING_SEASON_HAS_EVENT_OUTSIDE);
+        }
+
+        @Test
+        @DisplayName("소속 이벤트가 새 기간 안에 있으면 수정된다")
+        void updatesWhenEventsInsideNewRange() {
+            Season preparing = Season.createSeason(
+                    "준비중",
+                    LocalDateTime.now().plusDays(1),
+                    LocalDateTime.now().plusDays(10),
+                    semesterSpanning(
+                            LocalDate.now().minusYears(1), LocalDate.now().plusYears(1)));
+            LocalDateTime newEnd = LocalDateTime.now().plusDays(5);
+            when(seasonRepository.findById(SEASON_ID)).thenReturn(Optional.of(preparing));
+            when(seasonRepository.existsOverlapExcludeSelf(any(), any(), any(), any()))
+                    .thenReturn(false);
+            when(eventRepository.existsOutsideRange(any(), any(), eq(preparing)))
+                    .thenReturn(false);
+
+            service.updateRatingSeason(SEASON_ID, new RatingSeasonUpdateRequest(null, null, newEnd));
+
+            assertThat(preparing.getDateTimeRange().getEndDateTime()).isEqualTo(newEnd);
+        }
+
+        @Test
+        @DisplayName("설명만 바꾸는 수정은 이벤트 포함 검사를 건너뛴다")
+        void descriptionOnlySkipsEventCheck() {
+            Season preparing = Season.createSeason(
+                    "준비중",
+                    LocalDateTime.now().plusDays(1),
+                    LocalDateTime.now().plusDays(10),
+                    semesterSpanning(
+                            LocalDate.now().minusYears(1), LocalDate.now().plusYears(1)));
+            when(seasonRepository.findById(SEASON_ID)).thenReturn(Optional.of(preparing));
+            when(seasonRepository.existsOverlapExcludeSelf(any(), any(), any(), any()))
+                    .thenReturn(false);
+
+            service.updateRatingSeason(SEASON_ID, new RatingSeasonUpdateRequest("새 설명", null, null));
+
+            verify(eventRepository, never()).existsOutsideRange(any(), any(), any());
         }
 
         @Test

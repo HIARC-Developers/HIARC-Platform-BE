@@ -170,6 +170,7 @@ public enum ErrorStatus implements BaseErrorCode {
     RATING_EVENT_START_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4017", "이벤트 시작일시가 현재 이전일 수 없습니다."),
     RATING_SEASON_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4018", "시즌 종료일시가 현재 이전일 수 없습니다."),
     RATING_EVENT_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4019", "이벤트 종료일시가 현재 이전일 수 없습니다."),
+    RATING_SEASON_HAS_EVENT_OUTSIDE(HttpStatus.BAD_REQUEST, "RATING4020", "시즌 기간은 소속 이벤트 기간을 모두 포함해야 합니다."),
 
     // LinearSolve 파트너 API 관련
     // 외부 시스템 장애는 우리 잘못이 아니므로 502 로 노출한다. 사전 검증 실패(호출 전에 잡히는 것)만 4xx 다.

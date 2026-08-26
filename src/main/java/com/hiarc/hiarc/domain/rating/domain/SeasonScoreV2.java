@@ -30,9 +30,9 @@ public class SeasonScoreV2 {
     /**
      * 아카이빙용 디비전. <b>시즌 시작 시점 스냅샷이며 이후 불변</b>이다(구 {@link SeasonScore} 의 불변 조건을 그대로 유지한다).
      *
-     * <p>생성 시점에는 {@code null} 이고 {@link #updateDivision(Tier)} 로 <b>한 번만</b> 설정한다. 한 번만이라는 것은
-     * <b>호출자의 책임</b>이다 — 여기서 두 번째 호출을 막지 않는 이유는, 관리자 일괄 생성이 티어 관측보다 먼저 일어날 수 있어 "먼저 넣은 값이 곧 옳은 값"
-     * 이라고 단정할 수 없기 때문이다. 구 코드도 일괄 생성 직후 첫 티어 관측이 값을 덮어썼다.
+     * <p>생성 시점에는 {@code null} 이고 {@link #updateDivision(Tier)} 의 <b>첫 호출만</b> 값을 확정한다 — 이후 호출은
+     * 엔티티가 무시한다. 관리자 일괄 생성(시즌 개설 시)은 {@code null} 로 만들어 두고, 방금 관측한 티어를 들고 있는 티어 갱신
+     * 경로({@code RatingV2ScoreService.updateTier})의 첫 호출이 채운다.
      */
     @Enumerated(EnumType.STRING)
     private Division division;
@@ -68,8 +68,14 @@ public class SeasonScoreV2 {
                 .build();
     }
 
-    /** 디비전 판정은 {@link Tier#toDivision()} 한 벌만 쓴다(이슈 1 통합분). */
+    /**
+     * 디비전을 확정한다. <b>이미 확정된 값은 덮어쓰지 않는다</b> — 시즌 시작 시점 스냅샷이라는 불변 조건을 엔티티가 직접 지켜,
+     * 새 호출자가 생겨도 조용히 깨지지 않는다. 디비전 판정은 {@link Tier#toDivision()} 한 벌만 쓴다(이슈 1 통합분).
+     */
     public void updateDivision(Tier tier) {
+        if (this.division != null) {
+            return;
+        }
         this.division = tier.toDivision();
     }
 

@@ -45,6 +45,22 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             @Param("season") Season season,
             @Param("self") Event self);
 
+    /** 시즌 기간 축소 검증용 — 주어진 범위를 벗어나는 소속 이벤트가 있는지 확인한다. */
+    @Query("""
+            SELECT
+                CASE
+                    WHEN COUNT(e) > 0
+                        THEN true
+                        ELSE false
+                END
+            FROM Event e
+            WHERE e.season = :season
+                AND (e.dateTimeRange.startDateTime < :start
+                    OR e.dateTimeRange.endDateTime > :end)
+            """)
+    boolean existsOutsideRange(
+            @Param("start") LocalDateTime start, @Param("end") LocalDateTime end, @Param("season") Season season);
+
     List<Event> findBySeason(Season season);
 
     @Query("""

@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.rating.application;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
+import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.domain.Division;
@@ -31,6 +32,7 @@ public class AdminRatingSeasonService {
 
     private final SemesterRepository semesterRepository;
     private final SeasonRepository seasonRepository;
+    private final EventRepository eventRepository;
     private final SemesterMemberRepository semesterMemberRepository;
     private final SeasonScoreV2Repository seasonScoreV2Repository;
     private final SemesterQueryService semesterQueryService;
@@ -93,6 +95,12 @@ public class AdminRatingSeasonService {
 
         if (seasonRepository.existsOverlapExcludeSelf(seasonStartAt, seasonEndAt, season.getSemester(), season)) {
             throw new GeneralException(ErrorStatus.RATING_SEASON_OVERLAP);
+        }
+
+        // 이벤트 생성/수정은 "이벤트 ⊆ 시즌" 을 강제한다 — 시즌 축소가 그 불변식을 깨고 시즌 밖 이벤트를 만들지 않게 막는다
+        if ((request.seasonStartAt() != null || request.seasonEndAt() != null)
+                && eventRepository.existsOutsideRange(seasonStartAt, seasonEndAt, season)) {
+            throw new GeneralException(ErrorStatus.RATING_SEASON_HAS_EVENT_OUTSIDE);
         }
 
         season.updateSeason(request.description(), seasonStartAt, seasonEndAt);
