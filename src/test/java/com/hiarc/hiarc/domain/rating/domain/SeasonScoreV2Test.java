@@ -52,16 +52,16 @@ class SeasonScoreV2Test {
         }
 
         @Test
-        @DisplayName("두 번째 호출이 값을 덮어쓴다 — 1회 호출은 호출자의 책임이다")
-        void isNotGuardedAgainstSecondCall() {
+        @DisplayName("두 번째 호출은 무시된다 — 시즌 시작 시점 스냅샷은 엔티티가 직접 지킨다")
+        void ignoresSecondCall() {
             SeasonScoreV2 score = SeasonScoreV2.createFor(null, null);
             score.updateDivision(Tier.RUBY_1);
 
             score.updateDivision(Tier.BRONZE_5);
 
             assertThat(score.getDivision())
-                    .as("관리자 일괄 생성이 티어 관측보다 먼저 일어날 수 있어 '먼저 넣은 값이 옳다' 고 단정할 수 없다. 구 코드도 일괄 생성 직후 첫 관측이 덮어썼다")
-                    .isEqualTo(Division.DIV_3);
+                    .as("한 번 확정된 디비전이 새 호출자에 의해 조용히 바뀌면 '디비전은 시즌 중 불변' 이 깨진다")
+                    .isEqualTo(Division.DIV_1);
         }
     }
 
