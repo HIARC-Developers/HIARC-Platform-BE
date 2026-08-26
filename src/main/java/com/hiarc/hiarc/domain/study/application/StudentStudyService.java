@@ -59,7 +59,7 @@ public class StudentStudyService {
         if (!study.getInstructor().equals(member) && member.getMemberRole() != MemberRole.ADMIN) {
             studentRepository
                     .findByMemberAndStudy(member, study)
-                    .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.NOT_APPLIED_STUDY));
         }
 
         Lecture lecture = lectureRepository
@@ -82,7 +82,7 @@ public class StudentStudyService {
 
         Student student = studentRepository
                 .findByMemberAndStudy(member, study)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.NOT_APPLIED_STUDY));
 
         Lecture lecture = lectureRepository
                 .findByStudyAndRound(study, round)
@@ -198,7 +198,7 @@ public class StudentStudyService {
         if (!isInstructor && !isAdmin) {
             studentRepository
                     .findByMemberAndStudy(member, study)
-                    .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_MEMBER));
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.NOT_APPLIED_STUDY));
         }
 
         // 5. 첨부파일과 이미지 조회

@@ -111,7 +111,7 @@ class StudentStudyServiceTest {
         }
 
         @Test
-        @DisplayName("수강생이 아니면 STUDY_NOT_MEMBER")
+        @DisplayName("수강생이 아니면 NOT_APPLIED_STUDY")
         void notMember() {
             Member member = MemberFixture.regular(1L);
             Study study = StudyFixture.recruiting();
@@ -123,7 +123,7 @@ class StudentStudyServiceTest {
                             studentStudyService.attendRound(STUDY_ID, ROUND, new RoundAttendanceRequest("123456")))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.STUDY_NOT_MEMBER);
+                    .isEqualTo(ErrorStatus.NOT_APPLIED_STUDY);
         }
 
         @Test
@@ -274,7 +274,7 @@ class StudentStudyServiceTest {
         }
 
         @Test
-        @DisplayName("강사/운영진/수강생이 아니면 STUDY_NOT_MEMBER")
+        @DisplayName("강사/운영진/수강생이 아니면 NOT_APPLIED_STUDY")
         void notMember() {
             Member member = MemberFixture.regular(1L);
             Study study = StudyFixture.recruiting(); // 강사는 별도 인스턴스
@@ -285,7 +285,7 @@ class StudentStudyServiceTest {
             assertThatThrownBy(() -> studentStudyService.getRoundAssignment(STUDY_ID, ROUND))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.STUDY_NOT_MEMBER);
+                    .isEqualTo(ErrorStatus.NOT_APPLIED_STUDY);
         }
 
         @Test

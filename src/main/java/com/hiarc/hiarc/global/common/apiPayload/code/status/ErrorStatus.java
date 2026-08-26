@@ -49,6 +49,7 @@ public enum ErrorStatus implements BaseErrorCode {
     TITLE_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4002", "제목은 필수 입력 항목입니다"),
     DESCRIPTION_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4003", "내용은 필수 입력 항목입니다"),
     STUDY_IS_NULL(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4004", "내용은 필수 입력 항목입니다"),
+    ANNOUNCEMENT_TYPE_NOT_STUDY(HttpStatus.BAD_REQUEST, "ANNOUNCEMENT4005", "스터디 공지 타입만 허용됩니다."),
 
     // 스터디 관련
     STUDY_NOT_FOUND(HttpStatus.NOT_FOUND, "STUDY4001", "존재하지 않는 스터디입니다"),

@@ -86,7 +86,7 @@ class InstructorStudyServiceTest {
     class GenerateAttendanceCode {
 
         @Test
-        @DisplayName("스터디가 없으면 FORBIDDEN")
+        @DisplayName("스터디가 없으면 STUDY_NOT_FOUND")
         void studyNotFound() {
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.empty());
 
@@ -94,7 +94,7 @@ class InstructorStudyServiceTest {
                             STUDY_ID, ROUND, new RoundAttendanceRequest("123456")))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.FORBIDDEN);
+                    .isEqualTo(ErrorStatus.STUDY_NOT_FOUND);
         }
 
         @Test
