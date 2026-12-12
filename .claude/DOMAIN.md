@@ -53,10 +53,11 @@ domain/study/
 - 크로스 모듈 **상태 전파(쓰기)**는 Spring Modulith 이벤트 레지스트리 기반 도메인 이벤트로 처리합니다 —
   `domain/<ctx>/domain/event/`의 record 발행 → `application/handler/*EventHandler`의 `@ApplicationModuleListener`가 수신.
   핸들러 이름은 성격에 따라 갈립니다 — 크로스 도메인 내부 전파는 `*EventHandler`, **외부 시스템 연동은 `*EventListener`**.
-  LinearSolve 연동 리스너 셋(팀 자동 가입·스터디 프로비저닝·공지 동기화)은 #192 에서 지웠고, 지금 남은 핸들러는
-  `SemesterEventHandler`(member) 하나입니다. 외부 연동 리스너를 새로 만들 때 이 이름 규칙을 따릅니다.
+  LinearSolve 연동 리스너 셋(팀 자동 가입·스터디 프로비저닝·공지 동기화)은 #192 에서 지웠고, 지금 핸들러는
+  `SemesterEventHandler`·`RatingEventHandler`(member)와 `SemesterMemberApprovedEventHandler`(rating) 셋입니다.
+  외부 연동 리스너를 새로 만들 때 이 이름 규칙을 따릅니다.
 - 구 `global/util` 공유 커널은 해체되어 각 모듈로 이동했습니다: `SemesterQueryService`(semester),
-  `RatingQueryService`/`RatingScoreService`(rating), `LectureCommandService`(study),
+  `RatingQueryService`(rating), `LectureCommandService`(study),
   `RecruitmentValidator`(recruitment). **`global/util`에는 SecurityContext 현재 사용자 조회기인 `MemberUtil`만 잔류**합니다.
 - `@Async` 사용처는 `@ApplicationModuleListener` 핸들러뿐입니다(애너테이션이 `@Async` 를 포함한다). 그래서 `AsyncConfig` 는 남겨 둡니다.
 
@@ -125,7 +126,8 @@ public class MemberV3 {
 > V16 마이그레이션이 유일한 생성 지점입니다 — 테스트(H2)에서는 강제되지 않으므로 PostgreSQL 동작은 `migrationTest` 가 봅니다.
 >
 > **구 회원은 `LegacyMember`(`@Immutable`, `member` 테이블)** 로 읽기 전용 매핑합니다. #196 이후 `member`, `semester_member`,
-> `rating*`, `season_score*`, `event_score*` 에는 쓰지 않습니다. 지난 스터디·수강생·수상·공지 작성자처럼 V3 컬럼이 비어 있는 행은
+> 구 레이팅(`rating`·`rating_v2`, `season_score`·`season_score_v2`, `event_score`·`event_score_v2`)에는 쓰지 않습니다.
+> 레이팅은 `rating_v3`·`season_score_v3`·`event_score_v3`·`solved_problem_v3` 에 쌓습니다([SCHEDULER.md](./SCHEDULER.md) 레이팅 갱신 큐). 지난 스터디·수강생·수상·공지 작성자처럼 V3 컬럼이 비어 있는 행은
 > `legacy*` 읽기 전용 연관(`insertable=false, updatable=false`)으로 구 회원을 읽고, 응답은 `MemberDisplay.of(v3, legacy)` 로 만듭니다
 > (V3 를 먼저 보고, 구 회원이면 `memberId` 는 null). 구 회원과 새 회원은 이어 붙이지 않으므로 두 엔티티 사이에 연관이 없습니다.
 
@@ -148,7 +150,9 @@ public class MemberV3 {
   `Rating`/`MemberV3`/`Study`/`Student`/`Semester` 전부 정리 완료). 무상태 순수 정책은 `@DomainService`
   (`domain/<ctx>/domain/service/`, 예: `MemberRolePolicy`)로 둡니다. 엔티티 여러 개를 함께 보는 판정도 여기에 둡니다
   (예: `SolvedAcIdentityResolver` — 같은 계정의 회원과 같은 핸들을 쥔 회원을 받아 무엇을 할지 정합니다. 리포지토리는 주입하지 않고
-  조회·저장은 서비스가 합니다).
+  조회·저장은 서비스가 합니다. `SolvedProblemScoringPolicy` — 레이팅·시즌 점수·이벤트 점수·풀이 원장을 함께 보고 새 풀이의 점수를
+  나눕니다. 원장에 이미 있는 행은 호출자가 한 번에 읽어 넘깁니다). 회원 한 명의 레이팅 안에서 끝나는 규칙(티어와 디비전, 점수 더하기,
+  일일 스트릭, 피드 커서)은 `RatingV3` 메서드에, 풀이 원장 행 생성과 취소 표시는 `SolvedProblemV3` 에 둡니다.
 - 소프트 삭제 패턴은 **사용하지 않습니다**. 삭제는 하드 삭제이며, 라이프사이클은 상태 enum(`ActiveStatus`, `ApplicationStatus`)으로 표현합니다.
 
 > **주의 (컨벤션 vs 현실)**
@@ -177,7 +181,7 @@ private DateRange dateRange;
 
 - `Semester`(`domain/semester/domain/`): `semesterYear` + `SemesterType`(FIRST/SECOND), 상태는 `ActiveStatus`(PREPARING/IN_PROGRESS/CLOSED)
 - `SemesterMemberV3`(`semester_member_v3`): `MemberV3` ↔ `Semester` 연결 엔티티이자 **가입 당시 회원 정보의 스냅샷**. 학기별 `ApplicationStatus`, `AdminRole`을 보유하며 `createPendingSemesterMember` / `createApprovedSemesterMember` / `createAdminSemesterMember` 정적 팩토리로 생성
-- `LegacySemesterMember`(`semester_member`, `@Immutable`): 전환 전 학기 명단. 구 레이팅 v2 랭킹 조회만 읽습니다
+- `LegacySemesterMember`(`semester_member`, `@Immutable`): 전환 전 학기 명단. 지난 기록으로 남긴 `SeasonScoreV2` 매핑만 가리킵니다
 
 ---
 
@@ -216,8 +220,8 @@ private BooleanExpression semesterIdEq(Long semesterId) {
 
 - 카운트 쿼리는 `select(entity.count())` + `.fetchFirst()`
 - 페이지네이션은 수동 `PageImpl` 조립
-- 조회 결과는 응답 DTO로 즉시 변환 (`AllStudyResponse::from` 매핑 또는 QueryDSL `Projections` 생성자 프로젝션 — `RatingV2RepositoryCustomImpl`, `SemesterMemberV3RepositoryImpl` 참고)
-- 벌크 업데이트는 `@Modifying @Query` JPQL 사용 (`RatingV2Repository.resetAllDailyScoreAndStreak`)
+- 조회 결과는 응답 DTO로 즉시 변환 (`AllStudyResponse::from` 매핑 또는 QueryDSL `Projections` 생성자 프로젝션 — `RatingV3RepositoryCustomImpl`, `SemesterMemberV3RepositoryImpl` 참고)
+- 벌크 업데이트는 `@Modifying @Query` JPQL 사용 (`RatingV3Repository.resetAllDailyScoreAndStreak`)
 
 > **주의**: `StudyRepositoryImpl.findAllWithInstructor`처럼 전체 fetch 후 메모리에서 정렬·subList 하는 메서드가 있습니다. 새 쿼리는 DB 측 `offset().limit()`을 우선 사용하세요.
 
@@ -262,7 +266,7 @@ public class StudentStudyService {
 | `Common` | 공용 조회 | `CommonStudyService` |
 | (없음) | 일반 사용자 | `AuthService`, `RecruitmentService` |
 
-부가 서비스는 역할과 별개로 분리합니다: `StudyExcelService`/`MemberExcelService`(엑셀), `RatingBatchScheduler`/`SemesterRolloverScheduler`(스케줄러).
+부가 서비스는 역할과 별개로 분리합니다: `StudyExcelService`/`MemberExcelService`(엑셀), `RatingBatchScheduler`/`RatingRefreshEnqueueScheduler`/`RatingRefreshWorker`/`SemesterRolloverScheduler`(스케줄러).
 
 스터디 소유권 검증은 `domain/study/application/StudyPermissionEvaluator.java`(`isInstructor`/`isStudent`)와 `MemberUtil.validateStudyAdmin/validateLectureAccess`를 사용합니다.
 

@@ -9,25 +9,32 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
-import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV3Repository;
 import com.hiarc.hiarc.domain.rating.domain.Season;
+import com.hiarc.hiarc.domain.rating.domain.SeasonScoreV3;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonCreateRequest;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonUpdateRequest;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -54,7 +61,10 @@ class AdminRatingSeasonServiceTest {
     private EventRepository eventRepository;
 
     @Mock
-    private SeasonScoreV2Repository seasonScoreV2Repository;
+    private SemesterMemberV3Repository semesterMemberV3Repository;
+
+    @Mock
+    private SeasonScoreV3Repository seasonScoreV3Repository;
 
     @Mock
     private SemesterQueryService semesterQueryService;
@@ -183,13 +193,18 @@ class AdminRatingSeasonServiceTest {
         }
 
         @Test
-        @DisplayName("유효한 요청이면 시즌을 저장한다")
+        @DisplayName("유효한 요청이면 시즌과 승인 학회원 전원의 시즌 점수 행을 저장한다 — 디비전은 비워 둔다")
         void validRequest_saves() {
             allowEagerCurrentSemester();
             Semester semester = semesterSpanning(
                     LocalDate.now().minusYears(1), LocalDate.now().plusYears(1));
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
             when(seasonRepository.existsOverlap(any(), any(), eq(semester))).thenReturn(false);
+            SemesterMemberV3 a = SemesterMemberV3.createApprovedSemesterMember(semester, MemberFixture.regular(1L));
+            SemesterMemberV3 b = SemesterMemberV3.createApprovedSemesterMember(semester, MemberFixture.regular(2L));
+            when(semesterMemberV3Repository.findBySemesterAndApplicationStatusOrderById(
+                            semester, ApplicationStatus.APPROVED))
+                    .thenReturn(List.of(a, b));
 
             service.createRatingSeason(createRequest(
                     SEMESTER_ID,
@@ -197,6 +212,15 @@ class AdminRatingSeasonServiceTest {
                     LocalDateTime.now().plusDays(2)));
 
             verify(seasonRepository).save(any(Season.class));
+            ArgumentCaptor<List<SeasonScoreV3>> captor = ArgumentCaptor.captor();
+            verify(seasonScoreV3Repository).saveAll(captor.capture());
+            assertThat(captor.getValue())
+                    .extracting(SeasonScoreV3::getSemesterMember)
+                    .containsExactly(a, b);
+            assertThat(captor.getValue()).allSatisfy(score -> {
+                assertThat(score.getScore()).isZero();
+                assertThat(score.getDivision()).isNull();
+            });
         }
     }
 

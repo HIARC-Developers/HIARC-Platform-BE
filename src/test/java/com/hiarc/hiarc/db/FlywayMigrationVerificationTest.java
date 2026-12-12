@@ -128,8 +128,8 @@ class FlywayMigrationVerificationTest {
          * 는 {@code fixedDelay} 라 컨텍스트가 뜨자마자 돈다. 이 하니스는 H2 가 아니라 <b>실데이터가 든 dev 사본</b>에 붙으므로 그대로 두면
          * 검증 도중 실제 쓰기가 섞일 수 있다. 목으로 갈아끼워 아무 일도 하지 않게 만든다.
          *
-         * <p>{@code RatingBatchScheduler} 는 #196 부터 스케줄이 없지만, 다시 걸리면 <b>LinearSolve 실호출</b>이 섞이므로 #197 이 지울
-         * 때까지 여기서도 막아 둔다.
+         * <p>{@code RatingBatchScheduler} 의 06:00 초기화도 실데이터에 쓰므로 막아 둔다. 레이팅 갱신 큐의 적재 스케줄러와 워커는 테스트
+         * 설정({@code hiarc.rating.queue})이 적재를 끄고 워커 첫 틱을 1시간 뒤로 미뤄 두므로 따로 막지 않는다.
          */
         @MockitoBean
         private RatingBatchScheduler ratingBatchScheduler;
@@ -193,8 +193,8 @@ class FlywayMigrationVerificationTest {
 
         // ── V16~V20 (#194) — 두 시나리오 공통 ─────────────────────────────────────────────
         //
-        // member_v3·semester_member_v3 는 #196 부터 엔티티가 있어 컨텍스트 기동(ddl-auto: validate)이 매핑을 검증한다.
-        // 나머지 V3 테이블은 #197 이 엔티티를 붙이므로, 무엇이 만들어졌는지를 여기서 직접 본다.
+        // V3 테이블 여섯 개 모두 엔티티가 있어 컨텍스트 기동(ddl-auto: validate)이 매핑을 검증한다.
+        // 여기서는 마이그레이션이 무엇을 만들었는지(빈 테이블, 제약)를 직접 본다.
 
         private static final List<String> V3_TABLES = List.of(
                 "member_v3",

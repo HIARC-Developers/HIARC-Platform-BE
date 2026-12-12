@@ -7,9 +7,14 @@ import static org.mockito.Mockito.when;
 import com.hiarc.hiarc.domain.award.dao.AwardRepository;
 import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
 import com.hiarc.hiarc.domain.member.domain.MemberV3;
+import com.hiarc.hiarc.domain.member.dto.MemberRatingDto;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.member.dto.response.MemberProfileResponse;
 import com.hiarc.hiarc.domain.rating.application.RatingQueryService;
+import com.hiarc.hiarc.domain.rating.domain.Division;
+import com.hiarc.hiarc.domain.rating.domain.RatingV3;
+import com.hiarc.hiarc.domain.rating.domain.Tier;
+import com.hiarc.hiarc.domain.rating.dto.StreakInfoDto;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
@@ -126,12 +131,14 @@ class MemberServiceTest {
                     .isEqualTo(ErrorStatus.MEMBER_NOT_REGULAR);
         }
 
-        /** 새 회원의 레이팅은 #197 이 만든다. 그 전까지 프로필은 빈 레이팅 블록으로 응답하고 구 rating_v2 를 읽지 않는다. */
+        /** 갱신 큐가 아직 처리하지 않은 회원은 빈 레이팅 블록으로 응답한다. 구 rating_v2 를 읽지 않는다. */
         @Test
-        @DisplayName("새 레이팅이 생기기 전에는 디비전·티어가 비고 점수는 0이다")
+        @DisplayName("레이팅이 생기기 전에는 디비전·티어가 비고 점수는 0이다")
         void emptyRatingBlock() {
-            when(memberV3Repository.findById(1L)).thenReturn(Optional.of(MemberFixture.regular(1L, "hiarc")));
+            MemberV3 member = MemberFixture.regular(1L, "hiarc");
+            when(memberV3Repository.findById(1L)).thenReturn(Optional.of(member));
             when(awardRepository.findByMemberId(1L)).thenReturn(List.of());
+            when(ratingQueryService.findRating(member)).thenReturn(Optional.empty());
             when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.empty());
 
             MemberProfileResponse profile = memberService.getMemberProfile(1L);
@@ -143,6 +150,28 @@ class MemberServiceTest {
             assertThat(profile.rating().records()).isEmpty();
             assertThat(profile.streak().currentTotalStreak()).isZero();
             assertThat(profile.award()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("레이팅이 있으면 디비전·티어와 레이팅 블록을 채운다")
+        void filledRatingBlock() {
+            MemberV3 member = MemberFixture.regular(1L, "hiarc");
+            RatingV3 rating = RatingV3.createFor(member);
+            rating.updateTier(Tier.PLATINUM_3, null);
+            MemberRatingDto ratingDto = new MemberRatingDto(null, 40, 12, List.of());
+            StreakInfoDto streakDto = StreakInfoDto.of(rating.getStreak(), null);
+            when(memberV3Repository.findById(1L)).thenReturn(Optional.of(member));
+            when(awardRepository.findByMemberId(1L)).thenReturn(List.of());
+            when(ratingQueryService.findRating(member)).thenReturn(Optional.of(rating));
+            when(ratingQueryService.getMemberRatingDto(rating)).thenReturn(ratingDto);
+            when(ratingQueryService.getStreakInfoDto(rating)).thenReturn(streakDto);
+
+            MemberProfileResponse profile = memberService.getMemberProfile(1L);
+
+            assertThat(profile.division()).isEqualTo(Division.DIV_1);
+            assertThat(profile.tier()).isEqualTo(Tier.PLATINUM_3);
+            assertThat(profile.rating()).isSameAs(ratingDto);
+            assertThat(profile.streak()).isSameAs(streakDto);
         }
     }
 

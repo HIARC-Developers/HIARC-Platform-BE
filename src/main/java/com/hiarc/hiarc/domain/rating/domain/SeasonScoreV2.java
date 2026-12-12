@@ -31,8 +31,8 @@ public class SeasonScoreV2 {
      * 아카이빙용 디비전. <b>시즌 시작 시점 스냅샷이며 이후 불변</b>이다(구 {@link SeasonScore} 의 불변 조건을 그대로 유지한다).
      *
      * <p>생성 시점에는 {@code null} 이고 {@link #updateDivision(Tier)} 의 <b>첫 호출만</b> 값을 확정한다 — 이후 호출은
-     * 엔티티가 무시한다. 관리자 일괄 생성(시즌 개설 시)은 {@code null} 로 만들어 두고, 방금 관측한 티어를 들고 있는 티어 갱신
-     * 경로({@code RatingV2ScoreService.updateTier})의 첫 호출이 채운다.
+     * 엔티티가 무시한다. 관리자 일괄 생성(시즌 개설 시)은 {@code null} 로 만들어 두고, 방금 관측한 티어를 들고 있던 구 티어 갱신
+     * 경로(지금은 지운 LinearSolve 레이팅 배치)의 첫 호출이 채웠다.
      */
     @Enumerated(EnumType.STRING)
     private Division division;

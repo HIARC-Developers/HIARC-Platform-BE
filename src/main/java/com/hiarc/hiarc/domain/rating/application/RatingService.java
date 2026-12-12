@@ -1,12 +1,12 @@
 package com.hiarc.hiarc.domain.rating.application;
 
-import com.hiarc.hiarc.domain.rating.dao.EventScoreV2Repository;
-import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
-import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
+import com.hiarc.hiarc.domain.rating.dao.EventScoreV3Repository;
+import com.hiarc.hiarc.domain.rating.dao.RatingV3Repository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV3Repository;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.Rating;
-import com.hiarc.hiarc.domain.rating.domain.RatingV2;
+import com.hiarc.hiarc.domain.rating.domain.RatingV3;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.response.*;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
@@ -34,9 +34,9 @@ public class RatingService {
 
     private final RatingQueryService ratingQueryService;
     private final SemesterQueryService semesterQueryService;
-    private final RatingV2Repository ratingV2Repository;
-    private final EventScoreV2Repository eventScoreV2Repository;
-    private final SeasonScoreV2Repository seasonScoreV2Repository;
+    private final RatingV3Repository ratingV3Repository;
+    private final EventScoreV3Repository eventScoreV3Repository;
+    private final SeasonScoreV3Repository seasonScoreV3Repository;
 
     @Transactional(readOnly = true)
     public RatingInfoResponse getCurrentRatingInfo() {
@@ -58,8 +58,8 @@ public class RatingService {
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        List<RatingV2> ratings =
-                ratingV2Repository.findAllBySemesterAndDivision(semester, Division.getDivision(division));
+        List<RatingV3> ratings =
+                ratingV3Repository.findAllBySemesterAndDivision(semester, Division.getDivision(division));
         int streakRatio = ratings.isEmpty()
                 ? 0
                 : (int) (ratings.stream()
@@ -74,18 +74,18 @@ public class RatingService {
         if (currentSeason != null && currentEvent != null) {
             return new RatingDivisionRankingResponse(
                     streakRatio,
-                    eventScoreV2Repository.findDivisionRankingBySeasonAndEvent(
+                    eventScoreV3Repository.findDivisionRankingBySeasonAndEvent(
                             Division.getDivision(division), currentSeason, currentEvent));
         }
         if (currentSeason != null) {
             return new RatingDivisionRankingResponse(
                     streakRatio,
-                    seasonScoreV2Repository.findDivisionRankingBySeason(Division.getDivision(division), currentSeason));
+                    seasonScoreV3Repository.findDivisionRankingBySeason(Division.getDivision(division), currentSeason));
         }
 
         return new RatingDivisionRankingResponse(
                 streakRatio,
-                ratingV2Repository.findDivisionRankingBySemester(Division.getDivision(division), semester));
+                ratingV3Repository.findDivisionRankingBySemester(Division.getDivision(division), semester));
     }
 
     @Transactional(readOnly = true)
@@ -95,7 +95,7 @@ public class RatingService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
         Season currentSeason = ratingQueryService.getCurrentSeason().orElse(null);
 
-        return ratingV2Repository.findStreakRankingBySemester(currentSemester, pageable, currentSeason);
+        return ratingV3Repository.findStreakRankingBySemester(currentSemester, pageable, currentSeason);
     }
 
     @Transactional(readOnly = true)
@@ -114,44 +114,44 @@ public class RatingService {
         Event currentEvent = ratingQueryService.getCurrentEvent().orElse(null);
 
         if (currentSeason != null && currentEvent != null) {
-            div1Ranking = eventScoreV2Repository
+            div1Ranking = eventScoreV3Repository
                     .findDivisionRankingBySeasonAndEvent(
                             Division.DIV_1, currentSeason, currentEvent, PageRequest.of(0, 5))
                     .getContent();
-            div2Ranking = eventScoreV2Repository
+            div2Ranking = eventScoreV3Repository
                     .findDivisionRankingBySeasonAndEvent(
                             Division.DIV_2, currentSeason, currentEvent, PageRequest.of(0, 5))
                     .getContent();
-            div3Ranking = eventScoreV2Repository
+            div3Ranking = eventScoreV3Repository
                     .findDivisionRankingBySeasonAndEvent(
                             Division.DIV_3, currentSeason, currentEvent, PageRequest.of(0, 5))
                     .getContent();
-            eventRanking = eventScoreV2Repository
+            eventRanking = eventScoreV3Repository
                     .findRankingByEvent(currentSeason, currentEvent, PageRequest.of(0, 8))
                     .getContent();
         } else if (currentSeason != null) {
-            div1Ranking = seasonScoreV2Repository
+            div1Ranking = seasonScoreV3Repository
                     .findDivisionRankingBySeason(Division.DIV_1, currentSeason, PageRequest.of(0, 5))
                     .getContent();
-            div2Ranking = seasonScoreV2Repository
+            div2Ranking = seasonScoreV3Repository
                     .findDivisionRankingBySeason(Division.DIV_2, currentSeason, PageRequest.of(0, 5))
                     .getContent();
-            div3Ranking = seasonScoreV2Repository
+            div3Ranking = seasonScoreV3Repository
                     .findDivisionRankingBySeason(Division.DIV_3, currentSeason, PageRequest.of(0, 5))
                     .getContent();
         } else {
-            div1Ranking = ratingV2Repository
+            div1Ranking = ratingV3Repository
                     .findDivisionRankingBySemester(Division.DIV_1, currentSemester, PageRequest.of(0, 5))
                     .getContent();
-            div2Ranking = ratingV2Repository
+            div2Ranking = ratingV3Repository
                     .findDivisionRankingBySemester(Division.DIV_2, currentSemester, PageRequest.of(0, 5))
                     .getContent();
-            div3Ranking = ratingV2Repository
+            div3Ranking = ratingV3Repository
                     .findDivisionRankingBySemester(Division.DIV_3, currentSemester, PageRequest.of(0, 5))
                     .getContent();
         }
 
-        streakRanking = ratingV2Repository
+        streakRanking = ratingV3Repository
                 .findStreakRankingBySemester(currentSemester, PageRequest.of(0, 6), currentSeason)
                 .getContent();
 

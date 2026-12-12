@@ -67,7 +67,7 @@ class ApiSmokeTest extends IntegrationTestSupport {
         return semesterRepository.save(semester);
     }
 
-    /** 회원을 심는다. 새 회원의 레이팅은 #197 이 만들기 전까지 없고, 프로필은 빈 레이팅 블록으로 응답한다. */
+    /** 회원을 심는다. 레이팅은 갱신 큐가 처음 처리하기 전까지 없고, 프로필은 빈 레이팅 블록으로 응답한다. */
     private MemberV3 seedMember() {
         return memberV3Repository.save(MemberFixture.regularNamed("smoke"));
     }

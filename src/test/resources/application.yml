@@ -112,6 +112,16 @@ hiarc:
   official-account:
     # MemberFixture.OFFICIAL_SOLVEDAC_USER_ID 와 일치해야 한다.
     solvedac-user-id: 777777
+  # 레이팅 갱신 큐. 스케줄러가 테스트 중에 돌지 않게 적재는 끄고(-) 워커 틱은 길게 둔다.
+  # 큐 동작은 테스트가 큐·워커·갱신기를 직접 불러 확인한다.
+  rating:
+    queue:
+      enqueue-cron: "-"
+      worker-delay: 1h
+    feed:
+      page-size: 100
+      max-pages-per-member: 20
+    backfill-limit: 7d
 email-verification:
   code-ttl-seconds: 300
   cooldown-seconds: 60

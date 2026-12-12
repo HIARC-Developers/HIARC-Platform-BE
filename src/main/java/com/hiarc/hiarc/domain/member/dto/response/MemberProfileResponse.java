@@ -19,14 +19,19 @@ public record MemberProfileResponse(
         StreakInfoDto streak,
         List<MemberAwardDto> award) {
 
-    /** 디비전·티어는 #197 이 새 레이팅을 붙이기 전까지 비어 있다. */
+    /** 디비전·티어는 레이팅이 아직 없는 회원(첫 갱신 전)이면 {@code null} 이다. */
     public static MemberProfileResponse of(
-            MemberV3 member, MemberRatingDto rating, StreakInfoDto streak, List<MemberAwardDto> awards) {
+            MemberV3 member,
+            Division division,
+            Tier tier,
+            MemberRatingDto rating,
+            StreakInfoDto streak,
+            List<MemberAwardDto> awards) {
         return new MemberProfileResponse(
                 member.getHandle(),
                 member.getName(),
-                null,
-                null,
+                division,
+                tier,
                 member.getIntroduction(),
                 rating,
                 streak,

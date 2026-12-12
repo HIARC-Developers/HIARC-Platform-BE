@@ -1,15 +1,18 @@
 package com.hiarc.hiarc.domain.rating.application;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
-import com.hiarc.hiarc.domain.rating.dao.EventScoreV2Repository;
+import com.hiarc.hiarc.domain.rating.dao.EventScoreV3Repository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.domain.Event;
+import com.hiarc.hiarc.domain.rating.domain.EventScoreV3;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingEventCreateRequest;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingEventUpdateRequest;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingEventSimpleResponse;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -27,7 +30,9 @@ public class AdminRatingEventService {
 
     private final SeasonRepository seasonRepository;
     private final EventRepository eventRepository;
-    private final EventScoreV2Repository eventScoreV2Repository;
+    private final SemesterMemberV3Repository semesterMemberV3Repository;
+    private final EventScoreV3Repository eventScoreV3Repository;
+    private final RatingQueryService ratingQueryService;
     private final SemesterRepository semesterRepository;
 
     @Transactional
@@ -44,8 +49,16 @@ public class AdminRatingEventService {
 
         Event event = Event.createEvent(
                 request.description(), request.scoreMultiplier(), request.eventStartAt(), request.eventEndAt(), season);
-        // 학회원별 이벤트 점수 행은 만들지 않는다. event_score_v2 는 구 학회원에 묶여 있어 #196 이후 쓰지 않는다.
         eventRepository.save(event);
+
+        // 시즌 생성과 같은 이유로 승인 학회원 전원의 이벤트 점수 행을 이벤트와 함께 만든다.
+        List<EventScoreV3> eventScores =
+                semesterMemberV3Repository
+                        .findBySemesterAndApplicationStatusOrderById(season.getSemester(), ApplicationStatus.APPROVED)
+                        .stream()
+                        .map(semesterMember -> EventScoreV3.createFor(event, semesterMember))
+                        .toList();
+        eventScoreV3Repository.saveAll(eventScores);
     }
 
     @Transactional
@@ -107,13 +120,17 @@ public class AdminRatingEventService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_EVENT_NOT_FOUND));
     }
 
-    @Transactional(readOnly = true)
+    /** 종료된 이벤트면 랭킹을 채워 저장하므로 읽기 전용 트랜잭션이 아니다. 읽기 전용이면 채운 값이 플러시되지 않는다. */
+    @Transactional
     public List<RatingScoreRankingResponse> getRatingEventRanking(Long eventId) {
         Event event = eventRepository
                 .findById(eventId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_EVENT_NOT_FOUND));
 
-        return eventScoreV2Repository.findRankingByEvent(event.getSeason(), event);
+        // 종료된 이벤트라면 이 조회가 랭킹을 채운다.
+        ratingQueryService.fillEventRankingIfClosed(event);
+
+        return eventScoreV3Repository.findRankingByEvent(event.getSeason(), event);
     }
 
     private void validateEventRange(LocalDateTime eventStartAt, LocalDateTime eventEndAt, Season season) {

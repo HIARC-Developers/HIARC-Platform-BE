@@ -136,6 +136,26 @@ LOG_LEVEL_SQL=off ./gradlew bootRun
 
 > CloudWatch 에 평문으로 한 번 들어가면 **회수할 수 없다.** 보존 기간이 지나야 사라진다.
 
+### 지표 로그
+
+배치가 주기마다 남기는 지표는 `이름 키=값 키=값 ...` 한 줄로 쓴다. CloudWatch Logs Insights 에서 `parse` 로 바로 뽑을 수 있게
+키는 camelCase, 값은 공백 없는 숫자나 짧은 영문 토큰(`reason=solvedac-auth`, 핸들)으로 둔다. 식별자가 필요하면 `memberId` 를 쓴다.
+일부 줄은 `키=값` 뒤에 사람이 읽을 설명을 덧붙이므로 `parse` 패턴은 앞쪽 키만 잡는다.
+
+| 이름 | 레벨 | 남기는 곳 | 예 |
+|---|---|---|---|
+| `rating-cycle` | INFO, `leftover>0` 이면 WARN | `RatingRefreshEnqueueScheduler` 가 다음 적재 직전에 직전 주기를 | `rating-cycle enqueued=312 skippedStale=2 processed=312 unchanged=221 feedPages=104 unitsUsed=416 leftover=0 rateLimited=0 failed=0 durationSec=262` |
+| `rating-daily-reset` | INFO | `RatingBatchScheduler` 06:00 초기화 | `rating-daily-reset serviceDate=2026-12-13` |
+| `rating-feed-truncated` | WARN | 회원 한 명의 피드가 페이지 상한에 닿았을 때 | `rating-feed-truncated memberId=1000123 pages=20` |
+| `rating-handle-expired` | INFO | solved.ac 가 회원 핸들에 404 를 줬을 때. 회원 쪽 처리는 `MemberHandleExpiredEvent` 로 넘긴다 | `rating-handle-expired memberId=1000123 handle=example` |
+| `rating-refresh-failed` | WARN(solved.ac 장애) · ERROR(자격 증명, 그 밖의 예외) | 회원 한 명 갱신 실패 | `rating-refresh-failed memberId=1000123 reason=solvedac-unavailable` |
+| `rating-worker-stopped` | WARN | 자격 증명 거부로 워커가 이번 주기의 큐를 비웠을 때 | `rating-worker-stopped reason=solvedac-auth dropped=311` |
+
+`rating-cycle` 의 키: `enqueued` 새로 넣은 회원, `skippedStale` 핸들을 다시 확인해야 해 뺀 회원, `processed` 끝낸 회원(건너뜀·핸들 만료 포함),
+`unchanged` 푼 문제 수가 같아 피드를 읽지 않은 회원, `feedPages` 읽은 피드 페이지, `unitsUsed` 응답을 받은 solved.ac 요청, `leftover` 다음
+적재 직전에 큐에 남은 회원, `rateLimited` 요청 한도로 되돌린 횟수, `failed` 실패한 회원, `durationSec` 주기 시작부터 마지막 회원을 끝낼 때까지.
+solved.ac 장애의 원인은 클라이언트(`SolvedAcErrorHandler` 는 오류 응답, `SolvedAcFacade` 는 타임아웃·연결 실패)가 호출마다 남기므로 회원별 `rating-refresh-failed` 줄에는 스택트레이스를 붙이지 않는다.
+
 ---
 
 ## 5. CloudWatch 전송 — awslogs 도커 로그 드라이버

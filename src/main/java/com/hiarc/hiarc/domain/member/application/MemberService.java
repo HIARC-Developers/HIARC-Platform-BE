@@ -32,7 +32,8 @@ public class MemberService {
     private final MemberUtil memberUtil;
     private final RatingQueryService ratingQueryService;
 
-    @Transactional(readOnly = true)
+    /** 프로필의 레이팅 블록이 종료된 시즌의 랭킹을 채워 저장하므로 읽기 전용이 아니다. */
+    @Transactional
     public MemberProfileResponse getMyProfile() {
         MemberV3 member = findMemberById(memberUtil.getCurrentMemberIdOrThrow());
         return toProfile(member);
@@ -45,8 +46,8 @@ public class MemberService {
         return MySignupInfoResponse.from(member);
     }
 
-    /** 다른 회원의 프로필. 전환 전 회원 번호는 {@code member_v3} 에 없으므로 404 다. */
-    @Transactional(readOnly = true)
+    /** 다른 회원의 프로필. 전환 전 회원 번호는 {@code member_v3} 에 없으므로 404 다. 읽기 전용이 아닌 이유는 {@link #getMyProfile()} 과 같다. */
+    @Transactional
     public MemberProfileResponse getMemberProfile(Long memberId) {
         MemberV3 member = findMemberById(memberId);
 
@@ -60,14 +61,23 @@ public class MemberService {
     /**
      * 프로필 응답. 수상은 이 회원({@code member_v3_id})의 것만 싣는다. 전환 전 수상은 구 회원에 묶여 있고 새 회원과 이어 붙이지 않는다.
      *
-     * <p>레이팅은 #197 이 {@code rating_v3} 를 만들기 전까지 없다. 구 {@code rating_v2} 는 구 회원의 것이라 새 회원에게 붙일 수 없다.
-     * 그동안은 디비전·티어를 비우고 점수 0, 빈 스트릭으로 응답한다.
+     * <p>레이팅은 {@code rating_v3} 를 읽는다. 갱신 큐가 아직 한 번도 돌지 않은 회원은 레이팅이 없으므로 디비전·티어를 비우고 점수 0, 빈
+     * 스트릭으로 응답한다. 구 {@code rating_v2} 는 구 회원의 것이라 새 회원에게 붙이지 않는다.
      */
     private MemberProfileResponse toProfile(MemberV3 member) {
         List<MemberAwardDto> awards = awardRepository.findByMemberId(member.getId()).stream()
                 .map(MemberService::toAwardDto)
                 .toList();
-        return MemberProfileResponse.of(member, emptyRating(), emptyStreak(), awards);
+        return ratingQueryService
+                .findRating(member)
+                .map(rating -> MemberProfileResponse.of(
+                        member,
+                        rating.getDivision(),
+                        rating.getTier(),
+                        ratingQueryService.getMemberRatingDto(rating),
+                        ratingQueryService.getStreakInfoDto(rating),
+                        awards))
+                .orElseGet(() -> MemberProfileResponse.of(member, null, null, emptyRating(), emptyStreak(), awards));
     }
 
     private static MemberAwardDto toAwardDto(Award award) {

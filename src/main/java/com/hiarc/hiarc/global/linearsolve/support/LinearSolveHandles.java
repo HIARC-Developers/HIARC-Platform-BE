@@ -23,7 +23,7 @@ public final class LinearSolveHandles {
     /**
      * V14 가 붙인 레거시 표식. <b>SQL 리터럴과 글자까지 같아야 한다</b> — 한쪽만 바꾸면 걸러지지 않는다.
      *
-     * <p>V14 는 대문자로 쓰지만 {@code RatingBatchScheduler} 가 핸들을 소문자로 정규화하므로 비교는 대소문자를 무시한다.
+     * <p>V14 는 대문자로 쓰지만 호출자가 핸들을 소문자로 정규화해 넘길 수 있어(지운 구 레이팅 배치가 그랬다) 비교는 대소문자를 무시한다.
      */
     public static final String LEGACY_GOOGLE_PREFIX = "[GOOGLE]";
 

@@ -1,12 +1,23 @@
 package com.hiarc.hiarc.domain.rating.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
+import com.hiarc.hiarc.domain.rating.dao.EventScoreV3Repository;
+import com.hiarc.hiarc.domain.rating.dao.RatingV3Repository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV3Repository;
+import com.hiarc.hiarc.domain.rating.domain.RatingV3;
+import com.hiarc.hiarc.domain.rating.domain.Season;
+import com.hiarc.hiarc.domain.rating.domain.SeasonScoreV3;
+import com.hiarc.hiarc.domain.rating.domain.Tier;
+import com.hiarc.hiarc.domain.rating.dto.response.MemberRatingInfoResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -22,6 +33,18 @@ class AdminRatingServiceTest {
 
     @Mock
     private MemberV3Repository memberV3Repository;
+
+    @Mock
+    private RatingQueryService ratingQueryService;
+
+    @Mock
+    private RatingV3Repository ratingV3Repository;
+
+    @Mock
+    private SeasonScoreV3Repository seasonScoreV3Repository;
+
+    @Mock
+    private EventScoreV3Repository eventScoreV3Repository;
 
     @InjectMocks
     private AdminRatingService adminRatingService;
@@ -64,14 +87,42 @@ class AdminRatingServiceTest {
     @DisplayName("getMemberRating() 새 회원")
     class NewMember {
 
-        /** 새 회원의 레이팅은 #197 이 만든다. 핸들이 같은 구 회원의 레이팅을 끌어오지 않는다. */
+        /** 핸들이 같은 구 회원의 레이팅({@code rating_v2})을 끌어오지 않는다. */
         @Test
-        @DisplayName("회원을 찾아도 새 레이팅이 생기기 전이므로 RATING_NOT_FOUND")
+        @DisplayName("갱신 큐가 아직 처리하지 않은 회원이면 RATING_NOT_FOUND")
         void ratingNotYetAvailable() {
-            when(memberV3Repository.findByHandleIgnoreCase("hiarc"))
-                    .thenReturn(Optional.of(MemberFixture.regular(1_000_000L, "hiarc")));
+            MemberV3 member = MemberFixture.regular(1_000_000L, "hiarc");
+            when(memberV3Repository.findByHandleIgnoreCase("hiarc")).thenReturn(Optional.of(member));
+            when(ratingV3Repository.findByMember(member)).thenReturn(Optional.empty());
 
             assertCode(() -> adminRatingService.getMemberRating(null, "hiarc"), ErrorStatus.RATING_NOT_FOUND);
+        }
+
+        @Test
+        @DisplayName("레이팅과 진행 중인 시즌 점수를 함께 내려준다")
+        void returnsRatingWithSeasonScore() {
+            MemberV3 member = MemberFixture.regular(1_000_000L, "hiarc");
+            RatingV3 rating = RatingV3.createFor(member);
+            rating.updateTier(Tier.MASTER, null);
+            rating.increaseScore(30);
+            Season season = Season.createSeason(
+                    "시즌", LocalDateTime.now().minusDays(1), LocalDateTime.now().plusDays(1), null);
+            SeasonScoreV3 seasonScore = SeasonScoreV3.createFor(season, null);
+            seasonScore.increaseScore(12);
+            when(memberV3Repository.findById(1_000_000L)).thenReturn(Optional.of(member));
+            when(ratingV3Repository.findByMember(member)).thenReturn(Optional.of(rating));
+            when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.of(season));
+            when(seasonScoreV3Repository.findBySeasonAndMember(season, member)).thenReturn(Optional.of(seasonScore));
+            when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
+
+            MemberRatingInfoResponse response = adminRatingService.getMemberRating(1_000_000L, null);
+
+            assertThat(response.tier()).as("Master 는 31 로 내려간다").isEqualTo(31);
+            assertThat(response.totalScore()).isEqualTo(30);
+            assertThat(response.dailyScore()).isEqualTo(30);
+            assertThat(response.currentSeasonScore()).isEqualTo(12);
+            assertThat(response.currentEventScore()).isNull();
+            assertThat(response.solvedCounts()).isEmpty();
         }
     }
 }

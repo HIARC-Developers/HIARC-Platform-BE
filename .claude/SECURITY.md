@@ -39,7 +39,7 @@ global/properties/JwtProperties.java, CookieProperties.java,
 > 토큰을 쓰며 자격증명은 `LINEARSOLVE_PARTNER_*` 입니다. 로그인과는 관계가 없습니다. 이 토큰은 사용자에게 귀속되지 않으므로
 > `SecurityContextHolder` 기반 기본 배선을 쓰지 않고 **고정 principal**로 프로세스당 1개만 캐싱합니다 — 상세는
 > [EXTERNAL.md](EXTERNAL.md) 6절. 파트너 provider 는 여전히 `LINEARSOLVE_OIDC_ISSUER_URI` discovery 로 토큰 엔드포인트를 찾으므로
-> 레이팅이 옮겨 가는 #197 까지 이 변수를 지우지 마세요.
+> 파트너 연동을 지우는 LinearSolve 잔여 제거(#198)까지 이 변수를 지우지 마세요.
 >
 > **엔드포인트 설정 원칙**: 개별 endpoint 를 하드코딩하지 않고 discovery 로 해결하는 것이 기본입니다. **solved.ac 는 예외입니다** —
 > OIDC 가 아니라 discovery 문서가 없으므로 `application-security.yml` 의 `provider.solvedac` 에 authorization·token·user-info

@@ -36,7 +36,8 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
 | `SemesterStartedEvent` | `semesterId` | `SemesterRolloverScheduler` (서비스 publishEvent) | `member/application/handler/SemesterEventHandler` | 전량 재계산 — 재실행 안전 |
 | `SemesterMemberStatusChangedEvent` | `semesterMemberV3Id, memberV3Id, status` | `SemesterMemberV3.updateApplicationStatus` (registerEvent + 호출부 명시적 save)<br>`AdminStudyService.createStudy` (서비스 publishEvent — 스터디장 자동 승급) | `SemesterEventHandler` | `role = f(adminRole, status)` 순수 파생 — 재실행 안전 |
 | `SemesterMemberAdminRoleChangedEvent` | `semesterMemberV3Id, memberV3Id` | `AdminMemberService.createAdmin/updateAdmin/deleteAdmin` (서비스 publishEvent) | `SemesterEventHandler` | 동일 순수 파생 + 직책 복사 — 재실행 안전 |
-| `SemesterMemberApprovedEvent` | `semesterMemberV3Id, memberV3Id` | `SemesterMemberApprovalPublisher.publishIfApproved` 를 통해<br>`AdminRecruitmentService.updateRecruitingMember`, `AdminMemberService.createAdmin`, `AdminStudyService.createStudy`, `AuthService.signup` (서비스 publishEvent) | 지금은 없음 — 리스너가 없으면 `event_publication` 행도 남지 않는다. 레이팅 우선 갱신(#197)이 받을 예정 | 받는 쪽 핸들러가 현재 DB 상태를 다시 읽어 판정한다 |
+| `SemesterMemberApprovedEvent` | `semesterMemberV3Id, memberV3Id` | `SemesterMemberApprovalPublisher.publishIfApproved` 를 통해<br>`AdminRecruitmentService.updateRecruitingMember`, `AdminMemberService.createAdmin`, `AdminStudyService.createStudy`, `AuthService.signup` (서비스 publishEvent) | `rating/application/handler/SemesterMemberApprovedEventHandler` — 지금도 승인 상태이고 진행 중인 학기일 때만 회원을 레이팅 갱신 큐 맨 앞에 넣는다 | 학회원 기록을 다시 읽어 판정한다. 큐가 같은 회원을 한 번만 기다리게 하므로 재실행 안전 |
+| `MemberHandleExpiredEvent` | `memberV3Id, handle` | `MemberRatingRecorder.recordHandleExpired` (서비스 publishEvent) — 레이팅 갱신 큐가 solved.ac 에서 핸들 404 를 받았을 때 | `member/application/handler/RatingEventHandler` — 지금 핸들이 조회에 쓴 핸들과 같을 때만 `handle_stale_at` 을 남긴다 | 지금 핸들과 다르면 아무것도 하지 않고, 이미 남은 시각은 지킨다 — 재실행 안전 |
 
 - 이벤트 record 위치: `domain/<ctx>/domain/event/`, 네이밍: `[엔티티][과거형동사]Event`.
 - **#196 신원 전환.** 학기 회원 이벤트 세 종류의 번호는 `semester_member_v3`·`member_v3` 번호이고 필드 이름도
@@ -46,22 +47,26 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
   **TEXT**다(V3 `:27-29`가 varchar(255)에서 넓혔다). ID-only는 **컨벤션**으로 지킨다: 페이로드에 상태를 실으면
   리스너가 낡은 스냅샷으로 동작해 재시도 멱등성이 깨진다.
   삭제된 엔티티의 식별자가 리스너에 필요하면 **엔티티가 아니라 식별자**를 함께 싣는다. 컨벤션에 어긋나지 않는다.
+  `MemberHandleExpiredEvent` 의 `handle` 도 같은 경우다. 회원 상태의 스냅샷이 아니라 "어느 핸들로 조회했는가"라서,
+  리스너가 지금 핸들과 비교해 그사이 다시 로그인한 회원을 건드리지 않는다.
 - 핸들러 네이밍: 크로스 도메인 내부 핸들러는 `*EventHandler`, 외부 시스템 연동 리스너는 `*EventListener`.
   LinearSolve 연동 리스너 셋(팀 자동 가입·스터디 프로비저닝·공지 동기화)은 #192 에서 지웠다. 그 리스너 앞으로
   남은 미완료 발행은 V15 가 완료 처리한다.
 
 ### 이벤트로 만들지 않는 것 (명시 목록 — 추가 이벤트화 금지)
 
-1. **레이팅 점수 체인** (`Rating`/`SeasonScore`/`EventScore`) — rating 모듈 내부, `RatingScoreService` 응집으로 충분.
+1. **레이팅 점수 체인** (`RatingV3`/`SeasonScoreV3`/`EventScoreV3`/`SolvedProblemV3`) — rating 모듈 내부. 회원 한 명의 규칙은
+   엔티티 메서드에, 여러 애그리거트를 함께 보는 계산은 `SolvedProblemScoringPolicy`·`RatingTierPolicy` 에 둔다.
 2. **공지 CRUD** — 같은 요청에서 응답값이 필요한 커맨드 → M5 소유권 이관으로 해결(`InstructorAnnounceService`).
 3. **조회 집계** (`ScheduleService`, `MemberService` 프로필 조합 등) — 읽기는 직접 리포지토리 호출 유지.
-4. **회원 생성 시 Rating 생성** — JPA cascade 유지.
+4. **레이팅 생성** — 갱신 큐가 회원을 처음 처리할 때 `RatingV3` 를 만든다. 회원 생성·승인 때 이벤트로 만들지 않는다.
 5. **가입 완료 시 SemesterMember 생성** (`AuthService`) — 사용자가 응답에서 즉시 결과를 봐야 하는 동기 흐름.
    단 이는 **생성 자체를 동기로 두라는 뜻**이며, 생성 뒤에 얹는 부수효과까지 금지하지는 않는다 — 군휴학 자동 승인은
    `SemesterMemberApprovalPublisher.publishIfApproved` 로 `SemesterMemberApprovedEvent` 를 발행한다(응답 값에
    영향을 주지 않는 별개의 부수효과다).
-6. **레이팅 갱신 큐** (`RatingUpdateWaitingQueue`) — 인메모리 유지(D4): 30분 주기 재충전으로 유실 자가치유,
-   이벤트화 시 completion-mode: update의 행 보존으로 event_publication 폭증.
+6. **레이팅 갱신 큐** (`RatingRefreshQueue`) — 인메모리 유지(D4): 15분 주기 재충전으로 유실 자가치유,
+   이벤트화 시 completion-mode: update의 행 보존으로 event_publication 폭증. 승인 직후 우선 적재만
+   `SemesterMemberApprovedEvent` 를 받아 큐에 넣는다(큐 자체를 이벤트로 바꾸지 않는다).
 
 ---
 
@@ -126,10 +131,9 @@ eventPublisher.publishEvent(new SemesterClosedEvent(current.getId()));
 > 과거 학기 기록으로 `MemberV3.memberRole` 이 오염된다. 그래서 **이벤트를 분리**했고, 발행 판정은
 > `SemesterMemberApprovalPublisher` 한 곳에만 둔다(발행 지점이 4개 서비스 7곳, 승인 경로로는 11가지라 판단이 흩어지면 되돌려진다).
 >
-> 처음 소비자였던 LinearSolve 팀 자동 가입은 #192 에서 지웠다. 지금은 받는 쪽이 없지만 발행은 그대로 두고,
-> 레이팅 우선 갱신(#197)이 다시 받는다. 어느 학기 승인에 반응할지는 받는 쪽 핸들러가 현재 DB 상태를 다시 읽어 정한다.
-> Modulith 는 리스너가 없는 이벤트를 레지스트리에 저장하지 않으므로, 받는 쪽이 없는 동안의 승인은 `event_publication`
-> 에 남지 않는다. #197 이 그사이 승인을 이벤트로 되짚을 수는 없다.
+> 지금 받는 쪽은 레이팅 우선 갱신(`SemesterMemberApprovedEventHandler`)이다. 어느 학기 승인에 반응할지는 이 핸들러가
+> 학회원 기록을 다시 읽어 정한다(지금도 승인 상태이고 진행 중인 학기일 때만). 발행 쪽에 가드를 더하거나 레이팅 전용
+> 이벤트를 새로 만들지 않는다.
 
 ---
 
@@ -289,6 +293,8 @@ Modulith의 `ApplicationModules.verify()`는 순환을 허용하지 않으므로
 | member → semester | `SemesterMemberV3` 직접 쓰기 + semester 컨텍스트 이벤트 **발행** | `AdminMemberService`가 학기별 운영진 직책을 기록하고, `MemberV3` 반영은 이벤트로 위임 |
 | study → semester | `SemesterMemberV3` 생성 + 이벤트 **발행** | 스터디장 자동 승급 (`AdminStudyService`) |
 | rating ↔ member | 엔티티 연관 + 읽기 | FK→ID 전환 전 잔여 순환 — 신규 쓰기 결합 추가 금지 |
+| member ← rating | 이벤트 (`MemberHandleExpiredEvent`) | 핸들 404 를 받은 레이팅은 `member_v3` 에 쓰지 않는다. `handle_stale_at` 은 member 모듈 핸들러가 소유 |
+| rating ← semester | 이벤트 (`SemesterMemberApprovedEvent`) + 읽기 | 승인 직후 우선 갱신. 적재 대상(현재 학기 승인 학회원)은 `SemesterMemberV3Repository` 로 직접 읽는다 |
 
 > member/study 모듈이 semester 컨텍스트의 이벤트 record를 발행하는 것은, 이미 그 모듈들이 `SemesterMemberV3`를
 > 직접 쓰고 있기 때문이다(발행자 = 사실을 만든 주체). `MemberV3` 등급 쓰기는 **반드시** member 모듈 핸들러가 소유한다.

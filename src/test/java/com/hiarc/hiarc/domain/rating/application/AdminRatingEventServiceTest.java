@@ -1,29 +1,37 @@
 package com.hiarc.hiarc.domain.rating.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
-import com.hiarc.hiarc.domain.rating.dao.EventScoreV2Repository;
+import com.hiarc.hiarc.domain.rating.dao.EventScoreV3Repository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.domain.Event;
+import com.hiarc.hiarc.domain.rating.domain.EventScoreV3;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingEventCreateRequest;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingEventUpdateRequest;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -47,7 +55,13 @@ class AdminRatingEventServiceTest {
     private EventRepository eventRepository;
 
     @Mock
-    private EventScoreV2Repository eventScoreV2Repository;
+    private SemesterMemberV3Repository semesterMemberV3Repository;
+
+    @Mock
+    private EventScoreV3Repository eventScoreV3Repository;
+
+    @Mock
+    private RatingQueryService ratingQueryService;
 
     @Mock
     private SemesterRepository semesterRepository;
@@ -149,10 +163,22 @@ class AdminRatingEventServiceTest {
             when(seasonRepository.findById(SEASON_ID)).thenReturn(Optional.of(season));
             when(eventRepository.existsOverlap(any(), any(), eq(season))).thenReturn(false);
 
+            SemesterMemberV3 a =
+                    SemesterMemberV3.createApprovedSemesterMember(season.getSemester(), MemberFixture.regular(1L));
+            when(semesterMemberV3Repository.findBySemesterAndApplicationStatusOrderById(
+                            season.getSemester(), ApplicationStatus.APPROVED))
+                    .thenReturn(List.of(a));
+
             service.createRatingEvent(createRequest(
                     LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(2)));
 
             verify(eventRepository).save(any(Event.class));
+            ArgumentCaptor<List<EventScoreV3>> captor = ArgumentCaptor.captor();
+            verify(eventScoreV3Repository).saveAll(captor.capture());
+            assertThat(captor.getValue()).singleElement().satisfies(score -> {
+                assertThat(score.getSemesterMember()).isSameAs(a);
+                assertThat(score.getScore()).isZero();
+            });
         }
     }
 

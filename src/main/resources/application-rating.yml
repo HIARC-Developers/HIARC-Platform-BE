@@ -1,0 +1,21 @@
+spring:
+  config:
+    activate:
+      on-profile: rating
+
+# 레이팅 갱신 큐(RatingRefreshEnqueueScheduler · RatingRefreshWorker · MemberRatingRefresher).
+# solved.ac 호출 속도는 여기가 아니라 solvedac.rate-limit.batch-per-second 가 정한다.
+hiarc:
+  rating:
+    queue:
+      # 현재 학기 승인 학회원을 큐에 넣는 주기. 회원이 약 1,100명을 넘으면 한 주기가 15분 안에 끝나지 않으므로 30분으로 늘린다.
+      enqueue-cron: "0 0/15 * * * *"
+      # 워커가 큐를 들여다보는 간격. 리미터가 배치를 허락할 때만 한 명을 꺼낸다.
+      worker-delay: 200ms
+    feed:
+      # 활동 피드 limit. solved.ac 최대값은 500 이다.
+      page-size: 100
+      # 한 회원이 한 번 갱신에 읽을 수 있는 피드 페이지 상한. 넘으면 WARN 을 남기고 읽은 데까지만 반영한다.
+      max-pages-per-member: 20
+    # 반영 하한은 max(학기 시작, 지금 - backfill-limit) 이다. 처음 관측한 회원도 이보다 오래된 풀이는 반영하지 않는다.
+    backfill-limit: 7d
