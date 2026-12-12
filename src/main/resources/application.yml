@@ -10,6 +10,7 @@ spring:
       - modulith
       - mail
       - linearsolve
+      - solvedac
 
   servlet:
     multipart:

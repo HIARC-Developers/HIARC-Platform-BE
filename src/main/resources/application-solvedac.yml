@@ -1,0 +1,29 @@
+spring:
+  config:
+    activate:
+      on-profile: solvedac
+
+  http:
+    serviceclient:
+      # @ImportHttpServices(group = "solvedac") 가 만드는 그룹의 전송 설정(SolvedAcClientConfig).
+      # 인터페이스가 /api/v4 아래 경로만 적으므로 base-url 은 호스트까지만 둔다.
+      solvedac:
+        base-url: https://solved.ac
+        connect-timeout: 3s
+        read-timeout: 10s
+
+solvedac:
+  # 모든 요청의 x-client-id · x-client-secret 헤더. 개발·운영 클라이언트를 따로 발급받는다 —
+  # 앱 공용 예산이 클라이언트 단위라 개발 서버 QA 가 운영 예산을 깎지 않게 하려는 것이다.
+  # 비어 있어도 기동은 되고, 실제 호출이 401 로 실패한다.
+  client-id: ${SOLVEDAC_CLIENT_ID:}
+  client-secret: ${SOLVEDAC_CLIENT_SECRET:}
+  # 로컬 토큰 버킷(SolvedAcRateLimiter). solved.ac 앱 공용 예산과 같은 값으로 둔다.
+  # 클라이언트 배수가 있으면 capacity 와 refill-per-second 에 함께 곱한다.
+  rate-limit:
+    capacity: 600
+    refill-per-second: 2
+    # 배치가 손대지 않고 남겨 두는 몫. 로그인처럼 사람이 기다리는 호출용이다.
+    reserve: 120
+    # 배치 호출 최대 속도(625ms 간격). 충전 속도보다 낮아 배치만으로는 버킷이 줄지 않는다.
+    batch-per-second: 1.6

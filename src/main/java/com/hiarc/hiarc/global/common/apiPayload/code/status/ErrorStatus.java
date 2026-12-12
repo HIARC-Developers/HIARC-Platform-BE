@@ -184,7 +184,16 @@ public enum ErrorStatus implements BaseErrorCode {
     // 명세서 v0.5.2 §03 은 미제공 엔드포인트조차 JSON 404 봉투를 준다고 못박았으므로,
     // HTML 404 는 "대상 없음" 이 아니라 라우팅·프록시 문제다. 상태코드로 의미를 추측하지 않는다.
     LINEARSOLVE_ENDPOINT_UNAVAILABLE(
-            HttpStatus.BAD_GATEWAY, "LS5024", "LinearSolve 응답이 파트너 API 형식이 아닙니다(라우팅·프록시 확인 필요).");
+            HttpStatus.BAD_GATEWAY, "LS5024", "LinearSolve 응답이 파트너 API 형식이 아닙니다(라우팅·프록시 확인 필요)."),
+
+    // solved.ac API v4 관련 — global/solvedac/exception 의 예외 4종이 하나씩 쓴다.
+    // 404 만 그대로 흘리고, 자격 증명·장애는 우리 서버 쪽 문제라 502 로 노출한다.
+    SOLVEDAC_USER_NOT_FOUND(HttpStatus.NOT_FOUND, "SOLVEDAC4041", "solved.ac 에서 사용자를 찾을 수 없습니다."),
+    // 요청 한도는 기다리면 풀린다. GlobalExceptionHandler 가 Retry-After 헤더를 함께 내려 준다.
+    SOLVEDAC_RATE_LIMITED(
+            HttpStatus.SERVICE_UNAVAILABLE, "SOLVEDAC5031", "solved.ac 요청이 많아 잠시 처리할 수 없습니다. 잠시 후 다시 시도해 주세요."),
+    SOLVEDAC_AUTH_FAILED(HttpStatus.BAD_GATEWAY, "SOLVEDAC5021", "solved.ac 클라이언트 인증에 실패했습니다."),
+    SOLVEDAC_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "SOLVEDAC5020", "solved.ac API 호출에 실패했습니다.");
 
     private final HttpStatus httpStatus;
     private final String code;

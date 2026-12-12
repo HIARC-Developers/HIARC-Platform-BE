@@ -7,13 +7,17 @@ import static org.mockito.Mockito.when;
 import com.hiarc.hiarc.global.common.apiPayload.ApiResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFailure;
+import com.hiarc.hiarc.global.solvedac.exception.SolvedAcRateLimitedException;
+import com.hiarc.hiarc.global.solvedac.exception.SolvedAcUnavailableException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -159,5 +163,34 @@ class GlobalExceptionHandlerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(response.getBody().getCode()).isEqualTo("COMMON500");
+    }
+
+    @Test
+    @DisplayName("solved.ac 요청 한도는 503 과 Retry-After(초, 올림)로 응답한다")
+    void solvedAcRateLimited_returnsRetryAfter() {
+        ResponseEntity<ApiResponse<Void>> response =
+                handler.handleSolvedAcRateLimitedException(new SolvedAcRateLimitedException(Duration.ofMillis(1500)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("2");
+        assertThat(response.getBody().getCode()).isEqualTo("SOLVEDAC5031");
+    }
+
+    @Test
+    @DisplayName("Retry-After 는 최소 1초다")
+    void solvedAcRateLimited_retryAfterAtLeastOneSecond() {
+        ResponseEntity<ApiResponse<Void>> response =
+                handler.handleSolvedAcRateLimitedException(new SolvedAcRateLimitedException(Duration.ZERO));
+
+        assertThat(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("1");
+    }
+
+    @Test
+    @DisplayName("그 밖의 solved.ac 예외는 GeneralException 으로 처리되어 502 가 된다")
+    void solvedAcUnavailable_returnsBadGateway() {
+        ResponseEntity<ApiResponse<Void>> response = handler.handleGeneralException(new SolvedAcUnavailableException());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(response.getBody().getCode()).isEqualTo("SOLVEDAC5020");
     }
 }

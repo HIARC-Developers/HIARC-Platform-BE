@@ -4,6 +4,7 @@ import com.hiarc.hiarc.global.common.apiPayload.ApiResponse;
 import com.hiarc.hiarc.global.common.apiPayload.code.BaseErrorCode;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFailure;
+import com.hiarc.hiarc.global.solvedac.exception.SolvedAcRateLimitedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -68,6 +70,27 @@ public class GlobalExceptionHandler {
         ApiResponse<Void> errorResponse = ApiResponse.of(errorCode, null);
         return new ResponseEntity<>(
                 errorResponse, errorCode.getReasonHttpStatus().httpStatus());
+    }
+
+    /**
+     * solved.ac 요청 한도에 걸렸다. 기다리면 풀리는 일시 상태라 사람이 개입할 일이 아니므로 다른 5xx 와 달리 WARN 으로 남기고, 언제 다시 시도하면 되는지
+     * {@code Retry-After}(초, 올림)로 알려 준다.
+     */
+    @ExceptionHandler(SolvedAcRateLimitedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleSolvedAcRateLimitedException(SolvedAcRateLimitedException e) {
+        String requestInfo = getRequestInfo();
+        BaseErrorCode errorCode = e.getCode();
+        long retryAfterSeconds = Math.max(1, (e.getRetryAfter().toMillis() + 999) / 1000);
+
+        log.warn(
+                "solved.ac 요청 한도로 처리하지 못함: {} - code={}, retryAfter={}s",
+                requestInfo,
+                errorCode.getReason().code(),
+                retryAfterSeconds);
+
+        return ResponseEntity.status(errorCode.getReasonHttpStatus().httpStatus())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds))
+                .body(ApiResponse.of(errorCode, null));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
