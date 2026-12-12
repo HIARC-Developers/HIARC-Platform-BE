@@ -15,8 +15,9 @@
 --
 -- 티어 CHECK 에 MASTER 를 더한다
 --   solved.ac 사용자 티어는 Master(31)까지 온다. Tier enum 에 MASTER(31) 를 더했고 이 제약은 그 32개 값과 같다.
---   rating · rating_v2 의 tier CHECK 에는 MASTER 가 없다. 두 테이블은 LinearSolve 티어(1~30)로만 채워지고
---   #196 부터는 쓰지 않는 아카이브라 넓히지 않는다.
+--   rating · rating_v2 의 tier CHECK 에는 MASTER 가 없고 넓히지 않는다. 구 rating 은 #161 전까지 solved.ac 티어로
+--   채워졌지만 당시 Tier 가 Ruby 1(30)에서 끝나 Master 행이 생길 수 없었고, #161 부터 쓰지 않는 아카이브다.
+--   rating_v2 는 LinearSolve 티어(1~30)로만 채워지고 #196 부터 쓰지 않는 아카이브가 된다.
 --
 -- 점수 테이블과 v2 의 차이
 --   semester_member_id → semester_member_v3_id 하나다. 유니크 제약도 v2 와 같은 축이다.
