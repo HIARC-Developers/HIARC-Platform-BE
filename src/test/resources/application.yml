@@ -75,6 +75,9 @@ spring:
     serviceclient:
       linearsolve-partner:
         base-url: https://partner.invalid/api/partner/v1
+      # solved.ac 클라이언트 그룹도 도달 불가 호스트로 막아 둔다.
+      solvedac:
+        base-url: https://solvedac.invalid
 
 jwt:
   # 테스트 전용 더미 — Base64 디코딩 시 32바이트 이상 (HS256 WeakKeyException 방지). 운영 값과 무관.
@@ -90,6 +93,15 @@ linearsolve:
   partner:
     max-handles-per-request: 200
     max-lookback: 1d
+solvedac:
+  # 일부러 비워 둔다 — 자격 증명이 없어도 컨텍스트가 떠야 한다(SolvedAcClientWiringTest).
+  client-id: ""
+  client-secret: ""
+  rate-limit:
+    capacity: 600
+    refill-per-second: 2
+    reserve: 120
+    batch-per-second: 1.6
 hiarc:
   official-account:
     # MemberFixture.OFFICIAL_ACCOUNT_LINEARSOLVE_HANDLE 과 일치해야 한다.

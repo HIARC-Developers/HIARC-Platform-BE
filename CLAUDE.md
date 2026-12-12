@@ -27,8 +27,8 @@ HIARC-Platform-BE 프로젝트의 Claude Code 가이드입니다.
 - spring-boot-starter-mail (홍익대 이메일 인증 코드 발송, SMTP 동기 발송)
 - AWS SDK v2: **S3 전용** (presigned URL). Lambda 연동은 전면 회수됐다
 - **RestClient + HTTP Interface**(`@HttpExchange` · `@ImportHttpServices`, `spring-boot-restclient`) —
-  LinearSolve 파트너 API 전용. 이 프로젝트의 **유일한 HTTP 클라이언트**이며 Feign/WebClient 는 쓰지 않는다
-  ([EXTERNAL.md](./.claude/EXTERNAL.md) 6절)
+  LinearSolve 파트너 API와 solved.ac API v4 두 곳에만 쓴다. Feign/WebClient 는 쓰지 않는다
+  ([EXTERNAL.md](./.claude/EXTERNAL.md) 6·7절)
 - springdoc-openapi 3 (Swagger), OpenCSV (CSV 내보내기)
 - **JSON 바인딩은 Jackson 3(`tools.jackson.*`)** — Boot 4 기본값. 단 애너테이션은
   Jackson 3 에서도 `com.fasterxml.jackson.annotation.*` 를 그대로 쓴다
@@ -120,7 +120,7 @@ fix/120-rating-count-query
 | 문서 | 설명 |
 |------|------|
 | [SCHEDULER.md](./.claude/SCHEDULER.md) | 스케줄러 (레이팅 15분 배치, 학기 롤오버), 비동기 처리 |
-| [EXTERNAL.md](./.claude/EXTERNAL.md) | 외부 연동 (LinearSolve 파트너 API, AWS S3) |
+| [EXTERNAL.md](./.claude/EXTERNAL.md) | 외부 연동 (LinearSolve 파트너 API, solved.ac API v4, AWS S3) |
 | [LOGGING.md](./.claude/LOGGING.md) | 로깅 체계 (프로필별 레벨, 요청 로깅, 레벨 규율), CloudWatch Logs 연동 |
 
 ### Infra & Deploy

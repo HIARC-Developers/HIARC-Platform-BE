@@ -47,7 +47,7 @@ spring:
     group:
       test: test, datasource
       prod: prod, datasource
-    include: [security, aws, modulith, mail, linearsolve]   # 모든 환경에서 항상 포함
+    include: [security, aws, modulith, mail, linearsolve, solvedac]   # 모든 환경에서 항상 포함
   jpa:
     open-in-view: false
 ```
@@ -62,6 +62,7 @@ spring:
 | `modulith` | (항상 포함) | 이벤트 레지스트리 설정 |
 | `mail` | (항상 포함) | SMTP 접속 정보, 이메일 인증 정책값(`email-verification.*`) |
 | `linearsolve` | (항상 포함) | 파트너 API 자격증명(`client_credentials`), `spring.http.serviceclient.*`, 호출 제약(`linearsolve.partner.*`) |
+| `solvedac` | (항상 포함) | solved.ac API v4 클라이언트 자격 증명(`solvedac.client-id`·`client-secret`), 요청 예산(`solvedac.rate-limit.*`), `spring.http.serviceclient.solvedac.*` |
 | `datasource` | (test/prod 그룹) | PostgreSQL(`POSTGRESQL_*` env), Redis host `redis`, **Flyway 설정** |
 
 ### 스키마 관리 (Flyway)
@@ -90,6 +91,7 @@ spring:
 - `application-prod.yml` / `application-test.yml` — 환경별 오버라이드
 - `application-aws.yml` — S3
 - `application-linearsolve.yml` — LinearSolve 파트너 API (자격증명·base URL·타임아웃·호출 제약)
+- `application-solvedac.yml` — solved.ac API v4 (클라이언트 자격 증명·base URL·타임아웃·요청 예산)
 - `application-modulith.yml` — 이벤트 레지스트리
 
 ### 환경 변수
@@ -121,6 +123,15 @@ OIDC 개편으로 추가된 변수:
 | `LINEARSOLVE_PARTNER_CLIENT_ID` | `default` | 파트너 앱 client_id. **OIDC 로그인용과 별개 자격증명** |
 | `LINEARSOLVE_PARTNER_CLIENT_SECRET` | `default` | 파트너 앱 client_secret. 발급·교체 시 **1회만 노출**되므로 수령 즉시 보관 |
 | `LINEARSOLVE_PARTNER_BASE_URL` | (빈 값) | `https://<host>/api/partner/v1/` 형태. 비면 호출이 실패. 끝 슬래시는 있어도 없어도 되지만(Spring이 정규화), **각 엔드포인트 경로는 반드시 `/`로 끝나야** 합니다 — [EXTERNAL.md](EXTERNAL.md) 규약 참고 |
+
+solved.ac API v4 클라이언트로 추가된 변수 (#195. 비어 있어도 컨텍스트는 기동하며, 실제 호출이 `401`로 실패):
+
+| 변수 | 기본값 | 설명 |
+|---|---|---|
+| `SOLVEDAC_CLIENT_ID` | (빈 값) | solved.ac 콘솔에서 발급한 클라이언트 ID. 모든 요청의 `x-client-id` 헤더. **개발·운영 클라이언트를 따로 발급** — 앱 공용 예산이 클라이언트 단위라 개발 서버 호출이 운영 예산을 깎지 않게 한다 |
+| `SOLVEDAC_CLIENT_SECRET` | (빈 값) | 위 클라이언트의 시크릿. 모든 요청의 `x-client-secret` 헤더 |
+
+들어가는 시점은 개발 서버가 #195, 운영 서버가 운영 전환 때입니다. #196 에서 같은 값을 solved.ac 로그인 registration 에도 씁니다.
 
 > ⚠️ `LINEARSOLVE_OIDC_CLIENT_SECRET`과 `LINEARSOLVE_PARTNER_CLIENT_SECRET`을 같은 값으로 채우지 마세요.
 > OIDC client_secret으로는 파트너 API를 호출할 수 없습니다. 로테이션 절차는

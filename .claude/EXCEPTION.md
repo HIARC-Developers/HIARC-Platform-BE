@@ -16,7 +16,7 @@ global/common/
 │           ├── SuccessStatus.java        # 성공 코드 enum
 │           └── ErrorStatus.java          # 에러 코드 enum (중앙 집중)
 └── exception/
-    ├── GeneralException.java             # 유일한 커스텀 예외
+    ├── GeneralException.java             # 비즈니스 예외 (solved.ac 클라이언트 예외만 이를 상속)
     ├── GlobalExceptionHandler.java       # @RestControllerAdvice
     └── GlobalAsyncExceptionHandler.java  # @Async 예외 핸들러
 ```
@@ -26,6 +26,7 @@ global/common/
 ## 예외 처리 전략
 
 - 모든 비즈니스 예외는 **단일 예외 클래스** `GeneralException`으로 생성합니다. 도메인별 예외 클래스는 없습니다 (`domain/member/exception/`은 빈 디렉토리 유산).
+- **예외는 solved.ac 클라이언트 하나입니다.** `global/solvedac/exception/`의 봉인된 `SolvedAcException`과 4종(`SolvedAcUserNotFoundException`, `SolvedAcRateLimitedException`, `SolvedAcAuthException`, `SolvedAcUnavailableException`)이 `GeneralException`을 상속합니다. 레이팅 큐 워커가 실패 종류마다 다르게 움직여야 하고 429 는 `retryAfter`를 실어 날라야 해서입니다. `GeneralException`이라 웹 요청에서는 아래 핸들러가 그대로 처리하고, 요청 한도(`SolvedAcRateLimitedException`)만 전용 핸들러가 `Retry-After` 헤더를 붙여 503 으로 답합니다 ([EXTERNAL.md](EXTERNAL.md) 7절). 다른 곳에 예외 클래스를 새로 만들지 마세요.
 - 예외 종류는 `ErrorStatus` enum 값으로 구분합니다.
 
 **사용 패턴** (서비스 계층 가드절):
@@ -106,6 +107,7 @@ public enum ErrorStatus implements BaseErrorCode {
 | 예외 | 처리 | 로그 레벨 |
 |------|------|------|
 | `GeneralException` | 해당 `ErrorStatus`의 HttpStatus로 응답 | **HttpStatus로 분기** — 5xx는 `error` + throwable, 4xx는 `info` |
+| `SolvedAcRateLimitedException` | 503 `SOLVEDAC_RATE_LIMITED` + `Retry-After`(초, 올림, 최소 1) | `warn` — 기다리면 풀리는 일시 상태라 5xx 이지만 `error` 가 아니다 |
 | `MethodArgumentNotValidException` | 필드 오류 메시지들을 모아 400 + `ofValidationErrors` | `info` |
 | `ConstraintViolationException` | 위와 동일 (`@Validated` 파라미터 검증) | `info` |
 | `HttpRequestMethodNotSupportedException` | 400 + 지원 메서드 안내 | `info` |
