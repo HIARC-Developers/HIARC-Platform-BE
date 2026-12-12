@@ -28,10 +28,10 @@ class CookieOAuth2AuthorizationRequestRepositoryTest {
         return OAuth2AuthorizationRequest.authorizationCode()
                 .authorizationUri("https://op.example.com/api/o/authorize")
                 .clientId("test-client")
-                .redirectUri("https://api.hiarc.test/login/oauth2/code/linearsolve")
+                .redirectUri("https://api.hiarc.test/login/oauth2/code/solvedac")
                 .scopes(java.util.Set.of("openid", "profile"))
                 .state("state-123")
-                .attributes(java.util.Map.of("registration_id", "linearsolve"))
+                .attributes(java.util.Map.of("registration_id", "solvedac"))
                 .additionalParameters(java.util.Map.of("code_challenge", "abc", "code_challenge_method", "S256"))
                 .build();
     }
@@ -75,9 +75,9 @@ class CookieOAuth2AuthorizationRequestRepositoryTest {
 
         assertThat(loaded).isNotNull();
         assertThat(loaded.getState()).isEqualTo("state-123");
-        assertThat(loaded.getRedirectUri()).isEqualTo("https://api.hiarc.test/login/oauth2/code/linearsolve");
+        assertThat(loaded.getRedirectUri()).isEqualTo("https://api.hiarc.test/login/oauth2/code/solvedac");
         assertThat(loaded.getAdditionalParameters()).containsEntry("code_challenge_method", "S256");
-        assertThat(loaded.getAttributes()).containsEntry("registration_id", "linearsolve");
+        assertThat(loaded.getAttributes()).containsEntry("registration_id", "solvedac");
     }
 
     @Test
@@ -109,7 +109,7 @@ class CookieOAuth2AuthorizationRequestRepositoryTest {
         assertThat(repository
                         .loadAuthorizationRequest(requestWithCookiesFrom(response))
                         .getRedirectUri())
-                .isEqualTo("https://api.hiarc.test/login/oauth2/code/linearsolve");
+                .isEqualTo("https://api.hiarc.test/login/oauth2/code/solvedac");
     }
 
     @Test

@@ -1,18 +1,18 @@
 package com.hiarc.hiarc.domain.rating.dao;
 
-import static com.hiarc.hiarc.domain.member.domain.QMember.member;
 import static com.hiarc.hiarc.domain.rating.domain.QEventScoreV2.eventScoreV2;
 import static com.hiarc.hiarc.domain.rating.domain.QRatingV2.ratingV2;
 import static com.hiarc.hiarc.domain.rating.domain.QSeasonScoreV2.seasonScoreV2;
-import static com.hiarc.hiarc.domain.semester.domain.QSemesterMember.semesterMember;
 
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
+import com.hiarc.hiarc.domain.member.domain.QLegacyMember;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.RatingEventScoreRankingDto;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
+import com.hiarc.hiarc.domain.semester.domain.QLegacySemesterMember;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
@@ -47,6 +47,10 @@ import org.springframework.data.support.PageableExecutionUtils;
 public class EventScoreV2RepositoryCustomImpl implements EventScoreV2RepositoryCustom {
 
     private final JPAQueryFactory queryFactory;
+
+    // 레이팅 v2 는 구 회원·구 학회원에 묶여 있다. #197 이 새 레이팅으로 옮길 때까지 랭킹은 이 기록을 그대로 보여 준다.
+    private static final QLegacyMember member = QLegacyMember.legacyMember;
+    private static final QLegacySemesterMember semesterMember = QLegacySemesterMember.legacySemesterMember;
 
     @Override
     public Page<RatingScoreRankingResponse> findRankingByEvent(Season season, Event event, Pageable pageable) {
@@ -95,7 +99,7 @@ public class EventScoreV2RepositoryCustomImpl implements EventScoreV2RepositoryC
                 RatingEventScoreRankingDto.class,
                 member.id,
                 member.name,
-                member.linearSolveHandle,
+                member.handle,
                 ratingV2.tier,
                 ratingV2.totalScore,
                 ratingV2.dailyScore,
@@ -110,7 +114,8 @@ public class EventScoreV2RepositoryCustomImpl implements EventScoreV2RepositoryC
         return query.from(eventScoreV2)
                 .join(eventScoreV2.semesterMember, semesterMember)
                 .join(semesterMember.member, member)
-                .join(member.ratingV2, ratingV2)
+                .join(ratingV2)
+                .on(ratingV2.member.eq(member))
                 .join(seasonScoreV2)
                 .on(seasonScoreV2.semesterMember.eq(semesterMember).and(seasonScoreV2.season.eq(season)));
     }

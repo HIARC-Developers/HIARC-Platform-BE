@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.announcement.domain.Announcement;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
@@ -37,7 +37,7 @@ class AdminAnnouncementControllerTest extends IntegrationTestSupport {
     private StudyRepository studyRepository;
 
     @Autowired
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Autowired
     private SemesterRepository semesterRepository;
@@ -50,7 +50,7 @@ class AdminAnnouncementControllerTest extends IntegrationTestSupport {
         created.update(2026, SemesterType.FIRST, ActiveStatus.IN_PROGRESS);
         created.updateRecruitment(SemesterRecruitment.createEmptySemesterRecruitment());
         Semester semester = semesterRepository.save(created);
-        Member admin = memberRepository.save(MemberFixture.admin());
+        MemberV3 admin = memberV3Repository.save(MemberFixture.admin());
         Study study = studyRepository.save(
                 Study.createStudy("대상 스터디", admin, false, semester, null, null, null, null, null, null, null, true));
         Announcement announcement =

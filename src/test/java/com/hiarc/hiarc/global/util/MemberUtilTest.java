@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
@@ -38,7 +38,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 class MemberUtilTest {
 
     @Mock
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Mock
     private StudentRepository studentRepository;
@@ -122,7 +122,7 @@ class MemberUtilTest {
         @DisplayName("인증됐지만 회원 행이 없으면 404 MEMBER_NOT_FOUND")
         void authenticatedButRowMissing_throwsNotFound() {
             setAuthentication("42", true);
-            when(memberRepository.findById(42L)).thenReturn(Optional.empty());
+            when(memberV3Repository.findById(42L)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> memberUtil.getCurrentMemberOrThrow())
                     .isInstanceOf(GeneralException.class)
@@ -133,9 +133,9 @@ class MemberUtilTest {
         @Test
         @DisplayName("인증된 회원이면 그대로 반환한다")
         void authenticated_returnsMember() {
-            Member member = MemberFixture.regular(42L);
+            MemberV3 member = MemberFixture.regular(42L);
             setAuthentication("42", true);
-            when(memberRepository.findById(42L)).thenReturn(Optional.of(member));
+            when(memberV3Repository.findById(42L)).thenReturn(Optional.of(member));
 
             assertThat(memberUtil.getCurrentMemberOrThrow()).isSameAs(member);
         }
@@ -159,7 +159,7 @@ class MemberUtilTest {
         @Test
         @DisplayName("ADMIN이면 통과")
         void admin_allowed() {
-            Member admin = MemberFixture.admin(1L);
+            MemberV3 admin = MemberFixture.admin(1L);
             Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
 
             assertThatCode(() -> memberUtil.validateLectureAccess(admin, study)).doesNotThrowAnyException();
@@ -168,7 +168,7 @@ class MemberUtilTest {
         @Test
         @DisplayName("강사 본인이면 통과")
         void instructor_allowed() {
-            Member instructor = MemberFixture.instructor(1L);
+            MemberV3 instructor = MemberFixture.instructor(1L);
             Study study = StudyFixture.withInstructor(instructor);
 
             assertThatCode(() -> memberUtil.validateLectureAccess(instructor, study))
@@ -178,7 +178,7 @@ class MemberUtilTest {
         @Test
         @DisplayName("수강생이면 통과")
         void student_allowed() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
             when(studentRepository.findByMemberAndStudy(member, study))
                     .thenReturn(Optional.of(Student.createStudent(member, study)));
@@ -190,7 +190,7 @@ class MemberUtilTest {
         @Test
         @DisplayName("강사도 수강생도 아니면 NOT_APPLIED_STUDY")
         void others_denied() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
             when(studentRepository.findByMemberAndStudy(member, study)).thenReturn(Optional.empty());
 
@@ -219,7 +219,7 @@ class MemberUtilTest {
         @Test
         @DisplayName("ADMIN이면 통과")
         void admin_allowed() {
-            Member admin = MemberFixture.admin(1L);
+            MemberV3 admin = MemberFixture.admin(1L);
             Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
 
             assertThatCode(() -> memberUtil.validateStudyAdmin(admin, study)).doesNotThrowAnyException();
@@ -228,7 +228,7 @@ class MemberUtilTest {
         @Test
         @DisplayName("REGULAR 강사 본인이면 통과")
         void regularInstructor_allowed() {
-            Member instructor = MemberFixture.instructor(1L);
+            MemberV3 instructor = MemberFixture.instructor(1L);
             Study study = StudyFixture.withInstructor(instructor);
 
             assertThatCode(() -> memberUtil.validateStudyAdmin(instructor, study))
@@ -238,7 +238,7 @@ class MemberUtilTest {
         @Test
         @DisplayName("REGULAR이지만 강사가 아니면 FORBIDDEN")
         void regularNotInstructor_denied() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
 
             assertThatThrownBy(() -> memberUtil.validateStudyAdmin(member, study))
@@ -250,7 +250,7 @@ class MemberUtilTest {
         @Test
         @DisplayName("ADMIN도 REGULAR도 아니면 FORBIDDEN")
         void associate_denied() {
-            Member associate = MemberFixture.guest(1L); // GUEST (ADMIN/REGULAR 아님)
+            MemberV3 associate = MemberFixture.guest(1L); // GUEST (ADMIN/REGULAR 아님)
             Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
 
             assertThatThrownBy(() -> memberUtil.validateStudyAdmin(associate, study))

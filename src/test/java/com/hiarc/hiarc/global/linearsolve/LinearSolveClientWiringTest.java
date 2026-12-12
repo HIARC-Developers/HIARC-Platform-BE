@@ -41,7 +41,7 @@ class LinearSolveClientWiringTest extends IntegrationTestSupport {
     }
 
     @Test
-    @DisplayName("파트너 registration 은 client_credentials 이고 OIDC 로그인 등록과 분리되어 있다")
+    @DisplayName("파트너 registration 은 client_credentials 이고 solved.ac 로그인 등록과 분리되어 있다")
     void registersPartnerClientCredentials() {
         ClientRegistration partner =
                 clientRegistrationRepository.findByRegistrationId(LinearSolveClientConfig.GROUP_NAME);
@@ -52,8 +52,11 @@ class LinearSolveClientWiringTest extends IntegrationTestSupport {
         // 레이팅 배치가 쓰는 사용자 조회 스코프만 요청한다.
         assertThat(partner.getScopes()).containsExactly("partner.users.read");
 
-        // OIDC 로그인 등록은 그대로 살아 있어야 한다 — 파트너 등록 추가가 로그인을 건드리면 안 된다.
-        ClientRegistration login = clientRegistrationRepository.findByRegistrationId("linearsolve");
+        // 로그인 등록(solved.ac)은 따로 살아 있어야 한다 — 파트너 등록이 로그인을 건드리면 안 된다.
+        // LinearSolve 로그인 등록은 #196 에서 없어졌다.
+        assertThat(clientRegistrationRepository.findByRegistrationId("linearsolve"))
+                .isNull();
+        ClientRegistration login = clientRegistrationRepository.findByRegistrationId("solvedac");
         assertThat(login).isNotNull();
         assertThat(login.getAuthorizationGrantType()).isEqualTo(AuthorizationGrantType.AUTHORIZATION_CODE);
         assertThat(login.getClientId()).isNotEqualTo(partner.getClientId());

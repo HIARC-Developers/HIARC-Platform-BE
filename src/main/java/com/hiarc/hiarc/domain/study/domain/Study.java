@@ -2,7 +2,9 @@ package com.hiarc.hiarc.domain.study.domain;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
+import com.hiarc.hiarc.domain.member.domain.MemberDisplay;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.domain.vo.ScheduledDay;
 import jakarta.persistence.*;
@@ -28,9 +30,15 @@ public class Study {
 
     private String name;
 
+    /** 강사. #196 이후 개설한 스터디만 채워진다. 전환 전 스터디의 강사는 {@code instructor_id}(구 회원)에 남아 있다. */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "instructor_id")
-    private Member instructor;
+    @JoinColumn(name = "instructor_v3_id")
+    private MemberV3 instructor;
+
+    /** 전환 전 강사(구 회원). 표시에만 쓰고 이 엔티티로는 쓰지 않는다. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "instructor_id", insertable = false, updatable = false)
+    private LegacyMember legacyInstructor;
 
     private Boolean isGroupStudy;
 
@@ -74,7 +82,7 @@ public class Study {
     @Builder(access = AccessLevel.PRIVATE)
     private Study(
             String name,
-            Member instructor,
+            MemberV3 instructor,
             Boolean isGroupStudy,
             Semester semester,
             DateRange dateRange,
@@ -101,7 +109,7 @@ public class Study {
 
     public static Study createStudy(
             String name,
-            Member instructor,
+            MemberV3 instructor,
             Boolean isGroupStudy,
             Semester semester,
             DateRange dateRange,
@@ -146,6 +154,27 @@ public class Study {
         }
 
         return ActiveStatus.CLOSED;
+    }
+
+    /**
+     * 이 회원이 강사인가. 회원 번호로 비교한다.
+     *
+     * <p>전환 전 스터디는 {@code instructor} 가 비어 있어 누구와도 같지 않다. 엔티티 {@code equals} 는 영속성 컨텍스트 안의 동일성이라 프록시와
+     * 실제 객체를 다르게 볼 수 있어 쓰지 않는다.
+     */
+    public boolean isInstructedBy(MemberV3 member) {
+        if (instructor == null || member == null) {
+            return false;
+        }
+        if (instructor == member) {
+            return true;
+        }
+        return instructor.getId() != null && instructor.getId().equals(member.getId());
+    }
+
+    /** 화면에 보여 줄 강사. 새 회원이 없으면 전환 전 강사를 쓰고, 그때 회원 번호는 비운다. */
+    public MemberDisplay displayInstructor() {
+        return MemberDisplay.of(instructor, legacyInstructor);
     }
 
     public boolean isGroupStudy() {

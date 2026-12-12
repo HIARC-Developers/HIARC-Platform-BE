@@ -37,7 +37,7 @@ public class StudyPermissionEvaluator {
                             .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
                     // 강사가 아니면 false
-                    if (!study.getInstructor().equals(member)) {
+                    if (!study.isInstructedBy(member)) {
                         return false;
                     }
 

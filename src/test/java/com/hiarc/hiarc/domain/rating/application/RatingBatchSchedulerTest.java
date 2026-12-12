@@ -7,30 +7,28 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
 import com.hiarc.hiarc.domain.rating.application.support.RatingCursorWindow;
 import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerTierDto;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerUserResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.ProblemTierStat;
 import com.hiarc.hiarc.global.linearsolve.dto.SolvedStatsResult;
 import com.hiarc.hiarc.global.linearsolve.dto.UserSolvedStats;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
-import com.hiarc.hiarc.support.fixture.MemberFixture;
+import com.hiarc.hiarc.support.fixture.LegacyFixture;
 import com.hiarc.hiarc.support.fixture.SemesterFixture;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -38,6 +36,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
 
 /**
  * {@link RatingBatchScheduler#refreshTiers()} 통합 테스트.
@@ -54,13 +53,7 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     private RatingBatchScheduler scheduler;
 
     @Autowired
-    private MemberRepository memberRepository;
-
-    @Autowired
     private SemesterRepository semesterRepository;
-
-    @Autowired
-    private SemesterMemberRepository semesterMemberRepository;
 
     @Autowired
     private RatingV2Repository ratingV2Repository;
@@ -68,17 +61,28 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     @PersistenceContext
     private EntityManager em;
 
+    /** 구 회원은 읽기 전용이라 리포지토리에 save 가 없다. 테스트 트랜잭션 안에서 직접 persist 한다. */
+    private LegacyMember persistMember(String name) {
+        LegacyMember member = LegacyFixture.member(name);
+        em.persist(member);
+        return member;
+    }
+
+    private void persistApproved(Semester semester, LegacyMember member) {
+        em.persist(LegacyFixture.approvedSemesterMember(semester, member));
+    }
+
     private Semester currentSemester() {
         return semesterRepository.save(SemesterFixture.inProgress());
     }
 
     /** 승인 학회원 {@code count} 명을 만든다. 핸들은 {@code m{i}_handle}. */
-    private List<Member> approvedMembers(Semester semester, int count) {
-        List<Member> members = new ArrayList<>();
+    private List<LegacyMember> approvedMembers(Semester semester, int count) {
+        List<LegacyMember> members = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            Member member = memberRepository.save(MemberFixture.regularNamed("m" + i));
+            LegacyMember member = persistMember("m" + i);
             ratingV2Repository.save(RatingV2.createFor(member));
-            semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, member));
+            persistApproved(semester, member);
             members.add(member);
         }
         return members;
@@ -112,10 +116,10 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
         // 접두사 핸들을 그대로 보내면 대괄호 때문에 요청 형식 검증에서 걸려 422 가 되고,
         // 같은 청크에 실린 정상 핸들까지 함께 실패한다 — 2026-08-23 운영 장애의 원인이다.
         Semester semester = currentSemester();
-        List<Member> normal = approvedMembers(semester, 2);
-        Member legacy = memberRepository.save(MemberFixture.regularNamed("[GOOGLE]legacy"));
+        List<LegacyMember> normal = approvedMembers(semester, 2);
+        LegacyMember legacy = persistMember("[GOOGLE]legacy");
         ratingV2Repository.save(RatingV2.createFor(legacy));
-        semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, legacy));
+        persistApproved(semester, legacy);
         when(linearSolvePartnerService.fetchTiers(anyList())).thenReturn(List.of());
 
         scheduler.refreshTiers();
@@ -126,7 +130,7 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
         assertThat(captor.getValue())
                 .as("정상 핸들만 남아야 한다 — 하나라도 섞이면 청크 전체가 422 로 죽는다")
                 .containsExactlyInAnyOrderElementsOf(normal.stream()
-                        .map(m -> m.getLinearSolveHandle().toLowerCase(Locale.ROOT))
+                        .map(m -> m.getHandle().toLowerCase(Locale.ROOT))
                         .toList());
     }
 
@@ -134,9 +138,9 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     @DisplayName("대상이 전부 레거시 접두사 핸들이면 파트너 API 를 아예 호출하지 않는다")
     void skipsCallWhenEveryHandleIsLegacyPrefixed() {
         Semester semester = currentSemester();
-        Member legacy = memberRepository.save(MemberFixture.regularNamed("[GOOGLE]onlyone"));
+        LegacyMember legacy = persistMember("[GOOGLE]onlyone");
         ratingV2Repository.save(RatingV2.createFor(legacy));
-        semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, legacy));
+        persistApproved(semester, legacy);
 
         scheduler.refreshTiers();
 
@@ -159,9 +163,9 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     @DisplayName("응답 티어가 RatingV2 에 반영된다")
     void appliesTierFromResponse() {
         Semester semester = currentSemester();
-        Member member = approvedMembers(semester, 1).getFirst();
+        LegacyMember member = approvedMembers(semester, 1).getFirst();
         when(linearSolvePartnerService.fetchTiers(anyList()))
-                .thenReturn(List.of(response(member.getLinearSolveHandle(), Tier.PLATINUM_5)));
+                .thenReturn(List.of(response(member.getHandle(), Tier.PLATINUM_5)));
 
         scheduler.refreshTiers();
 
@@ -174,8 +178,8 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     @DisplayName("응답 핸들의 대소문자가 달라도 회원에 되매긴다")
     void matchesHandleIgnoringCase() {
         Semester semester = currentSemester();
-        Member member = approvedMembers(semester, 1).getFirst();
-        String shouted = member.getLinearSolveHandle().toUpperCase(Locale.ROOT);
+        LegacyMember member = approvedMembers(semester, 1).getFirst();
+        String shouted = member.getHandle().toUpperCase(Locale.ROOT);
         when(linearSolvePartnerService.fetchTiers(anyList())).thenReturn(List.of(response(shouted, Tier.GOLD_5)));
 
         scheduler.refreshTiers();
@@ -189,10 +193,9 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     @DisplayName("명단에 없는 핸들 응답은 무시하고 나머지를 처리한다")
     void ignoresUnknownHandles() {
         Semester semester = currentSemester();
-        Member member = approvedMembers(semester, 1).getFirst();
+        LegacyMember member = approvedMembers(semester, 1).getFirst();
         when(linearSolvePartnerService.fetchTiers(anyList()))
-                .thenReturn(
-                        List.of(response("모르는핸들", Tier.RUBY_1), response(member.getLinearSolveHandle(), Tier.GOLD_5)));
+                .thenReturn(List.of(response("모르는핸들", Tier.RUBY_1), response(member.getHandle(), Tier.GOLD_5)));
 
         scheduler.refreshTiers();
 
@@ -204,9 +207,9 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     @DisplayName("티어가 비어 있는 응답은 건너뛴다")
     void skipsResponseWithoutTier() {
         Semester semester = currentSemester();
-        Member member = approvedMembers(semester, 1).getFirst();
+        LegacyMember member = approvedMembers(semester, 1).getFirst();
         when(linearSolvePartnerService.fetchTiers(anyList()))
-                .thenReturn(List.of(new PartnerUserResponse(member.getLinearSolveHandle(), null, 0, null)));
+                .thenReturn(List.of(new PartnerUserResponse(member.getHandle(), null, 0, null)));
 
         scheduler.refreshTiers();
 
@@ -246,12 +249,12 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     // --- refreshScores ---
 
     /** 커서를 지정해 승인 학회원 하나를 만든다. */
-    private Member memberWithCursor(Semester semester, String name, OffsetDateTime cursor) {
-        Member member = memberRepository.save(MemberFixture.regularNamed(name));
+    private LegacyMember memberWithCursor(Semester semester, String name, OffsetDateTime cursor) {
+        LegacyMember member = persistMember(name);
         RatingV2 rating = RatingV2.createFor(member);
         rating.advanceCursorTo(cursor);
         ratingV2Repository.save(rating);
-        semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, member));
+        persistApproved(semester, member);
         return member;
     }
 
@@ -265,7 +268,7 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
                 List.of());
     }
 
-    private OffsetDateTime cursorOf(Member member) {
+    private OffsetDateTime cursorOf(LegacyMember member) {
         return ratingV2Repository.findByMember(member).orElseThrow().getStatsCursorAt();
     }
 
@@ -307,9 +310,9 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     void appliesScoreAndAdvancesCursor() {
         Semester semester = currentSemester();
         OffsetDateTime cursor = OffsetDateTime.now().minusMinutes(15);
-        Member member = memberWithCursor(semester, "a", cursor);
+        LegacyMember member = memberWithCursor(semester, "a", cursor);
         when(linearSolvePartnerService.fetchSolvedStats(anyList(), any(), any()))
-                .thenReturn(solved(member.getLinearSolveHandle(), Tier.GOLD_5, 2));
+                .thenReturn(solved(member.getHandle(), Tier.GOLD_5, 2));
 
         scheduler.refreshScores();
 
@@ -323,10 +326,10 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     void missingHandleKeepsCursor() {
         Semester semester = currentSemester();
         OffsetDateTime cursor = OffsetDateTime.now().minusMinutes(15);
-        Member missing = memberWithCursor(semester, "missing", cursor);
-        Member present = memberWithCursor(semester, "present", cursor);
+        LegacyMember missing = memberWithCursor(semester, "missing", cursor);
+        LegacyMember present = memberWithCursor(semester, "present", cursor);
         when(linearSolvePartnerService.fetchSolvedStats(anyList(), any(), any()))
-                .thenReturn(new SolvedStatsResult(Map.of(), List.of(missing.getLinearSolveHandle())));
+                .thenReturn(new SolvedStatsResult(Map.of(), List.of(missing.getHandle())));
 
         scheduler.refreshScores();
 
@@ -339,8 +342,8 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     void failureKeepsEveryCursor() {
         Semester semester = currentSemester();
         OffsetDateTime cursor = OffsetDateTime.now().minusMinutes(15);
-        Member a = memberWithCursor(semester, "a", cursor);
-        Member b = memberWithCursor(semester, "b", cursor);
+        LegacyMember a = memberWithCursor(semester, "a", cursor);
+        LegacyMember b = memberWithCursor(semester, "b", cursor);
         when(linearSolvePartnerService.fetchSolvedStats(anyList(), any(), any()))
                 .thenThrow(new IllegalStateException("rate limited"));
 
@@ -355,8 +358,8 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     void stalledMemberIsExcludedFromLaterWindows() {
         Semester semester = currentSemester();
         OffsetDateTime cursor = OffsetDateTime.now().minusDays(2); // 구간 2개
-        Member member = memberWithCursor(semester, "a", cursor);
-        String handle = member.getLinearSolveHandle();
+        LegacyMember member = memberWithCursor(semester, "a", cursor);
+        String handle = member.getHandle();
         when(linearSolvePartnerService.fetchSolvedStats(anyList(), any(), any()))
                 .thenReturn(
                         new SolvedStatsResult(Map.of(), List.of(handle)), // 1일차: 빠짐
@@ -375,9 +378,9 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     @DisplayName("전원이 미확인 핸들이면 남은 구간을 조회하지 않는다 — 죽은 핸들이 구간 수만큼 호출을 반복하지 않는다")
     void stopsQueryingWindowsWhenEveryHandleIsStalled() {
         Semester semester = currentSemester(); // 커서 null → 7일 상한 → 구간 7개
-        Member member = memberWithCursor(semester, "dead", null);
+        LegacyMember member = memberWithCursor(semester, "dead", null);
         when(linearSolvePartnerService.fetchSolvedStats(anyList(), any(), any()))
-                .thenReturn(new SolvedStatsResult(Map.of(), List.of(member.getLinearSolveHandle())));
+                .thenReturn(new SolvedStatsResult(Map.of(), List.of(member.getHandle())));
 
         scheduler.refreshScores();
 
@@ -390,10 +393,10 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     void excludesStalledHandleFromLaterWindowRequests() {
         Semester semester = currentSemester();
         OffsetDateTime cursor = OffsetDateTime.now().minusDays(2);
-        Member dead = memberWithCursor(semester, "dead", cursor);
-        Member alive = memberWithCursor(semester, "alive", cursor);
+        LegacyMember dead = memberWithCursor(semester, "dead", cursor);
+        LegacyMember alive = memberWithCursor(semester, "alive", cursor);
         when(linearSolvePartnerService.fetchSolvedStats(anyList(), any(), any()))
-                .thenReturn(new SolvedStatsResult(Map.of(), List.of(dead.getLinearSolveHandle())));
+                .thenReturn(new SolvedStatsResult(Map.of(), List.of(dead.getHandle())));
 
         scheduler.refreshScores();
 
@@ -403,11 +406,9 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
                 .fetchSolvedStats(requested.capture(), any(), any());
 
         List<List<String>> calls = requested.getAllValues();
-        assertThat(calls.getFirst()).contains(dead.getLinearSolveHandle());
+        assertThat(calls.getFirst()).contains(dead.getHandle());
         for (List<String> later : calls.subList(1, calls.size())) {
-            assertThat(later)
-                    .as("stalled 판정 뒤에는 요청 명단에서 빠져야 미확인 조회가 반복되지 않는다")
-                    .doesNotContain(dead.getLinearSolveHandle());
+            assertThat(later).as("stalled 판정 뒤에는 요청 명단에서 빠져야 미확인 조회가 반복되지 않는다").doesNotContain(dead.getHandle());
         }
     }
 
@@ -463,9 +464,10 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     @DisplayName("refreshRatings 는 티어를 먼저, 점수를 나중에 돌린다")
     void refreshRatingsRunsTierBeforeScores() {
         Semester semester = currentSemester();
-        Member member = memberWithCursor(semester, "a", OffsetDateTime.now().minusMinutes(15));
+        LegacyMember member =
+                memberWithCursor(semester, "a", OffsetDateTime.now().minusMinutes(15));
         when(linearSolvePartnerService.fetchTiers(anyList()))
-                .thenReturn(List.of(response(member.getLinearSolveHandle(), Tier.PLATINUM_5)));
+                .thenReturn(List.of(response(member.getHandle(), Tier.PLATINUM_5)));
         when(linearSolvePartnerService.fetchSolvedStats(anyList(), any(), any()))
                 .thenReturn(new SolvedStatsResult(Map.of(), List.of()));
 
@@ -482,7 +484,7 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
     @Test
     @DisplayName("resetDailyStatus 는 rating_v2 의 일일 점수를 벌크로 초기화한다")
     void resetDailyStatusClearsDailyScore() {
-        Member member = memberRepository.save(MemberFixture.regularNamed("daily"));
+        LegacyMember member = persistMember("daily");
         RatingV2 rating = RatingV2.createFor(member);
         rating.increaseScore(50);
         ratingV2Repository.save(rating);
@@ -510,5 +512,12 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
         scheduler.refreshRatings();
 
         verify(linearSolvePartnerService).fetchSolvedStats(anyList(), any(), any());
+    }
+
+    @Test
+    @DisplayName("#196 부터 구 레이팅 배치는 스케줄로 돌지 않는다 (구 테이블에 쓰지 않음)")
+    void noScheduledEntryPoints() {
+        assertThat(Arrays.stream(RatingBatchScheduler.class.getDeclaredMethods()))
+                .noneMatch(method -> method.isAnnotationPresent(Scheduled.class));
     }
 }

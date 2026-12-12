@@ -2,8 +2,8 @@ package com.hiarc.hiarc.domain.recruitment.application;
 
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitingMemberUpdateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentCreateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentUpdateRequest;
@@ -11,10 +11,10 @@ import com.hiarc.hiarc.domain.recruitment.dto.response.AdminRecruitmentDetailRes
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitingMemberResponse;
 import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
@@ -38,8 +38,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AdminRecruitmentService {
 
-    private final MemberRepository memberRepository;
-    private final SemesterMemberRepository semesterMemberRepository;
+    private final MemberV3Repository memberV3Repository;
+    private final SemesterMemberV3Repository semesterMemberV3Repository;
     private final SemesterRepository semesterRepository;
     private final SemesterQueryService semesterQueryService;
     private final RecruitmentValidator recruitmentValidator;
@@ -114,7 +114,7 @@ public class AdminRecruitmentService {
                 .findById(semesterId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        return semesterMemberRepository
+        return semesterMemberV3Repository
                 .findBySemesterOrderById(semester, pageable)
                 .map(RecruitingMemberResponse::from);
     }
@@ -125,11 +125,11 @@ public class AdminRecruitmentService {
                 .findById(semesterId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        Member member = memberRepository
+        MemberV3 member = memberV3Repository
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        SemesterMember semesterMember = semesterMemberRepository
+        SemesterMemberV3 semesterMember = semesterMemberV3Repository
                 .findBySemesterAndMember(semester, member)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_APPLICANT_NOT_FOUND));
 
@@ -152,7 +152,7 @@ public class AdminRecruitmentService {
                 semesterMember.updateApplicationStatusOnly(request.applicationStatus());
             } else { // 요청 학기가 현재 학기일 경우
                 semesterMember.updateApplicationStatus(request.applicationStatus());
-                semesterMemberRepository.save(semesterMember); // registerEvent 발행은 명시적 save 시점에만 일어난다
+                semesterMemberV3Repository.save(semesterMember); // registerEvent 발행은 명시적 save 시점에만 일어난다
             }
         } else { // 요청 학기가 모집중인 학기가 아닌 경우 || 모집중인 학기가 없는 경우
             if (semester.getEndDate().isBefore(LocalDate.now())) { // 요청 학기가 과거 학기일 경우
@@ -161,7 +161,7 @@ public class AdminRecruitmentService {
                 semesterMember.updateApplicationStatusOnly(request.applicationStatus());
             } else { // 요청 학기가 현재 학기일 경우
                 semesterMember.updateApplicationStatus(request.applicationStatus());
-                semesterMemberRepository.save(semesterMember); // registerEvent 발행은 명시적 save 시점에만 일어난다
+                semesterMemberV3Repository.save(semesterMember); // registerEvent 발행은 명시적 save 시점에만 일어난다
             }
         }
 
@@ -176,7 +176,7 @@ public class AdminRecruitmentService {
                 .findById(semesterId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        List<SemesterMember> applicants = semesterMemberRepository.findBySemesterOrderById(semester);
+        List<SemesterMemberV3> applicants = semesterMemberV3Repository.findBySemesterOrderById(semester);
 
         // 1. HTTP 헤더 설정 (UTF-8 BOM 추가)
         response.setContentType("text/csv; charset=UTF-8");
@@ -207,8 +207,8 @@ public class AdminRecruitmentService {
             writer.writeNext(headers.toArray(new String[0]));
 
             // 3. 각 지원자의 정보를 CSV 행으로 추가
-            for (SemesterMember semesterMember : applicants) {
-                Member member = semesterMember.getMember();
+            for (SemesterMemberV3 semesterMember : applicants) {
+                MemberV3 member = semesterMember.getMember();
 
                 String languages = member.getLanguages() != null ? member.getLanguages() : "";
                 String languageLevel = member.getLanguageLevel() != null ? member.getLanguageLevel() : "";
@@ -223,12 +223,12 @@ public class AdminRecruitmentService {
                         member.getEmail(),
                         semesterMember.getApplicationStatus().getDisplayName(),
                         member.getDepartment(),
-                        member.getIsDoubleMajor() ? "예" : "아니오",
+                        member.getIsDoubleMajor() == null ? "" : (member.getIsDoubleMajor() ? "예" : "아니오"),
                         member.getGrade() != null ? member.getGrade().getDisplayName() : "",
                         member.getAbsenceStatus() != null
                                 ? member.getAbsenceStatus().getDisplayName()
                                 : "",
-                        member.getLinearSolveHandle(),
+                        member.getHandle(),
                         languages,
                         languageLevel,
                         motivations,

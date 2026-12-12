@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.support;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.EventScoreV2;
@@ -8,39 +8,73 @@ import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.SeasonScoreV2;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
+import com.hiarc.hiarc.domain.semester.domain.LegacySemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
-import com.hiarc.hiarc.support.fixture.MemberFixture;
+import com.hiarc.hiarc.support.fixture.LegacyFixture;
 import java.time.LocalDateTime;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 
 /**
- * {@code @DataJpaTest} 리포지토리 통합 테스트에서 레이팅 랭킹 그래프(Member+Rating, Semester, SemesterMember, Season/Event, Score)를
+ * {@code @DataJpaTest} 리포지토리 통합 테스트에서 레이팅 랭킹 그래프(구 회원+레이팅 v2, Semester, 구 학회원, Season/Event, Score)를
  * 영속화하기 위한 공용 헬퍼. 각 리포지토리 테스트가 자신의 {@link TestEntityManager} 를 전달한다.
+ *
+ * <p>레이팅 v2 는 #197 이 새 레이팅으로 옮기기 전까지 구 회원({@link LegacyMember})·구 학회원({@link LegacySemesterMember})에 묶여 있다.
  */
 public final class EntityPersister {
 
     private EntityPersister() {}
 
     /**
-     * REGULAR 회원을 영속화한다.
+     * REGULAR 구 회원을 영속화한다.
      *
-     * <p>구 {@code Rating} 은 더 이상 cascade 로 딸려 오지 않으므로, 레이팅이 필요한 테스트는
-     * {@link #ratingV2(TestEntityManager, Member, Tier, int)} 를 이어서 부른다. 티어·총점 인자는 호출부의 의도를 읽기 쉽게
-     * 남겨 두지만 회원 자체에는 쓰이지 않는다.
+     * <p>레이팅이 필요한 테스트는 {@link #ratingV2(TestEntityManager, LegacyMember, Tier, int)} 를 이어서 부른다. 티어·총점 인자는
+     * 호출부의 의도를 읽기 쉽게 남겨 두지만 회원 자체에는 쓰이지 않는다.
      */
-    public static Member member(TestEntityManager em, String name, Tier tier, int totalScore) {
-        return em.persistAndFlush(MemberFixture.regularNamed(name));
+    public static LegacyMember member(TestEntityManager em, String name, Tier tier, int totalScore) {
+        return em.persistAndFlush(LegacyFixture.member(name));
+    }
+
+    /**
+     * 콘텐츠 행을 전환 전 상태로 돌린다. 새 회원 참조 컬럼을 비우고 구 회원 참조 컬럼을 채운다.
+     *
+     * <p>구 참조는 엔티티에서 {@code insertable = false, updatable = false} 라 JPA 로는 쓸 수 없어 SQL 로 바꾼다. 바꾼 뒤 영속성
+     * 컨텍스트를 비우므로, 호출 전에 쥐고 있던 엔티티는 다시 읽어야 한다.
+     *
+     * @param table 콘텐츠 테이블(예: {@code student})
+     * @param idColumn 그 테이블의 PK 컬럼
+     * @param v3Column 새 회원 참조 컬럼(예: {@code member_v3_id})
+     * @param legacyColumn 구 회원 참조 컬럼(예: {@code member_id})
+     */
+    public static void rewindToLegacy(
+            TestEntityManager em,
+            String table,
+            String idColumn,
+            Long id,
+            String v3Column,
+            String legacyColumn,
+            LegacyMember legacyMember) {
+        em.flush();
+        int updated = em.getEntityManager()
+                .createNativeQuery("UPDATE " + table + " SET " + v3Column + " = NULL, " + legacyColumn
+                        + " = :legacy WHERE " + idColumn + " = :id")
+                .setParameter("legacy", legacyMember.getId())
+                .setParameter("id", id)
+                .executeUpdate();
+        if (updated != 1) {
+            throw new IllegalStateException(table + "." + idColumn + "=" + id + " 행이 없다");
+        }
+        em.clear();
     }
 
     public static Semester semester(TestEntityManager em, int year) {
         return em.persistAndFlush(Semester.createSemester(year, SemesterType.FIRST));
     }
 
-    /** 영속화한 {@link SemesterMember} 를 돌려준다 — 점수 v2 가 이 참조를 필요로 한다(구 점수는 {@code Rating} 을 참조했다). */
-    public static SemesterMember approvedSemesterMember(TestEntityManager em, Semester semester, Member member) {
-        return em.persistAndFlush(SemesterMember.createApprovedSemesterMember(semester, member));
+    /** 영속화한 {@link LegacySemesterMember} 를 돌려준다 — 점수 v2 가 이 참조를 필요로 한다. */
+    public static LegacySemesterMember approvedSemesterMember(
+            TestEntityManager em, Semester semester, LegacyMember member) {
+        return em.persistAndFlush(LegacyFixture.approvedSemesterMember(semester, member));
     }
 
     public static Season season(TestEntityManager em, Semester semester) {
@@ -54,7 +88,7 @@ public final class EntityPersister {
     }
 
     /** 주어진 티어(→디비전)와 총점을 가진 {@link RatingV2} 를 영속화한다. {@code member} 는 이미 영속 상태여야 한다. */
-    public static RatingV2 ratingV2(TestEntityManager em, Member member, Tier tier, int totalScore) {
+    public static RatingV2 ratingV2(TestEntityManager em, LegacyMember member, Tier tier, int totalScore) {
         RatingV2 rating = RatingV2.createFor(member);
         rating.updateTierAndDivision(tier);
         if (totalScore > 0) {
@@ -64,7 +98,7 @@ public final class EntityPersister {
     }
 
     public static SeasonScoreV2 seasonScoreV2(
-            TestEntityManager em, Season season, SemesterMember semesterMember, Division division, int score) {
+            TestEntityManager em, Season season, LegacySemesterMember semesterMember, Division division, int score) {
         SeasonScoreV2 seasonScore = SeasonScoreV2.createFor(season, semesterMember);
         if (division != null) {
             seasonScore.updateDivision(divisionAnchorTier(division));
@@ -76,7 +110,7 @@ public final class EntityPersister {
     }
 
     public static EventScoreV2 eventScoreV2(
-            TestEntityManager em, Event event, SemesterMember semesterMember, int score) {
+            TestEntityManager em, Event event, LegacySemesterMember semesterMember, int score) {
         EventScoreV2 eventScore = EventScoreV2.createFor(event, semesterMember);
         if (score > 0) {
             eventScore.increaseScore(score);

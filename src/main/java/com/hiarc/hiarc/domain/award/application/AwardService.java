@@ -5,8 +5,8 @@ import com.hiarc.hiarc.domain.award.domain.Award;
 import com.hiarc.hiarc.domain.award.dto.request.AwardCreateUpdateRequest;
 import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -27,7 +27,7 @@ public class AwardService {
 
     private final AwardRepository awardRepository;
     private final MemberUtil memberUtil;
-    private final MemberRepository memberRepository;
+    private final MemberV3Repository memberV3Repository;
     private final SemesterQueryService semesterQueryService;
     private final SemesterRepository semesterRepository;
 
@@ -44,7 +44,7 @@ public class AwardService {
     @Transactional
     public void createPersonalAward(AwardCreateUpdateRequest request) {
         Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
-        Member currentMember = memberRepository
+        MemberV3 currentMember = memberV3Repository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Award award = Award.createPersonalAward(
@@ -63,13 +63,13 @@ public class AwardService {
     @Transactional
     public void updateMyAward(Long awardId, AwardCreateUpdateRequest request) {
         Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
-        Member currentMember = memberRepository
+        MemberV3 currentMember = memberV3Repository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Award award =
                 awardRepository.findById(awardId).orElseThrow(() -> new GeneralException(ErrorStatus.AWARD_NOT_FOUND));
 
-        if (!currentMember.equals(award.getMember())) {
+        if (!award.isOwnedBy(currentMember.getId())) {
             throw new GeneralException(ErrorStatus.AWARD_NOT_OWNER);
         }
 
@@ -81,13 +81,13 @@ public class AwardService {
     @Transactional
     public void deleteMyAward(Long awardId) {
         Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
-        Member currentMember = memberRepository
+        MemberV3 currentMember = memberV3Repository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Award award =
                 awardRepository.findById(awardId).orElseThrow(() -> new GeneralException(ErrorStatus.AWARD_NOT_FOUND));
 
-        if (!currentMember.equals(award.getMember())) {
+        if (!award.isOwnedBy(currentMember.getId())) {
             throw new GeneralException(ErrorStatus.AWARD_NOT_OWNER);
         }
 

@@ -7,16 +7,16 @@ import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitingMemberUpdateRequest;
 import com.hiarc.hiarc.domain.recruitment.dto.request.RecruitmentCreateRequest;
 import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
@@ -43,10 +43,10 @@ class AdminRecruitmentServiceTest {
     private static final Long MEMBER_ID = 5L;
 
     @Mock
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Mock
-    private SemesterMemberRepository semesterMemberRepository;
+    private SemesterMemberV3Repository semesterMemberV3Repository;
 
     @Mock
     private SemesterRepository semesterRepository;
@@ -117,10 +117,10 @@ class AdminRecruitmentServiceTest {
         @Test
         @DisplayName("신청자가 없으면 RECRUITMENT_APPLICANT_NOT_FOUND")
         void applicantNotFound() {
-            Member member = MemberFixture.regular(MEMBER_ID);
+            MemberV3 member = MemberFixture.regular(MEMBER_ID);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(semester, member))
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(semester, member))
                     .thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminRecruitmentService.updateRecruitingMember(
@@ -133,11 +133,11 @@ class AdminRecruitmentServiceTest {
         @Test
         @DisplayName("운영진의 상태를 변경하려 하면 ADMIN_STATUS_CHANGE_ERROR")
         void adminStatusChange() {
-            Member member = MemberFixture.regular(MEMBER_ID);
-            SemesterMember admin = SemesterMember.createAdminSemesterMember(semester, member, AdminRole.PRESIDENT);
+            MemberV3 member = MemberFixture.regular(MEMBER_ID);
+            SemesterMemberV3 admin = SemesterMemberV3.createAdminSemesterMember(semester, member, AdminRole.PRESIDENT);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(semester, member))
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(semester, member))
                     .thenReturn(Optional.of(admin));
 
             assertThatThrownBy(() -> adminRecruitmentService.updateRecruitingMember(
@@ -150,12 +150,12 @@ class AdminRecruitmentServiceTest {
         @Test
         @DisplayName("동일한 상태로 변경하려 하면 DUPLICATED_STATUS_CHANGE")
         void duplicatedStatus() {
-            Member member = MemberFixture.regular(MEMBER_ID);
-            SemesterMember approved =
-                    SemesterMember.createApprovedSemesterMember(semester, member); // APPROVED, adminRole NONE
+            MemberV3 member = MemberFixture.regular(MEMBER_ID);
+            SemesterMemberV3 approved =
+                    SemesterMemberV3.createApprovedSemesterMember(semester, member); // APPROVED, adminRole NONE
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(semester, member))
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(semester, member))
                     .thenReturn(Optional.of(approved));
 
             assertThatThrownBy(() -> adminRecruitmentService.updateRecruitingMember(
@@ -205,18 +205,18 @@ class AdminRecruitmentServiceTest {
 
         /** 요청 학기의 신청자를 PENDING 으로 세팅하고 {@code currentRecruiting} 을 모집중 학기로 물린다. */
         private void givenApplicant(Semester target, Semester currentRecruiting) {
-            Member member = MemberFixture.regular(MEMBER_ID);
-            SemesterMember applicant = SemesterMember.createPendingSemesterMember(target, member);
+            MemberV3 member = MemberFixture.regular(MEMBER_ID);
+            SemesterMemberV3 applicant = SemesterMemberV3.createPendingSemesterMember(target, member);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(target));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(target, member))
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(target, member))
                     .thenReturn(Optional.of(applicant));
             when(semesterQueryService.getCurrentRecruitingSemester())
                     .thenReturn(Optional.ofNullable(currentRecruiting));
         }
 
         private void assertPublishedWith(ApplicationStatus expected) {
-            ArgumentCaptor<SemesterMember> captor = ArgumentCaptor.forClass(SemesterMember.class);
+            ArgumentCaptor<SemesterMemberV3> captor = ArgumentCaptor.forClass(SemesterMemberV3.class);
             verify(approvalPublisher).publishIfApproved(captor.capture());
             assertThat(captor.getValue().getApplicationStatus()).isEqualTo(expected);
         }

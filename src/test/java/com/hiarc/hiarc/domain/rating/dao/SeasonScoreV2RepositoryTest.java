@@ -2,13 +2,13 @@ package com.hiarc.hiarc.domain.rating.dao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.SeasonScoreV2;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
+import com.hiarc.hiarc.domain.semester.domain.LegacySemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.config.QueryDslConfig;
 import com.hiarc.hiarc.support.EntityPersister;
 import java.time.LocalDateTime;
@@ -24,7 +24,7 @@ import org.springframework.context.annotation.Import;
 /**
  * {@link SeasonScoreV2Repository} 조회 메서드 통합 테스트.
  *
- * <p>가장 중요한 케이스는 {@link #lifetimeQueryCrossesSemesters()} 다. v2 는 점수가 {@link SemesterMember} 에 달려 학기마다
+ * <p>가장 중요한 케이스는 {@link #lifetimeQueryCrossesSemesters()} 다. v2 는 점수가 {@link LegacySemesterMember} 에 달려 학기마다
  * 행이 갈라지므로, 구 {@code findAllByRating} 의 cross-semester 시맨틱이 <b>실제로 보존되는지</b>를 데이터로 확인해야 한다.
  */
 @DataJpaTest
@@ -42,8 +42,8 @@ class SeasonScoreV2RepositoryTest {
     @DisplayName("시즌과 학기 학회원으로 점수를 찾는다")
     void findsBySeasonAndSemesterMember() {
         Semester semester = EntityPersister.semester(em, 2026);
-        Member member = EntityPersister.member(em, "회원", Tier.GOLD_5, 0);
-        SemesterMember semesterMember = EntityPersister.approvedSemesterMember(em, semester, member);
+        LegacyMember member = EntityPersister.member(em, "회원", Tier.GOLD_5, 0);
+        LegacySemesterMember semesterMember = EntityPersister.approvedSemesterMember(em, semester, member);
         Season season = EntityPersister.season(em, semester);
         EntityPersister.seasonScoreV2(em, season, semesterMember, Division.DIV_2, 70);
         em.clear();
@@ -60,10 +60,10 @@ class SeasonScoreV2RepositoryTest {
     @DisplayName("다른 학회원의 점수는 찾지 않는다")
     void doesNotLeakAcrossSemesterMembers() {
         Semester semester = EntityPersister.semester(em, 2026);
-        Member scored = EntityPersister.member(em, "점수있음", Tier.GOLD_5, 0);
-        Member unscored = EntityPersister.member(em, "점수없음", Tier.GOLD_5, 0);
-        SemesterMember scoredSm = EntityPersister.approvedSemesterMember(em, semester, scored);
-        SemesterMember unscoredSm = EntityPersister.approvedSemesterMember(em, semester, unscored);
+        LegacyMember scored = EntityPersister.member(em, "점수있음", Tier.GOLD_5, 0);
+        LegacyMember unscored = EntityPersister.member(em, "점수없음", Tier.GOLD_5, 0);
+        LegacySemesterMember scoredSm = EntityPersister.approvedSemesterMember(em, semester, scored);
+        LegacySemesterMember unscoredSm = EntityPersister.approvedSemesterMember(em, semester, unscored);
         Season season = EntityPersister.season(em, semester);
         EntityPersister.seasonScoreV2(em, season, scoredSm, Division.DIV_2, 70);
         em.clear();
@@ -77,11 +77,11 @@ class SeasonScoreV2RepositoryTest {
     void findsByDivisionOrderedByScoreDesc() {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
-        SemesterMember low =
+        LegacySemesterMember low =
                 EntityPersister.approvedSemesterMember(em, semester, EntityPersister.member(em, "낮음", Tier.GOLD_5, 0));
-        SemesterMember high =
+        LegacySemesterMember high =
                 EntityPersister.approvedSemesterMember(em, semester, EntityPersister.member(em, "높음", Tier.GOLD_5, 0));
-        SemesterMember other = EntityPersister.approvedSemesterMember(
+        LegacySemesterMember other = EntityPersister.approvedSemesterMember(
                 em, semester, EntityPersister.member(em, "다른디비전", Tier.PLATINUM_5, 0));
         EntityPersister.seasonScoreV2(em, season, low, Division.DIV_2, 10);
         EntityPersister.seasonScoreV2(em, season, high, Division.DIV_2, 90);
@@ -97,12 +97,12 @@ class SeasonScoreV2RepositoryTest {
     @Test
     @DisplayName("생애 기록은 학기를 가로질러 모으고 시즌 시작 내림차순으로 준다")
     void lifetimeQueryCrossesSemesters() {
-        Member member = EntityPersister.member(em, "장수회원", Tier.GOLD_5, 0);
+        LegacyMember member = EntityPersister.member(em, "장수회원", Tier.GOLD_5, 0);
 
         Semester older = EntityPersister.semester(em, 2025);
         Semester newer = EntityPersister.semester(em, 2026);
-        SemesterMember olderSm = EntityPersister.approvedSemesterMember(em, older, member);
-        SemesterMember newerSm = EntityPersister.approvedSemesterMember(em, newer, member);
+        LegacySemesterMember olderSm = EntityPersister.approvedSemesterMember(em, older, member);
+        LegacySemesterMember newerSm = EntityPersister.approvedSemesterMember(em, newer, member);
 
         // 시즌 시작 시각을 명시적으로 벌려 정렬을 결정적으로 만든다.
         Season olderSeason = em.persistAndFlush(Season.createSeason(
@@ -133,8 +133,8 @@ class SeasonScoreV2RepositoryTest {
     void lifetimeQueryIsScopedToMember() {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
-        Member mine = EntityPersister.member(em, "나", Tier.GOLD_5, 0);
-        Member theirs = EntityPersister.member(em, "남", Tier.GOLD_5, 0);
+        LegacyMember mine = EntityPersister.member(em, "나", Tier.GOLD_5, 0);
+        LegacyMember theirs = EntityPersister.member(em, "남", Tier.GOLD_5, 0);
         EntityPersister.seasonScoreV2(
                 em, season, EntityPersister.approvedSemesterMember(em, semester, mine), Division.DIV_2, 10);
         EntityPersister.seasonScoreV2(

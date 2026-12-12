@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.study.domain.vo.ScheduledDay;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.StudyFixture;
@@ -162,7 +162,7 @@ class StudyTest {
         @DisplayName("추가 시 학생 목록과 학생의 study 참조가 함께 설정된다")
         void addMemberSetsBothSides() {
             Study study = StudyFixture.recruiting();
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Student student = Student.createStudent(member, null);
 
             study.addMember(student);
@@ -214,6 +214,30 @@ class StudyTest {
 
             assertThat(study.getScheduledDays()).isEmpty();
             assertThat(study.isScheduledAt(DayOfWeek.MONDAY)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("isInstructedBy")
+    class IsInstructedBy {
+
+        @Test
+        @DisplayName("강사와 회원 번호가 같으면 다른 인스턴스여도 강사다")
+        void sameIdDifferentInstance() {
+            Study study = StudyFixture.withInstructor(MemberFixture.instructor(7L));
+
+            assertThat(study.isInstructedBy(MemberFixture.instructor(7L))).isTrue();
+            assertThat(study.isInstructedBy(MemberFixture.instructor(8L))).isFalse();
+        }
+
+        @Test
+        @DisplayName("전환 전 스터디(새 강사 없음)는 누구의 스터디도 아니다")
+        void legacyStudyHasNoInstructor() {
+            Study study = StudyFixture.withInstructor(null);
+
+            assertThat(study.isInstructedBy(MemberFixture.instructor(7L))).isFalse();
+            assertThat(study.isInstructedBy(null)).isFalse();
+            assertThat(study.displayInstructor().memberId()).isNull();
         }
     }
 }

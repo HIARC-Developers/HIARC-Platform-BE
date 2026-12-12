@@ -24,8 +24,8 @@ public record PublicStudyResponse(
         return new PublicStudyResponse(
                 study.getId(),
                 study.getName(),
-                study.getInstructor().getId(),
-                study.getInstructor().getName(),
+                study.displayInstructor().memberId(),
+                study.displayInstructor().name(),
                 study.getDateRange() != null ? study.getDateRange().getStartDate() : null,
                 study.getDateRange() != null ? study.getDateRange().getEndDate() : null,
                 study.getIntroduction(),

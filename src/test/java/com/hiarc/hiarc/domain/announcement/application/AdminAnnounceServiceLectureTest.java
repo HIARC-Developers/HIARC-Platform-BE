@@ -9,8 +9,8 @@ import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
@@ -67,7 +67,7 @@ class AdminAnnounceServiceLectureTest extends IntegrationTestSupport {
     private StudentRepository studentRepository;
 
     @Autowired
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Autowired
     private SemesterRepository semesterRepository;
@@ -75,14 +75,14 @@ class AdminAnnounceServiceLectureTest extends IntegrationTestSupport {
     @Autowired
     private EntityManager entityManager;
 
-    private Member admin;
+    private MemberV3 admin;
     private Semester semester;
     private Study study;
 
     @BeforeEach
     void setUp() {
         semester = semesterRepository.save(currentSemester());
-        admin = memberRepository.save(MemberFixture.admin());
+        admin = memberV3Repository.save(MemberFixture.admin());
         study = seedStudy("대상 스터디");
         authenticateAs(admin);
     }
@@ -106,7 +106,7 @@ class AdminAnnounceServiceLectureTest extends IntegrationTestSupport {
     }
 
     /** {@code MemberUtil.getCurrentMemberId()} 는 {@code Authentication.getName()} 을 memberId 로 읽는다. */
-    private void authenticateAs(Member member) {
+    private void authenticateAs(MemberV3 member) {
         SecurityContextHolder.getContext()
                 .setAuthentication(
                         new UsernamePasswordAuthenticationToken(String.valueOf(member.getId()), null, List.of()));

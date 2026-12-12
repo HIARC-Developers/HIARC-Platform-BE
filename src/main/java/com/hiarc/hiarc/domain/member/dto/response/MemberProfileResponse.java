@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.member.dto.response;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.member.dto.MemberAwardDto;
 import com.hiarc.hiarc.domain.member.dto.MemberRatingDto;
 import com.hiarc.hiarc.domain.rating.domain.Division;
@@ -19,13 +19,14 @@ public record MemberProfileResponse(
         StreakInfoDto streak,
         List<MemberAwardDto> award) {
 
+    /** 디비전·티어는 #197 이 새 레이팅을 붙이기 전까지 비어 있다. */
     public static MemberProfileResponse of(
-            Member member, MemberRatingDto rating, StreakInfoDto streak, List<MemberAwardDto> awards) {
+            MemberV3 member, MemberRatingDto rating, StreakInfoDto streak, List<MemberAwardDto> awards) {
         return new MemberProfileResponse(
-                member.getLinearSolveHandle(),
+                member.getHandle(),
                 member.getName(),
-                member.getRatingV2() != null ? member.getRatingV2().getDivision() : null,
-                member.getRatingV2() != null ? member.getRatingV2().getTier() : null,
+                null,
+                null,
                 member.getIntroduction(),
                 rating,
                 streak,

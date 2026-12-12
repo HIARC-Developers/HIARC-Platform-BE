@@ -12,8 +12,8 @@ import com.hiarc.hiarc.domain.common.Attachment;
 import com.hiarc.hiarc.domain.common.Image;
 import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
 import com.hiarc.hiarc.domain.common.dao.ImageRepository;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.aws.S3Service;
@@ -35,7 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AnnouncementService {
 
     private final MemberUtil memberUtil;
-    private final MemberRepository memberRepository;
+    private final MemberV3Repository memberV3Repository;
     private final StudentRepository studentRepository;
     private final AnnouncementRepository announcementRepository;
     private final AttachmentRepository attachmentRepository;
@@ -53,7 +53,7 @@ public class AnnouncementService {
                 .findById(announcementId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
 
-        Member currentMember = memberUtil.getCurrentMember().orElse(null);
+        MemberV3 currentMember = memberUtil.getCurrentMember().orElse(null);
 
         // 공개 공지인 경우
         if (announcement.getIsPublic()) {
@@ -88,7 +88,7 @@ public class AnnouncementService {
     }
 
     @Transactional(readOnly = true)
-    protected void validatePublicAnnouncementAccess(Announcement announcement, Member currentMember) {
+    protected void validatePublicAnnouncementAccess(Announcement announcement, MemberV3 currentMember) {
         if (announcement.getAnnouncementType() == AnnouncementType.STUDY && announcement.getStudy() != null) {
             Study study = announcement.getStudy();
             if (!study.getIsPublic()) { // 비공개 스터디인 경우
@@ -101,7 +101,7 @@ public class AnnouncementService {
     }
 
     @Transactional(readOnly = true)
-    protected void validatePrivateAnnouncementAccess(Announcement announcement, Member currentMember) {
+    protected void validatePrivateAnnouncementAccess(Announcement announcement, MemberV3 currentMember) {
         if (currentMember == null) { // 로그인 안한 유저는 인가가 아니라 인증 실패라 401
             throw JwtAuthenticationFailure.unauthorized();
         }

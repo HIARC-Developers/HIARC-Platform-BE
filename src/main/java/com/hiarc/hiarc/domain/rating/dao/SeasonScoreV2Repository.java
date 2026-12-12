@@ -1,10 +1,10 @@
 package com.hiarc.hiarc.domain.rating.dao;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.SeasonScoreV2;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.LegacySemesterMember;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,7 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface SeasonScoreV2Repository extends JpaRepository<SeasonScoreV2, Long>, SeasonScoreV2RepositoryCustom {
 
-    Optional<SeasonScoreV2> findBySeasonAndSemesterMember(Season season, SemesterMember semesterMember);
+    Optional<SeasonScoreV2> findBySeasonAndSemesterMember(Season season, LegacySemesterMember semesterMember);
 
     /**
      * 회원의 해당 시즌 점수. 프로필 조회처럼 {@link SemesterMember} 를 손에 들고 있지 않은 경로용이다.
@@ -26,7 +26,7 @@ public interface SeasonScoreV2Repository extends JpaRepository<SeasonScoreV2, Lo
             JOIN ss.semesterMember sm
             WHERE ss.season = :season AND sm.member = :member
             """)
-    Optional<SeasonScoreV2> findBySeasonAndMember(Season season, Member member);
+    Optional<SeasonScoreV2> findBySeasonAndMember(Season season, LegacyMember member);
 
     List<SeasonScoreV2> findAllBySeasonAndDivisionOrderByScoreDesc(Season season, Division division);
 
@@ -48,5 +48,5 @@ public interface SeasonScoreV2Repository extends JpaRepository<SeasonScoreV2, Lo
             WHERE sm.member = :member
             ORDER BY s.dateTimeRange.startDateTime DESC
             """)
-    List<SeasonScoreV2> findAllByMember(Member member);
+    List<SeasonScoreV2> findAllByMember(LegacyMember member);
 }

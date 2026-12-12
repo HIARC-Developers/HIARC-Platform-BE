@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.study.dao;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.study.domain.Assignment;
 import com.hiarc.hiarc.domain.study.domain.Lecture;
 import com.hiarc.hiarc.domain.study.domain.Study;
@@ -37,7 +37,7 @@ public interface LectureRepository extends JpaRepository<Lecture, Long> {
             + "AND l.isPublic = true "
             + "ORDER BY l.attendanceDeadline ASC")
     List<Lecture> findCurrentLecturesForAttendanceByMember(
-            @Param("member") Member member, @Param("currentTime") LocalDateTime currentTime);
+            @Param("member") MemberV3 member, @Param("currentTime") LocalDateTime currentTime);
 
     @Query("SELECT COUNT(l) FROM Lecture l WHERE l.study.id = :studyId AND l.isPublic = true")
     int countByStudyId(@Param("studyId") Long studyId);

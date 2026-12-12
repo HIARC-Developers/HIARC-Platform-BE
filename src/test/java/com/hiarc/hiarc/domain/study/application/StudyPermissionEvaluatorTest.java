@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
@@ -85,7 +85,7 @@ class StudyPermissionEvaluatorTest {
         @Test
         @DisplayName("강사가 아니면 false")
         void notInstructor_false() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Study study = StudyFixture.withInstructor(MemberFixture.instructor(2L));
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
@@ -96,7 +96,7 @@ class StudyPermissionEvaluatorTest {
         @Test
         @DisplayName("강사인데 현재 학기가 없으면 SEMESTER_NOT_FOUND")
         void semesterNotFound_throws() {
-            Member instructor = MemberFixture.instructor(1L);
+            MemberV3 instructor = MemberFixture.instructor(1L);
             Study study = StudyFixture.withInstructorAndSemester(
                     instructor, Semester.createSemester(2025, SemesterType.FIRST));
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(instructor));
@@ -112,7 +112,7 @@ class StudyPermissionEvaluatorTest {
         @Test
         @DisplayName("강사이고 현재 학기가 스터디 학기와 같으면 true")
         void instructorInCurrentSemester_true() {
-            Member instructor = MemberFixture.instructor(1L);
+            MemberV3 instructor = MemberFixture.instructor(1L);
             Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
             Study study = StudyFixture.withInstructorAndSemester(instructor, semester);
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(instructor));
@@ -125,7 +125,7 @@ class StudyPermissionEvaluatorTest {
         @Test
         @DisplayName("강사이지만 현재 학기가 스터디 학기와 다르면 false")
         void instructorDifferentSemester_false() {
-            Member instructor = MemberFixture.instructor(1L);
+            MemberV3 instructor = MemberFixture.instructor(1L);
             Study study = StudyFixture.withInstructorAndSemester(
                     instructor, Semester.createSemester(2025, SemesterType.FIRST));
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(instructor));
@@ -152,7 +152,7 @@ class StudyPermissionEvaluatorTest {
         @Test
         @DisplayName("수강생으로 등록되어 있으면 true")
         void registered_true() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
             when(studentRepository.existsByStudyIdAndMemberId(STUDY_ID, member.getId()))
                     .thenReturn(true);
@@ -163,7 +163,7 @@ class StudyPermissionEvaluatorTest {
         @Test
         @DisplayName("수강생이 아니면 false")
         void notRegistered_false() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
             when(studentRepository.existsByStudyIdAndMemberId(STUDY_ID, member.getId()))
                     .thenReturn(false);

@@ -17,7 +17,6 @@ import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingDivisionRankingResponse;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingInfoResponse;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -46,9 +45,6 @@ class RatingServiceTest {
 
     @Mock
     private RatingQueryService ratingQueryService;
-
-    @Mock
-    private SemesterMemberRepository semesterMemberRepository;
 
     @Mock
     private SemesterQueryService semesterQueryService;

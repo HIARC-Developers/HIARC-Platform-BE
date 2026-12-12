@@ -2,15 +2,16 @@ package com.hiarc.hiarc.domain.rating.dao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
+import com.hiarc.hiarc.domain.semester.domain.LegacySemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.config.QueryDslConfig;
 import com.hiarc.hiarc.support.EntityPersister;
+import com.hiarc.hiarc.support.fixture.LegacyFixture;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,8 +45,8 @@ class SeasonScoreV2RepositoryCustomImplTest {
     private SeasonScoreV2Repository seasonScoreV2Repository;
 
     /** 승인 학회원 + {@code RatingV2}(티어·총점) 를 함께 세운다. */
-    private SemesterMember approvedWithRating(Semester semester, String name, Tier tier, int totalScore) {
-        Member member = EntityPersister.member(em, name, tier, 0);
+    private LegacySemesterMember approvedWithRating(Semester semester, String name, Tier tier, int totalScore) {
+        LegacyMember member = EntityPersister.member(em, name, tier, 0);
         EntityPersister.ratingV2(em, member, tier, totalScore);
         return EntityPersister.approvedSemesterMember(em, semester, member);
     }
@@ -55,8 +56,8 @@ class SeasonScoreV2RepositoryCustomImplTest {
     void ordersBySeasonScoreDesc() {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
-        SemesterMember low = approvedWithRating(semester, "낮은시즌", Tier.GOLD_5, 100);
-        SemesterMember high = approvedWithRating(semester, "높은시즌", Tier.GOLD_5, 100);
+        LegacySemesterMember low = approvedWithRating(semester, "낮은시즌", Tier.GOLD_5, 100);
+        LegacySemesterMember high = approvedWithRating(semester, "높은시즌", Tier.GOLD_5, 100);
         EntityPersister.seasonScoreV2(em, season, low, Division.DIV_2, 10);
         EntityPersister.seasonScoreV2(em, season, high, Division.DIV_2, 30);
         em.clear();
@@ -72,8 +73,8 @@ class SeasonScoreV2RepositoryCustomImplTest {
     void filtersByDivision() {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
-        SemesterMember div2 = approvedWithRating(semester, "골드", Tier.GOLD_5, 100);
-        SemesterMember div3 = approvedWithRating(semester, "실버", Tier.SILVER_5, 40);
+        LegacySemesterMember div2 = approvedWithRating(semester, "골드", Tier.GOLD_5, 100);
+        LegacySemesterMember div3 = approvedWithRating(semester, "실버", Tier.SILVER_5, 40);
         EntityPersister.seasonScoreV2(em, season, div2, Division.DIV_2, 20);
         EntityPersister.seasonScoreV2(em, season, div3, Division.DIV_3, 20);
         em.clear();
@@ -89,8 +90,8 @@ class SeasonScoreV2RepositoryCustomImplTest {
     void noDivisionFilterReturnsAll() {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
-        SemesterMember div2 = approvedWithRating(semester, "골드", Tier.GOLD_5, 100);
-        SemesterMember div3 = approvedWithRating(semester, "실버", Tier.SILVER_5, 40);
+        LegacySemesterMember div2 = approvedWithRating(semester, "골드", Tier.GOLD_5, 100);
+        LegacySemesterMember div3 = approvedWithRating(semester, "실버", Tier.SILVER_5, 40);
         EntityPersister.seasonScoreV2(em, season, div2, Division.DIV_2, 20);
         EntityPersister.seasonScoreV2(em, season, div3, Division.DIV_3, 30);
         em.clear();
@@ -116,9 +117,9 @@ class SeasonScoreV2RepositoryCustomImplTest {
     void excludesNonApproved() {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
-        Member member = EntityPersister.member(em, "미승인", Tier.GOLD_5, 0);
+        LegacyMember member = EntityPersister.member(em, "미승인", Tier.GOLD_5, 0);
         EntityPersister.ratingV2(em, member, Tier.GOLD_5, 100);
-        SemesterMember pending = em.persistAndFlush(SemesterMember.createPendingSemesterMember(semester, member));
+        LegacySemesterMember pending = em.persistAndFlush(LegacyFixture.pendingSemesterMember(semester, member));
         EntityPersister.seasonScoreV2(em, season, pending, Division.DIV_2, 50);
         em.clear();
 
@@ -133,9 +134,9 @@ class SeasonScoreV2RepositoryCustomImplTest {
         Semester lastSemester = EntityPersister.semester(em, 2025);
         Season season = EntityPersister.season(em, thisSemester);
 
-        SemesterMember current = approvedWithRating(thisSemester, "이번학기", Tier.GOLD_5, 100);
+        LegacySemesterMember current = approvedWithRating(thisSemester, "이번학기", Tier.GOLD_5, 100);
         // 같은 시즌에 지난 학기 학회원의 점수 행이 있더라도(정상 경로로는 생기지 않는다) 시즌 FK 로 이미 걸러진다.
-        SemesterMember past = approvedWithRating(lastSemester, "지난학기", Tier.GOLD_5, 100);
+        LegacySemesterMember past = approvedWithRating(lastSemester, "지난학기", Tier.GOLD_5, 100);
         EntityPersister.seasonScoreV2(em, season, current, Division.DIV_2, 10);
         em.clear();
 
@@ -151,7 +152,7 @@ class SeasonScoreV2RepositoryCustomImplTest {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
         for (int i = 0; i < 3; i++) {
-            SemesterMember sm = approvedWithRating(semester, "회원" + i, Tier.GOLD_5, 100);
+            LegacySemesterMember sm = approvedWithRating(semester, "회원" + i, Tier.GOLD_5, 100);
             EntityPersister.seasonScoreV2(em, season, sm, Division.DIV_2, i * 10);
         }
         em.clear();
@@ -170,7 +171,7 @@ class SeasonScoreV2RepositoryCustomImplTest {
     void projectsRatingV2Fields() {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
-        SemesterMember sm = approvedWithRating(semester, "회원", Tier.PLATINUM_5, 250);
+        LegacySemesterMember sm = approvedWithRating(semester, "회원", Tier.PLATINUM_5, 250);
         EntityPersister.seasonScoreV2(em, season, sm, Division.DIV_1, 77);
         em.clear();
 

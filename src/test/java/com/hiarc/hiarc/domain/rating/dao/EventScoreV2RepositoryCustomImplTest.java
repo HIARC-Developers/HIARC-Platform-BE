@@ -2,16 +2,17 @@ package com.hiarc.hiarc.domain.rating.dao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
+import com.hiarc.hiarc.domain.semester.domain.LegacySemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.config.QueryDslConfig;
 import com.hiarc.hiarc.support.EntityPersister;
+import com.hiarc.hiarc.support.fixture.LegacyFixture;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -42,8 +43,8 @@ class EventScoreV2RepositoryCustomImplTest {
     @Autowired
     private EventScoreV2Repository eventScoreV2Repository;
 
-    private SemesterMember approvedWithRating(Semester semester, String name, Tier tier) {
-        Member member = EntityPersister.member(em, name, tier, 0);
+    private LegacySemesterMember approvedWithRating(Semester semester, String name, Tier tier) {
+        LegacyMember member = EntityPersister.member(em, name, tier, 0);
         EntityPersister.ratingV2(em, member, tier, 100);
         return EntityPersister.approvedSemesterMember(em, semester, member);
     }
@@ -57,7 +58,7 @@ class EventScoreV2RepositoryCustomImplTest {
             Division division,
             int seasonScore,
             int eventScore) {
-        SemesterMember sm = approvedWithRating(semester, name, divisionTier(division));
+        LegacySemesterMember sm = approvedWithRating(semester, name, divisionTier(division));
         EntityPersister.seasonScoreV2(em, season, sm, division, seasonScore);
         EntityPersister.eventScoreV2(em, event, sm, eventScore);
     }
@@ -126,7 +127,7 @@ class EventScoreV2RepositoryCustomImplTest {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
         Event event = EntityPersister.event(em, season);
-        SemesterMember onlyEvent = approvedWithRating(semester, "이벤트만", Tier.GOLD_5);
+        LegacySemesterMember onlyEvent = approvedWithRating(semester, "이벤트만", Tier.GOLD_5);
         EntityPersister.eventScoreV2(em, event, onlyEvent, 50);
         em.clear();
 
@@ -139,9 +140,9 @@ class EventScoreV2RepositoryCustomImplTest {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
         Event event = EntityPersister.event(em, season);
-        Member member = EntityPersister.member(em, "미승인", Tier.GOLD_5, 0);
+        LegacyMember member = EntityPersister.member(em, "미승인", Tier.GOLD_5, 0);
         EntityPersister.ratingV2(em, member, Tier.GOLD_5, 100);
-        SemesterMember pending = em.persistAndFlush(SemesterMember.createPendingSemesterMember(semester, member));
+        LegacySemesterMember pending = em.persistAndFlush(LegacyFixture.pendingSemesterMember(semester, member));
         EntityPersister.seasonScoreV2(em, season, pending, Division.DIV_2, 10);
         EntityPersister.eventScoreV2(em, event, pending, 10);
         em.clear();
@@ -156,7 +157,7 @@ class EventScoreV2RepositoryCustomImplTest {
         Season season = EntityPersister.season(em, semester);
         Event target = EntityPersister.event(em, season);
         Event other = EntityPersister.event(em, season);
-        SemesterMember sm = approvedWithRating(semester, "회원", Tier.GOLD_5);
+        LegacySemesterMember sm = approvedWithRating(semester, "회원", Tier.GOLD_5);
         EntityPersister.seasonScoreV2(em, season, sm, Division.DIV_2, 10);
         EntityPersister.eventScoreV2(em, other, sm, 50);
         em.clear();

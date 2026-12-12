@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.member.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -11,24 +12,29 @@ import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.member.dto.request.AdminCreateRequest;
 import com.hiarc.hiarc.domain.member.dto.request.AdminDeleteRequest;
 import com.hiarc.hiarc.domain.member.dto.request.AdminUpdateRequest;
+import com.hiarc.hiarc.domain.member.dto.response.InstructorListResponse;
 import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberAdminRoleChangedEvent;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
+import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.support.fixture.LegacyFixture;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.SemesterFixture;
+import com.hiarc.hiarc.support.fixture.StudyFixture;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -55,10 +61,10 @@ class AdminMemberServiceTest {
     private static final Long SEMESTER_MEMBER_ID = 7L;
 
     @Mock
-    private SemesterMemberRepository semesterMemberRepository;
+    private SemesterMemberV3Repository semesterMemberV3Repository;
 
     @Mock
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Mock
     private StudyRepository studyRepository;
@@ -85,7 +91,7 @@ class AdminMemberServiceTest {
         return SemesterFixture.inProgress(SEMESTER_ID);
     }
 
-    private static SemesterMember withId(SemesterMember semesterMember) {
+    private static SemesterMemberV3 withId(SemesterMemberV3 semesterMember) {
         ReflectionTestUtils.setField(semesterMember, "id", SEMESTER_MEMBER_ID);
         return semesterMember;
     }
@@ -101,7 +107,7 @@ class AdminMemberServiceTest {
         @Test
         @DisplayName("회원이 없으면 MEMBER_NOT_FOUND")
         void memberNotFound() {
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.empty());
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminMemberService.withdrawMember(MEMBER_ID))
                     .isInstanceOf(GeneralException.class)
@@ -112,7 +118,7 @@ class AdminMemberServiceTest {
         @Test
         @DisplayName("학회원(REGULAR)이 아니면 MEMBER_NOT_REGULAR")
         void notRegular() {
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(MemberFixture.admin(MEMBER_ID)));
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(MemberFixture.admin(MEMBER_ID)));
 
             assertThatThrownBy(() -> adminMemberService.withdrawMember(MEMBER_ID))
                     .isInstanceOf(GeneralException.class)
@@ -123,8 +129,8 @@ class AdminMemberServiceTest {
         @Test
         @DisplayName("학회원이면 준회원(ASSOCIATE)으로 전환한다")
         void regular_becomesAssociate() {
-            Member member = MemberFixture.regular(MEMBER_ID);
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+            MemberV3 member = MemberFixture.regular(MEMBER_ID);
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
 
             adminMemberService.withdrawMember(MEMBER_ID);
 
@@ -166,7 +172,7 @@ class AdminMemberServiceTest {
         @DisplayName("회원이 없으면 MEMBER_NOT_FOUND")
         void memberNotFound() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.empty());
+            when(memberV3Repository.findByHandleIgnoreCase("handle")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminMemberService.createAdmin(request(SEMESTER_ID, AdminRole.PRESIDENT)))
                     .isInstanceOf(GeneralException.class)
@@ -178,7 +184,7 @@ class AdminMemberServiceTest {
         @DisplayName("adminRole이 NONE이면 BAD_REQUEST")
         void noneRole() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle"))
+            when(memberV3Repository.findByHandleIgnoreCase("handle"))
                     .thenReturn(Optional.of(MemberFixture.regular(MEMBER_ID)));
 
             assertThatThrownBy(() -> adminMemberService.createAdmin(request(SEMESTER_ID, AdminRole.NONE)))
@@ -190,11 +196,12 @@ class AdminMemberServiceTest {
         @Test
         @DisplayName("이미 관리자면 ADMIN_ALREADY_EXISTS")
         void alreadyAdmin() {
-            Member member = MemberFixture.regular(MEMBER_ID);
-            SemesterMember existing = SemesterMember.createAdminSemesterMember(semester, member, AdminRole.PRESIDENT);
+            MemberV3 member = MemberFixture.regular(MEMBER_ID);
+            SemesterMemberV3 existing =
+                    SemesterMemberV3.createAdminSemesterMember(semester, member, AdminRole.PRESIDENT);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(semester, member))
+            when(memberV3Repository.findByHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(semester, member))
                     .thenReturn(Optional.of(existing));
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty()); // isCurrentSemester=false
 
@@ -208,11 +215,11 @@ class AdminMemberServiceTest {
         @DisplayName("현재 학기 + 기존 SemesterMember면 승인·직책만 기록하고 Member는 직접 변이하지 않는다")
         void currentSemester_existingSemesterMember_publishesInsteadOfMutatingMember() {
             Semester current = currentSemester();
-            Member member = MemberFixture.associate(MEMBER_ID);
-            SemesterMember existing = withId(SemesterMember.createPendingSemesterMember(current, member));
+            MemberV3 member = MemberFixture.associate(MEMBER_ID);
+            SemesterMemberV3 existing = withId(SemesterMemberV3.createPendingSemesterMember(current, member));
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(current));
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(current, member))
+            when(memberV3Repository.findByHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(current, member))
                     .thenReturn(Optional.of(existing));
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
 
@@ -227,17 +234,17 @@ class AdminMemberServiceTest {
         }
 
         @Test
-        @DisplayName("현재 학기 + SemesterMember 미존재면 새로 저장하고 저장된 id로 이벤트를 발행한다")
+        @DisplayName("현재 학기 + SemesterMemberV3 미존재면 새로 저장하고 저장된 id로 이벤트를 발행한다")
         void currentSemester_newSemesterMember_savesAndPublishes() {
             Semester current = currentSemester();
-            Member member = MemberFixture.associate(MEMBER_ID);
+            MemberV3 member = MemberFixture.associate(MEMBER_ID);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(current));
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(current, member))
+            when(memberV3Repository.findByHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(current, member))
                     .thenReturn(Optional.empty());
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
-            when(semesterMemberRepository.save(any(SemesterMember.class)))
-                    .thenAnswer(invocation -> withId(invocation.getArgument(0, SemesterMember.class)));
+            when(semesterMemberV3Repository.save(any(SemesterMemberV3.class)))
+                    .thenAnswer(invocation -> withId(invocation.getArgument(0, SemesterMemberV3.class)));
 
             adminMemberService.createAdmin(request(SEMESTER_ID, AdminRole.SECRETARY));
 
@@ -249,11 +256,11 @@ class AdminMemberServiceTest {
         @DisplayName("현재 학기가 아니면 이벤트를 발행하지 않는다 (등급은 현재 학기 기록에서만 파생)")
         void notCurrentSemester_doesNotPublish() {
             Semester current = currentSemester();
-            Member member = MemberFixture.associate(MEMBER_ID);
-            SemesterMember existing = withId(SemesterMember.createPendingSemesterMember(current, member));
+            MemberV3 member = MemberFixture.associate(MEMBER_ID);
+            SemesterMemberV3 existing = withId(SemesterMemberV3.createPendingSemesterMember(current, member));
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(current));
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(current, member))
+            when(memberV3Repository.findByHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(current, member))
                     .thenReturn(Optional.of(existing));
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
 
@@ -276,7 +283,7 @@ class AdminMemberServiceTest {
         @DisplayName("회원이 없으면 MEMBER_NOT_FOUND")
         void memberNotFound() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.empty());
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminMemberService.updateAdmin(MEMBER_ID, request(AdminRole.PRESIDENT)))
                     .isInstanceOf(GeneralException.class)
@@ -288,7 +295,7 @@ class AdminMemberServiceTest {
         @DisplayName("adminRole이 NONE이면 MEMBER_INFO_INVALID")
         void noneRole() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(MemberFixture.regular(MEMBER_ID)));
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(MemberFixture.regular(MEMBER_ID)));
 
             assertThatThrownBy(() -> adminMemberService.updateAdmin(MEMBER_ID, request(AdminRole.NONE)))
                     .isInstanceOf(GeneralException.class)
@@ -299,10 +306,10 @@ class AdminMemberServiceTest {
         @Test
         @DisplayName("해당 학기에 등록되지 않았으면 MEMBER_NOT_ENROLLED_IN_SEMESTER")
         void notEnrolled() {
-            Member member = MemberFixture.regular(MEMBER_ID);
+            MemberV3 member = MemberFixture.regular(MEMBER_ID);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(semester, member))
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(semester, member))
                     .thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminMemberService.updateAdmin(MEMBER_ID, request(AdminRole.PRESIDENT)))
@@ -314,11 +321,12 @@ class AdminMemberServiceTest {
         @Test
         @DisplayName("관리자가 아닌 회원이면 ADMIN_NOT_FOUND")
         void notAdmin() {
-            Member member = MemberFixture.regular(MEMBER_ID);
-            SemesterMember approved = SemesterMember.createApprovedSemesterMember(semester, member); // adminRole=NONE
+            MemberV3 member = MemberFixture.regular(MEMBER_ID);
+            SemesterMemberV3 approved =
+                    SemesterMemberV3.createApprovedSemesterMember(semester, member); // adminRole=NONE
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(semester, member))
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(semester, member))
                     .thenReturn(Optional.of(approved));
 
             assertThatThrownBy(() -> adminMemberService.updateAdmin(MEMBER_ID, request(AdminRole.PRESIDENT)))
@@ -328,15 +336,15 @@ class AdminMemberServiceTest {
         }
 
         @Test
-        @DisplayName("현재 학기면 직책만 기록하고 Member 갱신은 이벤트로 위임한다")
+        @DisplayName("현재 학기면 직책만 기록하고 MemberV3 갱신은 이벤트로 위임한다")
         void currentSemester_publishesInsteadOfMutatingMember() {
             Semester current = currentSemester();
-            Member member = MemberFixture.admin(MEMBER_ID); // ADMIN / PRESIDENT
-            SemesterMember adminSemesterMember =
-                    withId(SemesterMember.createAdminSemesterMember(current, member, AdminRole.PRESIDENT));
+            MemberV3 member = MemberFixture.admin(MEMBER_ID); // ADMIN / PRESIDENT
+            SemesterMemberV3 adminSemesterMember =
+                    withId(SemesterMemberV3.createAdminSemesterMember(current, member, AdminRole.PRESIDENT));
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(current));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(current, member))
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(current, member))
                     .thenReturn(Optional.of(adminSemesterMember));
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
 
@@ -358,7 +366,7 @@ class AdminMemberServiceTest {
         @DisplayName("회원이 없으면 MEMBER_NOT_FOUND")
         void memberNotFound() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.empty());
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminMemberService.deleteAdmin(MEMBER_ID, request))
                     .isInstanceOf(GeneralException.class)
@@ -369,10 +377,10 @@ class AdminMemberServiceTest {
         @Test
         @DisplayName("해당 학기에 등록되지 않았으면 MEMBER_NOT_ENROLLED_IN_SEMESTER")
         void notEnrolled() {
-            Member member = MemberFixture.admin(MEMBER_ID);
+            MemberV3 member = MemberFixture.admin(MEMBER_ID);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(semester, member))
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(semester, member))
                     .thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminMemberService.deleteAdmin(MEMBER_ID, request))
@@ -384,11 +392,11 @@ class AdminMemberServiceTest {
         @Test
         @DisplayName("관리자가 아니면 ADMIN_NOT_FOUND")
         void notAdmin() {
-            Member member = MemberFixture.regular(MEMBER_ID);
-            SemesterMember approved = SemesterMember.createApprovedSemesterMember(semester, member);
+            MemberV3 member = MemberFixture.regular(MEMBER_ID);
+            SemesterMemberV3 approved = SemesterMemberV3.createApprovedSemesterMember(semester, member);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(semester, member))
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(semester, member))
                     .thenReturn(Optional.of(approved));
 
             assertThatThrownBy(() -> adminMemberService.deleteAdmin(MEMBER_ID, request))
@@ -401,12 +409,12 @@ class AdminMemberServiceTest {
         @DisplayName("현재 학기면 직책만 해제하고 등급 파생은 이벤트로 위임한다")
         void currentSemester_publishesInsteadOfMutatingMember() {
             Semester current = currentSemester();
-            Member member = MemberFixture.admin(MEMBER_ID);
-            SemesterMember adminSemesterMember =
-                    withId(SemesterMember.createAdminSemesterMember(current, member, AdminRole.PRESIDENT));
+            MemberV3 member = MemberFixture.admin(MEMBER_ID);
+            SemesterMemberV3 adminSemesterMember =
+                    withId(SemesterMemberV3.createAdminSemesterMember(current, member, AdminRole.PRESIDENT));
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(current));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(current, member))
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(current, member))
                     .thenReturn(Optional.of(adminSemesterMember));
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(current));
 
@@ -423,12 +431,12 @@ class AdminMemberServiceTest {
         @DisplayName("현재 학기가 아니면 이벤트를 발행하지 않는다")
         void notCurrentSemester_doesNotPublish() {
             Semester current = currentSemester();
-            Member member = MemberFixture.admin(MEMBER_ID);
-            SemesterMember adminSemesterMember =
-                    withId(SemesterMember.createAdminSemesterMember(current, member, AdminRole.PRESIDENT));
+            MemberV3 member = MemberFixture.admin(MEMBER_ID);
+            SemesterMemberV3 adminSemesterMember =
+                    withId(SemesterMemberV3.createAdminSemesterMember(current, member, AdminRole.PRESIDENT));
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(current));
-            when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(current, member))
+            when(memberV3Repository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(current, member))
                     .thenReturn(Optional.of(adminSemesterMember));
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.empty());
 
@@ -440,13 +448,40 @@ class AdminMemberServiceTest {
     }
 
     @Nested
+    @DisplayName("getInstructorList() — 전환 전 강사")
+    class GetInstructorList {
+
+        @Test
+        @DisplayName("전환 전 스터디는 구 강사 이름·핸들로 보여 주고 회원 번호는 null 이다")
+        void legacyInstructorWithoutId() {
+            Study current = StudyFixture.withInstructor(MemberFixture.regular(1_000_001L, "tourist"));
+            ReflectionTestUtils.setField(current, "id", 1L);
+            Study old = StudyFixture.withInstructor(null);
+            ReflectionTestUtils.setField(old, "id", 2L);
+            ReflectionTestUtils.setField(
+                    old, "legacyInstructor", LegacyFixture.member(10L, "구강사", "old_handle", MemberRole.REGULAR));
+            Study orphan = StudyFixture.withInstructor(null);
+            ReflectionTestUtils.setField(orphan, "id", 3L);
+            when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
+            when(studyRepository.findBySemester(semester)).thenReturn(List.of(current, old, orphan));
+
+            List<InstructorListResponse> result = adminMemberService.getInstructorList(SEMESTER_ID);
+
+            assertThat(result)
+                    .extracting(InstructorListResponse::studyId, InstructorListResponse::memberId)
+                    .containsExactly(tuple(1L, 1_000_001L), tuple(2L, null));
+            assertThat(result.get(1).handle()).isEqualTo("old_handle");
+        }
+    }
+
+    @Nested
     @DisplayName("validateAdminHandle()")
     class ValidateAdminHandle {
 
         @Test
         @DisplayName("handle에 해당하는 회원이 없으면 MEMBER_NOT_FOUND")
         void notFound() {
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.empty());
+            when(memberV3Repository.findByHandleIgnoreCase("handle")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminMemberService.validateAdminHandle(new HandleValidationRequest("handle")))
                     .isInstanceOf(GeneralException.class)
@@ -469,20 +504,20 @@ class AdminMemberServiceTest {
             return new AdminCreateRequest(SEMESTER_ID, "handle", AdminRole.STAFF);
         }
 
-        private void givenMember(Semester target, Member member, SemesterMember existing, Semester current) {
+        private void givenMember(Semester target, MemberV3 member, SemesterMemberV3 existing, Semester current) {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(target));
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
-            when(semesterMemberRepository.findBySemesterAndMember(target, member))
+            when(memberV3Repository.findByHandleIgnoreCase("handle")).thenReturn(Optional.of(member));
+            when(semesterMemberV3Repository.findBySemesterAndMember(target, member))
                     .thenReturn(Optional.ofNullable(existing));
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.ofNullable(current));
             if (existing == null) {
-                when(semesterMemberRepository.save(any(SemesterMember.class)))
-                        .thenAnswer(invocation -> withId(invocation.getArgument(0, SemesterMember.class)));
+                when(semesterMemberV3Repository.save(any(SemesterMemberV3.class)))
+                        .thenAnswer(invocation -> withId(invocation.getArgument(0, SemesterMemberV3.class)));
             }
         }
 
         private void assertApprovalPublished() {
-            ArgumentCaptor<SemesterMember> captor = ArgumentCaptor.forClass(SemesterMember.class);
+            ArgumentCaptor<SemesterMemberV3> captor = ArgumentCaptor.forClass(SemesterMemberV3.class);
             verify(approvalPublisher).publishIfApproved(captor.capture());
             assertThat(captor.getValue().getApplicationStatus()).isEqualTo(ApplicationStatus.APPROVED);
             // 신규 생성 경로는 save 반환값을 넘겨야 id 가 non-null 이다
@@ -490,11 +525,12 @@ class AdminMemberServiceTest {
         }
 
         @Test
-        @DisplayName("현재 학기 + 기존 SemesterMember → 발행")
+        @DisplayName("현재 학기 + 기존 SemesterMemberV3 → 발행")
         void currentSemesterExisting() {
             Semester current = currentSemester();
-            Member member = MemberFixture.associate(MEMBER_ID);
-            givenMember(current, member, withId(SemesterMember.createPendingSemesterMember(current, member)), current);
+            MemberV3 member = MemberFixture.associate(MEMBER_ID);
+            givenMember(
+                    current, member, withId(SemesterMemberV3.createPendingSemesterMember(current, member)), current);
 
             adminMemberService.createAdmin(request());
 
@@ -505,7 +541,7 @@ class AdminMemberServiceTest {
         @DisplayName("현재 학기 + 신규 생성 → 저장된 엔티티로 발행")
         void currentSemesterNew() {
             Semester current = currentSemester();
-            Member member = MemberFixture.associate(MEMBER_ID);
+            MemberV3 member = MemberFixture.associate(MEMBER_ID);
             givenMember(current, member, null, current);
 
             adminMemberService.createAdmin(request());
@@ -514,11 +550,11 @@ class AdminMemberServiceTest {
         }
 
         @Test
-        @DisplayName("현재 학기가 아님 + 기존 SemesterMember → 발행 (학기 가드 없음)")
+        @DisplayName("현재 학기가 아님 + 기존 SemesterMemberV3 → 발행 (학기 가드 없음)")
         void otherSemesterExisting() {
             Semester target = SemesterFixture.closed(2L);
-            Member member = MemberFixture.associate(MEMBER_ID);
-            givenMember(target, member, withId(SemesterMember.createPendingSemesterMember(target, member)), null);
+            MemberV3 member = MemberFixture.associate(MEMBER_ID);
+            givenMember(target, member, withId(SemesterMemberV3.createPendingSemesterMember(target, member)), null);
 
             adminMemberService.createAdmin(request());
 
@@ -529,7 +565,7 @@ class AdminMemberServiceTest {
         @DisplayName("현재 학기가 아님 + 신규 생성 → 저장된 엔티티로 발행 (학기 가드 없음)")
         void otherSemesterNew() {
             Semester target = SemesterFixture.closed(2L);
-            Member member = MemberFixture.associate(MEMBER_ID);
+            MemberV3 member = MemberFixture.associate(MEMBER_ID);
             givenMember(target, member, null, null);
 
             adminMemberService.createAdmin(request());

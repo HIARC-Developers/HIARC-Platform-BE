@@ -11,9 +11,9 @@ import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.LegacySemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.domain.LegacySemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.linearsolve.LinearSolvePartnerService;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerUserResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.SolvedStatsResult;
@@ -32,13 +32,16 @@ import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 /**
- * 레이팅 15분 배치.
+ * 레이팅 15분 배치(구 레이팅 v2).
+ *
+ * <p><b>#196 부터 스케줄을 걸지 않는다.</b> 회원 신원이 {@code member_v3} 로 옮겨 가 구 테이블({@code rating_v2},
+ * {@code season_score_v2}, {@code event_score_v2})에는 더 쓰지 않는다. 클래스와 메서드는 레이팅 갱신 큐(#197)가 대체하며 지울 때까지 남겨
+ * 둔다. 그사이 개발 서버의 레이팅은 갱신되지 않는다.
  *
  * <p>구조는 구 {@code RatingSchedulerService} 의 <b>인메모리 큐 + 5초 폴링</b>을 대체한다. 구 방식은 30분마다 전원을 큐 2개에 다시
  * 적재하고 5초에 1건씩 소비했다 — 30분당 약 360건이라 <b>승인 회원이 360명을 넘으면 큐가 단조 증가하다 1200 캡에서 조용히 누락</b>됐다. 배치 API 는
@@ -56,7 +59,7 @@ public class RatingBatchScheduler {
     private static final List<MemberRole> TARGET_ROLES = List.of(MemberRole.REGULAR, MemberRole.ADMIN);
 
     private final SemesterQueryService semesterQueryService;
-    private final SemesterMemberRepository semesterMemberRepository;
+    private final LegacySemesterMemberRepository legacySemesterMemberRepository;
     private final LinearSolvePartnerService partnerService;
     private final RatingV2ScoreService ratingV2ScoreService;
     private final RatingV2Repository ratingV2Repository;
@@ -71,7 +74,6 @@ public class RatingBatchScheduler {
      *
      * <p>둘을 서로 격리한다. 티어 갱신이 통째로 실패해도 점수 반영은 돌아야 한다 — 서로 다른 API 이고 실패 원인도 다르다.
      */
-    @Scheduled(cron = "0 0/15 * * * *")
     public void refreshRatings() {
         try {
             refreshTiers();
@@ -100,7 +102,7 @@ public class RatingBatchScheduler {
             return;
         }
 
-        Map<String, SemesterMember> byHandle = targetMembersByNormalizedHandle(semester);
+        Map<String, LegacySemesterMember> byHandle = targetMembersByNormalizedHandle(semester);
         if (byHandle.isEmpty()) {
             log.info("레이팅 티어 배치: 대상 학회원이 없어 건너뛴다.");
             return;
@@ -115,7 +117,7 @@ public class RatingBatchScheduler {
     }
 
     /** @return 이 청크에서 실제로 갱신한 인원 수 */
-    private int refreshTierChunk(List<String> chunk, Map<String, SemesterMember> byHandle) {
+    private int refreshTierChunk(List<String> chunk, Map<String, LegacySemesterMember> byHandle) {
         List<PartnerUserResponse> responses;
         try {
             responses = partnerService.fetchTiers(chunk);
@@ -135,13 +137,13 @@ public class RatingBatchScheduler {
         return updated;
     }
 
-    private boolean updateOne(PartnerUserResponse response, Map<String, SemesterMember> byHandle) {
+    private boolean updateOne(PartnerUserResponse response, Map<String, LegacySemesterMember> byHandle) {
         if (response == null || !StringUtils.hasText(response.handle())) {
             log.warn("레이팅 티어 배치: 핸들 없는 응답을 건너뛴다.");
             return false;
         }
 
-        SemesterMember semesterMember = byHandle.get(normalize(response.handle()));
+        LegacySemesterMember semesterMember = byHandle.get(normalize(response.handle()));
         if (semesterMember == null) {
             // 응답 핸들이 우리 명단에 없다 — 파트너 쪽 팀 구성이 어긋났다는 신호다.
             log.warn("레이팅 티어 배치: 명단에 없는 핸들 응답 handle={}", response.handle());
@@ -180,7 +182,7 @@ public class RatingBatchScheduler {
             return;
         }
 
-        Map<String, SemesterMember> byHandle = targetMembersByNormalizedHandle(semester);
+        Map<String, LegacySemesterMember> byHandle = targetMembersByNormalizedHandle(semester);
         if (byHandle.isEmpty()) {
             log.info("레이팅 점수 배치: 대상 학회원이 없어 건너뛴다.");
             return;
@@ -196,10 +198,10 @@ public class RatingBatchScheduler {
     }
 
     /** 커서가 같은 회원끼리 묶는다. 키가 {@code null} 인 그룹은 "아직 한 번도 집계하지 않은" 회원들이다. */
-    private Map<Instant, List<String>> groupHandlesByCursor(Map<String, SemesterMember> byHandle) {
+    private Map<Instant, List<String>> groupHandlesByCursor(Map<String, LegacySemesterMember> byHandle) {
         Map<Instant, List<String>> groups = new LinkedHashMap<>();
         List<RatingV2> ratings = ratingV2Repository.findAllByMemberIn(
-                byHandle.values().stream().map(SemesterMember::getMember).toList());
+                byHandle.values().stream().map(LegacySemesterMember::getMember).toList());
 
         Map<Long, Instant> cursorByMemberId = new LinkedHashMap<>();
         for (RatingV2 rating : ratings) {
@@ -210,7 +212,7 @@ public class RatingBatchScheduler {
                             : rating.getStatsCursorAt().toInstant());
         }
 
-        for (Map.Entry<String, SemesterMember> entry : byHandle.entrySet()) {
+        for (Map.Entry<String, LegacySemesterMember> entry : byHandle.entrySet()) {
             Long memberId = entry.getValue().getMember().getId();
             if (!cursorByMemberId.containsKey(memberId)) {
                 // RatingV2 가 없는 회원. V10 백필과 MemberService 배선이 있으면 나오지 않아야 한다.
@@ -233,7 +235,7 @@ public class RatingBatchScheduler {
      */
     private void refreshScoreGroup(
             List<String> handles,
-            Map<String, SemesterMember> byHandle,
+            Map<String, LegacySemesterMember> byHandle,
             OffsetDateTime cursor,
             LocalDate semesterStart,
             OffsetDateTime now) {
@@ -312,15 +314,14 @@ public class RatingBatchScheduler {
     /**
      * 06:00 일일 초기화. 구 {@code RatingSchedulerService} 에서 <b>그대로</b> 옮겨 왔다.
      *
-     * <p>티어 큐 2종과 달리 이 크론은 <b>존치한다</b>. 외부 API 와 무관하게 {@code dailyScore} 와 {@code Streak} 4개 컬럼만
-     * SET 하는 순수 내부 작업이고, 없으면 일일 점수가 리셋되지 않아 스트릭 판정이 무너진다.
+     * <p>외부 API 와 무관하게 {@code dailyScore} 와 {@code Streak} 4개 컬럼만 SET 하는 내부 작업이다. #196 부터는 구 테이블에 쓰지 않으므로
+     * 이 크론도 멈췄고, #197 이 대상을 {@code rating_v3} 로 바꿔 다시 건다.
      *
      * <p>대상은 {@code rating_v2} 다. 구 {@code rating} 테이블은 아카이브라 더 이상 갱신하지 않는다.
      *
      * <p>서비스 일자 계산({@code Rating.currentServiceDate()})은 구 엔티티에 그대로 둔다 — 06:00 경계 규칙은 v1/v2 공통이고,
      * 복제하면 두 벌이 갈라진다.
      */
-    @Scheduled(cron = "0 0 6 * * *")
     @Transactional
     public void resetDailyStatus() {
         ratingV2Repository.resetAllDailyScoreAndStreak(Rating.currentServiceDate());
@@ -351,15 +352,15 @@ public class RatingBatchScheduler {
      * 아니라 중복 판정을 무력화하려고 만든 표식이고, 보내면 <b>요청 전체가 {@code 422} 로 거부되어</b> 같은 청크의 정상
      * 핸들까지 함께 잃는다. 이들은 도달 불가능한 고아 행이라 재가입·수동 병합 전까지 갱신 대상이 될 수 없다.
      */
-    private Map<String, SemesterMember> targetMembersByNormalizedHandle(Semester semester) {
-        List<SemesterMember> members = semesterMemberRepository.findAllWithMemberBySemesterAndRoles(
+    private Map<String, LegacySemesterMember> targetMembersByNormalizedHandle(Semester semester) {
+        List<LegacySemesterMember> members = legacySemesterMemberRepository.findAllWithMemberBySemesterAndRoles(
                 semester, ApplicationStatus.APPROVED, TARGET_ROLES);
 
-        Map<String, SemesterMember> byHandle = new LinkedHashMap<>();
+        Map<String, LegacySemesterMember> byHandle = new LinkedHashMap<>();
         int withoutHandle = 0;
         int legacyPrefixed = 0;
-        for (SemesterMember semesterMember : members) {
-            String handle = semesterMember.getMember().getLinearSolveHandle();
+        for (LegacySemesterMember semesterMember : members) {
+            String handle = semesterMember.getMember().getHandle();
             if (!StringUtils.hasText(handle)) {
                 withoutHandle++;
                 continue;

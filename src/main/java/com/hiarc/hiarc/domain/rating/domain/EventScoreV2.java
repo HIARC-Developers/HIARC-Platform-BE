@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.rating.domain;
 
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.LegacySemesterMember;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -37,17 +37,17 @@ public class EventScoreV2 {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "semester_member_id")
-    private SemesterMember semesterMember;
+    private LegacySemesterMember semesterMember;
 
     @Builder(access = AccessLevel.PRIVATE)
-    private EventScoreV2(Integer score, Integer ranking, Event event, SemesterMember semesterMember) {
+    private EventScoreV2(Integer score, Integer ranking, Event event, LegacySemesterMember semesterMember) {
         this.score = score;
         this.ranking = ranking;
         this.event = event;
         this.semesterMember = semesterMember;
     }
 
-    public static EventScoreV2 createFor(Event event, SemesterMember semesterMember) {
+    public static EventScoreV2 createFor(Event event, LegacySemesterMember semesterMember) {
         return EventScoreV2.builder()
                 .score(0)
                 .ranking(null)

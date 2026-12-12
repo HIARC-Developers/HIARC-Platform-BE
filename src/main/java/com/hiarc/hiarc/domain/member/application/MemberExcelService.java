@@ -1,13 +1,13 @@
 package com.hiarc.hiarc.domain.member.application;
 
 import com.hiarc.hiarc.domain.common.role.MemberRole;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.member.dto.MemberExcelDto;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class MemberExcelService {
 
-    private final SemesterMemberRepository semesterMemberRepository;
+    private final SemesterMemberV3Repository semesterMemberV3Repository;
     private final StudentRepository studentRepository;
     private final SemesterRepository semesterRepository;
     private final SemesterQueryService semesterQueryService;
@@ -96,11 +96,11 @@ public class MemberExcelService {
      */
     private List<MemberExcelDto> findMembersForExcelBySemester(Semester semester) {
         // 1. 특정 학기에 소속된 모든 학회원 기록을 조회합니다.
-        List<SemesterMember> semesterMembers = semesterMemberRepository.findBySemesterOrderById(semester);
+        List<SemesterMemberV3> semesterMembers = semesterMemberV3Repository.findBySemesterOrderById(semester);
 
         return semesterMembers.stream()
                 .map(semesterMember -> {
-                    Member member = semesterMember.getMember();
+                    MemberV3 member = semesterMember.getMember();
 
                     // 2. 해당 학기에 참여한 스터디 목록 조회
                     String studiesInSemester = studentRepository.findByMemberAndStudySemester(member, semester).stream()
@@ -108,7 +108,7 @@ public class MemberExcelService {
                             .collect(Collectors.joining(", "));
 
                     // 3. 이전 참여 학기 목록 조회
-                    String previousSemesters = semesterMemberRepository.findByMember(member).stream()
+                    String previousSemesters = semesterMemberV3Repository.findByMember(member).stream()
                             .filter(sm -> !sm.getSemester().equals(semester)) // 현재 학기는 제외
                             .map(sm -> sm.getSemester().getName()) // "2025년 1학기" 같은 형태
                             .collect(Collectors.joining(", "));
@@ -130,19 +130,23 @@ public class MemberExcelService {
                                 : "휴면";
                     }
 
-                    String isDoubleMajor = member.getIsDoubleMajor() ? "O" : "X";
+                    // 가입 전(GUEST)인 운영진·강사도 학기 명단에 있을 수 있어 신상 항목이 비어 있을 수 있다(#196).
+                    String isDoubleMajor =
+                            member.getIsDoubleMajor() == null ? "" : (member.getIsDoubleMajor() ? "O" : "X");
 
                     // 5. 최종 DTO 생성
                     return new MemberExcelDto(
                             member.getName(),
-                            member.getLinearSolveHandle(),
+                            member.getHandle(),
                             member.getStudentId(),
                             member.getPhoneAddress(),
                             member.getEmail(),
                             member.getDepartment(),
                             isDoubleMajor,
-                            member.getGrade().getDisplayName(),
-                            member.getAbsenceStatus().getDisplayName(),
+                            member.getGrade() != null ? member.getGrade().getDisplayName() : "",
+                            member.getAbsenceStatus() != null
+                                    ? member.getAbsenceStatus().getDisplayName()
+                                    : "",
                             studiesInSemester,
                             previousSemesters,
                             currentStatus);

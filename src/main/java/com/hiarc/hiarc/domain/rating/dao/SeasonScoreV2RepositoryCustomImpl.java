@@ -1,16 +1,16 @@
 package com.hiarc.hiarc.domain.rating.dao;
 
-import static com.hiarc.hiarc.domain.member.domain.QMember.member;
 import static com.hiarc.hiarc.domain.rating.domain.QRatingV2.ratingV2;
 import static com.hiarc.hiarc.domain.rating.domain.QSeasonScoreV2.seasonScoreV2;
-import static com.hiarc.hiarc.domain.semester.domain.QSemesterMember.semesterMember;
 
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
+import com.hiarc.hiarc.domain.member.domain.QLegacyMember;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.RatingSeasonScoreRankingDto;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
+import com.hiarc.hiarc.domain.semester.domain.QLegacySemesterMember;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQuery;
@@ -49,6 +49,10 @@ public class SeasonScoreV2RepositoryCustomImpl implements SeasonScoreV2Repositor
 
     private final JPAQueryFactory queryFactory;
 
+    // 레이팅 v2 는 구 회원·구 학회원에 묶여 있다. #197 이 새 레이팅으로 옮길 때까지 랭킹은 이 기록을 그대로 보여 준다.
+    private static final QLegacyMember member = QLegacyMember.legacyMember;
+    private static final QLegacySemesterMember semesterMember = QLegacySemesterMember.legacySemesterMember;
+
     @Override
     public List<RatingScoreRankingResponse> findDivisionRankingBySeason(Division division, Season season) {
         List<RatingSeasonScoreRankingDto> dtos = rankingQuery(division, season)
@@ -75,7 +79,8 @@ public class SeasonScoreV2RepositoryCustomImpl implements SeasonScoreV2Repositor
                 .from(seasonScoreV2)
                 .join(seasonScoreV2.semesterMember, semesterMember)
                 .join(semesterMember.member, member)
-                .join(member.ratingV2, ratingV2)
+                .join(ratingV2)
+                .on(ratingV2.member.eq(member))
                 .where(rankingConditions(division, season));
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
@@ -88,7 +93,7 @@ public class SeasonScoreV2RepositoryCustomImpl implements SeasonScoreV2Repositor
                         RatingSeasonScoreRankingDto.class,
                         member.id,
                         member.name,
-                        member.linearSolveHandle,
+                        member.handle,
                         ratingV2.tier,
                         ratingV2.totalScore,
                         ratingV2.dailyScore,
@@ -96,7 +101,8 @@ public class SeasonScoreV2RepositoryCustomImpl implements SeasonScoreV2Repositor
                 .from(seasonScoreV2)
                 .join(seasonScoreV2.semesterMember, semesterMember)
                 .join(semesterMember.member, member)
-                .join(member.ratingV2, ratingV2)
+                .join(ratingV2)
+                .on(ratingV2.member.eq(member))
                 .where(rankingConditions(division, season));
     }
 

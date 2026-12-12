@@ -5,6 +5,6 @@ import com.hiarc.hiarc.domain.member.dto.response.MemberSearchResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-public interface SemesterMemberRepositoryCustom {
+public interface SemesterMemberV3RepositoryCustom {
     Page<MemberSearchResponse> search(MemberSearchRequest request, Pageable pageable);
 }

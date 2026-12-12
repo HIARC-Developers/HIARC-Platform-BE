@@ -13,8 +13,8 @@ import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
 import com.hiarc.hiarc.domain.common.dao.ImageRepository;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
@@ -42,7 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class CommonStudyService {
 
-    private final MemberRepository memberRepository;
+    private final MemberV3Repository memberV3Repository;
     private final StudyRepository studyRepository;
     private final StudentRepository studentRepository;
     private final SemesterQueryService semesterQueryService;
@@ -67,7 +67,7 @@ public class CommonStudyService {
                 .filter(study -> study.getStudyStatus() != ActiveStatus.PREPARING)
                 .toList();
 
-        Member member = memberUtil.getCurrentMember().orElse(null);
+        MemberV3 member = memberUtil.getCurrentMember().orElse(null);
 
         return publicStudies.stream()
                 .sorted(Comparator.comparingInt(s -> s.getStudyStatus().ordinal()))
@@ -94,7 +94,7 @@ public class CommonStudyService {
         Semester currentSemester = semesterQueryService
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
-        Member currentMember = memberUtil.getCurrentMember().orElse(null);
+        MemberV3 currentMember = memberUtil.getCurrentMember().orElse(null);
 
         if (isCurrent == null || isCurrent) {
             return studySet.stream()
@@ -117,7 +117,7 @@ public class CommonStudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        Member currentMember = memberUtil.getCurrentMember().orElse(null);
+        MemberV3 currentMember = memberUtil.getCurrentMember().orElse(null);
 
         // 로그인 안함 — 준비 중 스터디 접근 차단은 인가가 아니라 인증 문제라 401
         if (currentMember == null) {
@@ -132,7 +132,7 @@ public class CommonStudyService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         // 강사임
-        if (study.getInstructor().equals(currentMember)) {
+        if (study.isInstructedBy(currentMember)) {
             if (study.getStudyStatus() == ActiveStatus.PREPARING && currentMember.getMemberRole() != MemberRole.ADMIN) {
                 throw new GeneralException(ErrorStatus.FORBIDDEN);
             }
@@ -168,7 +168,7 @@ public class CommonStudyService {
         }
 
         Long memberId = memberUtil.getCurrentMemberIdOrThrow();
-        Member member = memberRepository
+        MemberV3 member = memberV3Repository
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
@@ -193,7 +193,7 @@ public class CommonStudyService {
         Study currentStudy =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        Member currentMember = memberUtil.getCurrentMember().orElse(null);
+        MemberV3 currentMember = memberUtil.getCurrentMember().orElse(null);
 
         // 해당 스터디의 강사 또는 관리자라면
         // 해당 Study의 Lecture 모두 조회
@@ -201,8 +201,7 @@ public class CommonStudyService {
         // Boolean isAttendanceCompleted는 nullable
         // Boolean isAssignmentCompleted는 nullable
         if (currentMember != null
-                && (currentMember.getMemberRole() == MemberRole.ADMIN
-                        || currentStudy.getInstructor().equals(currentMember))) {
+                && (currentMember.getMemberRole() == MemberRole.ADMIN || currentStudy.isInstructedBy(currentMember))) {
 
             return lectureRepository.findAllByStudy(currentStudy).stream()
                     .sorted(Comparator.comparing(Lecture::getRound))
@@ -285,12 +284,11 @@ public class CommonStudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        Member currentMember = memberUtil.getCurrentMember().orElse(null);
+        MemberV3 currentMember = memberUtil.getCurrentMember().orElse(null);
 
         // 강사 또는 관리자라면 모든 공지 조회 (비공개 포함)
         if (currentMember != null
-                && (currentMember.getMemberRole() == MemberRole.ADMIN
-                        || study.getInstructor().equals(currentMember))) {
+                && (currentMember.getMemberRole() == MemberRole.ADMIN || study.isInstructedBy(currentMember))) {
 
             // isPublic = null로 설정하여 모든 공지 조회
             return announcementRepository.findStudyAnnouncements(studyId, null, pageable);
@@ -319,13 +317,13 @@ public class CommonStudyService {
             throw new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND);
         }
 
-        Member currentMember = memberUtil.getCurrentMember().orElse(null);
+        MemberV3 currentMember = memberUtil.getCurrentMember().orElse(null);
 
         // 강사 또는 관리자가 아니고, 비공개 공지라면 예외
         if (!announcement.getIsPublic()
                 && (currentMember == null
                         || (currentMember.getMemberRole() != MemberRole.ADMIN
-                                && !study.getInstructor().equals(currentMember)))) {
+                                && !study.isInstructedBy(currentMember)))) {
             throw new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND);
         }
 
@@ -347,7 +345,7 @@ public class CommonStudyService {
     }
 
     private NeighborAnnouncementDto getPreviousAnnouncement(
-            Long studyId, Long currentAnnouncementId, Member currentMember, Study study) {
+            Long studyId, Long currentAnnouncementId, MemberV3 currentMember, Study study) {
         Announcement currentAnnouncement =
                 announcementRepository.findById(currentAnnouncementId).orElse(null);
         if (currentAnnouncement == null) return null;
@@ -356,8 +354,7 @@ public class CommonStudyService {
 
         // 강사 또는 관리자라면 모든 공지에서 이전 공지 조회
         if (currentMember != null
-                && (currentMember.getMemberRole() == MemberRole.ADMIN
-                        || study.getInstructor().equals(currentMember))) {
+                && (currentMember.getMemberRole() == MemberRole.ADMIN || study.isInstructedBy(currentMember))) {
 
             previousAnnouncements = announcementRepository.findPreviousStudyAnnouncements(
                     studyId, AnnouncementType.STUDY, currentAnnouncement.getCreatedAt());
@@ -380,7 +377,7 @@ public class CommonStudyService {
     }
 
     private NeighborAnnouncementDto getNextAnnouncement(
-            Long studyId, Long currentAnnouncementId, Member currentMember, Study study) {
+            Long studyId, Long currentAnnouncementId, MemberV3 currentMember, Study study) {
         Announcement currentAnnouncement =
                 announcementRepository.findById(currentAnnouncementId).orElse(null);
         if (currentAnnouncement == null) return null;
@@ -389,8 +386,7 @@ public class CommonStudyService {
 
         // 강사 또는 관리자라면 모든 공지에서 다음 공지 조회
         if (currentMember != null
-                && (currentMember.getMemberRole() == MemberRole.ADMIN
-                        || study.getInstructor().equals(currentMember))) {
+                && (currentMember.getMemberRole() == MemberRole.ADMIN || study.isInstructedBy(currentMember))) {
 
             nextAnnouncements = announcementRepository.findNextStudyAnnouncements(
                     studyId, AnnouncementType.STUDY, currentAnnouncement.getCreatedAt());

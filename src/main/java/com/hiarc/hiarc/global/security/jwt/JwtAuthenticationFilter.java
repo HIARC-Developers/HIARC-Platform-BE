@@ -81,6 +81,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throw new IllegalArgumentException("access 타입 토큰이 아닙니다");
         }
 
+        // 전환 전(구 member 번호) 토큰은 서명이 맞아도 받지 않는다. 역할 클레임을 그대로 믿게 되기 때문이다(#196).
+        if (!JwtProvider.isMemberV3Token(claims)) {
+            throw new IllegalArgumentException("전환 전에 발급된 토큰입니다");
+        }
+
         Long memberId = Long.valueOf(claims.getSubject());
         String handle = claims.get("handle", String.class);
 

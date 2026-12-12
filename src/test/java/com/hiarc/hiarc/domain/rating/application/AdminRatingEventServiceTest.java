@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.EventScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
@@ -14,14 +13,12 @@ import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingEventCreateRequest;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingEventUpdateRequest;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -50,13 +47,7 @@ class AdminRatingEventServiceTest {
     private EventRepository eventRepository;
 
     @Mock
-    private SemesterMemberRepository semesterMemberRepository;
-
-    @Mock
     private EventScoreV2Repository eventScoreV2Repository;
-
-    @Mock
-    private RatingQueryService ratingQueryService;
 
     @Mock
     private SemesterRepository semesterRepository;
@@ -157,9 +148,6 @@ class AdminRatingEventServiceTest {
             Season season = wideSeason();
             when(seasonRepository.findById(SEASON_ID)).thenReturn(Optional.of(season));
             when(eventRepository.existsOverlap(any(), any(), eq(season))).thenReturn(false);
-            when(semesterMemberRepository.findBySemesterAndApplicationStatusOrderById(
-                            semester, ApplicationStatus.APPROVED))
-                    .thenReturn(List.of());
 
             service.createRatingEvent(createRequest(
                     LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(2)));

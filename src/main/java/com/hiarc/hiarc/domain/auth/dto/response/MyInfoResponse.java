@@ -3,8 +3,8 @@ package com.hiarc.hiarc.domain.auth.dto.response;
 import com.hiarc.hiarc.domain.auth.dto.ApprovedNotificationDto;
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
-import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 
 /**
  * 로그인한 사용자의 렌더링용 정보.
@@ -26,7 +26,7 @@ public record MyInfoResponse(
      * @param notificationTarget 승인 알림 표시 대상 행. 현재 학기가 아니라 모집 중 학기의 행일 수 있으며, 알림 판정에만 쓰인다 — 등급·역할은
      *     {@code member} 에서 온다.
      */
-    public static MyInfoResponse of(Member member, SemesterMember notificationTarget, boolean hasSignupDraft) {
+    public static MyInfoResponse of(MemberV3 member, SemesterMemberV3 notificationTarget, boolean hasSignupDraft) {
 
         boolean showApprovedNotification = notificationTarget != null
                 && notificationTarget.getHasApprovedNotification() != null
@@ -34,7 +34,7 @@ public record MyInfoResponse(
 
         return new MyInfoResponse(
                 member.getId(),
-                member.getLinearSolveHandle(),
+                member.getHandle(),
                 member.getMemberRole(),
                 member.getAdminRole(),
                 member.getEmailVerifiedAt() == null,

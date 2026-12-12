@@ -7,7 +7,7 @@ import com.hiarc.hiarc.domain.award.dto.WinnerDto;
 import com.hiarc.hiarc.domain.award.dto.request.AdminAwardCreateRequest;
 import com.hiarc.hiarc.domain.award.dto.request.AwardCreateUpdateRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import java.util.List;
@@ -20,12 +20,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminAwardService {
 
     private final AwardRepository awardRepository;
-    private final MemberRepository memberRepository;
+    private final MemberV3Repository memberV3Repository;
 
     @Transactional(readOnly = true)
     public void validateHandle(HandleValidationRequest request) {
-        memberRepository
-                .findByLinearSolveHandleIgnoreCase(request.handle())
+        memberV3Repository
+                .findByHandleIgnoreCase(request.handle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 
@@ -37,8 +37,8 @@ public class AdminAwardService {
                     request.awardName(),
                     winner.awardDetail(),
                     request.awardDate(),
-                    memberRepository
-                            .findByLinearSolveHandleIgnoreCase(winner.handle())
+                    memberV3Repository
+                            .findByHandleIgnoreCase(winner.handle())
                             .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND)));
             awardRepository.save(award);
         }

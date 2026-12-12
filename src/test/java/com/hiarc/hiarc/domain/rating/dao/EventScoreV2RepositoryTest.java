@@ -2,13 +2,13 @@ package com.hiarc.hiarc.domain.rating.dao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.EventScoreV2;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
+import com.hiarc.hiarc.domain.semester.domain.LegacySemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.global.config.QueryDslConfig;
 import com.hiarc.hiarc.support.EntityPersister;
 import org.junit.jupiter.api.DisplayName;
@@ -37,8 +37,8 @@ class EventScoreV2RepositoryTest {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
         Event event = EntityPersister.event(em, season);
-        Member member = EntityPersister.member(em, "회원", Tier.GOLD_5, 0);
-        SemesterMember semesterMember = EntityPersister.approvedSemesterMember(em, semester, member);
+        LegacyMember member = EntityPersister.member(em, "회원", Tier.GOLD_5, 0);
+        LegacySemesterMember semesterMember = EntityPersister.approvedSemesterMember(em, semester, member);
         EntityPersister.eventScoreV2(em, event, semesterMember, 40);
         em.clear();
 
@@ -58,8 +58,8 @@ class EventScoreV2RepositoryTest {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
         Event event = EntityPersister.event(em, season);
-        Member member = EntityPersister.member(em, "무득점", Tier.GOLD_5, 0);
-        SemesterMember semesterMember = EntityPersister.approvedSemesterMember(em, semester, member);
+        LegacyMember member = EntityPersister.member(em, "무득점", Tier.GOLD_5, 0);
+        LegacySemesterMember semesterMember = EntityPersister.approvedSemesterMember(em, semester, member);
         em.clear();
 
         assertThat(eventScoreV2Repository.findByEventAndSemesterMember(event, semesterMember))
@@ -72,8 +72,8 @@ class EventScoreV2RepositoryTest {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
         Event event = EntityPersister.event(em, season);
-        Member member = EntityPersister.member(em, "회원", Tier.GOLD_5, 0);
-        SemesterMember semesterMember = EntityPersister.approvedSemesterMember(em, semester, member);
+        LegacyMember member = EntityPersister.member(em, "회원", Tier.GOLD_5, 0);
+        LegacySemesterMember semesterMember = EntityPersister.approvedSemesterMember(em, semester, member);
         EventScoreV2 score = EntityPersister.eventScoreV2(em, event, semesterMember, 40);
 
         score.updateRanking(1);

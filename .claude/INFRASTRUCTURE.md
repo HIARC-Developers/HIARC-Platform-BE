@@ -57,11 +57,11 @@ spring:
 | `local` (기본) | 로컬 개발 | 전용 yml 없음. `datasource` 그룹 미포함 → 별도 설정이 없으면 인메모리 H2로 폴백(Flyway는 off). `LocalWebSecurityConfig`로 **전부 permitAll** |
 | `test` | **dev 서버** (주의: 테스트 코드용이 아님) | `ddl-auto: validate`, 쿠키명 `test-access`/`test-refresh`, Swagger 활성 |
 | `prod` | 운영 서버 | `ddl-auto: validate`, 쿠키명 `access`/`refresh`, **Swagger 비활성** |
-| `security` | (항상 포함) | LinearSolve OIDC 등록, `jwt.*`, `cookie.domain`, `hiarc.official-account.*`, `forward-headers-strategy: framework` |
+| `security` | (항상 포함) | solved.ac 로그인 registration, `jwt.*`, `cookie.domain`, `hiarc.official-account.*`, `forward-headers-strategy: framework` |
 | `aws` | (항상 포함) | S3 버킷 |
 | `modulith` | (항상 포함) | 이벤트 레지스트리 설정 |
 | `mail` | (항상 포함) | SMTP 접속 정보, 이메일 인증 정책값(`email-verification.*`) |
-| `linearsolve` | (항상 포함) | 파트너 API 자격증명(`client_credentials`), `spring.http.serviceclient.*`, 호출 제약(`linearsolve.partner.*`) |
+| `linearsolve` | (항상 포함) | 파트너 API 자격증명(`client_credentials`, provider 는 `LINEARSOLVE_OIDC_ISSUER_URI` discovery), `spring.http.serviceclient.*`, 호출 제약(`linearsolve.partner.*`) |
 | `solvedac` | (항상 포함) | solved.ac API v4 클라이언트 자격 증명(`solvedac.client-id`·`client-secret`), 요청 예산(`solvedac.rate-limit.*`), `spring.http.serviceclient.solvedac.*` |
 | `datasource` | (test/prod 그룹) | PostgreSQL(`POSTGRESQL_*` env), Redis host `redis`, **Flyway 설정** |
 
@@ -85,7 +85,7 @@ spring:
 ### 설정 파일 목록 (`src/main/resources/`)
 
 - `application.yml` — 프로필 그룹, 멀티파트 25MB, OSIV off
-- `application-security.yml` — OIDC/JWT/쿠키/공식 계정
+- `application-security.yml` — solved.ac 로그인/JWT/쿠키/공식 계정
 - `application-mail.yml` — SMTP + 이메일 인증 정책 (TTL·쿨다운·상한·허용 도메인)
 - `application-datasource.yml` — PostgreSQL + Redis (구 H2 설정은 주석 처리됨)
 - `application-prod.yml` / `application-test.yml` — 환경별 오버라이드
@@ -103,24 +103,32 @@ spring:
 Lambda·BOJ 연동 회수와 함께, `HIARC_WEB_BASE_URL`은 공지 동기화 제거(#192)와 함께 **더 이상 사용하지 않습니다**.
 배포 환경에서 제거하는 절차는 `docs/linearsolve-scoreboard/OPERATIONS.md` 참고.)
 
-OIDC 개편으로 추가된 변수:
+solved.ac 로그인(#196)으로 바뀐 변수:
 
 | 변수 | 기본값 | 설명 |
 |---|---|---|
-| `LINEARSOLVE_OIDC_CLIENT_ID` | `default` | LinearSolve가 발급하는 client_id |
-| `LINEARSOLVE_OIDC_CLIENT_SECRET` | `default` | client_secret (confidential client) |
-| `LINEARSOLVE_OIDC_ISSUER_URI` | (없음) | **필수.** `https://<host>/api/o` 형태. 개별 endpoint는 discovery로 해결 |
+| `HIARC_OFFICIAL_SOLVEDAC_USER_ID` | (빈 값) | 학기 롤오버 강등과 needSignup 판정에서 제외할 공식 계정의 **solved.ac 계정 번호**(숫자). 비우면 공식 계정이 없는 것으로 보고 기동은 막지 않는다. `HIARC_OFFICIAL_LINEARSOLVE_HANDLE` 을 대체한다 |
+| `SOLVEDAC_CLIENT_ID` / `SOLVEDAC_CLIENT_SECRET` | `default` | 로그인 registration 의 client_id/secret. 아래 solved.ac API 클라이언트와 **같은 값**을 쓴다. 콘솔에 redirect_uri `{API 서버 주소}/login/oauth2/code/solvedac` 를 등록해야 한다 |
+
+`LINEARSOLVE_OIDC_CLIENT_ID`/`LINEARSOLVE_OIDC_CLIENT_SECRET` 은 더 이상 쓰지 않습니다(로그인 registration 이 사라졌습니다).
+JWT 서명 키 `JWT_SECRET_KEY` 는 전환 전과 같은 값을 그대로 씁니다. 전환 전 토큰은 키가 아니라 클레임으로 거릅니다([SECURITY.md](SECURITY.md) JWT 절).
+`LINEARSOLVE_OIDC_ISSUER_URI` 는 **아직 필요합니다** — 레이팅 파트너 provider 가 이 issuer 의 discovery 로 토큰 엔드포인트를 찾습니다.
+레이팅이 solved.ac 로 옮겨 가는 #197 에서 함께 걷어냅니다.
+
+메일 인증 변수:
+
+| 변수 | 기본값 | 설명 |
+|---|---|---|
 | `MAIL_SMTP_HOST` | (빈 값) | SMTP 호스트 |
 | `MAIL_SMTP_PORT` | `587` | SMTP 포트 |
 | `MAIL_SMTP_USERNAME` / `MAIL_SMTP_PASSWORD` | (빈 값) | SMTP 자격증명 |
 | `MAIL_FROM` | (빈 값) | 발신자 주소. 비우면 SMTP 기본 발신자 사용 |
-| `HIARC_OFFICIAL_LINEARSOLVE_HANDLE` | `hiarc_official` | 학기 롤오버 강등에서 제외할 공식 계정 핸들. 구 이름 `HIARC_OFFICIAL_BOJ_HANDLE` 에서 개명됨 |
 
 파트너 API 연동으로 추가된 변수 (전부 비어 있어도 컨텍스트는 기동하며, 실제 호출 시점에만 실패):
 
 | 변수 | 기본값 | 설명 |
 |---|---|---|
-| `LINEARSOLVE_PARTNER_CLIENT_ID` | `default` | 파트너 앱 client_id. **OIDC 로그인용과 별개 자격증명** |
+| `LINEARSOLVE_PARTNER_CLIENT_ID` | `default` | 파트너 앱 client_id |
 | `LINEARSOLVE_PARTNER_CLIENT_SECRET` | `default` | 파트너 앱 client_secret. 발급·교체 시 **1회만 노출**되므로 수령 즉시 보관 |
 | `LINEARSOLVE_PARTNER_BASE_URL` | (빈 값) | `https://<host>/api/partner/v1/` 형태. 비면 호출이 실패. 끝 슬래시는 있어도 없어도 되지만(Spring이 정규화), **각 엔드포인트 경로는 반드시 `/`로 끝나야** 합니다 — [EXTERNAL.md](EXTERNAL.md) 규약 참고 |
 
@@ -133,14 +141,11 @@ solved.ac API v4 클라이언트로 추가된 변수 (#195. 비어 있어도 컨
 
 들어가는 시점은 개발 서버가 #195, 운영 서버가 운영 전환 때입니다. #196 에서 같은 값을 solved.ac 로그인 registration 에도 씁니다.
 
-> ⚠️ `LINEARSOLVE_OIDC_CLIENT_SECRET`과 `LINEARSOLVE_PARTNER_CLIENT_SECRET`을 같은 값으로 채우지 마세요.
-> OIDC client_secret으로는 파트너 API를 호출할 수 없습니다. 로테이션 절차는
-> `docs/linearsolve-partner/OPERATIONS.md` (gitignore 대상, 로컬 전용).
+> 파트너 자격증명 로테이션 절차는 `docs/linearsolve-partner/OPERATIONS.md` (gitignore 대상, 로컬 전용).
 
 > ⚠️ **`LINEARSOLVE_OIDC_ISSUER_URI`는 빈 값을 허용하지 않습니다.** 비어 있으면
 > `IllegalArgumentException: issuer cannot be empty`로 애플리케이션이 **기동 실패**합니다(실측 확인).
-> 나머지 신규 변수는 비어 있어도 컨텍스트가 뜨며, 실제 사용 시점에만 실패합니다.
-> `HIARC_OFFICIAL_LINEARSOLVE_HANDLE`은 기본값이 실제 핸들과 다르면 롤오버 시 공식 계정이 강등되므로 반드시 확인하세요.
+> `HIARC_OFFICIAL_SOLVEDAC_USER_ID` 가 틀리면 롤오버 때 공식 계정도 강등되므로 반드시 확인하세요.
 
 > **보안 주의**: 저장소 루트의 `.env.dev`/`.env.prod`는 실제 시크릿을 담은 로컬 전용 파일입니다 (`.gitignore`의 `.env*` 패턴으로 git 추적 제외 — 커밋 금지). 이 파일들의 값을 문서·코드·로그로 복사하지 마세요.
 

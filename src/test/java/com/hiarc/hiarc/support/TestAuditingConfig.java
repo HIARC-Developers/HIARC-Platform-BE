@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.support;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import java.util.Optional;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -18,7 +18,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 public class TestAuditingConfig {
 
     @Bean
-    public AuditorAware<Member> testAuditorAware() {
+    public AuditorAware<MemberV3> testAuditorAware() {
         return Optional::empty;
     }
 }

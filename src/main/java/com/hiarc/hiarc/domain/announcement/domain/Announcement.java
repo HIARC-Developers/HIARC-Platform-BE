@@ -3,6 +3,8 @@ package com.hiarc.hiarc.domain.announcement.domain;
 import static com.hiarc.hiarc.domain.announcement.domain.AnnouncementType.*;
 
 import com.hiarc.hiarc.domain.common.BaseEntity;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
+import com.hiarc.hiarc.domain.member.domain.MemberDisplay;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.domain.Lecture;
 import com.hiarc.hiarc.domain.study.domain.Study;
@@ -52,6 +54,11 @@ public class Announcement extends BaseEntity {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "lecture_id")
     private Lecture lecture;
+
+    /** 전환 전 작성자(구 회원, 구 감사 컬럼 {@code created_member_id}). 표시에만 쓰고 이 엔티티로는 쓰지 않는다. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_member_id", insertable = false, updatable = false)
+    private LegacyMember legacyCreatedBy;
 
     @Builder(access = AccessLevel.PRIVATE)
     private Announcement(
@@ -163,6 +170,11 @@ public class Announcement extends BaseEntity {
                 .study(study)
                 .lecture(lecture)
                 .build();
+    }
+
+    /** 화면에 보여 줄 작성자. 새 회원이 없으면 전환 전 작성자를 쓰고, 그때 회원 번호는 비운다. */
+    public MemberDisplay displayAuthor() {
+        return MemberDisplay.of(getCreatedBy(), legacyCreatedBy);
     }
 
     public boolean hasApplicationForm() {

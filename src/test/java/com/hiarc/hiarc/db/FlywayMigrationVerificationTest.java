@@ -3,12 +3,17 @@ package com.hiarc.hiarc.db;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
+import com.hiarc.hiarc.domain.member.application.MemberV3Service;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
+import com.hiarc.hiarc.domain.member.domain.SolvedAcMemberInfo;
 import com.hiarc.hiarc.domain.rating.application.RatingBatchScheduler;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.semester.application.SemesterRolloverScheduler;
 import com.hiarc.hiarc.global.modulith.EventRetryManager;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -16,11 +21,15 @@ import java.sql.Statement;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.Environment;
@@ -41,9 +50,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  *
  * <p><b>왜 {@code bootRun --spring.profiles.active=prod} 가 아닌가.</b> 로컬에서 {@code prod} 기동은 불가능하다 —
  * {@code application-datasource.yml} 의 {@code spring.data.redis.host: redis} 가 환경변수가 아닌 하드코딩이고,
- * {@code application-security.yml} 의 {@code issuer-uri} 가 비면 기동 시점 OIDC discovery 호출에서 실패한다. 대신 test
- * 리소스의 {@code application.yml}(프로필 {@code local}, 도달 불가 더미 OIDC endpoint)을 재사용하고 <b>datasource 만 실제
- * PostgreSQL 로 갈아끼운다</b>.
+ * {@code application-linearsolve.yml} 의 파트너 provider {@code issuer-uri} 가 기동 시점에 discovery 를 부른다. 대신 test 리소스의
+ * {@code application.yml}(프로필 {@code local}, 도달 불가 더미 endpoint)을 재사용하고 <b>datasource 만 실제 PostgreSQL 로
+ * 갈아끼운다</b>.
  *
  * <p><b>실행 방법.</b> {@code migration} 태그가 붙어 있어 {@code test} 태스크에서 제외된다 — 로컬 검증 DB 가 없는 CI 에서 깨지면 안 되기
  * 때문이다. 전용 태스크로 돌린다:
@@ -119,8 +128,8 @@ class FlywayMigrationVerificationTest {
          * 는 {@code fixedDelay} 라 컨텍스트가 뜨자마자 돈다. 이 하니스는 H2 가 아니라 <b>실데이터가 든 dev 사본</b>에 붙으므로 그대로 두면
          * 검증 도중 실제 쓰기가 섞일 수 있다. 목으로 갈아끼워 아무 일도 하지 않게 만든다.
          *
-         * <p>{@code RatingBatchScheduler} 는 15분 크론이라 짧은 검증 도중 발화할 가능성이 낮지만, 발화하면 <b>LinearSolve 실호출</b>이
-         * 섞이므로 여기서도 막는다.
+         * <p>{@code RatingBatchScheduler} 는 #196 부터 스케줄이 없지만, 다시 걸리면 <b>LinearSolve 실호출</b>이 섞이므로 #197 이 지울
+         * 때까지 여기서도 막아 둔다.
          */
         @MockitoBean
         private RatingBatchScheduler ratingBatchScheduler;
@@ -184,8 +193,8 @@ class FlywayMigrationVerificationTest {
 
         // ── V16~V20 (#194) — 두 시나리오 공통 ─────────────────────────────────────────────
         //
-        // V3 테이블은 엔티티가 아직 없어(#196·#197) 컨텍스트 기동(ddl-auto: validate)이 이 스키마를 검증하지 않는다.
-        // 그래서 무엇이 만들어졌는지를 여기서 직접 본다.
+        // member_v3·semester_member_v3 는 #196 부터 엔티티가 있어 컨텍스트 기동(ddl-auto: validate)이 매핑을 검증한다.
+        // 나머지 V3 테이블은 #197 이 엔티티를 붙이므로, 무엇이 만들어졌는지를 여기서 직접 본다.
 
         private static final List<String> V3_TABLES = List.of(
                 "member_v3",
@@ -508,6 +517,64 @@ class FlywayMigrationVerificationTest {
          *
          * <p>기준 사본에 해당 행이 없으면 자명하게 통과한다. 고정하려는 성질은 "적용 뒤 0건" 이다.
          */
+        /**
+         * V21 검증. 학기 회원 이벤트 세 종류의 미완료 발행이 남지 않아야 한다.
+         *
+         * <p>남아 있으면 #196 이후 핸들러가 구 번호(또는 이름이 바뀐 필드라 null)로 재시도한다. 기준 사본에 해당 행이 없으면 자명하게 통과한다.
+         */
+        @Test
+        @DisplayName("V21 뒤에는 학기 회원 이벤트의 미완료 발행이 남지 않는다")
+        void semesterMemberPublicationsAreCompleted() {
+            Integer incomplete = jdbcTemplate.queryForObject("""
+                    SELECT count(*) FROM event_publication
+                    WHERE completion_date IS NULL
+                      AND (event_type LIKE '%.SemesterMemberStatusChangedEvent'
+                        OR event_type LIKE '%.SemesterMemberAdminRoleChangedEvent'
+                        OR event_type LIKE '%.SemesterMemberApprovedEvent')
+                    """, Integer.class);
+            assertThat(incomplete).isZero();
+        }
+
+        /**
+         * V21 의 UPDATE 를 직접 넣은 행에 다시 돌려 본다. 기준 사본에 미완료 행이 없어도 패턴이 세 이벤트만 닫는지 확인한다.
+         *
+         * <p>V21 은 {@code completion_date IS NULL} 가드라 다시 실행해도 이미 닫은 행은 건드리지 않는다. 넣은 행은 끝나면 지운다.
+         */
+        @Test
+        @DisplayName("V21 은 학기 회원 이벤트 세 종류의 미완료 발행만 닫는다")
+        void v21ClosesOnlySemesterMemberPublications() throws Exception {
+            String v21 = new ClassPathResource("db/migration/V21__complete_semester_member_publications.sql")
+                    .getContentAsString(StandardCharsets.UTF_8);
+            String pkg = "com.hiarc.hiarc.domain.semester.domain.event.";
+            Map<UUID, String> targets = Map.of(
+                    UUID.randomUUID(), pkg + "SemesterMemberStatusChangedEvent",
+                    UUID.randomUUID(), pkg + "SemesterMemberAdminRoleChangedEvent",
+                    UUID.randomUUID(), pkg + "SemesterMemberApprovedEvent");
+            UUID other = UUID.randomUUID();
+            String insert =
+                    "INSERT INTO event_publication (id, publication_date, event_type, listener_id, serialized_event,"
+                            + " status, completion_attempts) VALUES (?, now(), ?, 'v21-test-listener', '{}', 'PUBLISHED', 0)";
+            try {
+                targets.forEach((id, type) -> jdbcTemplate.update(insert, id, type));
+                jdbcTemplate.update(insert, other, pkg + "SemesterStartedEvent");
+
+                jdbcTemplate.execute(v21);
+
+                for (UUID id : targets.keySet()) {
+                    Map<String, Object> row = jdbcTemplate.queryForMap(
+                            "SELECT completion_date, status FROM event_publication WHERE id = ?", id);
+                    assertThat(row.get("completion_date")).as(targets.get(id)).isNotNull();
+                    assertThat(row.get("status")).as(targets.get(id)).isEqualTo("COMPLETED");
+                }
+                assertThat(jdbcTemplate.queryForObject(
+                                "SELECT completion_date FROM event_publication WHERE id = ?", Object.class, other))
+                        .as("다른 이벤트의 미완료 발행은 그대로 둔다")
+                        .isNull();
+            } finally {
+                jdbcTemplate.update("DELETE FROM event_publication WHERE listener_id = 'v21-test-listener'");
+            }
+        }
+
         @Test
         @DisplayName("V15 뒤에는 지운 LinearSolve 리스너 앞으로 미완료 발행이 남지 않는다")
         void removedListenerPublicationsAreCompleted() {
@@ -585,6 +652,8 @@ class FlywayMigrationVerificationTest {
                 "spring.flyway.password=" + PASSWORD,
             })
     @DisplayName("시나리오 B — 빈 DB (스크래치 검증·재해복구)")
+    // 첫 회원 번호 검증이 member_v3 시퀀스를 쓰는 다른 테스트보다 먼저 돌아야 한다. 시퀀스는 롤백되지 않는다.
+    @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
     class EmptyDatabase extends MigrationTestBase {
 
         /**
@@ -608,7 +677,7 @@ class FlywayMigrationVerificationTest {
         }
 
         @Test
-        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V20 체인이 전부 적용된다")
+        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V21 체인이 전부 적용된다")
         void contextLoads() {
             assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
         }
@@ -629,11 +698,11 @@ class FlywayMigrationVerificationTest {
                     .as("클래스패스의 모든 마이그레이션이 순서대로 적용돼야 한다. " + "새 버전을 추가했다면 이 기대값도 함께 늘린다")
                     .containsExactly(
                             "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17",
-                            "18", "19", "20");
+                            "18", "19", "20", "21");
         }
 
         @Test
-        @DisplayName("V1 이 만든 스키마 위에 V2~V20 이 얹힌다")
+        @DisplayName("V1 이 만든 스키마 위에 V2~V21 이 얹힌다")
         void schemaChainIsComplete() {
             if (!tableExists("member")) {
                 fail("member 테이블이 없다 — V1 이 적용되지 않았다");
@@ -699,6 +768,7 @@ class FlywayMigrationVerificationTest {
          * 째로 다시 만든다. dev 사본(시나리오 A)에서는 번호를 소모하지 않도록 시퀀스 정의만 본다.
          */
         @Test
+        @Order(1)
         @DisplayName("빈 DB 에서 처음 넣은 member_v3 행의 번호가 1,000,000 이다")
         void firstMemberV3NumberIsOneMillion() {
             Long firstId = jdbcTemplate.queryForObject(
@@ -706,6 +776,58 @@ class FlywayMigrationVerificationTest {
                     Long.class);
 
             assertThat(firstId).isEqualTo(1_000_000L);
+        }
+
+        @Autowired
+        private MemberV3Service memberV3Service;
+
+        @Autowired
+        private MemberV3Repository memberV3Repository;
+
+        /** 영속성 컨텍스트가 아니라 DB 에 실제로 적힌 값. */
+        private Map<String, Object> handleRow(Long memberId) {
+            return jdbcTemplate.queryForMap(
+                    "SELECT handle, handle_stale_at FROM member_v3 WHERE member_v3_id = ?", memberId);
+        }
+
+        /**
+         * 핸들 이동이 실제 PostgreSQL 의 {@code ux_member_v3_handle}({@code lower(handle)} 유니크)을 통과하는지 본다.
+         *
+         * <p>H2 는 이 함수 인덱스를 만들지 않아 단위 테스트로는 잡히지 않는다. 기존 회원 둘이 핸들을 주고받는 경우가 가장 까다롭다. 핸들을 비우는
+         * UPDATE 가 새 핸들을 쓰는 UPDATE 보다 먼저 나가지 않으면 같은 핸들 두 개가 잠깐 공존해 막힌다. 테스트 트랜잭션은 끝나면 롤백된다.
+         */
+        @Test
+        @DisplayName("기존 회원 둘이 핸들을 주고받아도 lower(handle) 유니크 인덱스에 걸리지 않는다")
+        void handleSwapPassesUniqueIndex() {
+            MemberV3 alpha = memberV3Service.fetchOrCreateFromSolvedAc(new SolvedAcMemberInfo(101L, "alpha"));
+            MemberV3 beta = memberV3Service.fetchOrCreateFromSolvedAc(new SolvedAcMemberInfo(102L, "beta"));
+
+            // beta 계정이 solved.ac 에서 핸들을 ALPHA 로 바꾸고 먼저 로그인한다.
+            memberV3Service.fetchOrCreateFromSolvedAc(new SolvedAcMemberInfo(102L, "ALPHA"));
+            // alpha 계정은 비어 있던 beta 를 가져간다.
+            memberV3Service.fetchOrCreateFromSolvedAc(new SolvedAcMemberInfo(101L, "beta"));
+            memberV3Repository.flush();
+
+            Map<String, Object> alphaRow = handleRow(alpha.getId());
+            assertThat(alphaRow.get("handle")).isEqualTo("beta");
+            assertThat(alphaRow.get("handle_stale_at"))
+                    .as("다시 핸들을 얻으면 stale 표시를 지운다")
+                    .isNull();
+            assertThat(handleRow(beta.getId()).get("handle")).isEqualTo("ALPHA");
+        }
+
+        @Test
+        @DisplayName("새 계정이 대소문자만 다른 옛 핸들을 가져가면 옛 회원의 핸들이 먼저 비워진다")
+        void newAccountTakesOverHandle() {
+            MemberV3 holder = memberV3Service.fetchOrCreateFromSolvedAc(new SolvedAcMemberInfo(201L, "tourist"));
+
+            MemberV3 claimer = memberV3Service.fetchOrCreateFromSolvedAc(new SolvedAcMemberInfo(202L, "Tourist"));
+            memberV3Repository.flush();
+
+            Map<String, Object> holderRow = handleRow(holder.getId());
+            assertThat(holderRow.get("handle")).isNull();
+            assertThat(holderRow.get("handle_stale_at")).isNotNull();
+            assertThat(handleRow(claimer.getId()).get("handle")).isEqualTo("Tourist");
         }
     }
 }

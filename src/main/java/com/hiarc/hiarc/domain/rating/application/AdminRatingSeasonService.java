@@ -1,19 +1,16 @@
 package com.hiarc.hiarc.domain.rating.application;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
-import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
-import com.hiarc.hiarc.domain.rating.domain.SeasonScoreV2;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonCreateRequest;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonUpdateRequest;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingSeasonSimpleResponse;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -33,7 +30,6 @@ public class AdminRatingSeasonService {
     private final SemesterRepository semesterRepository;
     private final SeasonRepository seasonRepository;
     private final EventRepository eventRepository;
-    private final SemesterMemberRepository semesterMemberRepository;
     private final SeasonScoreV2Repository seasonScoreV2Repository;
     private final SemesterQueryService semesterQueryService;
 
@@ -55,21 +51,9 @@ public class AdminRatingSeasonService {
 
         Season season =
                 Season.createSeason(request.description(), request.seasonStartAt(), request.seasonEndAt(), semester);
+        // 학회원별 시즌 점수 행은 만들지 않는다. season_score_v2 는 구 학회원에 묶여 있어 #196 이후 쓰지 않고,
+        // 새 학회원의 시즌 점수는 #197 이 새 레이팅과 함께 만든다.
         seasonRepository.save(season);
-
-        // SemesterMember 에서 바로 만든다. 구 코드는 sm → member → rating 프로젝션으로 Rating 을 받아 왔는데,
-        // v2 점수가 참조하는 것이 SemesterMember 이므로 한 단계 되짚을 필요가 없어졌다.
-        //
-        // division 은 여기서 채우지 않는다 — 다음 배치 틱의 updateTier 가 "아직 비어 있는 디비전" 을 보고
-        // 첫 티어 관측으로 확정한다(D19). 여기서 현재 티어를 박으면 관측 전 UNRATED 로 굳을 수 있다.
-        List<SeasonScoreV2> seasonScores =
-                semesterMemberRepository
-                        .findBySemesterAndApplicationStatusOrderById(semester, ApplicationStatus.APPROVED)
-                        .stream()
-                        .map(semesterMember -> SeasonScoreV2.createFor(season, semesterMember))
-                        .toList();
-
-        seasonScoreV2Repository.saveAll(seasonScores);
     }
 
     @Transactional

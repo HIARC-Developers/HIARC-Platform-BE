@@ -1,6 +1,7 @@
 package com.hiarc.hiarc.domain.study.dto.response;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
+import com.hiarc.hiarc.domain.member.domain.MemberDisplay;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import java.time.DayOfWeek;
@@ -47,6 +48,8 @@ public record StudyDetailResponse(
         String precaution =
                 study.getRecruitment() != null ? study.getRecruitment().getPrecaution() : null;
 
+        MemberDisplay instructor = study.displayInstructor();
+
         return new StudyDetailResponse(
                 study.getId(),
                 study.getName(),
@@ -66,9 +69,9 @@ public record StudyDetailResponse(
                 study.getScheduledDays(), // 여기
                 study.getStartTime(),
                 study.getIsOnline(),
-                study.getInstructor().getId(),
-                study.getInstructor().getName(),
-                study.getInstructor().getLinearSolveHandle(),
+                instructor.memberId(),
+                instructor.name(),
+                instructor.handle(),
                 isInstructor,
                 isStudent);
     }

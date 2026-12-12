@@ -11,8 +11,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
@@ -37,19 +37,19 @@ class SignupResumeIntegrationTest extends IntegrationTestSupport {
     private static final String ME_URL = "/auth/me";
 
     @Autowired
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Autowired
     private SemesterRepository semesterRepository;
 
-    private Member member;
+    private MemberV3 member;
 
     @BeforeEach
     void setUp() {
         // 모집 중이어야 signup 이 이메일 인증 가드까지 도달한다 — 없으면 그 앞의 학기 가드에서 끝난다.
         semesterRepository.save(SemesterFixture.recruitingNow(null));
 
-        member = memberRepository.save(MemberFixture.guest(null));
+        member = memberV3Repository.save(MemberFixture.guest(null));
         // 픽스처는 인증을 마친 상태로 조립된다 — 인증 이전(이탈 시점) 상태로 되돌린다.
         ReflectionTestUtils.setField(member, "email", null);
         ReflectionTestUtils.setField(member, "emailVerifiedAt", null);
@@ -110,7 +110,7 @@ class SignupResumeIntegrationTest extends IntegrationTestSupport {
     @DisplayName("이메일 인증을 마치면 needEmailVerification 이 false 로 바뀐다")
     void reflectsCompletedEmailVerification() throws Exception {
         member.verifyEmail("hong@mail.hongik.ac.kr");
-        memberRepository.save(member);
+        memberV3Repository.save(member);
 
         mockMvc.perform(get(ME_URL).with(user(member.getId().toString())))
                 .andExpect(status().isOk())
@@ -137,7 +137,7 @@ class SignupResumeIntegrationTest extends IntegrationTestSupport {
         assertThat(reload().getIsSignupCompleted()).isFalse();
     }
 
-    private Member reload() {
-        return memberRepository.findById(member.getId()).orElseThrow();
+    private MemberV3 reload() {
+        return memberV3Repository.findById(member.getId()).orElseThrow();
     }
 }

@@ -7,7 +7,11 @@ import com.hiarc.hiarc.global.properties.CookieProperties;
 import com.hiarc.hiarc.global.properties.JwtProperties;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.Cookie;
+import java.util.Date;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -121,6 +125,30 @@ class JwtAuthenticationFilterTest {
     @DisplayName("refresh 토큰을 access 쿠키에 실으면 인증되지 않고 INVALID_ACCESS_TOKEN을 기록한다")
     void refreshTokenInAccessCookie_rejected() throws Exception {
         String token = jwtProvider.generateRefreshToken(MemberFixture.regular(1L, "tourist"));
+        MockHttpServletRequest request = requestWithToken(token);
+
+        doFilter(request);
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        assertThat(JwtAuthenticationFailure.resolve(request)).isEqualTo(ErrorStatus.INVALID_ACCESS_TOKEN);
+    }
+
+    @Test
+    @DisplayName("같은 키로 서명됐어도 전환 전(memberTable 클레임 없는) access 토큰이면 인증하지 않고 INVALID_ACCESS_TOKEN을 기록한다")
+    void legacyMemberToken_rejected() throws Exception {
+        // 전환 전 JwtProvider 가 만들던 모양: 구 member 번호와 ADMIN 역할, memberTable 클레임 없음
+        Date now = new Date();
+        String token = Jwts.builder()
+                .issuer("HI-ARC")
+                .subject("42")
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + 3_600_000L))
+                .claim("type", "access")
+                .claim("handle", "tourist")
+                .claim("memberRole", "ADMIN")
+                .claim("adminRole", "PRESIDENT")
+                .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRET)), Jwts.SIG.HS256)
+                .compact();
         MockHttpServletRequest request = requestWithToken(token);
 
         doFilter(request);

@@ -3,7 +3,7 @@ package com.hiarc.hiarc.global.security.jwt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.global.properties.JwtProperties;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import io.jsonwebtoken.Claims;
@@ -25,7 +25,7 @@ class JwtProviderTest {
 
     private final JwtProvider jwtProvider = new JwtProvider(PROPERTIES);
 
-    private Member member() {
+    private MemberV3 member() {
         return MemberFixture.regular(1L, "tourist");
     }
 
@@ -44,6 +44,8 @@ class JwtProviderTest {
             assertThat(claims.get("type")).isEqualTo("access");
             assertThat(claims.get("handle")).isEqualTo("tourist");
             assertThat(claims.getIssuer()).isEqualTo("HI-ARC");
+            assertThat(claims.get("memberTable")).isEqualTo("member_v3");
+            assertThat(JwtProvider.isMemberV3Token(claims)).isTrue();
         }
 
         @Test
@@ -55,6 +57,7 @@ class JwtProviderTest {
 
             assertThat(claims.getSubject()).isEqualTo("1");
             assertThat(claims.get("type")).isEqualTo("refresh");
+            assertThat(JwtProvider.isMemberV3Token(claims)).isTrue();
         }
 
         @Test

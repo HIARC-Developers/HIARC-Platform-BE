@@ -2,7 +2,7 @@ package com.hiarc.hiarc.domain.rating.dao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
 import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.global.config.QueryDslConfig;
@@ -39,7 +39,7 @@ class RatingV2RepositoryTest {
     @Test
     @DisplayName("회원으로 레이팅을 찾는다")
     void findsByMember() {
-        Member member = EntityPersister.member(em, "회원", Tier.GOLD_5, 0);
+        LegacyMember member = EntityPersister.member(em, "회원", Tier.GOLD_5, 0);
         EntityPersister.ratingV2(em, member, Tier.GOLD_3, 120);
         em.clear();
 
@@ -52,39 +52,18 @@ class RatingV2RepositoryTest {
     @Test
     @DisplayName("레이팅이 없는 회원이면 비어 있다")
     void returnsEmptyWhenAbsent() {
-        Member member = EntityPersister.member(em, "레이팅없음", Tier.GOLD_5, 0);
+        LegacyMember member = EntityPersister.member(em, "레이팅없음", Tier.GOLD_5, 0);
         em.clear();
 
         assertThat(ratingV2Repository.findByMember(member)).isEmpty();
     }
 
     @Test
-    @DisplayName("핸들 대소문자가 달라도 찾는다 — LinearSolve 응답의 정규화 핸들을 되매기는 경로다")
-    void findsByHandleIgnoringCase() {
-        Member member = EntityPersister.member(em, "handleowner", Tier.SILVER_1, 0);
-        EntityPersister.ratingV2(em, member, Tier.SILVER_1, 30);
-        em.clear();
-
-        // 픽스처가 부여하는 핸들은 "handleowner_handle" 이다.
-        assertThat(ratingV2Repository.findByMemberLinearSolveHandleIgnoreCase("HANDLEOWNER_HANDLE"))
-                .isPresent();
-        assertThat(ratingV2Repository.findByMemberLinearSolveHandleIgnoreCase("handleowner_handle"))
-                .isPresent();
-    }
-
-    @Test
-    @DisplayName("존재하지 않는 핸들이면 비어 있다")
-    void returnsEmptyForUnknownHandle() {
-        assertThat(ratingV2Repository.findByMemberLinearSolveHandleIgnoreCase("없는핸들"))
-                .isEmpty();
-    }
-
-    @Test
     @DisplayName("회원 목록으로 레이팅을 한 번에 읽는다 — 배치가 쓰는 경로다")
     void findsAllByMemberIn() {
-        Member a = EntityPersister.member(em, "회원A", Tier.GOLD_5, 0);
-        Member b = EntityPersister.member(em, "회원B", Tier.GOLD_5, 0);
-        Member c = EntityPersister.member(em, "회원C", Tier.GOLD_5, 0);
+        LegacyMember a = EntityPersister.member(em, "회원A", Tier.GOLD_5, 0);
+        LegacyMember b = EntityPersister.member(em, "회원B", Tier.GOLD_5, 0);
+        LegacyMember c = EntityPersister.member(em, "회원C", Tier.GOLD_5, 0);
         EntityPersister.ratingV2(em, a, Tier.GOLD_5, 10);
         EntityPersister.ratingV2(em, b, Tier.GOLD_4, 20);
         EntityPersister.ratingV2(em, c, Tier.GOLD_3, 30);
@@ -115,7 +94,7 @@ class RatingV2RepositoryTest {
          * 않았다" 로 세운 상태가 조용히 뒤집힌다.
          */
         private RatingV2 ratingWithStreak(String name, boolean solvedYesterday, int currentStreak, int dailyScore) {
-            Member member = EntityPersister.member(em, name, Tier.GOLD_5, 0);
+            LegacyMember member = EntityPersister.member(em, name, Tier.GOLD_5, 0);
             RatingV2 rating = EntityPersister.ratingV2(em, member, Tier.GOLD_5, 0);
             rating.increaseScore(dailyScore);
 
@@ -219,7 +198,7 @@ class RatingV2RepositoryTest {
     @Test
     @DisplayName("커서는 저장·조회를 왕복해도 보존된다")
     void persistsCursor() {
-        Member member = EntityPersister.member(em, "커서회원", Tier.GOLD_5, 0);
+        LegacyMember member = EntityPersister.member(em, "커서회원", Tier.GOLD_5, 0);
         RatingV2 rating = EntityPersister.ratingV2(em, member, Tier.GOLD_5, 0);
         var cursor = java.time.OffsetDateTime.now().minusHours(1).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         rating.advanceCursorTo(cursor);

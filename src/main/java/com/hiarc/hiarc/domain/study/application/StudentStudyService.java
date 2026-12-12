@@ -11,8 +11,8 @@ import com.hiarc.hiarc.domain.common.Image;
 import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
 import com.hiarc.hiarc.domain.common.dao.ImageRepository;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
@@ -36,7 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class StudentStudyService {
 
-    private final MemberRepository memberRepository;
+    private final MemberV3Repository memberV3Repository;
     private final StudyRepository studyRepository;
     private final StudentRepository studentRepository;
     private final LectureRepository lectureRepository;
@@ -50,13 +50,13 @@ public class StudentStudyService {
 
     @Transactional(readOnly = true)
     public RoundAssignmentResponse getRoundAssignment(Long studyId, Integer round) {
-        Member member = memberUtil.getCurrentMemberOrThrow();
+        MemberV3 member = memberUtil.getCurrentMemberOrThrow();
 
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
         // 강사도 아니고 운영진도 아닐 경우, 수강생인지 확인
-        if (!study.getInstructor().equals(member) && member.getMemberRole() != MemberRole.ADMIN) {
+        if (!study.isInstructedBy(member) && member.getMemberRole() != MemberRole.ADMIN) {
             studentRepository
                     .findByMemberAndStudy(member, study)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.NOT_APPLIED_STUDY));
@@ -75,7 +75,7 @@ public class StudentStudyService {
 
     @Transactional
     public void attendRound(Long studyId, Integer round, RoundAttendanceRequest request) {
-        Member member = memberUtil.getCurrentMemberOrThrow();
+        MemberV3 member = memberUtil.getCurrentMemberOrThrow();
 
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
@@ -109,7 +109,7 @@ public class StudentStudyService {
 
     @Transactional(readOnly = true)
     public CurrentStudyForAttendanceResponse findCurrentLectureForAttendance() {
-        Member member = memberUtil.getCurrentMemberOrThrow();
+        MemberV3 member = memberUtil.getCurrentMemberOrThrow();
 
         // 현재 로그인한 member의 student가 속한 스터디의 강의 중 attendanceDeadline이 현재 시간 이하인 강의 조회
         List<Lecture> currentLectures =
@@ -144,7 +144,7 @@ public class StudentStudyService {
     public MyStudyDetailResponse getMyStudyDetail(Long studyId) {
         // 1. 현재 사용자 정보와 스터디 정보 조회
         Long memberId = memberUtil.getCurrentMemberIdOrThrow();
-        Member member = memberRepository
+        MemberV3 member = memberV3Repository
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Study study =
@@ -171,7 +171,7 @@ public class StudentStudyService {
     public AnnouncementDetailResponse getLectureDetail(Long studyId, Integer round) {
         // 1. 현재 사용자 정보와 스터디 정보 조회
         Long memberId = memberUtil.getCurrentMemberIdOrThrow();
-        Member member = memberRepository
+        MemberV3 member = memberV3Repository
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Study study =
@@ -187,7 +187,7 @@ public class StudentStudyService {
 
         // 3. 접근 권한 검증
         // 강사 또는 관리자라면 비공개 강의도 조회 가능
-        boolean isInstructor = study.getInstructor().equals(member);
+        boolean isInstructor = study.isInstructedBy(member);
         boolean isAdmin = member.getMemberRole() == MemberRole.ADMIN;
 
         if (!announcement.getIsPublic() && !isInstructor && !isAdmin) {
@@ -222,7 +222,7 @@ public class StudentStudyService {
     }
 
     private NeighborAnnouncementDto getPreviousLecture(
-            Long studyId, Long currentAnnouncementId, Member currentMember, Study study, Integer round) {
+            Long studyId, Long currentAnnouncementId, MemberV3 currentMember, Study study, Integer round) {
         Announcement currentAnnouncement =
                 announcementRepository.findById(currentAnnouncementId).orElse(null);
         if (currentAnnouncement == null) return null;
@@ -231,8 +231,7 @@ public class StudentStudyService {
 
         // 강사 또는 관리자라면 모든 공지에서 이전 공지 조회
         if (currentMember != null
-                && (currentMember.getMemberRole() == MemberRole.ADMIN
-                        || study.getInstructor().equals(currentMember))) {
+                && (currentMember.getMemberRole() == MemberRole.ADMIN || study.isInstructedBy(currentMember))) {
 
             previousAnnouncements =
                     announcementRepository.findPreviousLectureAnnouncements(studyId, AnnouncementType.STUDY, round);
@@ -255,7 +254,7 @@ public class StudentStudyService {
     }
 
     private NeighborAnnouncementDto getNextLecture(
-            Long studyId, Long currentAnnouncementId, Member currentMember, Study study, Integer round) {
+            Long studyId, Long currentAnnouncementId, MemberV3 currentMember, Study study, Integer round) {
         Announcement currentAnnouncement =
                 announcementRepository.findById(currentAnnouncementId).orElse(null);
         if (currentAnnouncement == null) return null;
@@ -264,8 +263,7 @@ public class StudentStudyService {
 
         // 강사 또는 관리자라면 모든 공지에서 다음 공지 조회
         if (currentMember != null
-                && (currentMember.getMemberRole() == MemberRole.ADMIN
-                        || study.getInstructor().equals(currentMember))) {
+                && (currentMember.getMemberRole() == MemberRole.ADMIN || study.isInstructedBy(currentMember))) {
 
             nextAnnouncements =
                     announcementRepository.findNextLectureAnnouncements(studyId, AnnouncementType.STUDY, round);

@@ -2,11 +2,11 @@ package com.hiarc.hiarc.domain.semester.dao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.member.dto.request.MemberSearchRequest;
 import com.hiarc.hiarc.domain.member.dto.response.MemberSearchResponse;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.config.QueryDslConfig;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
@@ -34,9 +34,9 @@ class SemesterMemberRepositoryImplTest {
     private TestEntityManager em;
 
     @Autowired
-    private SemesterMemberRepository semesterMemberRepository;
+    private SemesterMemberV3Repository semesterMemberV3Repository;
 
-    private Member persistMember(String name) {
+    private MemberV3 persistMember(String name) {
         return em.persistAndFlush(MemberFixture.regularNamed(name));
     }
 
@@ -44,12 +44,12 @@ class SemesterMemberRepositoryImplTest {
         return em.persistAndFlush(Semester.createSemester(year, SemesterType.FIRST));
     }
 
-    private void persistApproved(Semester semester, Member member) {
-        em.persistAndFlush(SemesterMember.createApprovedSemesterMember(semester, member));
+    private void persistApproved(Semester semester, MemberV3 member) {
+        em.persistAndFlush(SemesterMemberV3.createApprovedSemesterMember(semester, member));
     }
 
-    private void persistPending(Semester semester, Member member) {
-        em.persistAndFlush(SemesterMember.createPendingSemesterMember(semester, member));
+    private void persistPending(Semester semester, MemberV3 member) {
+        em.persistAndFlush(SemesterMemberV3.createPendingSemesterMember(semester, member));
     }
 
     private static final MemberSearchRequest EMPTY = new MemberSearchRequest(null, null, null, null);
@@ -62,7 +62,7 @@ class SemesterMemberRepositoryImplTest {
         persistApproved(s, persistMember("김철수"));
         em.clear();
 
-        Page<MemberSearchResponse> page = semesterMemberRepository.search(EMPTY, PageRequest.of(0, 10));
+        Page<MemberSearchResponse> page = semesterMemberV3Repository.search(EMPTY, PageRequest.of(0, 10));
 
         assertThat(page.getTotalElements()).isEqualTo(2);
     }
@@ -75,8 +75,8 @@ class SemesterMemberRepositoryImplTest {
         persistApproved(s, persistMember("김철수"));
         em.clear();
 
-        Page<MemberSearchResponse> page =
-                semesterMemberRepository.search(new MemberSearchRequest("홍", null, null, null), PageRequest.of(0, 10));
+        Page<MemberSearchResponse> page = semesterMemberV3Repository.search(
+                new MemberSearchRequest("홍", null, null, null), PageRequest.of(0, 10));
 
         assertThat(page.getContent()).extracting(MemberSearchResponse::name).containsExactly("홍길동");
     }
@@ -90,7 +90,7 @@ class SemesterMemberRepositoryImplTest {
         persistApproved(s2, persistMember("김철수"));
         em.clear();
 
-        Page<MemberSearchResponse> page = semesterMemberRepository.search(
+        Page<MemberSearchResponse> page = semesterMemberV3Repository.search(
                 new MemberSearchRequest(null, null, s1.getId(), null), PageRequest.of(0, 10));
 
         assertThat(page.getTotalElements()).isEqualTo(1);
@@ -105,7 +105,7 @@ class SemesterMemberRepositoryImplTest {
         persistPending(s, persistMember("대기중"));
         em.clear();
 
-        Page<MemberSearchResponse> page = semesterMemberRepository.search(EMPTY, PageRequest.of(0, 10));
+        Page<MemberSearchResponse> page = semesterMemberV3Repository.search(EMPTY, PageRequest.of(0, 10));
 
         assertThat(page.getTotalElements()).isEqualTo(1);
         assertThat(page.getContent().get(0).name()).isEqualTo("승인됨");
@@ -120,7 +120,7 @@ class SemesterMemberRepositoryImplTest {
         persistApproved(s, persistMember("C"));
         em.clear();
 
-        Page<MemberSearchResponse> page = semesterMemberRepository.search(EMPTY, PageRequest.of(0, 2));
+        Page<MemberSearchResponse> page = semesterMemberV3Repository.search(EMPTY, PageRequest.of(0, 2));
 
         assertThat(page.getContent()).hasSize(2);
         assertThat(page.getTotalElements()).isEqualTo(3);

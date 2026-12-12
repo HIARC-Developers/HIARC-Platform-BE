@@ -2,9 +2,12 @@ package com.hiarc.hiarc.domain.rating.domain.vo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hiarc.hiarc.domain.rating.domain.Rating;
+import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * {@link Streak} VO 단위 테스트.
@@ -52,6 +55,32 @@ class StreakTest {
             streak.completeDailyStreak();
 
             assertThat(streak.getCurrentStreak()).isEqualTo(1);
+        }
+    }
+
+    @Nested
+    @DisplayName("isSolvedOn()")
+    class IsSolvedOn {
+
+        @Test
+        @DisplayName("기준일이 그 날짜이고 첫 글자가 1이면 그 날 푼 것이다")
+        void solvedOnDataDate() {
+            Streak streak = Streak.createEmptyStreak();
+            streak.completeDailyStreak();
+
+            assertThat(streak.isSolvedOn(Rating.currentServiceDate())).isTrue();
+        }
+
+        @Test
+        @DisplayName("초기화가 멈춰 기준일이 지난 날에 머물면 오늘 푼 것으로 보지 않는다")
+        void staleDataIsNotToday() {
+            Streak streak = Streak.createEmptyStreak();
+            streak.completeDailyStreak();
+            LocalDate frozenAt = Rating.currentServiceDate().minusDays(3);
+            ReflectionTestUtils.setField(streak, "dataBasedAt", frozenAt);
+
+            assertThat(streak.isSolvedOn(Rating.currentServiceDate())).isFalse();
+            assertThat(streak.isSolvedOn(frozenAt)).isTrue();
         }
     }
 }

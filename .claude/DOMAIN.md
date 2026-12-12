@@ -83,67 +83,79 @@ domain/study/
 ### 엔티티 구현
 
 ```java
-// domain/member/domain/Member.java
+// domain/member/domain/MemberV3.java
 @Getter
 @Entity
+@Table(name = "member_v3")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Member {
+public class MemberV3 {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "member_id")
-    private Long id;
+    @Column(name = "member_v3_id")
+    private Long id;                       // 1,000,000 부터 (V16) — 구 member 번호와 겹치지 않는다
+
+    @Column(name = "solvedac_user_id", nullable = false)
+    private Long solvedAcUserId;           // solved.ac 계정 번호 (1차 키)
+
+    private String handle;                 // solved.ac 핸들. 다른 회원에게 넘어가면 null
+    private OffsetDateTime handleStaleAt;  // 핸들을 비운 시각
 
     @Enumerated(EnumType.STRING)
     private MemberRole memberRole;
 
-    private String oauthId;            // LinearSolve sub (OIDC 1차 키)
-
-    @Enumerated(EnumType.STRING)
-    private OauthProvider oauthProvider; // GOOGLE(레거시) / LINEARSOLVE
-
     private LocalDateTime emailVerifiedAt; // null 이면 signup 차단
 
     // 풍부한 도메인 메서드
-    public static Member createGuestOf(OidcMemberInfo oidcMemberInfo) { ... }
-    public void verifyEmail(String email) { ... }        // email + emailVerifiedAt 동시 기록
-    public void rebindToLinearSolve(String sub) { ... }  // 레거시 Google 계정 이관 (1회)
-    public void syncBojHandle(String handle) { ... }     // 핸들 갱신의 유일한 경로
+    public static MemberV3 createGuestOf(SolvedAcMemberInfo info) { ... }
+    public void syncHandle(String handle) { ... }         // 핸들 갱신 + handleStaleAt 비우기
+    public void releaseHandle(OffsetDateTime now) { ... } // 옛 핸들 내주기
+    public boolean isSameAccount(SolvedAcMemberInfo info) { ... }
+    public boolean isOfficialAccount(Long officialSolvedAcUserId) { ... }
+    public void verifyEmail(String email) { ... }         // email + emailVerifiedAt 동시 기록
     public void completeSignup() { ... }
     public void updateMemberRole(MemberRole memberRole) { ... }
 }
 ```
 
-> `createGuestOf`는 **`OAuth2User`가 아니라 `OidcMemberInfo(sub, handle)` record**를 받습니다 — 엔티티가 Spring
-> Security 타입에 의존하지 않게 하려는 의도이며, 픽스처·서비스 모두 이 경계를 지납니다. `bojHandle`은 더 이상 사용자 입력이
-> 아니라 OIDC handle 클레임에서 오고, `email`은 홍익대 이메일 인증 성공 시에만 채워집니다 ([SECURITY.md](./SECURITY.md)).
-> 유니크 인덱스 `(oauth_provider, oauth_id)`는 엔티티에 선언되어 있지 않고
-> `V4__add_member_oidc_columns.sql` 마이그레이션이 유일한 생성 지점입니다 — 테스트(H2)에서는 강제되지 않습니다.
+> `createGuestOf`는 **`OAuth2User`가 아니라 `SolvedAcMemberInfo(solvedAcUserId, handle)` record**를 받습니다 — 엔티티가 Spring
+> Security 타입에 의존하지 않게 하려는 의도이며, 픽스처·서비스 모두 이 경계를 지납니다. 핸들은 사용자 입력이 아니라 solved.ac
+> `/me` 에서 오고, `email`은 홍익대 이메일 인증 성공 시에만 채워집니다 ([SECURITY.md](./SECURITY.md)).
+> 유니크 인덱스 `ux_member_v3_solvedac_user_id`·`ux_member_v3_handle`(`lower(handle)`)은 엔티티에 선언되어 있지 않고
+> V16 마이그레이션이 유일한 생성 지점입니다 — 테스트(H2)에서는 강제되지 않으므로 PostgreSQL 동작은 `migrationTest` 가 봅니다.
+>
+> **구 회원은 `LegacyMember`(`@Immutable`, `member` 테이블)** 로 읽기 전용 매핑합니다. #196 이후 `member`, `semester_member`,
+> `rating*`, `season_score*`, `event_score*` 에는 쓰지 않습니다. 지난 스터디·수강생·수상·공지 작성자처럼 V3 컬럼이 비어 있는 행은
+> `legacy*` 읽기 전용 연관(`insertable=false, updatable=false`)으로 구 회원을 읽고, 응답은 `MemberDisplay.of(v3, legacy)` 로 만듭니다
+> (V3 를 먼저 보고, 구 회원이면 `memberId` 는 null). 구 회원과 새 회원은 이어 붙이지 않으므로 두 엔티티 사이에 연관이 없습니다.
 
 컨벤션:
 
 - PK는 `@Id` + `GenerationType.IDENTITY`, 컬럼명은 `@Column(name = "xxx_id")`로 명시
 - enum 필드는 항상 `@Enumerated(EnumType.STRING)`
-- `@NoArgsConstructor(access = AccessLevel.PROTECTED)`로 임의 생성 차단, 생성은 정적 팩토리 메서드(`Member.createGuestOf`, `SemesterMember.createPendingSemesterMember` 등) + private `@Builder` 조합
+- `@NoArgsConstructor(access = AccessLevel.PROTECTED)`로 임의 생성 차단, 생성은 정적 팩토리 메서드(`MemberV3.createGuestOf`, `SemesterMemberV3.createPendingSemesterMember` 등) + private `@Builder` 조합
 - **풍부한 도메인 모델**: 비즈니스 로직을 최대한 엔티티에 배치
   - `Study.getStudyStatus()` — 모집/진행 기간으로부터 `ActiveStatus` 도출
   - `Semester.close()/start()/prepare()`, `Semester.createNextSemester()` — 상태 전이 (`createSemester`는 날짜로 초기 상태 파생)
-  - `SemesterMember.updateApplicationStatus()` — 상태 변경 + `registerEvent(...)` 발행. 연관 `Member`의 역할은
+  - `SemesterMemberV3.updateApplicationStatus()` — 상태 변경 + `registerEvent(...)` 발행. 연관 `MemberV3`의 역할은
     직접 변이하지 않고 이벤트 핸들러가 파생합니다 ([EVENT.md](./EVENT.md))
-  - `SemesterMember.updateAdminRole()` — 학기별 운영진 직책만 기록합니다. `Member`의 등급·직책 반영은 호출
+  - `SemesterMemberV3.updateAdminRole()` — 학기별 운영진 직책만 기록합니다. `MemberV3`의 등급·직책 반영은 호출
     서비스가 `SemesterMemberAdminRoleChangedEvent`를 발행하고 핸들러가 파생합니다 (현재 학기일 때만 발행)
 - **등급 리터럴 금지**: `MemberRole.ADMIN`/`REGULAR`/`ASSOCIATE`를 서비스 계층에서 직접 지정하지 않습니다.
   파생은 `MemberRolePolicy.derive(adminRole, applicationStatus)` 하나로 수렴합니다 (예외는
   [SECURITY.md](SECURITY.md)의 「등급은 항상 파생값입니다」 참고)
 - 모든 엔티티가 PROTECTED 생성자 + private `@Builder` + 정적 팩토리를 따릅니다 (public 빌더/setter 금지 —
-  `Rating`/`Member`/`Study`/`Student`/`Semester` 전부 정리 완료). 무상태 순수 정책은 `@DomainService`
-  (`domain/<ctx>/domain/service/`, 예: `MemberRolePolicy`)로 둡니다.
+  `Rating`/`MemberV3`/`Study`/`Student`/`Semester` 전부 정리 완료). 무상태 순수 정책은 `@DomainService`
+  (`domain/<ctx>/domain/service/`, 예: `MemberRolePolicy`)로 둡니다. 엔티티 여러 개를 함께 보는 판정도 여기에 둡니다
+  (예: `SolvedAcIdentityResolver` — 같은 계정의 회원과 같은 핸들을 쥔 회원을 받아 무엇을 할지 정합니다. 리포지토리는 주입하지 않고
+  조회·저장은 서비스가 합니다).
 - 소프트 삭제 패턴은 **사용하지 않습니다**. 삭제는 하드 삭제이며, 라이프사이클은 상태 enum(`ActiveStatus`, `ApplicationStatus`)으로 표현합니다.
 
 > **주의 (컨벤션 vs 현실)**
-> - `BaseEntity`는 감사 필드 + `AbstractAggregateRoot`(이벤트 버퍼)를 제공합니다. `Semester`/`SemesterMember`는
->   상속하지만(M1-6, 운영 DB 감사 컬럼은 [EVENT.md](./EVENT.md)의 「운영 반영 가이드」 DDL 수동 적용), `Member`/`Study`는
->   아직 상속하지 않습니다 — 두 엔티티에서 `registerEvent`가 필요해지면 감사 컬럼 추가와 함께 상속을 결정하세요(D3).
+> - `BaseEntity`는 감사 필드 + `AbstractAggregateRoot`(이벤트 버퍼)를 제공합니다. `Semester`/`SemesterMemberV3`는
+>   상속하지만, `MemberV3`/`Study`는 아직 상속하지 않습니다 — 두 엔티티에서 `registerEvent`가 필요해지면 감사 컬럼 추가와 함께
+>   상속을 결정하세요(D3). 감사자(`@CreatedBy`/`@LastModifiedBy`)는 #196 부터 `MemberV3` 이고 컬럼은 `created_member_v3_id`·
+>   `modified_member_v3_id` 입니다. 구 감사 컬럼은 필요한 곳만 읽기 전용으로 따로 매핑합니다(예: `Announcement.legacyCreatedBy`).
 
 ### 값 객체 (VO)
 
@@ -164,7 +176,8 @@ private DateRange dateRange;
 ### 학기 모델
 
 - `Semester`(`domain/semester/domain/`): `semesterYear` + `SemesterType`(FIRST/SECOND), 상태는 `ActiveStatus`(PREPARING/IN_PROGRESS/CLOSED)
-- `SemesterMember`: `Member` ↔ `Semester` 연결 엔티티이자 **가입 당시 회원 정보의 스냅샷**. 학기별 `ApplicationStatus`, `AdminRole`을 보유하며 `createPendingSemesterMember` / `createApprovedSemesterMember` / `createAdminSemesterMember` 정적 팩토리로 생성
+- `SemesterMemberV3`(`semester_member_v3`): `MemberV3` ↔ `Semester` 연결 엔티티이자 **가입 당시 회원 정보의 스냅샷**. 학기별 `ApplicationStatus`, `AdminRole`을 보유하며 `createPendingSemesterMember` / `createApprovedSemesterMember` / `createAdminSemesterMember` 정적 팩토리로 생성
+- `LegacySemesterMember`(`semester_member`, `@Immutable`): 전환 전 학기 명단. 구 레이팅 v2 랭킹 조회만 읽습니다
 
 ---
 
@@ -177,7 +190,7 @@ private DateRange dateRange;
 ```java
 // 1. Repository — domain/study/dao/StudyRepository.java
 public interface StudyRepository extends JpaRepository<Study, Long>, StudyRepositoryCustom {
-    List<Study> findAllByInstructor(Member member);
+    List<Study> findAllByInstructor(MemberV3 member);
     Optional<Study> findByIdAndInstructorId(Long studyId, Long instructorId);
 }
 
@@ -203,8 +216,8 @@ private BooleanExpression semesterIdEq(Long semesterId) {
 
 - 카운트 쿼리는 `select(entity.count())` + `.fetchFirst()`
 - 페이지네이션은 수동 `PageImpl` 조립
-- 조회 결과는 응답 DTO로 즉시 변환 (`AllStudyResponse::from` 매핑 또는 QueryDSL `Projections` 생성자 프로젝션 — `RatingRepositoryCustomImpl`, `SemesterMemberRepositoryImpl` 참고)
-- 벌크 업데이트는 `@Modifying @Query` JPQL 사용 (`MemberRepository.updateMemberRoleByRole`, `RatingRepository.resetAllDailyScoreAndStreak`)
+- 조회 결과는 응답 DTO로 즉시 변환 (`AllStudyResponse::from` 매핑 또는 QueryDSL `Projections` 생성자 프로젝션 — `RatingV2RepositoryCustomImpl`, `SemesterMemberV3RepositoryImpl` 참고)
+- 벌크 업데이트는 `@Modifying @Query` JPQL 사용 (`RatingV2Repository.resetAllDailyScoreAndStreak`)
 
 > **주의**: `StudyRepositoryImpl.findAllWithInstructor`처럼 전체 fetch 후 메모리에서 정렬·subList 하는 메서드가 있습니다. 새 쿼리는 DB 측 `offset().limit()`을 우선 사용하세요.
 

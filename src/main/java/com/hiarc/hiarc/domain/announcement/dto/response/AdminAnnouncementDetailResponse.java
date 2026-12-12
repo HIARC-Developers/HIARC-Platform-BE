@@ -47,8 +47,8 @@ public record AdminAnnouncementDetailResponse(
                 announcement.getScheduleEndAt(),
                 announcement.getContent(),
                 announcement.getAnnouncementType(),
-                announcement.getCreatedBy().getId(),
-                announcement.getCreatedBy().getName(),
+                announcement.displayAuthor().memberId(),
+                announcement.displayAuthor().name(),
                 announcement.getCreatedAt(),
                 form != null ? form.getApplicationUrl() : null,
                 (form != null && form.getDateRange() != null)
