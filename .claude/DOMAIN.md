@@ -32,10 +32,8 @@ domain/study/
 ├── api/            AdminStudyController, CommonStudyController,
 │                   InstructorStudyController, StudentStudyController, StudyExcelController
 ├── application/    AdminStudyService, CommonStudyService, InstructorStudyService,
-│                   StudentStudyService, StudyAsyncService, StudyExcelService, StudyPermissionEvaluator,
-│                   LectureCommandService, StudyProvisionService
-│   ├── handler/    StudyProvisionEventListener (외부 연동 — LinearSolve)
-│   └── support/    AssignmentUrlParser, StudyRosterAssembler
+│                   StudentStudyService, StudyExcelService, StudyPermissionEvaluator,
+│                   LectureCommandService
 ├── dao/            StudyRepository(+Custom/+Impl), StudentRepository(+Custom/+Impl),
 │                   LectureRepository, StudyGroupRepository
 ├── domain/         Study, Student, Lecture, Assignment, StudyGroup, StudyRecruitment
@@ -54,12 +52,13 @@ domain/study/
 - 크로스 모듈 **조회**는 다른 모듈의 리포지토리/QueryService를 직접 호출합니다 (사유 주석 권장).
 - 크로스 모듈 **상태 전파(쓰기)**는 Spring Modulith 이벤트 레지스트리 기반 도메인 이벤트로 처리합니다 —
   `domain/<ctx>/domain/event/`의 record 발행 → `application/handler/*EventHandler`의 `@ApplicationModuleListener`가 수신.
-  핸들러 이름은 성격에 따라 갈립니다 — 크로스 도메인 내부 전파는 `*EventHandler`, **외부 시스템 연동은 `*EventListener`**
-  (`StudyProvisionEventListener`, `AnnouncementSyncEventListener`).
+  핸들러 이름은 성격에 따라 갈립니다 — 크로스 도메인 내부 전파는 `*EventHandler`, **외부 시스템 연동은 `*EventListener`**.
+  LinearSolve 연동 리스너 셋(팀 자동 가입·스터디 프로비저닝·공지 동기화)은 #192 에서 지웠고, 지금 남은 핸들러는
+  `SemesterEventHandler`(member) 하나입니다. 외부 연동 리스너를 새로 만들 때 이 이름 규칙을 따릅니다.
 - 구 `global/util` 공유 커널은 해체되어 각 모듈로 이동했습니다: `SemesterQueryService`(semester),
-  `RatingQueryService`/`RatingScoreService`(rating), `StudyAssignmentService`/`LectureCommandService`(study),
+  `RatingQueryService`/`RatingScoreService`(rating), `LectureCommandService`(study),
   `RecruitmentValidator`(recruitment). **`global/util`에는 SecurityContext 현재 사용자 조회기인 `MemberUtil`만 잔류**합니다.
-- `@Async` 사용처는 `StudyAsyncService`와 `@ApplicationModuleListener` 핸들러입니다.
+- `@Async` 사용처는 `@ApplicationModuleListener` 핸들러뿐입니다(애너테이션이 `@Async` 를 포함한다). 그래서 `AsyncConfig` 는 남겨 둡니다.
 
 #### 회차(`Lecture`) 소유권 — announcement → study
 
@@ -250,7 +249,7 @@ public class StudentStudyService {
 | `Common` | 공용 조회 | `CommonStudyService` |
 | (없음) | 일반 사용자 | `AuthService`, `RecruitmentService` |
 
-부가 서비스는 역할과 별개로 분리합니다: `StudyAsyncService`(@Async), `StudyExcelService`/`MemberExcelService`(엑셀), `RatingSchedulerService`/`MemberSchedulerService`(스케줄러).
+부가 서비스는 역할과 별개로 분리합니다: `StudyExcelService`/`MemberExcelService`(엑셀), `RatingBatchScheduler`/`SemesterRolloverScheduler`(스케줄러).
 
 스터디 소유권 검증은 `domain/study/application/StudyPermissionEvaluator.java`(`isInstructor`/`isStudent`)와 `MemberUtil.validateStudyAdmin/validateLectureAccess`를 사용합니다.
 

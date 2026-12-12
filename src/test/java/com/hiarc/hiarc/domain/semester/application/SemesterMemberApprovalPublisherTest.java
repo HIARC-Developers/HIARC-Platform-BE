@@ -54,7 +54,7 @@ class SemesterMemberApprovalPublisherTest {
     }
 
     @Test
-    @DisplayName("현재 학기가 아니어도 발행한다 — 팀 소속은 학기와 무관하다(PLAN §3.1)")
+    @DisplayName("현재 학기가 아니어도 발행한다 — 승인 이벤트에는 학기 가드가 없다")
     void publishesRegardlessOfSemester() {
         SemesterMember approvedInClosedSemester =
                 semesterMember(SemesterFixture.closed(2L), ApplicationStatus.APPROVED, SEMESTER_MEMBER_ID);

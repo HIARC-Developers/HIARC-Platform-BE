@@ -32,23 +32,20 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
 
 | 이벤트 | 페이로드 (ID만) | 발행자 (전략) | 리스너 | 멱등성 근거 |
 |---|---|---|---|---|
-| `SemesterClosedEvent` | `semesterId` | `SemesterRolloverScheduler` (서비스 publishEvent) | 당장 없음 — 확장점(발행 기록만 남음) | n/a |
+| `SemesterClosedEvent` | `semesterId` | `SemesterRolloverScheduler` (서비스 publishEvent) | 당장 없음 — 확장점. 리스너가 없으면 레지스트리에 행도 남지 않는다 | n/a |
 | `SemesterStartedEvent` | `semesterId` | `SemesterRolloverScheduler` (서비스 publishEvent) | `member/application/handler/SemesterEventHandler` | 전량 재계산 — 재실행 안전 |
 | `SemesterMemberStatusChangedEvent` | `semesterMemberId, memberId, status` | `SemesterMember.updateApplicationStatus` (registerEvent + 호출부 명시적 save)<br>`AdminStudyService.createStudy` (서비스 publishEvent — 스터디장 자동 승급) | `SemesterEventHandler` | `role = f(adminRole, status)` 순수 파생 — 재실행 안전 |
 | `SemesterMemberAdminRoleChangedEvent` | `semesterMemberId, memberId` | `AdminMemberService.createAdmin/updateAdmin/deleteAdmin` (서비스 publishEvent) | `SemesterEventHandler` | 동일 순수 파생 + 직책 복사 — 재실행 안전 |
-| `SemesterMemberApprovedEvent` | `semesterMemberId, memberId` | `SemesterMemberApprovalPublisher.publishIfApproved` 를 통해<br>`AdminRecruitmentService.updateRecruitingMember`, `AdminMemberService.createAdmin`, `AdminStudyService.createStudy`, `AuthService.signup` (서비스 publishEvent) | `member/application/handler/LinearSolveTeamEventListener` (**외부 연동**) | `POST /team/members/` 가 이미 팀원이면 역할·권한을 건드리지 않고 무변경 성공 — 재실행 안전 |
-| `StudyProvisionRequestedEvent` | `studyId` | `AdminStudyService.createStudy/updateStudyByAdmin`, `InstructorStudyService.createStudyGroup/updateStudyGroup/withdrawStudent`, `CommonStudyService.applyToStudy` (서비스 publishEvent) | `study/application/handler/StudyProvisionEventListener` (**외부 연동**) | `POST /studies` 는 `external_id` 멱등, `PUT .../members` 는 full-sync — 현재 DB 로 전체 명단을 재구성하므로 재실행 안전 |
-| `AnnouncementSyncRequestedEvent` | `announcementId` | `AdminAnnounceService.createAnnouncement/updateAnnouncement` (서비스 publishEvent) | `announcement/application/handler/AnnouncementSyncEventListener` (**외부 연동**) | `PUT .../notices/{external_id}` 가 우리 공지 id 를 멱등 키로 사용 — 재전송해도 공지 1건으로 수렴 |
-| `AnnouncementSyncRevokedEvent` | `announcementId, linearSolveStudyId, noticeId` | `AdminAnnounceService.deleteAnnouncement` (서비스 publishEvent, **삭제 전에 식별자 확보**) | `AnnouncementSyncEventListener` (**외부 연동**) | `DELETE` 반복은 안전 |
+| `SemesterMemberApprovedEvent` | `semesterMemberId, memberId` | `SemesterMemberApprovalPublisher.publishIfApproved` 를 통해<br>`AdminRecruitmentService.updateRecruitingMember`, `AdminMemberService.createAdmin`, `AdminStudyService.createStudy`, `AuthService.signup` (서비스 publishEvent) | 지금은 없음 — 리스너가 없으면 `event_publication` 행도 남지 않는다. 레이팅 우선 갱신(#197)이 받을 예정 | 받는 쪽 핸들러가 현재 DB 상태를 다시 읽어 판정한다 |
 
 - 이벤트 record 위치: `domain/<ctx>/domain/event/`, 네이밍: `[엔티티][과거형동사]Event`.
 - **페이로드는 ID만** 담는다(엔티티 금지). 길이 제약이 근거는 아니다 — `event_publication.serialized_event`는
   **TEXT**다(V3 `:27-29`가 varchar(255)에서 넓혔다). ID-only는 **컨벤션**으로 지킨다: 페이로드에 상태를 실으면
   리스너가 낡은 스냅샷으로 동작해 재시도 멱등성이 깨진다.
-  예외는 `AnnouncementSyncRevokedEvent` 하나다 — 리스너가 도는 시점에 엔티티가 이미 삭제돼 조회할 수 없어
-  회수에 필요한 식별자를 함께 싣는다. **엔티티가 아니라 식별자**이므로 컨벤션에 어긋나지 않는다.
-- 핸들러 네이밍: 크로스 도메인 내부 핸들러는 `*EventHandler`, 외부 시스템 연동 리스너는 `*EventListener`
-  (실례: `StudyProvisionEventListener`, `LinearSolveTeamEventListener` — LinearSolve 파트너 API 호출).
+  삭제된 엔티티의 식별자가 리스너에 필요하면 **엔티티가 아니라 식별자**를 함께 싣는다. 컨벤션에 어긋나지 않는다.
+- 핸들러 네이밍: 크로스 도메인 내부 핸들러는 `*EventHandler`, 외부 시스템 연동 리스너는 `*EventListener`.
+  LinearSolve 연동 리스너 셋(팀 자동 가입·스터디 프로비저닝·공지 동기화)은 #192 에서 지웠다. 그 리스너 앞으로
+  남은 미완료 발행은 V15 가 완료 처리한다.
 
 ### 이벤트로 만들지 않는 것 (명시 목록 — 추가 이벤트화 금지)
 
@@ -59,7 +56,7 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
 5. **가입 완료 시 SemesterMember 생성** (`AuthService`) — 사용자가 응답에서 즉시 결과를 봐야 하는 동기 흐름.
    단 이는 **생성 자체를 동기로 두라는 뜻**이며, 생성 뒤에 얹는 부수효과까지 금지하지는 않는다 — 군휴학 자동 승인은
    `SemesterMemberApprovalPublisher.publishIfApproved` 로 `SemesterMemberApprovedEvent` 를 발행한다(응답 값에
-   영향을 주지 않는 별개의 외부 연동이다).
+   영향을 주지 않는 별개의 부수효과다).
 6. **레이팅 갱신 큐** (`RatingUpdateWaitingQueue`) — 인메모리 유지(D4): 30분 주기 재충전으로 유실 자가치유,
    이벤트화 시 completion-mode: update의 행 보존으로 event_publication 폭증.
 
@@ -121,11 +118,15 @@ eventPublisher.publishEvent(new SemesterClosedEvent(current.getId()));
 > 최신 값을 읽는다 — 서비스 레벨 발행 시에는 명시적 save가 필요 없다.
 
 > **예외 — `SemesterMemberApprovedEvent` 에는 이 가드를 두지 않는다.** 가드의 근거는 "회원 등급이 현재 학기 기록에서만
-> 파생되어야 한다"이지, 학기 밖 상태 변화를 숨기라는 뜻이 아니다. 이 이벤트의 소비자는 등급이 아니라 **LinearSolve 팀
-> 소속**이고 팀 소속은 학기와 무관하다 — 요구도 "임의의 학기에 승인되면 팀에 가입시킨다"이다. 가드를 얹으면 과거·미래
-> 학기 승인이 통째로 누락되고, 반대로 기존 `SemesterMemberStatusChangedEvent` 의 가드를 풀면 과거 학기 기록으로
-> `Member.memberRole` 이 오염된다. 그래서 **이벤트를 분리**했고, 발행 판정은 `SemesterMemberApprovalPublisher`
-> 한 곳에만 둔다(발행 지점이 4개 서비스 11곳이라 판단이 흩어지면 되돌려진다).
+> 파생되어야 한다"이지, 학기 밖 상태 변화를 숨기라는 뜻이 아니다. 이 이벤트는 등급이 아니라 **승인 사실 자체**를 알린다.
+> 가드를 얹으면 과거·미래 학기 승인이 통째로 누락되고, 반대로 기존 `SemesterMemberStatusChangedEvent` 의 가드를 풀면
+> 과거 학기 기록으로 `Member.memberRole` 이 오염된다. 그래서 **이벤트를 분리**했고, 발행 판정은
+> `SemesterMemberApprovalPublisher` 한 곳에만 둔다(발행 지점이 4개 서비스 7곳, 승인 경로로는 11가지라 판단이 흩어지면 되돌려진다).
+>
+> 처음 소비자였던 LinearSolve 팀 자동 가입은 #192 에서 지웠다. 지금은 받는 쪽이 없지만 발행은 그대로 두고,
+> 레이팅 우선 갱신(#197)이 다시 받는다. 어느 학기 승인에 반응할지는 받는 쪽 핸들러가 현재 DB 상태를 다시 읽어 정한다.
+> Modulith 는 리스너가 없는 이벤트를 레지스트리에 저장하지 않으므로, 받는 쪽이 없는 동안의 승인은 `event_publication`
+> 에 남지 않는다. #197 이 그사이 승인을 이벤트로 되짚을 수는 없다.
 
 ---
 
@@ -155,8 +156,9 @@ public void handleSemesterStarted(SemesterStartedEvent event) { ... }
    (현재 핸들러는 모두 "현재 상태로부터 재계산"이라 순서 무관 수렴)
 4. **외부 연동 리스너(`*EventListener`)는 실패를 두 부류로 나눈다** — 재시도로 해소될 수 있는 것만 예외를 던진다.
    `EventRetryManager`는 5초 폴링이고 `completion-mode: update`라 행이 지워지지 않으므로, 재시도해도 결과가 같은
-   오류까지 던지면 같은 실패를 영원히 반복하며 레지스트리만 부푼다. 판정은
-   `global/linearsolve/support/LinearSolveRetryPolicy`가 한 곳에서 소유한다.
+   오류까지 던지면 같은 실패를 영원히 반복하며 레지스트리만 부푼다. 판정은 한 곳에 모아 둔다.
+   이 규칙을 따르던 `LinearSolveRetryPolicy` 는 LinearSolve 연동 리스너와 함께 #192 에서 지웠다. 외부 연동
+   리스너를 다시 만들면 같은 판정기를 함께 둔다. 아래 표는 그때 쓰던 분류다.
 
    | 부류 | 예 | 처리 |
    |---|---|---|
@@ -279,7 +281,7 @@ Modulith의 `ApplicationModules.verify()`는 순환을 허용하지 않으므로
 | 방향 | 성격 | 비고 |
 |---|---|---|
 | announcement → study | 읽기(권한 검사·조회) + 쓰기(**`LectureCommandService` 위임만**) | 공지가 스터디에 종속되는 도메인 관계. 이슈 4에서 `LectureRepository` 직접 주입을 제거해 쓰기 경로를 서비스 하나로 좁혔다 |
-| study → announcement | **읽기만** (공지 목록·상세 조합, 프로비저닝 직후 밀린 공지 id 조회) | 쓰기는 M5에서 announcement로 이관 완료. 공지 동기화도 직접 쓰지 않고 `AnnouncementSyncRequestedEvent` 발행으로 위임한다 |
+| study → announcement | **읽기만** (공지 목록·상세 조합) | 쓰기는 M5에서 announcement로 이관 완료 |
 | member ← semester | 이벤트 (Semester*Event 3종) | 등급 파생은 member 모듈 핸들러가 소유 |
 | member → semester | `SemesterMember` 직접 쓰기 + semester 컨텍스트 이벤트 **발행** | `AdminMemberService`가 학기별 운영진 직책을 기록하고, `Member` 반영은 이벤트로 위임 |
 | study → semester | `SemesterMember` 생성 + 이벤트 **발행** | 스터디장 자동 승급 (`AdminStudyService`) |

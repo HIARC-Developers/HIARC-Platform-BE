@@ -218,7 +218,7 @@ class AuthServiceTest {
 
             assertThat(currentMember.getMemberRole()).isEqualTo(MemberRole.REGULAR);
             assertThat(currentMember.getIsSignupCompleted()).isTrue();
-            // 군휴학 자동 승인도 LinearSolve 팀 가입 대상이다
+            // 군휴학 자동 승인도 승인 이벤트를 발행한다
             ArgumentCaptor<SemesterMember> captor = ArgumentCaptor.forClass(SemesterMember.class);
             verify(approvalPublisher).publishIfApproved(captor.capture());
             assertThat(captor.getValue().getApplicationStatus()).isEqualTo(ApplicationStatus.APPROVED);

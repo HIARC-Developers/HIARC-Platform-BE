@@ -5,8 +5,6 @@ import static com.hiarc.hiarc.domain.announcement.domain.AnnouncementType.STUDY;
 import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.announcement.domain.Announcement;
 import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
-import com.hiarc.hiarc.domain.announcement.domain.event.AnnouncementSyncRequestedEvent;
-import com.hiarc.hiarc.domain.announcement.domain.event.AnnouncementSyncRevokedEvent;
 import com.hiarc.hiarc.domain.announcement.dto.NeighborAnnouncementDto;
 import com.hiarc.hiarc.domain.announcement.dto.request.AdminAnnouncementSearchRequest;
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateRequest;
@@ -34,7 +32,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -53,7 +50,6 @@ public class AdminAnnounceService {
     private final StudyRepository studyRepository;
     private final SemesterQueryService semesterQueryService;
     private final LectureCommandService lectureCommandService;
-    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public Page<AdminAnnouncementSimpleResponse> searchAnnouncements(
@@ -185,9 +181,6 @@ public class AdminAnnounceService {
         announcementRepository.save(announcement);
         saveImagesAtAnnouncement(announcement, request.imageKeys());
         saveAttachmentsAtAnnouncement(announcement, request.attachmentUrls());
-
-        // 이미지·첨부까지 저장한 뒤에 발행한다 — 리스너가 개수를 세어 본문 안내 문구를 만든다.
-        eventPublisher.publishEvent(new AnnouncementSyncRequestedEvent(announcement.getId()));
 
         return AdminAnnouncementSimpleResponse.from(announcement);
     }
@@ -366,10 +359,6 @@ public class AdminAnnounceService {
             updateImagesAtAnnouncement(announcement, request.imageKeys());
         }
 
-        // 공개→비공개 전환, 스터디 공지 → 일반 공지 전환도 이 이벤트로 들어간다 — 리스너가 대상 판정을 다시 하고
-        // 대상에서 벗어났으면 LinearSolve 에서 회수한다.
-        eventPublisher.publishEvent(new AnnouncementSyncRequestedEvent(announcement.getId()));
-
         return AdminAnnouncementSimpleResponse.from(announcement);
     }
 
@@ -409,11 +398,6 @@ public class AdminAnnounceService {
                 .findById(announcementId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
 
-        // 리스너는 커밋 후에 돌아 이 엔티티를 다시 읽을 수 없다 — 회수에 필요한 식별자를 삭제 전에 뽑아 둔다.
-        String linearSolveStudyId =
-                announcement.getStudy() == null ? null : announcement.getStudy().getLinearSolveStudyId();
-        String linearSolveNoticeId = announcement.getLinearSolveNoticeId();
-
         if (announcement.isLectureAnnouncement()) {
             lectureCommandService.deleteLecture(announcement.getLecture());
         }
@@ -426,8 +410,5 @@ public class AdminAnnounceService {
         }
 
         announcementRepository.delete(announcement);
-
-        eventPublisher.publishEvent(
-                new AnnouncementSyncRevokedEvent(announcementId, linearSolveStudyId, linearSolveNoticeId));
     }
 }

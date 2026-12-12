@@ -50,6 +50,7 @@ Testcontainers는 **없습니다**.
 - 인증이 필요한 로직은 `SecurityContextHolder` 기반 `MemberUtil`을 목킹하거나 spring-security-test의 `@WithMockUser(username = "<memberId>")`를 사용합니다 (`MemberUtil`은 `auth.getName()`을 memberId로 파싱).
 - 스케줄러 로직(`RatingSchedulerService`, `SemesterRolloverScheduler`)은 `@Scheduled` 트리거와 무관하게 public 메서드를 직접 호출해 테스트합니다.
 - **시간은 러너를 탑니다.** 테스트 JVM 의 기본 시간대는 `build.gradle` 의 `test { systemProperty 'user.timezone', 'Asia/Seoul' }` 가 고정합니다 — 고정하지 않으면 UTC 인 GitHub Actions 러너에서 `HiarcApplication` 의 `TimeZone.setDefault(Asia/Seoul)`(@PostConstruct)이 **기동 도중** 기본 시간대를 갈아끼워, 먼저 UTC 로 세션 시간대를 잡은 H2 와 어긋나면서 `LocalDate` 가 하루씩 밀려 저장됩니다.
+- **학기 연도를 고정하면 날짜를 탑니다.** 코드가 오늘 날짜나 생성 시각(`createdAt`)으로 학기를 찾는 경로(`SemesterQueryService.findSemesterFrom`, 공지를 비STUDY 로 바꾸는 수정)를 거친다면 `createSemester(2026, FIRST)` 처럼 고정한 학기는 그 학기 기간에만 통과합니다. 이런 테스트는 `SemesterFixture.inProgressForToday()` 로 오늘이 속한 학기를 쓰세요. `AdminAnnounceServiceLectureTest` ⑥·⑥-b 가 2026-09-01 부터 이 이유로 실패했습니다.
 - **타임스탬프 정밀도도 러너를 탑니다.** `OffsetDateTime.now()` 는 리눅스에서 나노초, macOS 에서 마이크로초를 줍니다. 반면 컬럼은 `timestamp(6)`(PostgreSQL·H2 공통) 이라 마이크로초까지만 저장됩니다. DB 왕복 후 값이 같은지 볼 때는 `truncatedTo(ChronoUnit.MICROS)` 로 잘라서 넣으세요 (`RatingV2RepositoryTest.persistsCursor`).
 
 ### 이벤트 핸들러 통합 테스트 (@ApplicationModuleListener)

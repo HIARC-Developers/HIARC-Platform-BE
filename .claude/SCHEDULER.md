@@ -105,11 +105,11 @@ from = max( 커서 ?? 학기시작,  학기시작,  to - 7일 )
 
 상세 의미론과 핸들러 멱등 규칙은 [EVENT.md](EVENT.md) 참조.
 
-## 비동기 처리 (StudyAsyncService)
+## 비동기 처리
 
-`domain/study/application/StudyAsyncService.java` — `@Async`로 LinearSolve 스코어보드 조회 2회([EXTERNAL.md](EXTERNAL.md))를 요청 스레드 밖에서 수행합니다. 프로젝트에서 `@Async` 사용처는 이곳뿐입니다.
-
-반환형이 `void`라 예외를 회수할 `Future`가 없습니다. 그래서 이 클래스가 **직접 예외를 잡아** 스터디 ID·회차·과제 ID·`ErrorStatus` 코드를 담은 로그를 남깁니다 — 레이트리밋만 `warn`, 나머지는 스택트레이스 포함 `error`. 자동 재시도는 하지 않습니다(강사가 같은 엔드포인트를 다시 누릅니다).
+지금 `@Async` 로 도는 코드는 `@ApplicationModuleListener` 이벤트 핸들러뿐입니다(애너테이션이 `@Async` 를 포함한다).
+그래서 `AsyncConfig` 와 `@EnableAsync` 는 그대로 둡니다. 스터디 과제 자동 채점을 하던 `StudyAsyncService` 는 #192 에서
+LinearSolve 스코어보드 연동과 함께 지웠습니다.
 
 주의:
 
@@ -126,7 +126,7 @@ from = max( 커서 ?? 학기시작,  학기시작,  to - 7일 )
 
 관련 문서:
 
-- [EXTERNAL.md](EXTERNAL.md) - 스케줄러·비동기 경로가 호출하는 LinearSolve 파트너 API 연동
+- [EXTERNAL.md](EXTERNAL.md) - 레이팅 배치가 호출하는 LinearSolve 파트너 API 연동
 - [SECURITY.md](SECURITY.md) - 역할 체계 (롤오버가 재계산하는 대상)
 - [EXCEPTION.md](EXCEPTION.md) - 비동기 예외 처리
 - [EVENT.md](EVENT.md) - 도메인 이벤트·레지스트리·재시도 전략

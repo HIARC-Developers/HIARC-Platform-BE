@@ -3,8 +3,8 @@ package com.hiarc.hiarc.domain.study.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
@@ -271,7 +271,7 @@ class AdminStudyServiceTest {
         }
 
         @Test
-        @DisplayName("현재 학기가 아니어도 스터디장 승인 이벤트는 발행한다 — 팀 소속은 학기와 무관하다")
+        @DisplayName("현재 학기가 아니어도 스터디장 승인 이벤트는 발행한다")
         void newInstructorSemesterMember_notCurrentSemester_publishesApproval() {
             Semester semester = semesterWithId();
             Member instructor = MemberFixture.instructor(2L);
@@ -321,9 +321,8 @@ class AdminStudyServiceTest {
                     LocalDate.of(2025, 3, 20)));
 
             verify(studyRepository).save(any(Study.class));
-            // 등급 파생 이벤트만 막히면 된다. createStudy 는 LinearSolve 프로비저닝 이벤트를 학기와 무관하게 발행하므로
-            // publishEvent 전체를 never() 로 막으면 그 발행까지 잡힌다 — 검증 대상을 이벤트 타입으로 좁힌다.
-            verify(eventPublisher, never()).publishEvent(any(SemesterMemberStatusChangedEvent.class));
+            // createStudy 가 직접 발행하는 이벤트는 등급 파생 이벤트뿐이다. 승인 이벤트는 approvalPublisher 가 맡는다.
+            verifyNoInteractions(eventPublisher);
         }
     }
 

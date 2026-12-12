@@ -23,12 +23,10 @@ spring:
             # 명세서 §2.1 의 예시가 client_id/client_secret 을 폼 바디로 보낸다.
             client-authentication-method: client_secret_post
             authorization-grant-type: client_credentials
+            # 레이팅 배치가 쓰는 사용자 조회만 요청한다. 과제 채점·스터디·공지·팀 연동을 지우면서
+            # scoreboard.read · studies.write · members.write 는 요청하지 않는다(#192).
             scope:
               - partner.users.read
-              - partner.scoreboard.read
-              - partner.studies.write
-              # 팀 멤버 가입·제거(명세서 §3.6). POST 와 DELETE 가 같은 스코프를 쓴다.
-              - partner.members.write
 
   http:
     serviceclient:

@@ -10,23 +10,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import com.hiarc.hiarc.global.linearsolve.api.LinearSolveNoticeApi;
-import com.hiarc.hiarc.global.linearsolve.api.LinearSolveScoreboardApi;
-import com.hiarc.hiarc.global.linearsolve.api.LinearSolveStudyApi;
-import com.hiarc.hiarc.global.linearsolve.api.LinearSolveTeamApi;
 import com.hiarc.hiarc.global.linearsolve.api.LinearSolveUserApi;
-import com.hiarc.hiarc.global.linearsolve.dto.JoinTeamRequest;
-import com.hiarc.hiarc.global.linearsolve.dto.JoinTeamResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerTierDto;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerUserListResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerUserResponse;
-import com.hiarc.hiarc.global.linearsolve.dto.ScoreboardProblem;
-import com.hiarc.hiarc.global.linearsolve.dto.ScoreboardResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.SolvedStatsRequest;
 import com.hiarc.hiarc.global.linearsolve.dto.SolvedStatsResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.SolvedStatsResult;
-import com.hiarc.hiarc.global.linearsolve.dto.UpsertNoticeRequest;
-import com.hiarc.hiarc.global.linearsolve.dto.UpsertNoticeResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.UserSolvedStats;
 import com.hiarc.hiarc.global.linearsolve.support.LinearSolveRequestGuard;
 import com.hiarc.hiarc.global.properties.LinearSolvePartnerProperties;
@@ -57,26 +47,9 @@ class LinearSolvePartnerServiceTest {
     @Mock
     private LinearSolveUserApi userApi;
 
-    @Mock
-    private LinearSolveScoreboardApi scoreboardApi;
-
-    @Mock
-    private LinearSolveStudyApi studyApi;
-
-    @Mock
-    private LinearSolveNoticeApi noticeApi;
-
-    @Mock
-    private LinearSolveTeamApi teamApi;
-
     private LinearSolvePartnerService service() {
         return new LinearSolvePartnerService(
-                userApi,
-                scoreboardApi,
-                studyApi,
-                noticeApi,
-                teamApi,
-                new LinearSolveRequestGuard(new LinearSolvePartnerProperties(200, Duration.ofDays(1))));
+                userApi, new LinearSolveRequestGuard(new LinearSolvePartnerProperties(200, Duration.ofDays(1))));
     }
 
     private static UserSolvedStats stats(int solved) {
@@ -149,23 +122,18 @@ class LinearSolvePartnerServiceTest {
     @Test
     @DisplayName("tier.level 이 비면 스키마 불일치다 — 정렬·비교의 유일한 축이라 null 이면 레이팅 반영이 불가능하다")
     void rejectsUserWithoutTierLevel() {
-        given(userApi.getUser("gildong"))
-                .willReturn(new PartnerUserResponse("gildong", new PartnerTierDto(null, "Gold III", 1742), 320, TO));
+        given(userApi.getUsers(anyString()))
+                .willReturn(new PartnerUserListResponse(
+                        Map.of(
+                                "gildong",
+                                new PartnerUserResponse(
+                                        "gildong", new PartnerTierDto(null, "Gold III", 1742), 320, TO)),
+                        List.of()));
 
-        assertThatThrownBy(() -> service().fetchTier("gildong"))
+        assertThatThrownBy(() -> service().fetchTiers(List.of("gildong")))
                 .isInstanceOf(GeneralException.class)
                 .extracting(e -> ((GeneralException) e).getCode())
                 .isEqualTo(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH);
-    }
-
-    @Test
-    @DisplayName("정상 티어 응답은 그대로 통과시킨다")
-    void passesValidUserThrough() {
-        PartnerUserResponse user =
-                new PartnerUserResponse("gildong", new PartnerTierDto(13, "Gold III", 1742), 320, TO);
-        given(userApi.getUser("gildong")).willReturn(user);
-
-        assertThat(service().fetchTier("gildong")).isEqualTo(user);
     }
 
     @Test
@@ -200,94 +168,6 @@ class LinearSolvePartnerServiceTest {
         given(userApi.getUsers(anyString())).willReturn(new PartnerUserListResponse(null, List.of()));
 
         assertThatThrownBy(() -> service().fetchTiers(List.of("gildong")))
-                .isInstanceOf(GeneralException.class)
-                .extracting(e -> ((GeneralException) e).getCode())
-                .isEqualTo(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH);
-    }
-
-    // --- 스코어보드 --------------------------------------------------------------
-
-    @Test
-    @DisplayName("문제에 id 가 없으면 거부한다 — solved_problems 가 id 를 키로 쓰므로 채점이 성립하지 않는다")
-    void rejectsScoreboardProblemWithoutId() {
-        given(scoreboardApi.getScoreboard("9f1c"))
-                .willReturn(new ScoreboardResponse(
-                        "9f1c", 1, List.of(new ScoreboardProblem(null, "slug", "A+B", "A")), Map.of(), TO));
-
-        assertThatThrownBy(() -> service().fetchScoreboard("9f1c"))
-                .isInstanceOf(GeneralException.class)
-                .extracting(e -> ((GeneralException) e).getCode())
-                .isEqualTo(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH);
-    }
-
-    // --- 공지 -----------------------------------------------------------------
-
-    @Test
-    @DisplayName("author_fallback 이 있어도 성공으로 다루되 값을 그대로 올려 보낸다")
-    void surfacesAuthorFallback() {
-        given(noticeApi.upsertNotice(anyString(), anyString(), any()))
-                .willReturn(new UpsertNoticeResponse("5d2f", true, TO, "handle_not_in_team"));
-
-        UpsertNoticeResponse response =
-                service().upsertNotice("3a2e", "123", new UpsertNoticeRequest("제목", "본문", "outsider", false, null));
-
-        assertThat(response.authorFallback()).isEqualTo("handle_not_in_team");
-    }
-
-    @Test
-    @DisplayName("notice_id 가 없는 응답은 스키마 불일치다")
-    void rejectsNoticeWithoutId() {
-        given(noticeApi.upsertNotice(anyString(), anyString(), any()))
-                .willReturn(new UpsertNoticeResponse(null, true, TO, null));
-
-        assertThatThrownBy(() ->
-                        service().upsertNotice("3a2e", "123", new UpsertNoticeRequest("제목", "본문", null, false, null)))
-                .isInstanceOf(GeneralException.class)
-                .extracting(e -> ((GeneralException) e).getCode())
-                .isEqualTo(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH);
-    }
-
-    // --- 팀 (§3.6) -------------------------------------------------------------
-
-    @Test
-    @DisplayName("sub 를 그대로 실어 가입 요청을 보내고 created 를 돌려준다")
-    void joinsTeam() {
-        given(teamApi.joinTeam(any())).willReturn(new JoinTeamResponse(true, 42));
-
-        JoinTeamResponse response = service().joinTeam("42");
-
-        ArgumentCaptor<JoinTeamRequest> captor = ArgumentCaptor.forClass(JoinTeamRequest.class);
-        verify(teamApi).joinTeam(captor.capture());
-        assertThat(captor.getValue().sub()).isEqualTo("42");
-        assertThat(response.created()).isTrue();
-        assertThat(response.teamMemberCount()).isEqualTo(42);
-    }
-
-    @Test
-    @DisplayName("이미 팀원이면 created=false 를 그대로 성공으로 돌려준다 — 재동기화가 안전하다")
-    void treatsAlreadyMemberAsSuccess() {
-        given(teamApi.joinTeam(any())).willReturn(new JoinTeamResponse(false, 41));
-
-        assertThat(service().joinTeam("42").created()).isFalse();
-    }
-
-    @Test
-    @DisplayName("sub 가 비면 호출조차 하지 않는다 — 어차피 422 라 왕복이 레이트 리밋만 태운다")
-    void rejectsBlankSubBeforeCall() {
-        assertThatThrownBy(() -> service().joinTeam("  "))
-                .isInstanceOf(GeneralException.class)
-                .extracting(e -> ((GeneralException) e).getCode())
-                .isEqualTo(ErrorStatus.LINEARSOLVE_INVALID_REQUEST);
-
-        verifyNoInteractions(teamApi);
-    }
-
-    @Test
-    @DisplayName("created 가 없는 응답은 스키마 불일치다 — 신규 가입과 무변경 성공을 가르는 유일한 신호다")
-    void rejectsJoinResponseWithoutCreated() {
-        given(teamApi.joinTeam(any())).willReturn(new JoinTeamResponse(null, 42));
-
-        assertThatThrownBy(() -> service().joinTeam("42"))
                 .isInstanceOf(GeneralException.class)
                 .extracting(e -> ((GeneralException) e).getCode())
                 .isEqualTo(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH);

@@ -10,7 +10,6 @@ import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyGroupRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.*;
-import com.hiarc.hiarc.domain.study.domain.event.StudyProvisionRequestedEvent;
 import com.hiarc.hiarc.domain.study.dto.StudyGroupDto;
 import com.hiarc.hiarc.domain.study.dto.StudyMemberDto;
 import com.hiarc.hiarc.domain.study.dto.request.*;
@@ -23,7 +22,6 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,8 +37,6 @@ public class InstructorStudyService {
     private final LectureRepository lectureRepository;
     private final MemberUtil memberUtil;
     private final StudyGroupRepository studyGroupRepository;
-    private final StudyAsyncService studyAsyncService;
-    private final ApplicationEventPublisher eventPublisher;
 
     // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
@@ -230,9 +226,7 @@ public class InstructorStudyService {
                 .findByStudyAndRound(study, round)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ASSIGNED));
 
-        // 잠긴 과제도 재등록할 수 있다. 예전에는 여기서 isAssignmentUpdatable() 로 막았는데, 채점이 끝나면
-        // 잠기고 잠금을 푸는 코드가 어디에도 없어 그 회차 과제가 영구히 고정됐다 — 강사가 URL 을 잘못 넣고
-        // 채점을 돌린 순간 되돌릴 방법이 없었다. 재등록을 잠금 해제 경로로 삼아 순환을 닫는다.
+        // 잠긴 과제도 재등록할 수 있다. 자동 채점이 있던 때 잠긴 과제가 남아 있어서 재등록을 잠금 해제 경로로 둔다.
         Assignment assignment = lecture.getAssignment();
         if (assignment == null) {
             lecture.updateAssignment(Assignment.create(
@@ -304,9 +298,6 @@ public class InstructorStudyService {
 
         // Student 엔티티 삭제
         studentRepository.delete(student);
-
-        // full-sync 라 제외된 스터디원은 명단을 다시 보내야 LinearSolve 에서도 빠진다.
-        eventPublisher.publishEvent(new StudyProvisionRequestedEvent(studyId));
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
@@ -337,21 +328,11 @@ public class InstructorStudyService {
 
             student.updateStudentGroup(studyGroup);
         }
-
-        eventPublisher.publishEvent(new StudyProvisionRequestedEvent(studyId));
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void updateStudyGroup(Long studyId, Long groupId, StudyGroupUpdateRequest request) {
-        applyStudyGroupUpdate(studyId, groupId, request);
-
-        // 조 이름 변경·조 삭제·조원 재배정 — 어느 분기로 빠져나가든 LinearSolve 명단이 달라진다.
-        // 조기 반환이 여러 개라 본문을 분리하고 발행은 여기 한 곳에서만 한다.
-        eventPublisher.publishEvent(new StudyProvisionRequestedEvent(studyId));
-    }
-
-    private void applyStudyGroupUpdate(Long studyId, Long groupId, StudyGroupUpdateRequest request) {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
@@ -410,30 +391,5 @@ public class InstructorStudyService {
         if (student.getStudyGroup() != null) {
             throw new GeneralException(ErrorStatus.HAS_STUDY_GROUP_ALREADY);
         }
-    }
-
-    @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
-    @Transactional(readOnly = true)
-    public void checkAssignmentStatus(Long studyId, Integer round) {
-        Study study =
-                studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
-
-        Lecture lecture = lectureRepository
-                .findByStudyAndRound(study, round)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
-
-        Assignment assignment = lecture.getAssignment();
-
-        if (assignment == null) {
-            throw new GeneralException(ErrorStatus.STUDY_LECTURE_ASSIGNMENT_NOT_FOUND);
-        }
-
-        // V11 이전에 등록된 과제는 파싱된 ID 가 없다. 채점은 @Async 라 거기서 실패하면 강사에게 아무것도 돌아가지
-        // 않으므로, 여기서 동기적으로 막아 "과제를 다시 등록하라"는 신호를 400 으로 준다.
-        if (assignment.getRequiredAssignmentId() == null || assignment.getPracticeAssignmentId() == null) {
-            throw new GeneralException(ErrorStatus.INVALID_ASSIGNMENT_URL);
-        }
-
-        studyAsyncService.fetchAndProcessAssignments(round, assignment, study);
     }
 }

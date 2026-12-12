@@ -165,7 +165,7 @@ public class AdminRecruitmentService {
             }
         }
 
-        // 승인은 학기와 무관하게 LinearSolve 팀 가입으로 이어진다. 위 5개 분기(현재 학기 발행 경로 2개 + 미래·과거 미발행 경로 3개)가
+        // 승인 이벤트는 학기와 무관하게 발행한다. 위 5개 분기(현재 학기 발행 경로 2개 + 미래·과거 미발행 경로 3개)가
         // 모두 여기로 모이므로 한 번만 호출한다 — 과거 학기 PREVIOUS_RECRUITMENT_ERROR 는 이미 예외로 빠져나간 뒤다.
         approvalPublisher.publishIfApproved(semesterMember);
     }

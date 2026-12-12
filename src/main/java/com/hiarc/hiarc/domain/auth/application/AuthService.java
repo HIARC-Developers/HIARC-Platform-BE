@@ -105,8 +105,8 @@ public class AuthService {
         }
 
         semesterMemberRepository.save(semesterMember);
-        // 군휴학 자동 승인도 학회원 승인이라 LinearSolve 팀 가입 대상이다. EVENT.md 예외 5 는 "SemesterMember 생성 자체를
-        // 동기로 두라"는 뜻이고, 여기서 얹는 것은 응답 값에 영향을 주지 않는 별개의 외부 연동 부수효과다.
+        // 군휴학 자동 승인도 학회원 승인이라 승인 이벤트를 발행한다. EVENT.md 예외 5 는 "SemesterMember 생성 자체를
+        // 동기로 두라"는 뜻이고, 여기서 얹는 것은 응답 값에 영향을 주지 않는 별개의 부수효과다.
         // PENDING 이면 발행 판정 컴포넌트가 걸러낸다.
         approvalPublisher.publishIfApproved(semesterMember);
         currentMember.completeSignup();

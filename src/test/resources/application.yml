@@ -28,13 +28,7 @@ spring:
             client-secret: test-partner-client-secret
             client-authentication-method: client_secret_post
             authorization-grant-type: client_credentials
-            scope:
-              [
-                partner.users.read,
-                partner.scoreboard.read,
-                partner.studies.write,
-                partner.members.write,
-              ]
+            scope: [partner.users.read]
         provider:
           linearsolve:
             authorization-uri: https://op.invalid/api/o/authorize
@@ -97,9 +91,6 @@ linearsolve:
     max-handles-per-request: 200
     max-lookback: 1d
 hiarc:
-  web:
-    # 더미 — NoticePayloadFactory 가 source_url 을 만들 때만 쓴다.
-    base-url: https://hiarc.test
   official-account:
     # MemberFixture.OFFICIAL_ACCOUNT_LINEARSOLVE_HANDLE 과 일치해야 한다.
     linear-solve-handle: hiarc_official

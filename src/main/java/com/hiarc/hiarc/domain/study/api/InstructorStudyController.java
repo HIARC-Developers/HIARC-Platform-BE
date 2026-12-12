@@ -71,18 +71,6 @@ public class InstructorStudyController {
     }
 
     // REGULAR
-    @Operation(
-            summary = "라운드별 과제 수행 여부 갱신하기",
-            description =
-                    "스터디 수강생들의 특정 라운드 과제 수행 여부를 LinearSolve 스코어보드 조회를 통해 갱신합니다. 비동기 작업이며, 갱신이 완료되기까지 최대 1분 걸릴 수 있습니다.")
-    @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
-    @PatchMapping("/lecture/{round}/assignment/status")
-    public ResponseEntity<Void> checkAssignmentStatus(@PathVariable Long studyId, @PathVariable Integer round) {
-        instructorStudyService.checkAssignmentStatus(studyId, round);
-        return ResponseEntity.ok().build();
-    }
-
-    // REGULAR
     @Operation(summary = "출결 번호 생성", description = "특정 라운드의 출결을 위한 6자리 번호를 생성하여 10분간 유지합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PostMapping("/lecture/{round}/attendance")

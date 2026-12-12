@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /**
  * {@link Lecture} 엔티티 단위 테스트.
  *
- * <p>회차(강의) 생성·출석 코드·과제 존재/수정 가능 여부·부분 갱신 로직을 검증한다.
+ * <p>회차(강의) 생성·출석 코드·과제 존재 여부·부분 갱신 로직을 검증한다.
  */
 class LectureTest {
 
@@ -71,45 +71,31 @@ class LectureTest {
     }
 
     @Nested
-    @DisplayName("과제(Assignment) 존재·수정 가능 여부")
+    @DisplayName("과제(Assignment) 존재 여부")
     class AssignmentState {
 
         @Test
-        @DisplayName("과제가 없으면 존재하지 않고, 수정 가능(생성 가능)으로 간주한다")
+        @DisplayName("과제가 없으면 존재하지 않는다")
         void noAssignment() {
             Lecture lecture = newLecture();
 
             assertThat(lecture.isAssignmentExist()).isFalse();
-            assertThat(lecture.isAssignmentUpdatable()).isTrue();
         }
 
         @Test
-        @DisplayName("과제를 등록하면 존재하고, updatable=true면 수정 가능하다")
-        void updatableAssignment() {
+        @DisplayName("과제를 등록하면 존재한다")
+        void withAssignment() {
             Lecture lecture = newLecture();
 
             lecture.updateAssignment(AssignmentFixture.create());
 
             assertThat(lecture.isAssignmentExist()).isTrue();
-            assertThat(lecture.isAssignmentUpdatable()).isTrue();
-        }
-
-        @Test
-        @DisplayName("과제가 존재하고 lockUpdate()되면 수정 불가하다")
-        void nonUpdatableAssignment() {
-            Lecture lecture = newLecture();
-            Assignment assignment = AssignmentFixture.create();
-            assignment.lockUpdate();
-            lecture.updateAssignment(assignment);
-
-            assertThat(lecture.isAssignmentUpdatable()).isFalse();
         }
 
         @Test
         @DisplayName("잠긴 과제를 openForUpdate()하면 다시 수정 가능하다")
         void reopenAssignment() {
-            Assignment assignment = AssignmentFixture.create();
-            assignment.lockUpdate();
+            Assignment assignment = AssignmentFixture.locked();
 
             assignment.openForUpdate();
 

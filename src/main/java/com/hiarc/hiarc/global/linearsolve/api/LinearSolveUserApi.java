@@ -1,10 +1,8 @@
 package com.hiarc.hiarc.global.linearsolve.api;
 
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerUserListResponse;
-import com.hiarc.hiarc.global.linearsolve.dto.PartnerUserResponse;
 import com.hiarc.hiarc.global.linearsolve.dto.SolvedStatsRequest;
 import com.hiarc.hiarc.global.linearsolve.dto.SolvedStatsResponse;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.service.annotation.GetExchange;
@@ -19,17 +17,13 @@ import org.springframework.web.service.annotation.PostExchange;
  * <p><b>모든 경로는 {@code /} 로 끝나야 한다</b>(명세서 v0.5.2 §02). 슬래시를 빼면 Django 가 {@code 301} 로 되돌리는데,
  * {@code GET} 은 리다이렉트를 따라가 성공하는 것처럼 보이지만 {@code POST}·{@code PUT} 은 본문이 유실되어 라우팅 미스로
  * 떨어진다 — 실제로 2026-08-23 에 {@code POST /studies} 가 Django 기본 <b>HTML</b> 404 를 받아 스터디 프로비저닝이
- * 조용히 실패했다. 이 규칙은 이 패키지의 네 인터페이스 전부에 적용된다.
+ * 조용히 실패했다. 이 패키지에 인터페이스를 더할 때도 같은 규칙을 지킨다.
  *
  * <p>도메인 코드는 이 인터페이스를 직접 주입받지 말고 {@link
  * com.hiarc.hiarc.global.linearsolve.LinearSolvePartnerService} 를 쓴다 — 200명·1일 제약 검증과 {@code missing_handles}
  * 처리가 거기에 있다.
  */
 public interface LinearSolveUserApi {
-
-    /** 단건 티어 조회. 명세서 §4.1. */
-    @GetExchange("/users/{handle}/")
-    PartnerUserResponse getUser(@PathVariable String handle);
 
     /**
      * 다건 티어 조회. 명세서 §4.1 — {@code ?handles=a,b,c}.
