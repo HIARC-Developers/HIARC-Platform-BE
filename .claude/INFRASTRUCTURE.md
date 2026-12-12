@@ -47,7 +47,7 @@ spring:
     group:
       test: test, datasource
       prod: prod, datasource
-    include: [security, aws, modulith, mail, linearsolve, solvedac]   # 모든 환경에서 항상 포함
+    include: [security, aws, modulith, mail, linearsolve, solvedac, rating]   # 모든 환경에서 항상 포함
   jpa:
     open-in-view: false
 ```
@@ -93,6 +93,7 @@ spring:
 - `application-linearsolve.yml` — LinearSolve 파트너 API (자격증명·base URL·타임아웃·호출 제약)
 - `application-solvedac.yml` — solved.ac API v4 (클라이언트 자격 증명·base URL·타임아웃·요청 예산)
 - `application-modulith.yml` — 이벤트 레지스트리
+- `application-rating.yml` — 레이팅 갱신 큐 (적재 주기·워커 틱·피드 페이지·반영 하한)
 
 ### 환경 변수
 

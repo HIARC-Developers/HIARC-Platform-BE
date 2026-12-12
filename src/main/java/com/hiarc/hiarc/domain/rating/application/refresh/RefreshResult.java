@@ -4,7 +4,7 @@ package com.hiarc.hiarc.domain.rating.application.refresh;
  * 회원 한 명을 갱신한 결과.
  *
  * @param feedPages 읽은 활동 피드 페이지 수
- * @param unitsUsed solved.ac 에 보낸 요청 수. 실패한 요청도 센다
+ * @param unitsUsed solved.ac 에서 응답을 받은 요청 수. 404·요청 한도·장애로 끝난 요청은 세지 않는다
  */
 public record RefreshResult(Outcome outcome, int feedPages, int unitsUsed) {
 

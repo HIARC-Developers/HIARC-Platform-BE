@@ -139,7 +139,8 @@ LOG_LEVEL_SQL=off ./gradlew bootRun
 ### 지표 로그
 
 배치가 주기마다 남기는 지표는 `이름 키=값 키=값 ...` 한 줄로 쓴다. CloudWatch Logs Insights 에서 `parse` 로 바로 뽑을 수 있게
-키는 camelCase, 값은 공백 없는 숫자로 둔다. 식별자가 필요하면 `memberId` 를 쓴다.
+키는 camelCase, 값은 공백 없는 숫자나 짧은 영문 토큰(`reason=solvedac-auth`, 핸들)으로 둔다. 식별자가 필요하면 `memberId` 를 쓴다.
+일부 줄은 `키=값` 뒤에 사람이 읽을 설명을 덧붙이므로 `parse` 패턴은 앞쪽 키만 잡는다.
 
 | 이름 | 레벨 | 남기는 곳 | 예 |
 |---|---|---|---|
