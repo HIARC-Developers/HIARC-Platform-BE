@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.EnumSource;
  * <p>디비전 경계, 스트릭 완성 조건, 서비스 일자 06시 경계를 검증한다. {@code currentServiceDate()} 는 {@code now()} 의존이므로 직접
  * 단언하지 않고, 파라미터 버전 {@link Rating#calculateServiceDate(LocalDateTime)} 만 테스트한다(계획 함정 #3).
  *
- * <p><b>31개 티어 전수 고정</b>({@link AllTiers})은 {@code Tier.toDivision()} 통합의 <b>선행 안전망</b>이다. 임계값 3분기가
+ * <p><b>32개 티어 전수 고정</b>({@link AllTiers})은 {@code Tier.toDivision()} 통합의 <b>선행 안전망</b>이다. 임계값 3분기가
  * {@link Rating#updateTierAndDivision(Tier)} 과 {@link SeasonScore#updateDivision(Tier)} 두 곳에 중복돼 있어, 한 벌로
  * 합치기 전에 현행 동작을 티어 단위로 못박는다. 통합 후에도 이 테스트는 <b>수정 없이</b> 통과해야 한다.
  */
@@ -25,7 +25,7 @@ class RatingTest {
     /**
      * 티어 → 디비전 기대값 (현행 동작 고정).
      *
-     * <p>프로덕션의 {@code >=} 비교를 그대로 옮겨 적으면 같은 실수를 함께 하게 되므로, <b>31개 상수를 하나씩 열거</b>한다. {@code default}
+     * <p>프로덕션의 {@code >=} 비교를 그대로 옮겨 적으면 같은 실수를 함께 하게 되므로, <b>32개 상수를 하나씩 열거</b>한다. {@code default}
      * 절이 없어 티어가 추가되면 <b>컴파일이 깨진다</b> — 새 티어의 디비전을 누락한 채 통과하는 일이 없다.
      *
      * <p>{@link SeasonScoreTest} 가 같은 표를 재사용한다 — 두 구현이 이 표 하나에 함께 묶인다.
@@ -58,7 +58,8 @@ class RatingTest {
                     RUBY_4,
                     RUBY_3,
                     RUBY_2,
-                    RUBY_1 -> Division.DIV_1;
+                    RUBY_1,
+                    MASTER -> Division.DIV_1;
         };
     }
 
@@ -100,12 +101,13 @@ class RatingTest {
                     RUBY_4,
                     RUBY_3,
                     RUBY_2,
-                    RUBY_1 -> 12;
+                    RUBY_1,
+                    MASTER -> 12;
         };
     }
 
     @Nested
-    @DisplayName("31개 티어 전수 고정 (Tier.toDivision() 통합 전 안전망)")
+    @DisplayName("32개 티어 전수 고정 (Tier.toDivision() 통합 전 안전망)")
     class AllTiers {
 
         @ParameterizedTest(name = "{0}")

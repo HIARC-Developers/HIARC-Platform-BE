@@ -60,8 +60,8 @@ class SolvedStatsScorerTest {
         }
 
         @ParameterizedTest(name = "{0}")
-        @EnumSource(Tier.class)
-        @DisplayName("모든 티어 레벨이 해당 티어 레이팅으로 환산된다")
+        @EnumSource(value = Tier.class, names = "MASTER", mode = EnumSource.Mode.EXCLUDE)
+        @DisplayName("문제 난이도의 모든 티어 레벨이 해당 티어 레이팅으로 환산된다 (Master 는 사용자 티어 전용)")
         void everyTierLevelMaps(Tier tier) {
             int score = SolvedStatsScorer.score(stats(1, stat(tier.getLevel(), 1)));
 
@@ -137,6 +137,15 @@ class SolvedStatsScorerTest {
         @Test
         @DisplayName("Tier 체계에 없는 level 이면 TIER_LEVEL_INVALID — 조용히 0 으로 만들지 않는다")
         void unknownLevelThrows() {
+            assertThatThrownBy(() -> SolvedStatsScorer.score(stats(1, stat(32, 1))))
+                    .isInstanceOf(GeneralException.class)
+                    .extracting(e -> ((GeneralException) e).getCode())
+                    .isEqualTo(ErrorStatus.TIER_LEVEL_INVALID);
+        }
+
+        @Test
+        @DisplayName("문제 난이도에 Master(31)는 없다 — 사용자 티어 전용 값이 오면 TIER_LEVEL_INVALID")
+        void masterLevelIsNotAProblemLevel() {
             assertThatThrownBy(() -> SolvedStatsScorer.score(stats(1, stat(31, 1))))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())

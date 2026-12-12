@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.EnumSource;
  *
  * <p><b>존재 이유.</b> {@link SeasonScore#updateDivision(Tier)} 의 임계값 3분기는
  * {@link Rating#updateTierAndDivision(Tier)} 과 <b>글자까지 같은 코드가 한 벌 더</b> 있는 상태다. 이 중복을
- * {@code Tier.toDivision()} 한 곳으로 합치기 전에, <b>두 구현이 실제로 같은 답을 내는지</b>를 31개 티어 전부에 대해 먼저 확인해 못박는다.
+ * {@code Tier.toDivision()} 한 곳으로 합치기 전에, <b>두 구현이 실제로 같은 답을 내는지</b>를 32개 티어 전부에 대해 먼저 확인해 못박는다.
  *
  * <p>통합 후에도 이 테스트는 <b>수정 없이</b> 통과해야 한다 — 그것이 통합이 동작을 바꾸지 않았다는 증거다.
  *
@@ -37,7 +37,7 @@ class SeasonScoreTest {
     }
 
     @Nested
-    @DisplayName("updateDivision() 31개 티어 전수 고정")
+    @DisplayName("updateDivision() 32개 티어 전수 고정")
     class UpdateDivision {
 
         @ParameterizedTest(name = "{0}")
