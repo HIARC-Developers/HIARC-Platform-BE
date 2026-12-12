@@ -98,8 +98,8 @@ spring:
 
 기존: `POSTGRESQL_HOST/PORT/DATABASE/USER/PASSWORD`, `JWT_SECRET_KEY`, `COOKIE_DOMAIN`, `S3_BUCKET_NAME`.
 (`GOOGLE_OAUTH2_CLIENT_ID/SECRET`은 Google 로그인 제거와 함께, `LAMBDA_*_NAME`·`BOJ_USERNAME/PASSWORD`는
-Lambda·BOJ 연동 회수와 함께 **더 이상 사용하지 않습니다**. 배포 환경에서 제거하는 절차는
-`docs/linearsolve-scoreboard/OPERATIONS.md` 참고.)
+Lambda·BOJ 연동 회수와 함께, `HIARC_WEB_BASE_URL`은 공지 동기화 제거(#192)와 함께 **더 이상 사용하지 않습니다**.
+배포 환경에서 제거하는 절차는 `docs/linearsolve-scoreboard/OPERATIONS.md` 참고.)
 
 OIDC 개편으로 추가된 변수:
 

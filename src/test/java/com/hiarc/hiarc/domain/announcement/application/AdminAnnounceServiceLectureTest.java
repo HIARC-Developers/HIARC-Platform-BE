@@ -9,13 +9,10 @@ import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
-import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberRepository;
 import com.hiarc.hiarc.domain.member.domain.Member;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
-import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
@@ -26,6 +23,7 @@ import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
+import com.hiarc.hiarc.support.fixture.SemesterFixture;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -94,11 +92,12 @@ class AdminAnnounceServiceLectureTest extends IntegrationTestSupport {
         SecurityContextHolder.clearContext();
     }
 
+    /**
+     * 공지를 비STUDY 로 바꾸는 수정(⑥·⑥-b)은 공지 생성 시각으로 학기를 다시 찾는다. 학기를 연도로 고정하면 그 학기 기간에만 통과하므로 오늘 날짜의 학기를
+     * 쓴다.
+     */
     private Semester currentSemester() {
-        Semester created = Semester.createSemester(2026, SemesterType.FIRST);
-        created.update(2026, SemesterType.FIRST, ActiveStatus.IN_PROGRESS);
-        created.updateRecruitment(SemesterRecruitment.createEmptySemesterRecruitment());
-        return created;
+        return SemesterFixture.inProgressForToday();
     }
 
     private Study seedStudy(String name) {

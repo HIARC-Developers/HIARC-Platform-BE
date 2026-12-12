@@ -25,7 +25,7 @@ import org.springframework.http.MediaType;
  */
 class LinearSolveUserApiTest {
 
-    // 명세서 §4.1 의 예시 응답 원문
+    // 명세서 §4.1 의 예시 응답 원문. 다건 조회 응답의 users 맵 값으로 쓴다.
     private static final String USER_PAYLOAD = """
             {
               "handle": "gildong",
@@ -55,27 +55,6 @@ class LinearSolveUserApiTest {
             """;
 
     @Test
-    @DisplayName("GET /users/{handle} — 티어 응답을 snake_case 그대로 매핑한다")
-    void getsUser() {
-        LinearSolveApiTestSupport.Fixture fixture = LinearSolveApiTestSupport.newFixture();
-        fixture.server()
-                .expect(requestTo(LinearSolveApiTestSupport.BASE_URL + "/users/gildong/"))
-                .andExpect(method(HttpMethod.GET))
-                .andRespond(withSuccess(USER_PAYLOAD, MediaType.APPLICATION_JSON));
-
-        PartnerUserResponse user =
-                fixture.createClient(LinearSolveUserApi.class).getUser("gildong");
-
-        assertThat(user.handle()).isEqualTo("gildong");
-        assertThat(user.tier().level()).isEqualTo(13);
-        assertThat(user.tier().label()).isEqualTo("Gold III");
-        assertThat(user.tier().rating()).isEqualTo(1742);
-        assertThat(user.totalSolved()).isEqualTo(320);
-        assertThat(user.updatedAt()).isEqualTo(OffsetDateTime.parse("2026-07-26T14:00:00+09:00"));
-        fixture.server().verify();
-    }
-
-    @Test
     @DisplayName("GET /users?handles= — 핸들을 쉼표(%2C)로 이어 보내고, users 맵과 missing_handles 를 매핑한다")
     void getsUsersInBatch() {
         LinearSolveApiTestSupport.Fixture fixture = LinearSolveApiTestSupport.newFixture();
@@ -94,8 +73,13 @@ class LinearSolveUserApiTest {
         var response = fixture.createClient(LinearSolveUserApi.class).getUsers("gildong,chulsoo");
 
         assertThat(response.users()).containsOnlyKeys("gildong");
-        assertThat(response.users().get("gildong").handle()).isEqualTo("gildong");
-        assertThat(response.users().get("gildong").tier().level()).isEqualTo(13);
+        PartnerUserResponse user = response.users().get("gildong");
+        assertThat(user.handle()).isEqualTo("gildong");
+        assertThat(user.tier().level()).isEqualTo(13);
+        assertThat(user.tier().label()).isEqualTo("Gold III");
+        assertThat(user.tier().rating()).isEqualTo(1742);
+        assertThat(user.totalSolved()).isEqualTo(320);
+        assertThat(user.updatedAt()).isEqualTo(OffsetDateTime.parse("2026-07-26T14:00:00+09:00"));
         assertThat(response.missingHandles()).containsExactly("chulsoo");
         fixture.server().verify();
     }

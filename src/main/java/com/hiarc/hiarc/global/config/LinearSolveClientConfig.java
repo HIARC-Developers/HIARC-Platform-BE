@@ -42,7 +42,7 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * Spring Security 의 기본 모델은 <b>사용자 중심</b>이다. {@code OAuth2AuthorizedClient} 는 {@code
  * (registrationId, principalName)} 으로 저장되고, 서블릿 기본 매니저는 principal 을 {@code SecurityContextHolder}
- * 에서 꺼내 토큰을 HTTP 세션에 담는다. 이 클라이언트의 호출자는 스케줄러·{@code @Async} 라 요청도 인증도 없고, 요청 스레드에서 호출하면
+ * 에서 꺼내 토큰을 HTTP 세션에 담는다. 이 클라이언트의 호출자는 레이팅 스케줄러라 요청도 인증도 없고, 요청 스레드에서 호출하면
  * <b>로그인한 회원 수만큼 토큰을 따로 발급</b>받아 레이트 리밋을 태운다. 그래서 두 가지를 명시적으로 바꾼다:
  *
  * <ul>

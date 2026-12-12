@@ -167,11 +167,11 @@ class AdminRecruitmentServiceTest {
     }
 
     /**
-     * 승인 이벤트 발행 — <b>이 이슈의 요구 그 자체</b>다.
+     * 승인 이벤트 발행.
      *
      * <p>{@code updateRecruitingMember} 는 "모집중 학기인가 × 과거·미래·현재인가" 로 상태를 바꾸는 분기가 5개다. 그중 셋은 등급 파생을
-     * 오염시키지 않으려고 일부러 {@code updateApplicationStatusOnly}(기존 이벤트 미발행) 를 탄다. LinearSolve 팀 소속은 학기와
-     * 무관하므로 <b>그 셋에서도</b> 승인 이벤트는 나가야 한다.
+     * 오염시키지 않으려고 일부러 {@code updateApplicationStatusOnly}(기존 이벤트 미발행) 를 탄다. 승인 이벤트는 학기 가드 없이 발행하는
+     * 것이 결정이므로(SemesterMemberApprovalPublisher 클래스 주석) <b>그 셋에서도</b> 나가야 한다.
      */
     @Nested
     @DisplayName("updateRecruitingMember() — 승인 이벤트 발행")
@@ -244,7 +244,7 @@ class AdminRecruitmentServiceTest {
         }
 
         @Test
-        @DisplayName("모집중이 아닌 과거 학기 승인 → 발행 (요구: 임의의 학기)")
+        @DisplayName("모집중이 아닌 과거 학기 승인 → 발행 (학기 가드 없음)")
         void nonRecruitingPastSemester() {
             givenApplicant(pastSemester(), currentSemester());
 
@@ -254,7 +254,7 @@ class AdminRecruitmentServiceTest {
         }
 
         @Test
-        @DisplayName("모집중이 아닌 미래 학기 승인 → 발행 (요구: 임의의 학기)")
+        @DisplayName("모집중이 아닌 미래 학기 승인 → 발행 (학기 가드 없음)")
         void nonRecruitingFutureSemester() {
             givenApplicant(futureSemester(), currentSemester());
 

@@ -33,6 +33,19 @@ public final class SemesterFixture {
         return base(id, year, type, ActiveStatus.IN_PROGRESS, SemesterRecruitment.createEmptySemesterRecruitment());
     }
 
+    /**
+     * 오늘 날짜가 속한 학기를 진행중으로 만든다.
+     *
+     * <p>공지 수정처럼 생성 시각({@code createdAt})으로 학기를 다시 찾는 코드({@code SemesterQueryService.findSemesterFrom})를 거치는
+     * 통합 테스트용이다. 연도·구분을 고정하면 그 학기 기간에 돌릴 때만 통과한다. 날짜 → 학기 규칙(3~8월은 1학기, 9~2월은 2학기, 1·2월은 전년도)은
+     * {@code findSemesterFrom} 과 같다.
+     */
+    public static Semester inProgressForToday() {
+        LocalDate today = LocalDate.now();
+        int year = today.getMonthValue() < 3 ? today.getYear() - 1 : today.getYear();
+        return inProgress(null, year, SemesterType.of(today.getMonthValue()));
+    }
+
     /** 준비중 학기. */
     public static Semester preparing() {
         return preparing(null);

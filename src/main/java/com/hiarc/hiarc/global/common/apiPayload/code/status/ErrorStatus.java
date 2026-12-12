@@ -142,12 +142,6 @@ public enum ErrorStatus implements BaseErrorCode {
     INVALID_MEMBER_INFO(HttpStatus.BAD_REQUEST, "COMMON4010", "자기소개는 42자를 초과할 수 없습니다."),
     CSV_WRITE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON4011", "CSV 파일 작성 중 오류가 발생했습니다."),
 
-    // 과제 URL 관련 에러
-    // BOJ4001~4003(핸들 미존재·홍익대 소속 없음·핸들 중복)은 solved.ac 소속 검증과 함께 제거됐다.
-    // 소속 확인은 홍익대 이메일 인증(AUTH4011~)이, 핸들 중복은 OIDC 재바인딩 규칙이 대신한다.
-    // 코드 문자열 BOJ4004 는 프론트가 분기에 쓸 수 있어 그대로 둔다 — 상수명·메시지만 LinearSolve 기준으로 고쳤다.
-    INVALID_ASSIGNMENT_URL(HttpStatus.BAD_REQUEST, "BOJ4004", "유효하지 않은 과제 URL입니다."),
-
     // Rating 도메인 에러
     RATING_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4001", "레이팅 엔티티가 존재하지 않습니다."),
     RATING_SEASON_NOT_FOUND(HttpStatus.NOT_FOUND, "RATING4002", "시즌이 존재하지 않습니다."),

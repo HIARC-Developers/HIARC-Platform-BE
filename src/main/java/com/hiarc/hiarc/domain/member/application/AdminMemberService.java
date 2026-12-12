@@ -130,7 +130,7 @@ public class AdminMemberService {
 
                 // 해당 Member의 등급·직책은 핸들러가 MemberRolePolicy로 파생한다
                 publishAdminRoleChanged(semesterMember, member);
-                // 운영진 임명은 곧 학회원 승인이다 — LinearSolve 팀 가입은 학기와 무관하게 나간다
+                // 운영진 임명은 곧 학회원 승인이다. 승인 이벤트는 학기와 무관하게 발행한다
                 approvalPublisher.publishIfApproved(semesterMember);
 
             } else { // SemesterMember가 존재하지 않을 경우
@@ -154,7 +154,7 @@ public class AdminMemberService {
                 semesterMember.updateApplicationStatusOnly(ApplicationStatus.APPROVED);
                 semesterMember.updateAdminRole(request.adminRole());
 
-                // 등급 파생은 현재 학기 기록에서만 하지만, 팀 소속은 학기와 무관하다
+                // 등급 파생은 현재 학기 기록에서만 하지만, 승인 이벤트는 학기와 무관하게 발행한다
                 approvalPublisher.publishIfApproved(semesterMember);
 
             } else { // SemesterMember가 존재하지 않을 경우

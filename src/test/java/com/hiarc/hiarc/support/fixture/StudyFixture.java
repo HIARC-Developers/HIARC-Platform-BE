@@ -87,32 +87,6 @@ public final class StudyFixture {
         return study;
     }
 
-    /** 지정 id·강사의 <b>공개</b> 스터디 — LinearSolve 프로비저닝 대상(D28)이다. 아직 프로비저닝되지는 않았다. */
-    public static Study publicWithId(Long id, Member instructor) {
-        Study study = Study.createStudy(
-                "테스트 스터디",
-                instructor,
-                false,
-                SemesterFixture.inProgress(),
-                null,
-                null,
-                null,
-                null,
-                null,
-                "소개",
-                null,
-                true);
-        ReflectionTestUtils.setField(study, "id", id);
-        return study;
-    }
-
-    /** 이미 프로비저닝을 마친 공개 스터디 — 공지 동기화 대상 판정(§3.5-④)을 넘긴 상태다. */
-    public static Study provisioned(Long id, Member instructor, String linearSolveStudyId) {
-        Study study = publicWithId(id, instructor);
-        study.markProvisioned(linearSolveStudyId);
-        return study;
-    }
-
     private static Study base(Boolean isPublic, StudyRecruitment recruitment, DateRange dateRange) {
         return Study.createStudy(
                 "테스트 스터디",

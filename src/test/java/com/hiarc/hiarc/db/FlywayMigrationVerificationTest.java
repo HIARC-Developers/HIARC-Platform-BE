@@ -292,6 +292,26 @@ class FlywayMigrationVerificationTest {
         }
 
         /**
+         * V15 검증. 지운 LinearSolve 리스너 앞으로 미완료 발행이 남지 않아야 한다.
+         *
+         * <p>기준 사본에 해당 행이 없으면 자명하게 통과한다. 고정하려는 성질은 "적용 뒤 0건" 이다.
+         */
+        @Test
+        @DisplayName("V15 뒤에는 지운 LinearSolve 리스너 앞으로 미완료 발행이 남지 않는다")
+        void removedListenerPublicationsAreCompleted() {
+            Integer incomplete = jdbcTemplate.queryForObject("""
+                    SELECT count(*) FROM event_publication
+                    WHERE completion_date IS NULL
+                      AND (listener_id LIKE '%LinearSolveTeamEventListener%'
+                        OR listener_id LIKE '%StudyProvisionEventListener%'
+                        OR listener_id LIKE '%AnnouncementSyncEventListener%')
+                    """, Integer.class);
+            assertThat(incomplete)
+                    .as("받을 리스너가 없는 발행이 남으면 EventRetryManager 가 매시간 데드 레터로 경고한다")
+                    .isZero();
+        }
+
+        /**
          * drift 가드 — 이 하니스가 복제한 {@code spring.flyway.*} 가 운영 설정과 같은지 대조한다.
          *
          * <p>이 검증이 없으면 {@code application-datasource.yml} 이 바뀌었을 때 하니스만 옛 값으로 남아, "로컬에서 통과했는데 배포에서
@@ -376,7 +396,7 @@ class FlywayMigrationVerificationTest {
         }
 
         @Test
-        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V14 체인이 전부 적용된다")
+        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V15 체인이 전부 적용된다")
         void contextLoads() {
             assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
         }
@@ -395,11 +415,11 @@ class FlywayMigrationVerificationTest {
                     history.stream().map(row -> (String) row.get("version")).toList();
             assertThat(versions)
                     .as("클래스패스의 모든 마이그레이션이 순서대로 적용돼야 한다. " + "새 버전을 추가했다면 이 기대값도 함께 늘린다")
-                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14");
+                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15");
         }
 
         @Test
-        @DisplayName("V1 이 만든 스키마 위에 V2~V14 가 얹힌다")
+        @DisplayName("V1 이 만든 스키마 위에 V2~V15 가 얹힌다")
         void schemaChainIsComplete() {
             if (!tableExists("member")) {
                 fail("member 테이블이 없다 — V1 이 적용되지 않았다");
@@ -444,11 +464,11 @@ class FlywayMigrationVerificationTest {
             assertThat(tableExists("event_score")).as("구 점수 테이블도 아카이브다").isTrue();
 
             // V11 의 결과 — lecture 에 인라인된 Assignment 의 파싱된 과제 ID 두 개.
-            // 백필하지 않으므로 값은 NULL 이다. 여기서는 컬럼 존재만 확인한다.
+            // 자동 채점을 지우면서(#192) 엔티티 매핑에서는 빠졌지만 컬럼은 지우지 않았다(additive 규칙).
             assertThat(columnExists("lecture", "required_assignment_id")).isTrue();
             assertThat(columnExists("lecture", "practice_assignment_id")).isTrue();
             assertThat(columnExists("lecture", "required_problem_url"))
-                    .as("URL 은 표시·수정용으로 남는다 — ID 컬럼이 URL 을 대체하지 않는다")
+                    .as("URL 은 과제 링크로 계속 쓴다")
                     .isTrue();
 
             // V14 의 결과 — 접두사 부착 전 원값 백업. 빈 DB 에서는 비어 있지만 테이블은 있어야 한다.

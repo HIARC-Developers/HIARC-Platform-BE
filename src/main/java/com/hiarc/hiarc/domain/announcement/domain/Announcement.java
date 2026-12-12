@@ -9,7 +9,6 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
 import lombok.*;
 
 @Getter
@@ -53,13 +52,6 @@ public class Announcement extends BaseEntity {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "lecture_id")
     private Lecture lecture;
-
-    /**
-     * LinearSolve 동기화 상태. 네 컬럼이 모두 {@code null} 인 행은 Hibernate 가 이 필드를 {@code null} 로 읽어 오므로
-     * 직접 참조하지 말고 {@link #getLinearSolveSyncState()} 를 쓴다.
-     */
-    @Embedded
-    private LinearSolveSyncState linearSolveSyncState;
 
     @Builder(access = AccessLevel.PRIVATE)
     private Announcement(
@@ -239,43 +231,5 @@ public class Announcement extends BaseEntity {
 
     public void unpublish() {
         this.isPublic = false;
-    }
-
-    /** 동기화 이력이 없는 공지도 항상 빈 상태를 돌려준다 — 호출부가 null 검사를 반복하지 않도록. */
-    public LinearSolveSyncState getLinearSolveSyncState() {
-        return linearSolveSyncState != null ? linearSolveSyncState : new LinearSolveSyncState();
-    }
-
-    /** LinearSolve 에 공지가 올라가 있는가 — 동기화 대상에서 벗어났을 때 회수할지 판단하는 기준이다(PLAN §3.5). */
-    public boolean isSyncedToLinearSolve() {
-        return getLinearSolveSyncState().isSynced();
-    }
-
-    public String getLinearSolveNoticeId() {
-        return getLinearSolveSyncState().getNoticeId();
-    }
-
-    public void markSyncedToLinearSolve(String noticeId, OffsetDateTime syncedAt) {
-        mutableSyncState().markSynced(noticeId, syncedAt);
-    }
-
-    public void markLinearSolveSyncFailed(OffsetDateTime failedAt, String reason) {
-        mutableSyncState().markFailed(failedAt, reason);
-    }
-
-    /** 성공했지만 특기 사항이 있을 때(예: {@code author_fallback}) 사유만 남긴다. */
-    public void noteLinearSolveSyncWarning(String reason) {
-        mutableSyncState().noteWarning(reason);
-    }
-
-    public void clearLinearSolveSyncState() {
-        mutableSyncState().clear();
-    }
-
-    private LinearSolveSyncState mutableSyncState() {
-        if (linearSolveSyncState == null) {
-            linearSolveSyncState = new LinearSolveSyncState();
-        }
-        return linearSolveSyncState;
     }
 }

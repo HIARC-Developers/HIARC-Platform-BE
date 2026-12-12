@@ -458,8 +458,8 @@ class AdminMemberServiceTest {
     /**
      * 운영진 임명은 곧 학회원 승인이다 — {@code createAdmin} 의 4개 지점 모두에서 승인 이벤트가 나가야 한다.
      *
-     * <p>기존 {@code SemesterMemberAdminRoleChangedEvent} 와 달리 <b>현재 학기가 아니어도</b> 발행된다: 등급 파생과 달리
-     * LinearSolve 팀 소속은 학기와 무관하기 때문이다(PLAN §3.1).
+     * <p>기존 {@code SemesterMemberAdminRoleChangedEvent} 와 달리 <b>현재 학기가 아니어도</b> 발행된다: 승인 이벤트는 등급이 아니라 승인
+     * 사실을 알리므로 학기 가드를 두지 않는다(SemesterMemberApprovalPublisher 클래스 주석).
      */
     @Nested
     @DisplayName("createAdmin() — 승인 이벤트 발행")
@@ -514,7 +514,7 @@ class AdminMemberServiceTest {
         }
 
         @Test
-        @DisplayName("현재 학기가 아님 + 기존 SemesterMember → 발행 (요구: 임의의 학기)")
+        @DisplayName("현재 학기가 아님 + 기존 SemesterMember → 발행 (학기 가드 없음)")
         void otherSemesterExisting() {
             Semester target = SemesterFixture.closed(2L);
             Member member = MemberFixture.associate(MEMBER_ID);
@@ -526,7 +526,7 @@ class AdminMemberServiceTest {
         }
 
         @Test
-        @DisplayName("현재 학기가 아님 + 신규 생성 → 저장된 엔티티로 발행 (요구: 임의의 학기)")
+        @DisplayName("현재 학기가 아님 + 신규 생성 → 저장된 엔티티로 발행 (학기 가드 없음)")
         void otherSemesterNew() {
             Semester target = SemesterFixture.closed(2L);
             Member member = MemberFixture.associate(MEMBER_ID);

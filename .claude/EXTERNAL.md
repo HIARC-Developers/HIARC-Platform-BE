@@ -14,6 +14,7 @@
 
 **AWS Lambda 연동은 전부 제거됐습니다.** BOJ 스크래핑을 Lambda에 위임하던 경로가 LinearSolve 스코어보드 조회로
 교체되면서 `LambdaService`·`LambdaProperties`·`LambdaClient` 빈·`awssdk:lambda` 의존이 모두 사라졌습니다.
+(그 스코어보드 자동 채점도 #192 에서 지웠습니다 — §4.)
 원래 목적(cold start IP 변동으로 rate limit 우회)이 파트너십으로 소멸했습니다. **S3 계열은 그대로 남습니다.**
 
 **solved.ac 연동도 전부 제거됐습니다.** 소속 확인(`RestTemplate` 직접 호출)은 홍익대 이메일 인증으로 대체됐고,
@@ -53,7 +54,7 @@ aws:
 
 | 옛 Lambda 함수 | 무엇이 대신하나 |
 |---|---|
-| `scraper` — BOJ 그룹 스코어보드 스크래핑 | `LinearSolvePartnerService.fetchScoreboard(assignmentId)` (§6, 과제당 1회) |
+| `scraper` — BOJ 그룹 스코어보드 스크래핑 | 없음. 이를 대신하던 LinearSolve 스코어보드 자동 채점도 #192 에서 지웠습니다 (§4) |
 | `solved-tier` | `LinearSolvePartnerService.fetchTiers(handles)` (§6) |
 | `solved-problem-stats` | `LinearSolvePartnerService.fetchSolvedStats(handles, from, to)` (§6) |
 
@@ -87,9 +88,9 @@ aws:
 
 ## 4. ~~BOJ 스크래핑~~ (제거됨)
 
-`global/boj/` 패키지(`BojService` + DTO 3종)는 삭제됐습니다. 스터디 과제 채점은 LinearSolve 스코어보드
-조회로 옮겨졌습니다 — `StudyAsyncService.fetchAndProcessAssignments`가 과제 2건(필수·선택)의 스코어보드를
-각각 조회합니다 (§6).
+`global/boj/` 패키지(`BojService` + DTO 3종)는 삭제됐습니다. 스터디 과제 채점은 한때 LinearSolve 스코어보드
+조회로 옮겨졌다가 **#192 에서 자동 채점 자체를 지웠습니다.** 지금은 강사가 과제 링크를 받은 그대로 등록하고,
+수강생의 과제 달성은 강사가 수강생 상태 수정 API로 직접 표시합니다. 링크 형식 검증(`BOJ4004`)도 없습니다. 빈 링크만 요청 DTO 의 `@NotBlank` 로 막습니다(`COMMON400`).
 
 `application.yml`의 `boj.username`/`boj.password`(`BOJ_USERNAME`/`BOJ_PASSWORD`) 프로퍼티도 제거했습니다 —
 스크래핑이 Lambda 위임이라 애초에 읽히지 않던 값입니다.
@@ -110,57 +111,25 @@ aws:
 
 서버-투-서버 REST 호출입니다.
 
-**호출자는 다섯입니다** — 레이팅 배치, 스터디 과제 채점, 스터디 프로비저닝, 공지 동기화, 학회원 팀 가입.
-
-`RatingBatchScheduler`가 15분마다 두 메서드를 부릅니다 ([SCHEDULER.md](SCHEDULER.md)):
+**호출자는 레이팅 배치 하나입니다.** `RatingBatchScheduler`가 15분마다 두 메서드를 부릅니다 ([SCHEDULER.md](SCHEDULER.md)):
 
 | 호출 | 목적 | 분할 |
 |---|---|---|
 | `fetchTiers(handles)` | 회원 티어 갱신 | **파사드가 분할하지 않습니다.** 200명 초과 시 `LINEARSOLVE_TOO_MANY_HANDLES` — 도메인이 잘라서 부릅니다 |
 | `fetchSolvedStats(handles, from, to)` | 기간 내 푼 문제 집계 → 점수 | 파사드가 200명씩 자동 분할·병합. 기간은 호출자가 1일 이하로 잘라 줍니다 |
 
-`StudyAsyncService.fetchAndProcessAssignments`가 강사의 채점 요청마다 부릅니다:
-
-| 호출 | 목적 | 비고 |
-|---|---|---|
-| `fetchScoreboard(assignmentId)` | 스터디 과제 채점 | **회차당 2회** — 필수·선택 문제셋이 LinearSolve 에서 과제 2건이다. 과제 ID는 등록 시점에 URL에서 파싱해 `Assignment`에 저장해 둔다 |
-
-`StudyProvisionEventListener`가 스터디 구성 변경 이벤트마다 부릅니다 ([EVENT.md](EVENT.md)):
-
-| 호출 | 목적 | 비고 |
-|---|---|---|
-| `createStudy(request)` | 스터디·조·스터디원 최초 생성 | `external_id`(우리 study id) 기준 **멱등** — 재시도해도 중복 생성되지 않습니다 |
-| `syncStudyMembers(studyId, request)` | 조 편성·명단 갱신 | ⚠️ **full-sync.** 보낸 명단이 최종 상태가 되고 빠진 사람은 스터디에서 **제외**됩니다. 항상 전체 명단을 재구성해 보내야 합니다 (`StudyRosterAssembler`) |
-
-`AnnouncementSyncEventListener`가 공지 변경 이벤트마다 부릅니다:
-
-| 호출 | 목적 | 비고 |
-|---|---|---|
-| `upsertNotice(studyId, externalId, request)` | 스터디 공지 생성·갱신 | `externalId`는 **우리 공지 id**이자 멱등 키 |
-| `deleteNotice(studyId, externalId)` | 공지 회수 | 삭제·비공개 전환·스터디 공지 해제가 모두 여기로 |
-
-`LinearSolveTeamEventListener`가 학회원 승인 이벤트마다 부릅니다 ([EVENT.md](EVENT.md)):
-
-| 호출 | 목적 | 비고 |
-|---|---|---|
-| `joinTeam(sub)` | 승인된 학회원을 HI-ARC 팀에 가입 | 팀은 **파트너 토큰 바인딩**이 정하므로 팀 식별자를 보내지 않습니다. 이미 팀원이면 역할·권한을 건드리지 않고 `created=false` 로 무변경 성공 — **재동기화가 안전**합니다. 식별자는 `sub` 전용이며 `oauthProvider == LINEARSOLVE` 인 회원만 보냅니다(레거시 GOOGLE 회원의 `oauthId` 는 Google sub 라 보내면 엉뚱한 사람이 편입됩니다) |
-
-> **경로의 `studyId`는 우리 id가 아닙니다.** `createStudy` 응답으로 받은 LinearSolve의 `study_id`이며
-> `Study.linearSolveStudyId`에 저장해 둡니다. 공지 경로도 같은 값을 씁니다.
-
-> **공지는 하이아크가 원본입니다.** 단방향 push만 하고 LinearSolve에서 읽어오지 않습니다 — **조회 API가 없습니다.**
-> 따라서 무엇이 올라가 있는지는 `Announcement`의 동기화 상태(`linear_solve_*` 컬럼)가 유일한 근거이고,
-> LinearSolve 화면에서의 수정을 막는 팀 설정 토글이 전제 조건입니다 (`docs/linearsolve-study-sync/OPERATIONS.md`).
-
-**재시도**: 두 리스너 모두 실패 시 예외를 던져 `event_publication` 미완료로 남기고 `EventRetryManager`의 재시도를
-받습니다. 단 재시도해도 결과가 같은 오류(`LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH` 등)는 `LinearSolveRetryPolicy`가
-걸러 내 무한 재제출을 막습니다 — 분류표는 [EVENT.md](EVENT.md) 「핸들러 멱등 규칙」 4번.
+> **걷어낸 연동 (#192).** 스터디 과제 자동 채점(`fetchScoreboard`), 스터디 프로비저닝(`createStudy`·`syncStudyMembers`),
+> 스터디 공지 동기화(`upsertNotice`·`deleteNotice`), 학회원 팀 자동 가입(`joinTeam`)과 그 이벤트 리스너·`@HttpExchange`
+> 인터페이스·DTO를 모두 지웠습니다. 그 기능이 쓰던 컬럼은 additive 규칙에 따라 DB에 남아 있지만 엔티티 매핑에서는
+> 빠졌습니다 — `lecture.required_assignment_id`·`practice_assignment_id`(V11), `study.linear_solve_study_id`·
+> `members_synced_at`(V12), `announcement.linear_solve_*` 4종(V13). 지운 리스너 앞으로 남은 미완료 이벤트 발행은
+> V15 가 완료 처리합니다. 운영 경위는 `docs/linearsolve-*/OPERATIONS.md` 머리말을 보세요.
 
 | 구성요소 | 역할 |
 |---|---|
 | `global/linearsolve/LinearSolvePartnerService` | **도메인이 쓰는 유일한 진입점**. 제약 검증·분할 병합·누락 핸들 처리·응답 스키마 검증 |
-| `global/linearsolve/api/` | `@HttpExchange` 인터페이스 5종 (users · scoreboard · studies · notices · team). 도메인에서 직접 주입하지 마세요 |
-| `global/linearsolve/support/` | `LinearSolveErrorHandler`(오류 변환), `LinearSolveRequestGuard`(사전 검증·청크), `LinearSolveRateLimitLogger`, `LinearSolveJsonMappers`(snake_case), `LinearSolveRetryPolicy`(재시도 가치 판정) |
+| `global/linearsolve/api/` | `@HttpExchange` 인터페이스 `LinearSolveUserApi` 하나 (users). 도메인에서 직접 주입하지 마세요 |
+| `global/linearsolve/support/` | `LinearSolveErrorHandler`(오류 변환), `LinearSolveRequestGuard`(사전 검증·청크), `LinearSolveRateLimitLogger`, `LinearSolveJsonMappers`(snake_case), `LinearSolveHandles`(`[GOOGLE]` 핸들 제외) |
 | `global/config/LinearSolveClientConfig` | `@ImportHttpServices` 그룹 등록 + 토큰 인증 + 컨버터·에러 핸들러 배선 |
 
 ### 인증 — `client_credentials`
@@ -183,7 +152,8 @@ OIDC 로그인과 **별개의 자격증명**입니다 (`LINEARSOLVE_PARTNER_CLIE
   `@HttpExchange` 애너테이션 경로에 슬래시가 빠지지 않았는지 확인하세요
 - `solved-stats`는 **최대 200명/호출 · 기간 최대 1일** (`LinearSolveRequestGuard`가 호출 전에 검증)
 - 요청·응답 JSON은 전부 snake_case — DTO에 `@JsonProperty`를 붙이지 않고 `LinearSolveJsonMappers.snakeCase`가 그룹 단위로 처리합니다
-- **문제 식별자에 `boj_id`가 없습니다.** 매칭은 `id`(UUID) 기준 — BOJ 번호 의존 로직은 이식 불가
+- **문제 식별자에 `boj_id`가 없습니다.** 매칭은 `id`(UUID) 기준 — BOJ 번호 의존 로직은 이식 불가.
+  지금 쓰는 사용자·`solved-stats` 응답에는 문제 단위 데이터가 없어 레이팅 배치는 해당하지 않습니다
 - 오류는 `{"error":{"code","message","detail"}}` → `ErrorStatus.LINEARSOLVE_*` (외부 장애는 502, 사전 검증 실패만 4xx).
   매핑은 **상태 코드가 아니라 봉투의 `code`를 먼저** 봅니다 — 같은 422에 `invalid_range`와 `invalid_request`가 함께 오기
   때문입니다. **4xx인데 본문이 봉투가 아니면**(예: HTML) 요청이 API에 닿지도 못한 것이라
@@ -212,21 +182,18 @@ spring:
 > `GET /users/?handles=`의 응답 형태 **명세 공백은 2026-08-26 dev 실측으로 해소**됐습니다(이슈 #189) —
 > §4.2 solved-stats와 같은 봉투(`users` 핸들 맵 + `missing_handles`)이며, 초기 가정(`{"results": [...]}`)은
 > 틀린 것으로 확인되어 교정했습니다. 명세서에는 아직 예시가 없으므로 LinearSolve에 문서화를 요청해 두세요.
-> `PUT /studies/{id}/members/`의 요청 바디 스키마는 **v0.5.2에서 해소**됐습니다 — `{"groups": []}`로 전원 해제가
-> 명시되어 기존 가정(`SyncStudyMembersRequest(groups)`)이 맞았음이 확인됐습니다.
 
 > 참조 명세는 `docs/LinearSolve-Partner-API-개발명세서-초안-v0.5.2.md` (`/docs`는 gitignore 대상).
-> v0.5.2가 §3.6 **팀 멤버 관리**(`POST`/`DELETE /api/partner/v1/team/members/`, 신규 스코프 `partner.members.write`)를
-> 추가했고, **가입(`POST`)은 연동을 마쳤습니다** — 학회원 승인 이벤트가 `LinearSolveTeamEventListener` 를 거쳐
-> `joinTeam(sub)` 을 부릅니다. **탈퇴·제명용 `DELETE` 는 아직 연동하지 않았습니다**(후속 이슈).
+> 지금 쓰는 경로는 §4.1 · §4.2(사용자 티어·기간별 풀이 통계)뿐입니다. §3 의 스코어보드·스터디·공지·팀 멤버 관리
+> 경로는 연동했다가 #192 에서 지웠습니다.
 >
-> 스코프는 명세서 §2 기준 **4종이 전부**이고 registration scope 목록에 모두 올라가 있습니다 —
-> `partner.users.read` · `partner.scoreboard.read` · `partner.studies.write` · `partner.members.write`.
+> 스코프는 명세서 §2 기준 4종이지만 **registration scope 목록에는 `partner.users.read` 하나만** 올립니다.
+> `partner.scoreboard.read` · `partner.studies.write` · `partner.members.write` 는 #192 에서 쓰는 곳이 사라져 뺐습니다.
+> 부여받은 스코프의 일부만 요청하는 것은 토큰 발급에 문제가 없습니다.
 >
-> ⚠️ 스코프를 늘릴 때는 **LinearSolve 가 우리 `client_id` 에 부여했는지 먼저 확인**하세요. 부여 전에 넣으면
+> ⚠️ 스코프를 **늘릴** 때는 **LinearSolve 가 우리 `client_id` 에 부여했는지 먼저 확인**하세요. 부여 전에 넣으면
 > django-oauth-toolkit 이 토큰 발급 자체를 `invalid_scope` 로 거절해 **파트너 연동 전체가 죽습니다.**
-> `partner.members.write` 는 이 순서 때문에 #173 에서 일부러 비워 뒀고, 그 사이 팀 가입 호출이
-> `403 insufficient_scope` 로 실패했습니다. 부여 확인 후 #174 에서 채웠습니다.
+> 실제로 #173 에서 `partner.members.write` 를 이 순서 때문에 일부러 비워 뒀습니다.
 
 ---
 
@@ -238,6 +205,6 @@ spring:
 
 관련 문서:
 
-- [SCHEDULER.md](SCHEDULER.md) - 파트너 API 호출을 트리거하는 스케줄러·비동기 경로
+- [SCHEDULER.md](SCHEDULER.md) - 파트너 API 를 호출하는 레이팅 배치 스케줄러
 - [INFRASTRUCTURE.md](INFRASTRUCTURE.md) - 환경변수 주입 방식
 - `docs/linearsolve-partner/OPERATIONS.md` - 파트너 시크릿 수령·로테이션 절차 (gitignore 대상, 로컬 전용)

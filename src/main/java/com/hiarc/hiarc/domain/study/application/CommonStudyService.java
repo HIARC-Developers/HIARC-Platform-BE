@@ -23,7 +23,6 @@ import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Lecture;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import com.hiarc.hiarc.domain.study.domain.Study;
-import com.hiarc.hiarc.domain.study.domain.event.StudyProvisionRequestedEvent;
 import com.hiarc.hiarc.domain.study.dto.response.*;
 import com.hiarc.hiarc.domain.study.dto.response.LectureSimpleResponse;
 import com.hiarc.hiarc.global.aws.S3Service;
@@ -34,7 +33,6 @@ import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.*;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -56,7 +54,6 @@ public class CommonStudyService {
     private final AttachmentRepository attachmentRepository;
     private final ImageRepository imageRepository;
     private final S3Service s3Service;
-    private final ApplicationEventPublisher eventPublisher;
 
     // 로그인하지 않은 사용자라면 isEnrolled == null
     // 로그인 한 사용자라면 수강 상태에 따라 isEnrolled 달라짐.
@@ -184,9 +181,6 @@ public class CommonStudyService {
         }
 
         studentRepository.save(Student.createStudent(member, study));
-
-        // 스터디원이 늘었으니 LinearSolve 명단을 다시 보낸다. 비공개 스터디면 리스너가 걸러 낸다(D28).
-        eventPublisher.publishEvent(new StudyProvisionRequestedEvent(studyId));
     }
 
     @Transactional(readOnly = true)
