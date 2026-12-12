@@ -6,11 +6,12 @@
 
 외부 통신은 크게 네 갈래입니다:
 
-1. **OIDC (LinearSolve)** — 로그인. Spring Security OAuth2 Client가 discovery로 endpoint를 해결합니다 ([SECURITY.md](SECURITY.md))
+1. **solved.ac OAuth2** — 로그인(#196). Spring Security OAuth2 Client 가 인가 코드와 토큰 교환을 맡고, 사용자 정보는 아래 7절의
+   `SolvedAcFacade.fetchMe` 로 받습니다. OIDC 가 아니라 discovery 가 없어 엔드포인트를 설정에 직접 적습니다 ([SECURITY.md](SECURITY.md))
 2. **SMTP** — 홍익대 이메일 인증 코드 발송 (`spring-boot-starter-mail`)
 3. **LinearSolve 파트너 API** — 서버-투-서버 REST 호출 (아래 6절)
-4. **solved.ac API v4** — 서버-투-서버 REST 호출 (아래 7절). LinearSolve를 대체하려고 #195 에서 클라이언트만 먼저 만들었고,
-   아직 부르는 도메인 코드가 없습니다. #196 로그인과 #197 레이팅 큐가 붙습니다
+4. **solved.ac API v4** — 서버-투-서버 REST 호출 (아래 7절). 지금은 로그인 직후 `/me` 하나만 부르고, #197 레이팅 큐가
+   `/users/{handle}`·활동 피드를 붙입니다
 
 HTTP 클라이언트는 3·4 두 개뿐입니다.
 
@@ -118,7 +119,8 @@ aws:
 
 서버-투-서버 REST 호출입니다.
 
-**호출자는 레이팅 배치 하나입니다.** `RatingBatchScheduler`가 15분마다 두 메서드를 부릅니다 ([SCHEDULER.md](SCHEDULER.md)):
+**호출자는 레이팅 배치 하나이고, #196 부터 그 배치에 스케줄이 없어 실제로는 부르지 않습니다.** 예전에는 `RatingBatchScheduler`가
+15분마다 두 메서드를 불렀습니다 ([SCHEDULER.md](SCHEDULER.md)). 이 연동 전체는 #197 에서 지웁니다:
 
 | 호출 | 목적 | 분할 |
 |---|---|---|
@@ -141,7 +143,7 @@ aws:
 
 ### 인증 — `client_credentials`
 
-OIDC 로그인과 **별개의 자격증명**입니다 (`LINEARSOLVE_PARTNER_CLIENT_ID/SECRET`). 토큰은 1시간 만료이고 **refresh 토큰이 없어** 만료 시 재발급뿐입니다.
+로그인과는 관계없는 자격증명입니다 (`LINEARSOLVE_PARTNER_CLIENT_ID/SECRET`). 토큰은 1시간 만료이고 **refresh 토큰이 없어** 만료 시 재발급뿐입니다.
 
 재발급은 Spring Security의 `ClientCredentialsOAuth2AuthorizedClientProvider`가 담당합니다. 단 **기본 설정 그대로 쓰면 안 됩니다** — 기본 매니저는 principal을 `SecurityContextHolder`에서 꺼내 토큰을 HTTP 세션에 담기 때문에, 스케줄러에서는 동작하지 않고 요청 스레드에서는 로그인 회원 수만큼 토큰을 발급받습니다. `LinearSolveClientConfig`가 두 가지를 바꿉니다:
 
@@ -205,7 +207,8 @@ spring:
 ## 7. solved.ac API v4 (SolvedAcFacade)
 
 서버-투-서버 REST 호출입니다. 기준은 solved.ac API 한국어 레퍼런스(v4), 호스트는 `https://solved.ac`입니다.
-**아직 부르는 도메인 코드가 없습니다.** #196 이 로그인 직후 `fetchMe`를, #197 레이팅 큐가 `fetchUser`·`fetchActivityFeed`를 부릅니다.
+지금 부르는 곳은 로그인 하나입니다. `SolvedAcOAuth2UserService` 가 토큰 교환 직후 `fetchMe(accessToken)` 로 계정 번호와 핸들을 받습니다.
+#197 레이팅 큐가 `fetchUser`·`fetchActivityFeed`를 붙입니다.
 
 | 구성요소 | 역할 |
 |---|---|

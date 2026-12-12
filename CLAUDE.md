@@ -10,9 +10,11 @@ HIARC-Platform-BE 프로젝트의 Claude Code 가이드입니다.
 
 홍익대학교 컴퓨터공학과 알고리즘 학회 **HI-ARC**의 플랫폼 백엔드 서버입니다.
 
-- **회원/학회원 관리**: LinearSolve OIDC 로그인 + 홍익대 이메일 인증, 학회 가입 신청 및 승인, 학기별 학회원 관리
+- **회원/학회원 관리**: solved.ac OAuth2 로그인 + 홍익대 이메일 인증, 학회 가입 신청 및 승인, 학기별 학회원 관리.
+  회원은 `member_v3` 이고, 전환 전 회원(`member`)은 지난 기록 표시용으로만 읽습니다
 - **스터디**: 스터디 개설/모집, 강의(회차)·과제·출석 관리, 과제 링크 등록과 강사의 수동 완료 체크
-- **레이팅**: LinearSolve 파트너 API 기간 증분 집계(15분 배치)로 점수·티어 추적, 스트릭, 시즌·이벤트 기반 랭킹
+- **레이팅**: 시즌·이벤트 기반 랭킹, 스트릭. 지금은 전환 전 기록(`rating_v2`)을 읽기만 하고 갱신 배치는 멈춰 있습니다.
+  solved.ac 기반 갱신은 #197 에서 붙습니다
 - **공지/수상/일정**: 공지사항, 수상 기록, 학회 일정 관리
 - **리크루팅**: 학기별 모집 공고 및 지원 흐름
 
@@ -23,7 +25,7 @@ HIARC-Platform-BE 프로젝트의 Claude Code 가이드입니다.
 - Flyway (스키마 마이그레이션 — dev/prod 모두 `ddl-auto: validate`, [db/migration/README.md](./src/main/resources/db/migration/README.md))
 - Spring Modulith 2.0 (이벤트 레지스트리 전용 — 크로스 도메인 쓰기 전파, [EVENT.md](./.claude/EVENT.md))
 - Redis (Refresh Token · 이메일 인증 코드 저장, 둘 다 TTL 기반)
-- Spring Security 7 + **LinearSolve OIDC** 로그인(PKCE S256 · discovery) + JWT (쿠키 기반, jjwt 0.13 + gson)
+- Spring Security 7 + **solved.ac OAuth2** 로그인(인가 코드 + PKCE S256, OIDC 아님) + JWT (쿠키 기반, jjwt 0.13 + gson)
 - spring-boot-starter-mail (홍익대 이메일 인증 코드 발송, SMTP 동기 발송)
 - AWS SDK v2: **S3 전용** (presigned URL). Lambda 연동은 전면 회수됐다
 - **RestClient + HTTP Interface**(`@HttpExchange` · `@ImportHttpServices`, `spring-boot-restclient`) —
@@ -119,7 +121,7 @@ fix/120-rating-count-query
 
 | 문서 | 설명 |
 |------|------|
-| [SCHEDULER.md](./.claude/SCHEDULER.md) | 스케줄러 (레이팅 15분 배치, 학기 롤오버), 비동기 처리 |
+| [SCHEDULER.md](./.claude/SCHEDULER.md) | 스케줄러 (학기 롤오버, 멈춰 둔 구 레이팅 배치), 비동기 처리 |
 | [EXTERNAL.md](./.claude/EXTERNAL.md) | 외부 연동 (LinearSolve 파트너 API, solved.ac API v4, AWS S3) |
 | [LOGGING.md](./.claude/LOGGING.md) | 로깅 체계 (프로필별 레벨, 요청 로깅, 레벨 규율), CloudWatch Logs 연동 |
 

@@ -34,11 +34,14 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
 |---|---|---|---|---|
 | `SemesterClosedEvent` | `semesterId` | `SemesterRolloverScheduler` (서비스 publishEvent) | 당장 없음 — 확장점. 리스너가 없으면 레지스트리에 행도 남지 않는다 | n/a |
 | `SemesterStartedEvent` | `semesterId` | `SemesterRolloverScheduler` (서비스 publishEvent) | `member/application/handler/SemesterEventHandler` | 전량 재계산 — 재실행 안전 |
-| `SemesterMemberStatusChangedEvent` | `semesterMemberId, memberId, status` | `SemesterMember.updateApplicationStatus` (registerEvent + 호출부 명시적 save)<br>`AdminStudyService.createStudy` (서비스 publishEvent — 스터디장 자동 승급) | `SemesterEventHandler` | `role = f(adminRole, status)` 순수 파생 — 재실행 안전 |
-| `SemesterMemberAdminRoleChangedEvent` | `semesterMemberId, memberId` | `AdminMemberService.createAdmin/updateAdmin/deleteAdmin` (서비스 publishEvent) | `SemesterEventHandler` | 동일 순수 파생 + 직책 복사 — 재실행 안전 |
-| `SemesterMemberApprovedEvent` | `semesterMemberId, memberId` | `SemesterMemberApprovalPublisher.publishIfApproved` 를 통해<br>`AdminRecruitmentService.updateRecruitingMember`, `AdminMemberService.createAdmin`, `AdminStudyService.createStudy`, `AuthService.signup` (서비스 publishEvent) | 지금은 없음 — 리스너가 없으면 `event_publication` 행도 남지 않는다. 레이팅 우선 갱신(#197)이 받을 예정 | 받는 쪽 핸들러가 현재 DB 상태를 다시 읽어 판정한다 |
+| `SemesterMemberStatusChangedEvent` | `semesterMemberV3Id, memberV3Id, status` | `SemesterMemberV3.updateApplicationStatus` (registerEvent + 호출부 명시적 save)<br>`AdminStudyService.createStudy` (서비스 publishEvent — 스터디장 자동 승급) | `SemesterEventHandler` | `role = f(adminRole, status)` 순수 파생 — 재실행 안전 |
+| `SemesterMemberAdminRoleChangedEvent` | `semesterMemberV3Id, memberV3Id` | `AdminMemberService.createAdmin/updateAdmin/deleteAdmin` (서비스 publishEvent) | `SemesterEventHandler` | 동일 순수 파생 + 직책 복사 — 재실행 안전 |
+| `SemesterMemberApprovedEvent` | `semesterMemberV3Id, memberV3Id` | `SemesterMemberApprovalPublisher.publishIfApproved` 를 통해<br>`AdminRecruitmentService.updateRecruitingMember`, `AdminMemberService.createAdmin`, `AdminStudyService.createStudy`, `AuthService.signup` (서비스 publishEvent) | 지금은 없음 — 리스너가 없으면 `event_publication` 행도 남지 않는다. 레이팅 우선 갱신(#197)이 받을 예정 | 받는 쪽 핸들러가 현재 DB 상태를 다시 읽어 판정한다 |
 
 - 이벤트 record 위치: `domain/<ctx>/domain/event/`, 네이밍: `[엔티티][과거형동사]Event`.
+- **#196 신원 전환.** 학기 회원 이벤트 세 종류의 번호는 `semester_member_v3`·`member_v3` 번호이고 필드 이름도
+  `semesterMemberV3Id`·`memberV3Id` 로 바꿨다. 전환 전에 기록된 미완료 발행은 구 번호를 담고 있어(필드 이름이 달라 역직렬화하면 null,
+  같아도 `semester_member_v3` 번호가 1부터라 구 번호와 겹친다) V21 이 완료 처리한다. 레코드 이름은 그대로라 `event_type` 은 바뀌지 않는다.
 - **페이로드는 ID만** 담는다(엔티티 금지). 길이 제약이 근거는 아니다 — `event_publication.serialized_event`는
   **TEXT**다(V3 `:27-29`가 varchar(255)에서 넓혔다). ID-only는 **컨벤션**으로 지킨다: 페이로드에 상태를 실으면
   리스너가 낡은 스냅샷으로 동작해 재시도 멱등성이 깨진다.
@@ -67,7 +70,7 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
 ### 1. 엔티티 `registerEvent()` + 명시적 save (단일 엔티티 상태 전이)
 
 ```java
-// SemesterMember.java — BaseEntity(AbstractAggregateRoot) 상속 전제
+// SemesterMemberV3.java — BaseEntity(AbstractAggregateRoot) 상속 전제
 public void updateApplicationStatus(ApplicationStatus applicationStatus) {
     updateApplicationStatusOnly(applicationStatus);
     registerEvent(new SemesterMemberStatusChangedEvent(this.id, this.member.getId(), applicationStatus));
@@ -102,8 +105,8 @@ eventPublisher.publishEvent(new SemesterClosedEvent(current.getId()));
 
 ### 현재 학기 가드 (SemesterMember 계열 이벤트 공통 규칙)
 
-**회원 등급은 "현재 학기의 `SemesterMember` 기록"에서만 파생된다.** 따라서 `SemesterMember` 상태를 바꾸더라도
-그 학기가 현재 학기가 아니면 이벤트를 발행하지 않는다 — 과거/미래 학기 기록으로 `Member`를 오염시키지 않기 위함이다.
+**회원 등급은 "현재 학기의 `SemesterMemberV3` 기록"에서만 파생된다.** 따라서 `SemesterMemberV3` 상태를 바꾸더라도
+그 학기가 현재 학기가 아니면 이벤트를 발행하지 않는다 — 과거/미래 학기 기록으로 `MemberV3`를 오염시키지 않기 위함이다.
 
 | 발행자 | 가드 |
 |---|---|
@@ -120,7 +123,7 @@ eventPublisher.publishEvent(new SemesterClosedEvent(current.getId()));
 > **예외 — `SemesterMemberApprovedEvent` 에는 이 가드를 두지 않는다.** 가드의 근거는 "회원 등급이 현재 학기 기록에서만
 > 파생되어야 한다"이지, 학기 밖 상태 변화를 숨기라는 뜻이 아니다. 이 이벤트는 등급이 아니라 **승인 사실 자체**를 알린다.
 > 가드를 얹으면 과거·미래 학기 승인이 통째로 누락되고, 반대로 기존 `SemesterMemberStatusChangedEvent` 의 가드를 풀면
-> 과거 학기 기록으로 `Member.memberRole` 이 오염된다. 그래서 **이벤트를 분리**했고, 발행 판정은
+> 과거 학기 기록으로 `MemberV3.memberRole` 이 오염된다. 그래서 **이벤트를 분리**했고, 발행 판정은
 > `SemesterMemberApprovalPublisher` 한 곳에만 둔다(발행 지점이 4개 서비스 7곳, 승인 경로로는 11가지라 판단이 흩어지면 되돌려진다).
 >
 > 처음 소비자였던 LinearSolve 팀 자동 가입은 #192 에서 지웠다. 지금은 받는 쪽이 없지만 발행은 그대로 두고,
@@ -274,7 +277,7 @@ Modulith의 `ApplicationModules.verify()`는 순환을 허용하지 않으므로
   (예: `CommonStudyService`의 `AnnouncementRepository` — 조회 조합 전용).
 - **쓰기는 이벤트**: 다른 모듈의 상태를 바꿔야 하면 이벤트를 발행하고 그 모듈의 핸들러가 처리한다.
   다른 애그리거트를 엔티티 내부에서 직접 변이하지 않는다(M3-B2에서 절단된 패턴).
-- **크로스 컨텍스트 JPA 연관은 단방향이면 허용** (예: `Announcement`→`Study`, `SemesterMember`→`Member`).
+- **크로스 컨텍스트 JPA 연관은 단방향이면 허용** (예: `Announcement`→`Study`, `SemesterMemberV3`→`MemberV3`).
 
 ### 허용 의존 방향 (주요 쌍)
 
@@ -283,16 +286,16 @@ Modulith의 `ApplicationModules.verify()`는 순환을 허용하지 않으므로
 | announcement → study | 읽기(권한 검사·조회) + 쓰기(**`LectureCommandService` 위임만**) | 공지가 스터디에 종속되는 도메인 관계. 이슈 4에서 `LectureRepository` 직접 주입을 제거해 쓰기 경로를 서비스 하나로 좁혔다 |
 | study → announcement | **읽기만** (공지 목록·상세 조합) | 쓰기는 M5에서 announcement로 이관 완료 |
 | member ← semester | 이벤트 (Semester*Event 3종) | 등급 파생은 member 모듈 핸들러가 소유 |
-| member → semester | `SemesterMember` 직접 쓰기 + semester 컨텍스트 이벤트 **발행** | `AdminMemberService`가 학기별 운영진 직책을 기록하고, `Member` 반영은 이벤트로 위임 |
-| study → semester | `SemesterMember` 생성 + 이벤트 **발행** | 스터디장 자동 승급 (`AdminStudyService`) |
+| member → semester | `SemesterMemberV3` 직접 쓰기 + semester 컨텍스트 이벤트 **발행** | `AdminMemberService`가 학기별 운영진 직책을 기록하고, `MemberV3` 반영은 이벤트로 위임 |
+| study → semester | `SemesterMemberV3` 생성 + 이벤트 **발행** | 스터디장 자동 승급 (`AdminStudyService`) |
 | rating ↔ member | 엔티티 연관 + 읽기 | FK→ID 전환 전 잔여 순환 — 신규 쓰기 결합 추가 금지 |
 
-> member/study 모듈이 semester 컨텍스트의 이벤트 record를 발행하는 것은, 이미 그 모듈들이 `SemesterMember`를
-> 직접 쓰고 있기 때문이다(발행자 = 사실을 만든 주체). `Member` 등급 쓰기는 **반드시** member 모듈 핸들러가 소유한다.
+> member/study 모듈이 semester 컨텍스트의 이벤트 record를 발행하는 것은, 이미 그 모듈들이 `SemesterMemberV3`를
+> 직접 쓰고 있기 때문이다(발행자 = 사실을 만든 주체). `MemberV3` 등급 쓰기는 **반드시** member 모듈 핸들러가 소유한다.
 
 ### 선택 과제 (기록)
 
-- `Member`/`Study`의 BaseEntity 상속(D3에서 범위 제외) — 두 엔티티에서 `registerEvent`가 필요해지면
+- `MemberV3`/`Study`의 BaseEntity 상속(D3에서 범위 제외) — 두 엔티티에서 `registerEvent`가 필요해지면
   감사 4컬럼 additive 추가와 함께 수행한다(DDL 형태는 위 「운영 반영 가이드」의 2번 항목 참조).
 
 ---

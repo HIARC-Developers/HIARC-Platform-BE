@@ -14,8 +14,12 @@
 
 `domain/rating/application/RatingBatchScheduler.java` — LinearSolve 파트너 API에서 **기간 증분**을 당겨와 학회원 레이팅을 갱신합니다. 배치 API가 한 번에 200명을 처리하므로 큐가 필요 없습니다.
 
+> **#196 부터 스케줄이 걸려 있지 않습니다.** 회원 신원이 `member_v3` 로 옮겨 가면서 구 `rating_v2` 는 지난 기록 표시용 읽기 전용이 되었고,
+> 15분 갱신과 06:00 초기화 둘 다 `@Scheduled` 를 뗐습니다. 클래스와 아래 설명은 solved.ac 기반 레이팅으로 바꾸는 #197 이 지울 때까지
+> 남겨 둡니다. 다시 `@Scheduled` 를 붙이지 마세요 — `RatingBatchSchedulerTest` 가 리플렉션으로 막습니다.
+
 ```
-[15분마다]  refreshRatings()
+[예전 15분마다]  refreshRatings()
             ├─ refreshTiers()   GET /users?handles=      (핸들 200명씩 분할)
             │                   → RatingV2.tier 갱신 (division 은 시즌 중 동결 — 아래)
             └─ refreshScores()  POST /users/solved-stats (커서가 같은 회원끼리 그룹)
@@ -24,10 +28,10 @@
 
 | 메서드 | 트리거 | 동작 |
 |--------|--------|------|
-| `refreshRatings()` | cron `0 0/15 * * * *` | 배치 단일 진입점. 티어 → 점수 순서로 호출 |
+| `refreshRatings()` | 없음 (예전 cron `0 0/15 * * * *`) | 배치 단일 진입점. 티어 → 점수 순서로 호출 |
 | `refreshTiers()` | (위에서 호출) | 티어 배치 조회 후 `RatingV2ScoreService.updateTier` |
 | `refreshScores()` | (위에서 호출) | 커서 그룹별 구간 조회 후 `RatingV2ScoreService.applySolvedStats` |
-| `resetDailyStatus()` | cron `0 0 6 * * *` | 일일 점수·스트릭 초기화 — JPQL 벌크 연산 (`RatingV2Repository.resetAllDailyScoreAndStreak`) |
+| `resetDailyStatus()` | 없음 (예전 cron `0 0 6 * * *`) | 일일 점수·스트릭 초기화 — JPQL 벌크 연산 (`RatingV2Repository.resetAllDailyScoreAndStreak`) |
 
 ### 디비전 동결 (시즌 중)
 
@@ -70,9 +74,9 @@ from = max( 커서 ?? 학기시작,  학기시작,  to - 7일 )
 
 스케줄 메서드는 `@Transactional`이 **아닙니다**. 외부 호출이 트랜잭션 안에 있으면 네트워크 지연만큼 DB 커넥션을 붙잡습니다. 반영은 `RatingV2ScoreService`의 메서드 단위 트랜잭션에서 일어나며, 그래서 한 회원의 실패가 나머지를 말아먹지 않습니다.
 
-### `resetDailyStatus`는 존치
+### `resetDailyStatus`는 #196 까지 존치
 
-06:00 크론은 외부 API와 무관하게 `dailyScore`와 `Streak` 4개 컬럼만 SET하는 순수 내부 작업입니다. 제거 대상이었던 것은 티어·문제 수 큐 2종뿐입니다.
+#196 에서 스케줄을 뗐습니다(위 안내). 아래는 그 전까지의 설명입니다. 06:00 크론은 외부 API와 무관하게 `dailyScore`와 `Streak` 4개 컬럼만 SET하는 순수 내부 작업입니다. 제거 대상이었던 것은 티어·문제 수 큐 2종뿐입니다.
 
 대상은 `rating_v2`입니다. 구 `rating` 테이블은 아카이브라 더 이상 갱신하지 않습니다.
 
@@ -90,9 +94,9 @@ from = max( 커서 ?? 학기시작,  학기시작,  to - 7일 )
 
 1. **학기 상태 전환**: 현재 학기 `close()` → `SemesterClosedEvent` 발행 → 다음 학기가 없으면 `Semester.createNextSemester()`로 생성 → PREPARING이면 `start()` → `SemesterStartedEvent` 발행
 2. **등급 재계산 (비동기)**: `member/application/handler/SemesterEventHandler`가 `SemesterStartedEvent`를 수신해
-   전원 강등(공식 계정 `hiarc.official@gmail.com` 제외) 후 새 학기 `SemesterMember` 기준으로 재승격 — 전량 재계산이라 재실행 멱등
+   전원 강등(공식 계정 제외 — `hiarc.official-account.solvedac-user-id` 의 solved.ac 계정 번호로 판정) 후 새 학기 `SemesterMemberV3` 기준으로 재승격 — 전량 재계산이라 재실행 멱등
 
-즉, **회원의 현재 역할은 "현재 학기의 SemesterMember 기록"에서 파생**됩니다. 구 경로의 예외 삼킴은 제거되어 실패 시 학기 전환 트랜잭션이 전체 롤백되고, 이벤트 처리 실패는 `EventRetryManager`가 재제출합니다. 수동 트리거는 `POST /admin/members/update-regular-to-associate`(URL 유지)로 가능하며 등급 반영은 수 초 지연될 수 있습니다.
+즉, **회원의 현재 역할은 "현재 학기의 SemesterMemberV3 기록"에서 파생**됩니다. 구 경로의 예외 삼킴은 제거되어 실패 시 학기 전환 트랜잭션이 전체 롤백되고, 이벤트 처리 실패는 `EventRetryManager`가 재제출합니다. 수동 트리거는 `POST /admin/members/update-regular-to-associate`(URL 유지)로 가능하며 등급 반영은 수 초 지연될 수 있습니다.
 
 ## 이벤트 재시도 (EventRetryManager)
 
