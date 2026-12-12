@@ -22,7 +22,7 @@ public record SignupRequest(
         @NotNull(message = "학년은 필수 항목입니다.") Grade grade,
         @NotNull(message = "재학 상태는 필수 항목입니다.") AbsenceStatus absenceStatus,
 
-        // linearSolveHandle 은 더 이상 사용자 입력이 아니다 — OIDC 로그인 시점에 provider 의 handle 클레임으로 확정된다.
+        // 핸들은 더 이상 사용자 입력이 아니다 — OIDC 로그인 시점에 provider 의 handle 클레임으로 확정된다.
 
         // 설문조사 형식으로 변경된 필드들
         @NotNull(message = "프로그래밍 언어 선택은 필수 항목입니다.") List<String> languages, // 첫번째 문항: List<String> (기타 옵션 포함)

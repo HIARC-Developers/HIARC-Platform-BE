@@ -72,8 +72,8 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
             builder.and(member.name.containsIgnoreCase(request.name()));
         }
 
-        if (StringUtils.hasText(request.linearSolveHandle())) {
-            builder.and(member.linearSolveHandle.containsIgnoreCase(request.linearSolveHandle()));
+        if (StringUtils.hasText(request.handle())) {
+            builder.and(member.linearSolveHandle.containsIgnoreCase(request.handle()));
         }
 
         if (request.semesterId() != null) {
@@ -118,7 +118,7 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
         return new MemberSearchResponse(
                 result.memberId(),
                 result.name(),
-                result.linearSolveHandle(),
+                result.handle(),
                 result.studentId(),
                 result.phoneAddress(),
                 studies,
@@ -128,10 +128,5 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
 
     // 중간 결과를 위한 DTO
     public record SemesterMemberSearchResult(
-            Long memberId,
-            String name,
-            String linearSolveHandle,
-            String studentId,
-            String phoneAddress,
-            MemberRole memberRole) {}
+            Long memberId, String name, String handle, String studentId, String phoneAddress, MemberRole memberRole) {}
 }

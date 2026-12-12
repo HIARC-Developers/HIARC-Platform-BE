@@ -25,7 +25,7 @@ public class AdminAwardService {
     @Transactional(readOnly = true)
     public void validateHandle(HandleValidationRequest request) {
         memberRepository
-                .findByLinearSolveHandleIgnoreCase(request.linearSolveHandle())
+                .findByLinearSolveHandleIgnoreCase(request.handle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 

@@ -123,7 +123,7 @@ public class InstructorStudyController {
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PostMapping("/group/validate-student")
     public ResponseEntity<Void> validateStudent(
-            @PathVariable Long studyId, @RequestBody HandleValidationRequest request) {
+            @PathVariable Long studyId, @RequestBody @Valid HandleValidationRequest request) {
         instructorStudyService.validateStudentHandle(studyId, request);
         return ResponseEntity.ok().build();
     }

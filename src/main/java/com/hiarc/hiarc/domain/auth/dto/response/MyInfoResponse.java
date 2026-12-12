@@ -14,7 +14,7 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
  */
 public record MyInfoResponse(
         Long memberId,
-        String linearSolveHandle,
+        String handle,
         MemberRole memberRole,
         AdminRole adminRole,
         boolean needEmailVerification,

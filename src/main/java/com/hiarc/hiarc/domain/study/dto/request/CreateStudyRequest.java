@@ -8,7 +8,7 @@ import java.util.List;
 
 public record CreateStudyRequest(
         @NotNull String name,
-        @NotNull String linearSolveHandle,
+        @NotNull String handle,
         @NotNull Boolean isGroupStudy,
         @NotNull Long semesterId,
         @NotNull LocalDate startDate,

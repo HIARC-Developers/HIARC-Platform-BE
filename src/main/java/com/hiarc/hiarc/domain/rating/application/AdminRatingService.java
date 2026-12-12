@@ -24,15 +24,15 @@ public class AdminRatingService {
     private final RatingV2Repository ratingV2Repository;
 
     @Transactional(readOnly = true)
-    public MemberRatingInfoResponse getMemberRating(Long memberId, String linearSolveHandle) {
+    public MemberRatingInfoResponse getMemberRating(Long memberId, String handle) {
         Member member;
         if (memberId != null) {
             member = memberRepository
                     .findById(memberId)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        } else if (linearSolveHandle != null) {
+        } else if (handle != null) {
             member = memberRepository
-                    .findByLinearSolveHandleIgnoreCase(linearSolveHandle)
+                    .findByLinearSolveHandleIgnoreCase(handle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         } else {
             throw new GeneralException(ErrorStatus.BAD_REQUEST);

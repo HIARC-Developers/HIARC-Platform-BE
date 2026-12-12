@@ -137,7 +137,7 @@ class AdminStudyServiceTest {
         }
 
         @Test
-        @DisplayName("강사(linearSolveHandle)가 없으면 MEMBER_NOT_FOUND")
+        @DisplayName("강사(handle)가 없으면 MEMBER_NOT_FOUND")
         void instructorNotFound() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester()));
             when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.empty());

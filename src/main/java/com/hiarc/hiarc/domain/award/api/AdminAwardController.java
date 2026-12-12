@@ -29,7 +29,7 @@ public class AdminAwardController {
 
     @Operation(summary = "핸들명 검증", description = "조회한 멤버가 서비스 회원이 아니라면 예외가 발생합니다.")
     @PostMapping("/validate-handle")
-    public ResponseEntity<Void> validateHandle(@RequestBody HandleValidationRequest request) {
+    public ResponseEntity<Void> validateHandle(@RequestBody @Valid HandleValidationRequest request) {
         adminAwardService.validateHandle(request);
         return ResponseEntity.ok().build();
     }

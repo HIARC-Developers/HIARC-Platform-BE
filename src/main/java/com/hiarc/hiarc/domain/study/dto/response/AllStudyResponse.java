@@ -12,7 +12,7 @@ public record AllStudyResponse(
         ActiveStatus studyStatus,
         Long instructorId,
         String instructorName,
-        String instructorLinearSolveHandle) {
+        String instructorHandle) {
 
     public static AllStudyResponse from(Study study) {
         return new AllStudyResponse(

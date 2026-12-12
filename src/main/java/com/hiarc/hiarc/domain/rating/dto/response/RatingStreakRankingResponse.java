@@ -6,13 +6,13 @@ import com.hiarc.hiarc.domain.rating.dto.RatingStreakRankingDto;
 import com.hiarc.hiarc.domain.rating.dto.StreakInfoDto;
 
 public record RatingStreakRankingResponse(
-        Long memberId, String name, String linearSolveHandle, Integer tier, Division division, StreakInfoDto streak) {
+        Long memberId, String name, String handle, Integer tier, Division division, StreakInfoDto streak) {
 
     public static RatingStreakRankingResponse of(RatingStreakRankingDto dto, Season season) {
         return new RatingStreakRankingResponse(
                 dto.memberId(),
                 dto.name(),
-                dto.linearSolveHandle(),
+                dto.handle(),
                 dto.tier().getLevel(),
                 dto.division(),
                 StreakInfoDto.of(dto.streak(), season));
