@@ -20,13 +20,13 @@ spring:
             # 명세서 §2.1 의 예시가 client_id/client_secret 을 폼 바디로 보낸다.
             client-authentication-method: client_secret_post
             authorization-grant-type: client_credentials
-            # 레이팅 배치가 쓰는 사용자 조회만 요청한다. 과제 채점·스터디·공지·팀 연동을 지우면서
+            # 남은 파사드(fetchTiers·fetchSolvedStats)가 쓰는 사용자 조회만 요청한다. 과제 채점·스터디·공지·팀 연동을 지우면서
             # scoreboard.read · studies.write · members.write 는 요청하지 않는다(#192).
             scope:
               - partner.users.read
         provider:
           # 파트너 registration 이 토큰 엔드포인트를 discovery 로 찾는 데 쓴다. LinearSolve 로그인은 #196 에서
-          # solved.ac 로 바뀌었지만 파트너 API 는 #197 이 레이팅을 옮길 때까지 남는다.
+          # solved.ac 로 바뀌었다. 레이팅도 #197 부터 solved.ac 를 읽지만, 파트너 API 는 롤백에 대비해 LinearSolve 잔여 제거(#198)까지 남는다.
           # issuer 는 루트가 아니라 https://<host>/api/o 다.
           linearsolve:
             issuer-uri: ${LINEARSOLVE_OIDC_ISSUER_URI:}

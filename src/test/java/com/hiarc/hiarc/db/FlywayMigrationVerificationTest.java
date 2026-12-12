@@ -128,8 +128,7 @@ class FlywayMigrationVerificationTest {
          * 는 {@code fixedDelay} 라 컨텍스트가 뜨자마자 돈다. 이 하니스는 H2 가 아니라 <b>실데이터가 든 dev 사본</b>에 붙으므로 그대로 두면
          * 검증 도중 실제 쓰기가 섞일 수 있다. 목으로 갈아끼워 아무 일도 하지 않게 만든다.
          *
-         * <p>{@code RatingBatchScheduler} 는 #196 부터 스케줄이 없지만, 다시 걸리면 <b>LinearSolve 실호출</b>이 섞이므로 #197 이 지울
-         * 때까지 여기서도 막아 둔다.
+         * <p>{@code RatingBatchScheduler} 의 06:00 초기화도 실데이터에 쓰므로 막아 둔다.
          */
         @MockitoBean
         private RatingBatchScheduler ratingBatchScheduler;
