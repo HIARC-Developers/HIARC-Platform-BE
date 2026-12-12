@@ -1,6 +1,7 @@
 package com.hiarc.hiarc.domain.study.dto.response;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
+import com.hiarc.hiarc.domain.member.domain.MemberDisplay;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.study.domain.Study;
 
@@ -15,14 +16,15 @@ public record AllStudyResponse(
         String instructorHandle) {
 
     public static AllStudyResponse from(Study study) {
+        MemberDisplay instructor = study.displayInstructor();
         return new AllStudyResponse(
                 study.getId(),
                 study.getName(),
                 study.getSemester().getSemesterYear(),
                 study.getSemester().getSemesterType(),
                 study.getStudyStatus(),
-                study.getInstructor().getId(),
-                study.getInstructor().getName(),
-                study.getInstructor().getHandle());
+                instructor.memberId(),
+                instructor.name(),
+                instructor.handle());
     }
 }

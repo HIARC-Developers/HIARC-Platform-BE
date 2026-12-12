@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.member.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -16,6 +17,7 @@ import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.member.dto.request.AdminCreateRequest;
 import com.hiarc.hiarc.domain.member.dto.request.AdminDeleteRequest;
 import com.hiarc.hiarc.domain.member.dto.request.AdminUpdateRequest;
+import com.hiarc.hiarc.domain.member.dto.response.InstructorListResponse;
 import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
@@ -25,10 +27,14 @@ import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberAdminRoleChangedEvent;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
+import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
+import com.hiarc.hiarc.support.fixture.LegacyFixture;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.SemesterFixture;
+import com.hiarc.hiarc.support.fixture.StudyFixture;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -438,6 +444,33 @@ class AdminMemberServiceTest {
 
             assertThat(adminSemesterMember.getAdminRole()).isEqualTo(AdminRole.NONE);
             verify(eventPublisher, never()).publishEvent(any(Object.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("getInstructorList() — 전환 전 강사")
+    class GetInstructorList {
+
+        @Test
+        @DisplayName("전환 전 스터디는 구 강사 이름·핸들로 보여 주고 회원 번호는 null 이다")
+        void legacyInstructorWithoutId() {
+            Study current = StudyFixture.withInstructor(MemberFixture.regular(1_000_001L, "tourist"));
+            ReflectionTestUtils.setField(current, "id", 1L);
+            Study old = StudyFixture.withInstructor(null);
+            ReflectionTestUtils.setField(old, "id", 2L);
+            ReflectionTestUtils.setField(
+                    old, "legacyInstructor", LegacyFixture.member(10L, "구강사", "old_handle", MemberRole.REGULAR));
+            Study orphan = StudyFixture.withInstructor(null);
+            ReflectionTestUtils.setField(orphan, "id", 3L);
+            when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
+            when(studyRepository.findBySemester(semester)).thenReturn(List.of(current, old, orphan));
+
+            List<InstructorListResponse> result = adminMemberService.getInstructorList(SEMESTER_ID);
+
+            assertThat(result)
+                    .extracting(InstructorListResponse::studyId, InstructorListResponse::memberId)
+                    .containsExactly(tuple(1L, 1_000_001L), tuple(2L, null));
+            assertThat(result.get(1).handle()).isEqualTo("old_handle");
         }
     }
 

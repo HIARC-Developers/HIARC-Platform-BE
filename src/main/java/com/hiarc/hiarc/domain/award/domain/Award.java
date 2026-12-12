@@ -1,6 +1,8 @@
 package com.hiarc.hiarc.domain.award.domain;
 
 import com.hiarc.hiarc.domain.common.BaseEntity;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
+import com.hiarc.hiarc.domain.member.domain.MemberDisplay;
 import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import jakarta.persistence.*;
 import java.time.LocalDate;
@@ -41,6 +43,11 @@ public class Award extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "member_v3_id")
     private MemberV3 member;
+
+    /** 전환 전 수상자(구 회원). 표시에만 쓰고 이 엔티티로는 쓰지 않는다. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "member_id", insertable = false, updatable = false)
+    private LegacyMember legacyMember;
 
     @Builder(access = AccessLevel.PRIVATE)
     private Award(
@@ -84,6 +91,11 @@ public class Award extends BaseEntity {
                 .isOfficial(false)
                 .member(member)
                 .build();
+    }
+
+    /** 화면에 보여 줄 수상자. 새 회원이 없으면 전환 전 수상자를 쓰고, 그때 회원 번호는 비운다. */
+    public MemberDisplay displayMember() {
+        return MemberDisplay.of(member, legacyMember);
     }
 
     /** 이 회원의 수상인가. 회원 번호로 비교한다. 전환 전 수상은 {@code member} 가 비어 있어 누구의 것도 아니다. */

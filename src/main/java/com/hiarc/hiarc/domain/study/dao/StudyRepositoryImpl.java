@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.study.dao;
 
+import static com.hiarc.hiarc.domain.member.domain.QLegacyMember.legacyMember;
 import static com.hiarc.hiarc.domain.member.domain.QMemberV3.memberV3;
 import static com.hiarc.hiarc.domain.semester.domain.QSemester.semester;
 import static com.hiarc.hiarc.domain.study.domain.QStudy.study;
@@ -21,6 +22,8 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
 
     private final JPAQueryFactory queryFactory;
 
+    // 강사는 두 참조를 모두 LEFT JOIN 한다. 전환 전 스터디는 새 강사가 없어 inner join 이면 목록에서 빠진다.
+
     @Override
     public Page<AllStudyResponse> findAllWithInstructor(Long semesterId, String studyName, Pageable pageable) {
         // 전체 데이터를 가져와서 정렬 후 페이지네이션 적용
@@ -28,7 +31,10 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                 .select(study)
                 .from(study)
                 .join(study.semester, semester)
-                .join(study.instructor, memberV3)
+                .leftJoin(study.instructor, memberV3)
+                .fetchJoin()
+                .leftJoin(study.legacyInstructor, legacyMember)
+                .fetchJoin()
                 .where(semesterIdEq(semesterId), studyNameContains(studyName), study.isPublic.isTrue())
                 .orderBy(semester.semesterYear.desc(), semester.semesterType.desc())
                 .fetch();
@@ -62,7 +68,10 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                 .select(study)
                 .from(study)
                 .join(study.semester, semester)
-                .join(study.instructor, memberV3)
+                .leftJoin(study.instructor, memberV3)
+                .fetchJoin()
+                .leftJoin(study.legacyInstructor, legacyMember)
+                .fetchJoin()
                 .where(semesterIdEq(semesterId))
                 .orderBy(semester.semesterYear.desc(), semester.semesterType.desc())
                 .fetch();

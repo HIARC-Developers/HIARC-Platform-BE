@@ -1,5 +1,7 @@
 package com.hiarc.hiarc.domain.study.domain;
 
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
+import com.hiarc.hiarc.domain.member.domain.MemberDisplay;
 import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.study.domain.vo.WeeklyStatus;
 import jakarta.persistence.*;
@@ -28,6 +30,11 @@ public class Student {
     @JoinColumn(name = "member_v3_id")
     private MemberV3 member;
 
+    /** 전환 전 수강생(구 회원). 표시에만 쓰고 이 엔티티로는 쓰지 않는다. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "member_id", insertable = false, updatable = false)
+    private LegacyMember legacyMember;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "study_id")
     private Study study;
@@ -35,6 +42,11 @@ public class Student {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "study_group_id")
     private StudyGroup studyGroup;
+
+    /** 화면에 보여 줄 수강생. 새 회원이 없으면 전환 전 수강생을 쓰고, 그때 회원 번호는 비운다. */
+    public MemberDisplay displayMember() {
+        return MemberDisplay.of(member, legacyMember);
+    }
 
     public void checkAttendance(Integer round, Boolean isPresent) {
         updateAttendanceStatus(round, isPresent);

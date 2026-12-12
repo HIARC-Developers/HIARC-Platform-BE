@@ -3,6 +3,7 @@ package com.hiarc.hiarc.domain.study.dao;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
 import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
@@ -10,6 +11,8 @@ import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.domain.StudyRecruitment;
 import com.hiarc.hiarc.domain.study.dto.response.AllStudyResponse;
 import com.hiarc.hiarc.global.config.QueryDslConfig;
+import com.hiarc.hiarc.support.EntityPersister;
+import com.hiarc.hiarc.support.fixture.LegacyFixture;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +29,8 @@ import org.springframework.data.domain.PageRequest;
 /**
  * {@link StudyRepositoryImpl} QueryDSL 통합 테스트.
  *
- * <p>동적 조건(semesterId·studyName null 분기)과 isPublic 필터, 페이지네이션을 H2 로 검증한다.
+ * <p>동적 조건(semesterId·studyName null 분기)과 isPublic 필터, 페이지네이션을 H2 로 검증한다. 전환 전 스터디(구 강사만 있는 행)가 목록 본문에서
+ * 빠지지 않는지도 본다. total 은 강사를 조인하지 않는 count 쿼리에서 오므로 본문을 따로 확인해야 한다.
  */
 @DataJpaTest
 @Import(QueryDslConfig.class)
@@ -143,6 +147,52 @@ class StudyRepositoryImplTest {
 
             assertThat(page.getContent()).hasSize(2);
             assertThat(page.getTotalElements()).isEqualTo(3);
+        }
+    }
+
+    @Nested
+    @DisplayName("전환 전 강사 스터디")
+    class LegacyInstructor {
+
+        private Semester seed() {
+            Semester semester = persistSemester(2025);
+            persistStudy("새스터디", semester, true);
+            Study old = persistStudy("지난스터디", semester, true);
+            LegacyMember legacy = em.persistAndFlush(LegacyFixture.member("구강사"));
+            EntityPersister.rewindToLegacy(
+                    em, "study", "study_id", old.getId(), "instructor_v3_id", "instructor_id", legacy);
+            return semester;
+        }
+
+        @Test
+        @DisplayName("공개 목록 본문에 구 강사 스터디가 남고, 강사 번호는 null 이다")
+        void publicListKeepsLegacy() {
+            Semester semester = seed();
+
+            Page<AllStudyResponse> page =
+                    studyRepository.findAllWithInstructor(semester.getId(), null, PageRequest.of(0, 10));
+
+            assertThat(page.getContent()).hasSize(2);
+            AllStudyResponse old = page.getContent().stream()
+                    .filter(r -> r.studyName().equals("지난스터디"))
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(old.instructorId()).isNull();
+            assertThat(old.instructorName()).isEqualTo("구강사");
+            assertThat(old.instructorHandle()).isEqualTo("구강사_handle");
+        }
+
+        @Test
+        @DisplayName("관리자 목록 본문에도 구 강사 스터디가 남는다")
+        void adminListKeepsLegacy() {
+            Semester semester = seed();
+
+            Page<AllStudyResponse> page =
+                    studyRepository.findAllWithInstructor(semester.getId(), PageRequest.of(0, 10));
+
+            assertThat(page.getContent())
+                    .extracting(AllStudyResponse::studyName)
+                    .containsExactlyInAnyOrder("새스터디", "지난스터디");
         }
     }
 

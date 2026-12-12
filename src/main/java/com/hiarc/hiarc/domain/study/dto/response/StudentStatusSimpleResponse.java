@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.study.dto.response;
 
+import com.hiarc.hiarc.domain.member.domain.MemberDisplay;
 import com.hiarc.hiarc.domain.study.domain.Student;
 import java.util.List;
 
@@ -14,10 +15,11 @@ public record StudentStatusSimpleResponse(
 
     public static StudentStatusSimpleResponse of(
             Student student, Integer totalRounds, List<RoundStatusDto> roundStatuses) {
+        MemberDisplay member = student.displayMember();
         return new StudentStatusSimpleResponse(
-                student.getMember().getId(),
-                student.getMember().getName(),
-                student.getMember().getHandle(),
+                member.memberId(),
+                member.name(),
+                member.handle(),
                 student.getAttendance().getActiveCount(),
                 student.getAssignment().getActiveCount(),
                 roundStatuses,

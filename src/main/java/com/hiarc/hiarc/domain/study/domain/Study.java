@@ -2,6 +2,8 @@ package com.hiarc.hiarc.domain.study.domain;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
+import com.hiarc.hiarc.domain.member.domain.MemberDisplay;
 import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.domain.vo.ScheduledDay;
@@ -32,6 +34,11 @@ public class Study {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "instructor_v3_id")
     private MemberV3 instructor;
+
+    /** 전환 전 강사(구 회원). 표시에만 쓰고 이 엔티티로는 쓰지 않는다. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "instructor_id", insertable = false, updatable = false)
+    private LegacyMember legacyInstructor;
 
     private Boolean isGroupStudy;
 
@@ -163,6 +170,11 @@ public class Study {
             return true;
         }
         return instructor.getId() != null && instructor.getId().equals(member.getId());
+    }
+
+    /** 화면에 보여 줄 강사. 새 회원이 없으면 전환 전 강사를 쓰고, 그때 회원 번호는 비운다. */
+    public MemberDisplay displayInstructor() {
+        return MemberDisplay.of(instructor, legacyInstructor);
     }
 
     public boolean isGroupStudy() {

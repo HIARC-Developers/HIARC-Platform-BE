@@ -35,6 +35,38 @@ public final class EntityPersister {
         return em.persistAndFlush(LegacyFixture.member(name));
     }
 
+    /**
+     * 콘텐츠 행을 전환 전 상태로 돌린다. 새 회원 참조 컬럼을 비우고 구 회원 참조 컬럼을 채운다.
+     *
+     * <p>구 참조는 엔티티에서 {@code insertable = false, updatable = false} 라 JPA 로는 쓸 수 없어 SQL 로 바꾼다. 바꾼 뒤 영속성
+     * 컨텍스트를 비우므로, 호출 전에 쥐고 있던 엔티티는 다시 읽어야 한다.
+     *
+     * @param table 콘텐츠 테이블(예: {@code student})
+     * @param idColumn 그 테이블의 PK 컬럼
+     * @param v3Column 새 회원 참조 컬럼(예: {@code member_v3_id})
+     * @param legacyColumn 구 회원 참조 컬럼(예: {@code member_id})
+     */
+    public static void rewindToLegacy(
+            TestEntityManager em,
+            String table,
+            String idColumn,
+            Long id,
+            String v3Column,
+            String legacyColumn,
+            LegacyMember legacyMember) {
+        em.flush();
+        int updated = em.getEntityManager()
+                .createNativeQuery("UPDATE " + table + " SET " + v3Column + " = NULL, " + legacyColumn
+                        + " = :legacy WHERE " + idColumn + " = :id")
+                .setParameter("legacy", legacyMember.getId())
+                .setParameter("id", id)
+                .executeUpdate();
+        if (updated != 1) {
+            throw new IllegalStateException(table + "." + idColumn + "=" + id + " 행이 없다");
+        }
+        em.clear();
+    }
+
     public static Semester semester(TestEntityManager em, int year) {
         return em.persistAndFlush(Semester.createSemester(year, SemesterType.FIRST));
     }

@@ -2,6 +2,7 @@ package com.hiarc.hiarc.domain.study.application;
 
 import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberDisplay;
 import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
@@ -167,7 +168,8 @@ public class InstructorStudyService {
 
         return students.stream()
                 .map(student -> {
-                    MemberV3 member = student.getMember();
+                    // 전환 전 수강생은 구 회원 정보로 내보낸다.
+                    MemberDisplay member = student.displayMember();
 
                     // 3. getStatusAsMap에 조회해둔 전체 회차 목록(allRounds)을 전달합니다.
                     Map<Integer, Boolean> attendanceMap = student.getAttendance() != null
@@ -186,12 +188,12 @@ public class InstructorStudyService {
                             : 0;
 
                     return new StudyMemberDto(
-                            member.getName(),
-                            member.getHandle(),
-                            member.getStudentId(),
-                            member.getPhoneAddress(),
-                            member.getEmail(),
-                            member.getDepartment(),
+                            member.name(),
+                            member.handle(),
+                            member.studentId(),
+                            member.phoneAddress(),
+                            member.email(),
+                            member.department(),
                             attendanceMap,
                             attendanceCount,
                             assignmentMap,

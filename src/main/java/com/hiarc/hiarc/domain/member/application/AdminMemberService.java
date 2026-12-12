@@ -5,6 +5,7 @@ import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberDisplay;
 import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.member.dto.request.AdminCreateRequest;
 import com.hiarc.hiarc.domain.member.dto.request.AdminDeleteRequest;
@@ -233,14 +234,18 @@ public class AdminMemberService {
     public List<InstructorListResponse> getInstructorList(Long semesterId) {
         Semester semester = getSemester(semesterId);
 
+        // 전환 전 스터디는 구 강사로 보여 주고 회원 번호는 비운다.
         return studyRepository.findBySemester(semester).stream()
-                .filter(study -> study.getInstructor() != null)
-                .map(study -> new InstructorListResponse(
-                        study.getInstructor().getId(),
-                        study.getInstructor().getName(),
-                        study.getInstructor().getHandle(),
-                        study.getId(),
-                        study.getName()))
+                .filter(study -> study.getInstructor() != null || study.getLegacyInstructor() != null)
+                .map(study -> {
+                    MemberDisplay instructor = study.displayInstructor();
+                    return new InstructorListResponse(
+                            instructor.memberId(),
+                            instructor.name(),
+                            instructor.handle(),
+                            study.getId(),
+                            study.getName());
+                })
                 .distinct()
                 .toList();
     }

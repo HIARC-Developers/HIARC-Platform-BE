@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.study.dao;
 
+import static com.hiarc.hiarc.domain.member.domain.QLegacyMember.legacyMember;
 import static com.hiarc.hiarc.domain.member.domain.QMemberV3.memberV3;
 import static com.hiarc.hiarc.domain.study.domain.QStudent.student;
 
@@ -15,13 +16,16 @@ public class StudentRepositoryImpl implements StudentRepositoryCustom {
 
     @Override
     public List<Student> findStudyMembersWithDetails(Long studyId) {
-        // 2. select 절에서 엔티티 자체를 조회
+        // 전환 전 수강생(구 회원만 있는 행)도 명단에 남도록 두 회원 참조를 모두 LEFT JOIN 한다.
         return queryFactory
                 .select(student)
                 .from(student)
-                .join(student.member, memberV3)
-                .fetchJoin() // N+1 문제 방지를 위해 fetchJoin 사용
+                .leftJoin(student.member, memberV3)
+                .fetchJoin()
+                .leftJoin(student.legacyMember, legacyMember)
+                .fetchJoin()
                 .where(student.study.id.eq(studyId))
+                .orderBy(memberV3.name.coalesce(legacyMember.name).asc(), student.id.asc())
                 .fetch();
     }
 }
