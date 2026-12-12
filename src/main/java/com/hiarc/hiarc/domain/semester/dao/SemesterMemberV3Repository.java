@@ -1,5 +1,6 @@
 package com.hiarc.hiarc.domain.semester.dao;
 
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
@@ -20,6 +21,10 @@ public interface SemesterMemberV3Repository
     Page<SemesterMemberV3> findBySemesterOrderById(Semester semester, Pageable pageable);
 
     Optional<SemesterMemberV3> findBySemesterAndMember(Semester semester, MemberV3 member);
+
+    /** 학기의 승인 학회원. 레이팅이 시즌·이벤트를 열 때 학회원별 점수 행을 만드는 데 쓴다. */
+    List<SemesterMemberV3> findBySemesterAndApplicationStatusOrderById(
+            Semester semester, ApplicationStatus applicationStatus);
 
     // 특정 학기에서 AdminRole != NONE인 SemesterMemberV3 조회
     @Query("SELECT sm FROM SemesterMemberV3 sm WHERE sm.semester = :semester AND sm.adminRole != 'NONE'")

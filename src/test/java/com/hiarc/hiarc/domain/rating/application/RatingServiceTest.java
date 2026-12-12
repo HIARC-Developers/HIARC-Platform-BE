@@ -9,9 +9,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.rating.dao.EventScoreV2Repository;
-import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
-import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
+import com.hiarc.hiarc.domain.rating.dao.EventScoreV3Repository;
+import com.hiarc.hiarc.domain.rating.dao.RatingV3Repository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV3Repository;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingDivisionRankingResponse;
@@ -50,13 +50,13 @@ class RatingServiceTest {
     private SemesterQueryService semesterQueryService;
 
     @Mock
-    private RatingV2Repository ratingV2Repository;
+    private RatingV3Repository ratingV3Repository;
 
     @Mock
-    private EventScoreV2Repository eventScoreV2Repository;
+    private EventScoreV3Repository eventScoreV3Repository;
 
     @Mock
-    private SeasonScoreV2Repository seasonScoreV2Repository;
+    private SeasonScoreV3Repository seasonScoreV3Repository;
 
     @InjectMocks
     private RatingService ratingService;
@@ -167,15 +167,15 @@ class RatingServiceTest {
         @DisplayName("이벤트·시즌이 없으면 학기 기준 랭킹 조회로 위임한다")
         void delegatesToSemesterRanking() {
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
-            when(ratingV2Repository.findAllBySemesterAndDivision(any(), any())).thenReturn(List.of());
+            when(ratingV3Repository.findAllBySemesterAndDivision(any(), any())).thenReturn(List.of());
             when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
             when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.empty());
-            when(ratingV2Repository.findDivisionRankingBySemester(any(), any())).thenReturn(List.of());
+            when(ratingV3Repository.findDivisionRankingBySemester(any(), any())).thenReturn(List.of());
 
             RatingDivisionRankingResponse response = ratingService.getDivisionRanking(1);
 
             assertThat(response.streakRatio()).isZero();
-            verify(ratingV2Repository).findDivisionRankingBySemester(any(), any());
+            verify(ratingV3Repository).findDivisionRankingBySemester(any(), any());
         }
 
         @Test
@@ -183,15 +183,15 @@ class RatingServiceTest {
         void delegatesToSeasonRanking() {
             Season season = season();
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
-            when(ratingV2Repository.findAllBySemesterAndDivision(any(), any())).thenReturn(List.of());
+            when(ratingV3Repository.findAllBySemesterAndDivision(any(), any())).thenReturn(List.of());
             when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.of(season));
             when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
-            when(seasonScoreV2Repository.findDivisionRankingBySeason(any(), any()))
+            when(seasonScoreV3Repository.findDivisionRankingBySeason(any(), any()))
                     .thenReturn(List.of());
 
             ratingService.getDivisionRanking(1);
 
-            verify(seasonScoreV2Repository).findDivisionRankingBySeason(any(), eq(season));
+            verify(seasonScoreV3Repository).findDivisionRankingBySeason(any(), eq(season));
         }
 
         @Test
@@ -200,30 +200,30 @@ class RatingServiceTest {
             Season progressSeason = season();
             Event event = event(season()); // 이벤트에 걸린 시즌이 다른 인스턴스여도 진행 중인 시즌을 쓴다
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
-            when(ratingV2Repository.findAllBySemesterAndDivision(any(), any())).thenReturn(List.of());
+            when(ratingV3Repository.findAllBySemesterAndDivision(any(), any())).thenReturn(List.of());
             when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.of(progressSeason));
             when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.of(event));
-            when(eventScoreV2Repository.findDivisionRankingBySeasonAndEvent(any(), any(), any()))
+            when(eventScoreV3Repository.findDivisionRankingBySeasonAndEvent(any(), any(), any()))
                     .thenReturn(List.of());
 
             ratingService.getDivisionRanking(1);
 
-            verify(eventScoreV2Repository).findDivisionRankingBySeasonAndEvent(any(), eq(progressSeason), eq(event));
+            verify(eventScoreV3Repository).findDivisionRankingBySeasonAndEvent(any(), eq(progressSeason), eq(event));
         }
 
         @Test
         @DisplayName("이벤트만 있고 시즌이 없으면 학기 랭킹으로 위임한다 — 시즌 밖 이벤트는 무시한다")
         void ignoresEventWithoutSeason() {
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
-            when(ratingV2Repository.findAllBySemesterAndDivision(any(), any())).thenReturn(List.of());
+            when(ratingV3Repository.findAllBySemesterAndDivision(any(), any())).thenReturn(List.of());
             when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.empty());
             when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.of(event(season())));
-            when(ratingV2Repository.findDivisionRankingBySemester(any(), any())).thenReturn(List.of());
+            when(ratingV3Repository.findDivisionRankingBySemester(any(), any())).thenReturn(List.of());
 
             ratingService.getDivisionRanking(1);
 
-            verify(ratingV2Repository).findDivisionRankingBySemester(any(), any());
-            verify(eventScoreV2Repository, never()).findDivisionRankingBySeasonAndEvent(any(), any(), any());
+            verify(ratingV3Repository).findDivisionRankingBySemester(any(), any());
+            verify(eventScoreV3Repository, never()).findDivisionRankingBySeasonAndEvent(any(), any(), any());
         }
     }
 
@@ -237,14 +237,14 @@ class RatingServiceTest {
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
             when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.empty());
             when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
-            when(ratingV2Repository.findDivisionRankingBySemester(any(), any(), any()))
+            when(ratingV3Repository.findDivisionRankingBySemester(any(), any(), any()))
                     .thenReturn(Page.empty());
-            when(ratingV2Repository.findStreakRankingBySemester(any(), any(), any()))
+            when(ratingV3Repository.findStreakRankingBySemester(any(), any(), any()))
                     .thenReturn(Page.empty());
 
             ratingService.getRatingOverview();
 
-            verify(ratingV2Repository, times(3)).findDivisionRankingBySemester(any(), eq(semester), any());
+            verify(ratingV3Repository, times(3)).findDivisionRankingBySemester(any(), eq(semester), any());
         }
 
         @Test
@@ -254,15 +254,15 @@ class RatingServiceTest {
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
             when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.of(season));
             when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
-            when(seasonScoreV2Repository.findDivisionRankingBySeason(any(), any(), any()))
+            when(seasonScoreV3Repository.findDivisionRankingBySeason(any(), any(), any()))
                     .thenReturn(Page.empty());
-            when(ratingV2Repository.findStreakRankingBySemester(any(), any(), any()))
+            when(ratingV3Repository.findStreakRankingBySemester(any(), any(), any()))
                     .thenReturn(Page.empty());
 
             ratingService.getRatingOverview();
 
-            verify(seasonScoreV2Repository, times(3)).findDivisionRankingBySeason(any(), eq(season), any());
-            verify(ratingV2Repository, never()).findDivisionRankingBySemester(any(), any(), any());
+            verify(seasonScoreV3Repository, times(3)).findDivisionRankingBySeason(any(), eq(season), any());
+            verify(ratingV3Repository, never()).findDivisionRankingBySemester(any(), any(), any());
         }
 
         @Test
@@ -273,17 +273,17 @@ class RatingServiceTest {
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
             when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.of(progressSeason));
             when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.of(event));
-            when(eventScoreV2Repository.findDivisionRankingBySeasonAndEvent(any(), any(), any(), any()))
+            when(eventScoreV3Repository.findDivisionRankingBySeasonAndEvent(any(), any(), any(), any()))
                     .thenReturn(Page.empty());
-            when(eventScoreV2Repository.findRankingByEvent(any(), any(), any())).thenReturn(Page.empty());
-            when(ratingV2Repository.findStreakRankingBySemester(any(), any(), any()))
+            when(eventScoreV3Repository.findRankingByEvent(any(), any(), any())).thenReturn(Page.empty());
+            when(ratingV3Repository.findStreakRankingBySemester(any(), any(), any()))
                     .thenReturn(Page.empty());
 
             ratingService.getRatingOverview();
 
-            verify(eventScoreV2Repository, times(3))
+            verify(eventScoreV3Repository, times(3))
                     .findDivisionRankingBySeasonAndEvent(any(), eq(progressSeason), eq(event), any());
-            verify(eventScoreV2Repository).findRankingByEvent(eq(progressSeason), eq(event), any());
+            verify(eventScoreV3Repository).findRankingByEvent(eq(progressSeason), eq(event), any());
         }
     }
 }

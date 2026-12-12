@@ -8,8 +8,8 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-/** 구 {@link EventScoreRepositoryCustom} 의 v2 대응물. 메서드 시그니처와 응답 형태는 동일하다. */
-public interface EventScoreV2RepositoryCustom {
+/** 이벤트 랭킹. 메서드 시그니처와 응답 형태는 구 {@code EventScoreV2RepositoryCustom} 과 같다. */
+public interface EventScoreV3RepositoryCustom {
 
     Page<RatingScoreRankingResponse> findRankingByEvent(Season season, Event event, Pageable pageable);
 

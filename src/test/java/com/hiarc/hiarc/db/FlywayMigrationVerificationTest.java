@@ -192,8 +192,8 @@ class FlywayMigrationVerificationTest {
 
         // ── V16~V20 (#194) — 두 시나리오 공통 ─────────────────────────────────────────────
         //
-        // member_v3·semester_member_v3 는 #196 부터 엔티티가 있어 컨텍스트 기동(ddl-auto: validate)이 매핑을 검증한다.
-        // 나머지 V3 테이블은 #197 이 엔티티를 붙이므로, 무엇이 만들어졌는지를 여기서 직접 본다.
+        // V3 테이블 여섯 개 모두 엔티티가 있어 컨텍스트 기동(ddl-auto: validate)이 매핑을 검증한다.
+        // 여기서는 마이그레이션이 무엇을 만들었는지(빈 테이블, 제약)를 직접 본다.
 
         private static final List<String> V3_TABLES = List.of(
                 "member_v3",

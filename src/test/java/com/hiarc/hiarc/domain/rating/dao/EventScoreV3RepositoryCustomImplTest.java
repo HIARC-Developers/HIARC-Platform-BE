@@ -2,17 +2,16 @@ package com.hiarc.hiarc.domain.rating.dao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hiarc.hiarc.domain.member.domain.LegacyMember;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Event;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
-import com.hiarc.hiarc.domain.semester.domain.LegacySemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.global.config.QueryDslConfig;
 import com.hiarc.hiarc.support.EntityPersister;
-import com.hiarc.hiarc.support.fixture.LegacyFixture;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,9 +24,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
 /**
- * {@link EventScoreV2RepositoryCustomImpl} 이벤트 랭킹 QueryDSL 통합 테스트.
- *
- * <p>구 {@link EventScoreRepositoryCustomImplTest} 와 같은 시나리오를 v2 그래프로 다시 세운다.
+ * {@link EventScoreV3RepositoryCustomImpl} 이벤트 랭킹 QueryDSL 통합 테스트.
  *
  * <p>{@link #divisionRankingOrdersBySeasonScore()} 가 이 클래스의 핵심이다 — 구현의 <b>정렬 키 비대칭</b>(이벤트 랭킹은
  * 이벤트 점수, 디비전 랭킹은 시즌 점수)을 두 정렬이 <b>어긋나는 데이터</b>로 못박는다. 정렬 키가 같은 데이터로는 이 성질이 드러나지 않는다.
@@ -35,17 +32,17 @@ import org.springframework.data.domain.PageRequest;
 @DataJpaTest
 @Import(QueryDslConfig.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-class EventScoreV2RepositoryCustomImplTest {
+class EventScoreV3RepositoryCustomImplTest {
 
     @Autowired
     private TestEntityManager em;
 
     @Autowired
-    private EventScoreV2Repository eventScoreV2Repository;
+    private EventScoreV3Repository eventScoreV3Repository;
 
-    private LegacySemesterMember approvedWithRating(Semester semester, String name, Tier tier) {
-        LegacyMember member = EntityPersister.member(em, name, tier, 0);
-        EntityPersister.ratingV2(em, member, tier, 100);
+    private SemesterMemberV3 approvedWithRating(Semester semester, String name, Tier tier) {
+        MemberV3 member = EntityPersister.member(em, name, tier, 0);
+        EntityPersister.ratingV3(em, member, tier, 100);
         return EntityPersister.approvedSemesterMember(em, semester, member);
     }
 
@@ -58,9 +55,9 @@ class EventScoreV2RepositoryCustomImplTest {
             Division division,
             int seasonScore,
             int eventScore) {
-        LegacySemesterMember sm = approvedWithRating(semester, name, divisionTier(division));
-        EntityPersister.seasonScoreV2(em, season, sm, division, seasonScore);
-        EntityPersister.eventScoreV2(em, event, sm, eventScore);
+        SemesterMemberV3 sm = approvedWithRating(semester, name, divisionTier(division));
+        EntityPersister.seasonScoreV3(em, season, sm, division, seasonScore);
+        EntityPersister.eventScoreV3(em, event, sm, eventScore);
     }
 
     private static Tier divisionTier(Division division) {
@@ -81,7 +78,7 @@ class EventScoreV2RepositoryCustomImplTest {
         scored(semester, season, event, "이벤트낮음", Division.DIV_2, 99, 10);
         em.clear();
 
-        List<RatingScoreRankingResponse> ranking = eventScoreV2Repository.findRankingByEvent(season, event);
+        List<RatingScoreRankingResponse> ranking = eventScoreV3Repository.findRankingByEvent(season, event);
 
         assertThat(ranking).extracting(RatingScoreRankingResponse::name).containsExactly("이벤트높음", "이벤트낮음");
     }
@@ -98,10 +95,10 @@ class EventScoreV2RepositoryCustomImplTest {
         em.clear();
 
         List<RatingScoreRankingResponse> ranking =
-                eventScoreV2Repository.findDivisionRankingBySeasonAndEvent(Division.DIV_2, season, event);
+                eventScoreV3Repository.findDivisionRankingBySeasonAndEvent(Division.DIV_2, season, event);
 
         assertThat(ranking)
-                .as("이벤트 점수가 아니라 시즌 점수로 정렬한다(구 EventScoreRepositoryCustomImpl:147). 의도인지는 미확인이며 전환 범위 밖이다")
+                .as("이벤트 점수가 아니라 시즌 점수로 정렬한다. v2 동작 그대로이며 의도인지는 확인되지 않았다")
                 .extracting(RatingScoreRankingResponse::name)
                 .containsExactly("시즌높음", "시즌낮음");
     }
@@ -116,7 +113,7 @@ class EventScoreV2RepositoryCustomImplTest {
         scored(semester, season, event, "플래티넘", Division.DIV_1, 30, 30);
         em.clear();
 
-        assertThat(eventScoreV2Repository.findDivisionRankingBySeasonAndEvent(Division.DIV_2, season, event))
+        assertThat(eventScoreV3Repository.findDivisionRankingBySeasonAndEvent(Division.DIV_2, season, event))
                 .extracting(RatingScoreRankingResponse::name)
                 .containsExactly("골드");
     }
@@ -127,11 +124,11 @@ class EventScoreV2RepositoryCustomImplTest {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
         Event event = EntityPersister.event(em, season);
-        LegacySemesterMember onlyEvent = approvedWithRating(semester, "이벤트만", Tier.GOLD_5);
-        EntityPersister.eventScoreV2(em, event, onlyEvent, 50);
+        SemesterMemberV3 onlyEvent = approvedWithRating(semester, "이벤트만", Tier.GOLD_5);
+        EntityPersister.eventScoreV3(em, event, onlyEvent, 50);
         em.clear();
 
-        assertThat(eventScoreV2Repository.findRankingByEvent(season, event)).isEmpty();
+        assertThat(eventScoreV3Repository.findRankingByEvent(season, event)).isEmpty();
     }
 
     @Test
@@ -140,14 +137,14 @@ class EventScoreV2RepositoryCustomImplTest {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
         Event event = EntityPersister.event(em, season);
-        LegacyMember member = EntityPersister.member(em, "미승인", Tier.GOLD_5, 0);
-        EntityPersister.ratingV2(em, member, Tier.GOLD_5, 100);
-        LegacySemesterMember pending = em.persistAndFlush(LegacyFixture.pendingSemesterMember(semester, member));
-        EntityPersister.seasonScoreV2(em, season, pending, Division.DIV_2, 10);
-        EntityPersister.eventScoreV2(em, event, pending, 10);
+        MemberV3 member = EntityPersister.member(em, "미승인", Tier.GOLD_5, 0);
+        EntityPersister.ratingV3(em, member, Tier.GOLD_5, 100);
+        SemesterMemberV3 pending = em.persistAndFlush(SemesterMemberV3.createPendingSemesterMember(semester, member));
+        EntityPersister.seasonScoreV3(em, season, pending, Division.DIV_2, 10);
+        EntityPersister.eventScoreV3(em, event, pending, 10);
         em.clear();
 
-        assertThat(eventScoreV2Repository.findRankingByEvent(season, event)).isEmpty();
+        assertThat(eventScoreV3Repository.findRankingByEvent(season, event)).isEmpty();
     }
 
     @Test
@@ -157,12 +154,12 @@ class EventScoreV2RepositoryCustomImplTest {
         Season season = EntityPersister.season(em, semester);
         Event target = EntityPersister.event(em, season);
         Event other = EntityPersister.event(em, season);
-        LegacySemesterMember sm = approvedWithRating(semester, "회원", Tier.GOLD_5);
-        EntityPersister.seasonScoreV2(em, season, sm, Division.DIV_2, 10);
-        EntityPersister.eventScoreV2(em, other, sm, 50);
+        SemesterMemberV3 sm = approvedWithRating(semester, "회원", Tier.GOLD_5);
+        EntityPersister.seasonScoreV3(em, season, sm, Division.DIV_2, 10);
+        EntityPersister.eventScoreV3(em, other, sm, 50);
         em.clear();
 
-        assertThat(eventScoreV2Repository.findRankingByEvent(season, target)).isEmpty();
+        assertThat(eventScoreV3Repository.findRankingByEvent(season, target)).isEmpty();
     }
 
     @Test
@@ -177,7 +174,7 @@ class EventScoreV2RepositoryCustomImplTest {
         em.clear();
 
         Page<RatingScoreRankingResponse> page =
-                eventScoreV2Repository.findRankingByEvent(season, event, PageRequest.of(0, 2));
+                eventScoreV3Repository.findRankingByEvent(season, event, PageRequest.of(0, 2));
 
         assertThat(page.getTotalElements()).isEqualTo(3);
         assertThat(page.getContent())
@@ -196,7 +193,7 @@ class EventScoreV2RepositoryCustomImplTest {
         }
         em.clear();
 
-        Page<RatingScoreRankingResponse> page = eventScoreV2Repository.findDivisionRankingBySeasonAndEvent(
+        Page<RatingScoreRankingResponse> page = eventScoreV3Repository.findDivisionRankingBySeasonAndEvent(
                 Division.DIV_2, season, event, PageRequest.of(0, 2));
 
         assertThat(page.getTotalElements()).isEqualTo(3);
@@ -215,7 +212,7 @@ class EventScoreV2RepositoryCustomImplTest {
         em.clear();
 
         RatingScoreRankingResponse response =
-                eventScoreV2Repository.findRankingByEvent(season, event).getFirst();
+                eventScoreV3Repository.findRankingByEvent(season, event).getFirst();
 
         assertThat(response.currentSeasonScore()).isEqualTo(33);
         assertThat(response.currentEventScore()).isEqualTo(77);

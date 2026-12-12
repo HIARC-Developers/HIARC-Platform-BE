@@ -1,16 +1,19 @@
 package com.hiarc.hiarc.domain.rating.application;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
+import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
-import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
+import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV3Repository;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Season;
+import com.hiarc.hiarc.domain.rating.domain.SeasonScoreV3;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonCreateRequest;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonUpdateRequest;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingSeasonSimpleResponse;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -30,7 +33,8 @@ public class AdminRatingSeasonService {
     private final SemesterRepository semesterRepository;
     private final SeasonRepository seasonRepository;
     private final EventRepository eventRepository;
-    private final SeasonScoreV2Repository seasonScoreV2Repository;
+    private final SemesterMemberV3Repository semesterMemberV3Repository;
+    private final SeasonScoreV3Repository seasonScoreV3Repository;
     private final SemesterQueryService semesterQueryService;
 
     @Transactional
@@ -51,9 +55,21 @@ public class AdminRatingSeasonService {
 
         Season season =
                 Season.createSeason(request.description(), request.seasonStartAt(), request.seasonEndAt(), semester);
-        // 학회원별 시즌 점수 행은 만들지 않는다. season_score_v2 는 구 학회원에 묶여 있어 #196 이후 쓰지 않고,
-        // 새 학회원의 시즌 점수는 #197 이 새 레이팅과 함께 만든다.
         seasonRepository.save(season);
+
+        // 학기 승인 학회원 전원의 시즌 점수 행을 시즌과 같은 트랜잭션에서 만든다. 학기 명단은 semester 모듈 것이지만
+        // 레이팅이 직접 읽는다(쓰지 않는다). 갱신 큐도 진행 중인 시즌의 행이 없으면 만들지만, 시즌과 행이 함께 커밋되므로
+        // 큐가 시즌을 보는 순간에는 행이 이미 있어 두 경로가 같은 행을 만들지 않는다.
+        //
+        // division 은 비워 둔다. 그 회원의 다음 갱신이 방금 관측한 티어로 정한다. 여기서 지금 티어를 박으면 관측 전
+        // UNRATED 로 굳을 수 있다.
+        List<SeasonScoreV3> seasonScores =
+                semesterMemberV3Repository
+                        .findBySemesterAndApplicationStatusOrderById(semester, ApplicationStatus.APPROVED)
+                        .stream()
+                        .map(semesterMember -> SeasonScoreV3.createFor(season, semesterMember))
+                        .toList();
+        seasonScoreV3Repository.saveAll(seasonScores);
     }
 
     @Transactional
@@ -119,7 +135,7 @@ public class AdminRatingSeasonService {
 
         Division div = Optional.ofNullable(division).map(Division::getDivision).orElse(null);
 
-        return seasonScoreV2Repository.findDivisionRankingBySeason(div, season);
+        return seasonScoreV3Repository.findDivisionRankingBySeason(div, season);
     }
 
     private void validateSeasonRange(LocalDateTime seasonStartAt, LocalDateTime seasonEndAt, Semester semester) {
