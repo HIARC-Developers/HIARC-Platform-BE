@@ -5,6 +5,7 @@ import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Event;
+import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.response.*;
@@ -62,7 +63,7 @@ public class RatingService {
         int streakRatio = ratings.isEmpty()
                 ? 0
                 : (int) (ratings.stream()
-                                .filter(rating -> rating.getStreak().isSolvedToday())
+                                .filter(rating -> rating.getStreak().isSolvedOn(Rating.currentServiceDate()))
                                 .count()
                         * 100
                         / ratings.size());

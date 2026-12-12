@@ -28,6 +28,7 @@ import jakarta.persistence.PersistenceContext;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
 
 /**
  * {@link RatingBatchScheduler#refreshTiers()} 통합 테스트.
@@ -510,5 +512,12 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
         scheduler.refreshRatings();
 
         verify(linearSolvePartnerService).fetchSolvedStats(anyList(), any(), any());
+    }
+
+    @Test
+    @DisplayName("#196 부터 구 레이팅 배치는 스케줄로 돌지 않는다 (구 테이블에 쓰지 않음)")
+    void noScheduledEntryPoints() {
+        assertThat(Arrays.stream(RatingBatchScheduler.class.getDeclaredMethods()))
+                .noneMatch(method -> method.isAnnotationPresent(Scheduled.class));
     }
 }

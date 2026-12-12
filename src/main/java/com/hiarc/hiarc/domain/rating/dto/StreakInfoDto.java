@@ -17,6 +17,8 @@ public record StreakInfoDto(
 
     public static StreakInfoDto of(Streak streak, Season season) {
         LocalDate currentServiceDate = Rating.currentServiceDate();
+        // 스트릭 데이터의 첫 글자는 기준일이다. 06:00 초기화가 멈춘 뒤(#196)에도 날짜가 하루씩 밀리지 않도록 오늘이 아니라 기준일에서 센다.
+        LocalDate dataBasedAt = streak.getDataBasedAt() != null ? streak.getDataBasedAt() : currentServiceDate;
         LocalDate streakStartAt = streak.getStartedAt();
         LocalDate seasonStartAt = season == null
                 ? null
@@ -31,10 +33,10 @@ public record StreakInfoDto(
             } else {
                 if (streak.isSolvedToday())
                     currentSeasonStreak =
-                            Period.between(seasonStartAt, currentServiceDate).getDays() + 1;
+                            Period.between(seasonStartAt, dataBasedAt).getDays() + 1;
                 else {
                     currentSeasonStreak =
-                            Period.between(seasonStartAt, currentServiceDate).getDays();
+                            Period.between(seasonStartAt, dataBasedAt).getDays();
                 }
             }
         }
@@ -42,7 +44,7 @@ public record StreakInfoDto(
         List<StreakDataDto> streakData = new ArrayList<>();
         for (int i = 0; i < streak.getStreakData().length(); i++) {
             if (streak.getStreakData().charAt(i) == '1') {
-                streakData.add(new StreakDataDto(currentServiceDate.minusDays(i), true));
+                streakData.add(new StreakDataDto(dataBasedAt.minusDays(i), true));
             }
         }
 

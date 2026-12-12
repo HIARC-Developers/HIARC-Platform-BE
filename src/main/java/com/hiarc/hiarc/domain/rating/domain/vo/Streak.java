@@ -45,7 +45,17 @@ public class Streak {
         streakData = "1" + streakData.substring(1, 365);
     }
 
+    /** 데이터 기준일({@code dataBasedAt})에 풀었는지. 첫 글자가 그 날이다. */
     public boolean isSolvedToday() {
         return streakData.charAt(0) == '1';
+    }
+
+    /**
+     * 그 날짜에 풀었는지. 데이터 기준일이 그 날짜일 때만 첫 글자를 본다.
+     *
+     * <p>06:00 초기화가 멈춘 뒤(#196)에는 기준일이 전환일에 머물러 있어, 전환일에 푼 사람을 날마다 오늘 푼 것으로 세지 않게 한다.
+     */
+    public boolean isSolvedOn(LocalDate day) {
+        return day.equals(dataBasedAt) && isSolvedToday();
     }
 }

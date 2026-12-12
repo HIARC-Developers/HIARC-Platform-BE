@@ -32,13 +32,16 @@ import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 /**
- * 레이팅 15분 배치.
+ * 레이팅 15분 배치(구 레이팅 v2).
+ *
+ * <p><b>#196 부터 스케줄을 걸지 않는다.</b> 회원 신원이 {@code member_v3} 로 옮겨 가 구 테이블({@code rating_v2},
+ * {@code season_score_v2}, {@code event_score_v2})에는 더 쓰지 않는다. 클래스와 메서드는 레이팅 갱신 큐(#197)가 대체하며 지울 때까지 남겨
+ * 둔다. 그사이 개발 서버의 레이팅은 갱신되지 않는다.
  *
  * <p>구조는 구 {@code RatingSchedulerService} 의 <b>인메모리 큐 + 5초 폴링</b>을 대체한다. 구 방식은 30분마다 전원을 큐 2개에 다시
  * 적재하고 5초에 1건씩 소비했다 — 30분당 약 360건이라 <b>승인 회원이 360명을 넘으면 큐가 단조 증가하다 1200 캡에서 조용히 누락</b>됐다. 배치 API 는
@@ -71,7 +74,6 @@ public class RatingBatchScheduler {
      *
      * <p>둘을 서로 격리한다. 티어 갱신이 통째로 실패해도 점수 반영은 돌아야 한다 — 서로 다른 API 이고 실패 원인도 다르다.
      */
-    @Scheduled(cron = "0 0/15 * * * *")
     public void refreshRatings() {
         try {
             refreshTiers();
@@ -312,15 +314,14 @@ public class RatingBatchScheduler {
     /**
      * 06:00 일일 초기화. 구 {@code RatingSchedulerService} 에서 <b>그대로</b> 옮겨 왔다.
      *
-     * <p>티어 큐 2종과 달리 이 크론은 <b>존치한다</b>. 외부 API 와 무관하게 {@code dailyScore} 와 {@code Streak} 4개 컬럼만
-     * SET 하는 순수 내부 작업이고, 없으면 일일 점수가 리셋되지 않아 스트릭 판정이 무너진다.
+     * <p>외부 API 와 무관하게 {@code dailyScore} 와 {@code Streak} 4개 컬럼만 SET 하는 내부 작업이다. #196 부터는 구 테이블에 쓰지 않으므로
+     * 이 크론도 멈췄고, #197 이 대상을 {@code rating_v3} 로 바꿔 다시 건다.
      *
      * <p>대상은 {@code rating_v2} 다. 구 {@code rating} 테이블은 아카이브라 더 이상 갱신하지 않는다.
      *
      * <p>서비스 일자 계산({@code Rating.currentServiceDate()})은 구 엔티티에 그대로 둔다 — 06:00 경계 규칙은 v1/v2 공통이고,
      * 복제하면 두 벌이 갈라진다.
      */
-    @Scheduled(cron = "0 0 6 * * *")
     @Transactional
     public void resetDailyStatus() {
         ratingV2Repository.resetAllDailyScoreAndStreak(Rating.currentServiceDate());
