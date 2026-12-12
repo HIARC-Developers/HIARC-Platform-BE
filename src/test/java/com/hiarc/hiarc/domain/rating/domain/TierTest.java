@@ -37,7 +37,7 @@ class TierTest {
         @Test
         @DisplayName("존재하지 않는 레벨이면 TIER_LEVEL_INVALID")
         void unknownLevel_throwsTierLevelInvalid() {
-            assertThatThrownBy(() -> Tier.getTier(31))
+            assertThatThrownBy(() -> Tier.getTier(32))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.TIER_LEVEL_INVALID);
@@ -93,6 +93,39 @@ class TierTest {
         }
     }
 
+    /**
+     * solved.ac Master(31).
+     *
+     * <p>solved.ac {@code GET /users/{handle}} 의 사용자 {@code tier} 는 0~31 이다. {@code MASTER} 를 더하기 전에는 31 을 받으면
+     * {@code TIER_LEVEL_INVALID} 가 났다. 값은 리터럴로 적는다 — getter 로 기대값을 만들면 상수가 바뀔 때 함께 바뀐다.
+     */
+    @Nested
+    @DisplayName("solved.ac Master(31)")
+    class Master {
+
+        @Test
+        @DisplayName("레벨 31 은 MASTER 로 변환된다")
+        void level31_isMaster() {
+            Tier tier = Tier.getTier(31);
+
+            assertThat(tier).isSameAs(Tier.MASTER);
+            assertThat(tier.getLevel()).isEqualTo(31);
+            assertThat(tier.getTier()).isEqualTo("Master");
+        }
+
+        @Test
+        @DisplayName("MASTER 는 최상위 디비전(DIV_1)에 속한다")
+        void masterBelongsToTopDivision() {
+            assertThat(Tier.MASTER.toDivision()).isEqualTo(Division.DIV_1);
+        }
+
+        @Test
+        @DisplayName("MASTER 의 티어 레이팅은 RUBY_1 과 같은 80 이다 — 점수는 문제 레벨로만 계산해 쓰이지 않는다")
+        void masterTierRatingEqualsRuby1() {
+            assertThat(Tier.MASTER.getTierRating()).isEqualTo(80);
+        }
+    }
+
     @Nested
     @DisplayName("속성 노출")
     class Attributes {
@@ -116,7 +149,7 @@ class TierTest {
 
         @ParameterizedTest(name = "{0}")
         @EnumSource(Tier.class)
-        @DisplayName("레벨은 0~30 연속이고 중복이 없다")
+        @DisplayName("레벨은 0~31 연속이고 중복이 없다")
         void levelsAreContiguous(Tier tier) {
             assertThat(tier.getLevel()).isEqualTo(tier.ordinal());
         }
@@ -138,7 +171,7 @@ class TierTest {
         @DisplayName("UNRATED 는 레벨 0 이며 LinearSolve 범위(1~30) 밖이다")
         void unratedIsOutsideProviderRange() {
             assertThat(Tier.UNRATED.getLevel()).isZero();
-            assertThat(Tier.values()).hasSize(31);
+            assertThat(Tier.values()).hasSize(32);
         }
 
         @Test
@@ -161,7 +194,7 @@ class TierTest {
      * {@code toDivision()} 자체에 대한 직접 검증.
      *
      * <p>{@link RatingTest} · {@link SeasonScoreTest} 는 호출부를 통해 간접 검증하므로, 여기서는 단일 출처가 된 이 메서드를 직접
-     * 호출해 31개 티어를 고정한다. 기대값 표는 {@link RatingTest#expectedDivision(Tier)} 를 재사용한다.
+     * 호출해 32개 티어를 고정한다. 기대값 표는 {@link RatingTest#expectedDivision(Tier)} 를 재사용한다.
      */
     @Nested
     @DisplayName("toDivision() 디비전 산출 (임계값 단일 출처)")

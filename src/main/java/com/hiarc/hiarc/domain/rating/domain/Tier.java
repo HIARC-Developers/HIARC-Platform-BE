@@ -38,7 +38,18 @@ public enum Tier {
     RUBY_4(27, "Ruby 4", 65),
     RUBY_3(28, "Ruby 3", 70),
     RUBY_2(29, "Ruby 2", 75),
-    RUBY_1(30, "Ruby 1", 80);
+    RUBY_1(30, "Ruby 1", 80),
+
+    /**
+     * solved.ac 사용자 티어의 최상위(31).
+     *
+     * <p>solved.ac {@code GET /users/{handle}} 의 {@code tier} 는 31 까지 온다. 문제 {@code level} 에는 Master 가 없고(0~30)
+     * 점수는 문제 레벨로만 계산하므로 {@code tierRating} 80 은 쓰이지 않는다. 값은 바로 아래인 {@link #RUBY_1} 과 같게 뒀다.
+     *
+     * <p>DB 에서 이 값을 받는 테이블은 {@code rating_v3} 뿐이다({@code V18} 의 {@code rating_v3_tier_check}). 구 {@code rating}
+     * · {@code rating_v2} 의 tier CHECK 에는 없다. 두 테이블은 LinearSolve 티어(1~30)로만 채워진다.
+     */
+    MASTER(31, "Master", 80);
 
     private final Integer level;
     private final String tier;

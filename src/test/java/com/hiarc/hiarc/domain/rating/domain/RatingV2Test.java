@@ -54,7 +54,7 @@ class RatingV2Test {
     @DisplayName("updateTierAndDivision")
     class UpdateTierAndDivision {
 
-        /** 31개 티어 전수. 구 {@link Rating} 과 <b>같은 표</b>를 쓴다 — 두 구현이 갈라지면 여기서 깨진다. */
+        /** 32개 티어 전수. 구 {@link Rating} 과 <b>같은 표</b>를 쓴다 — 두 구현이 갈라지면 여기서 깨진다. */
         @ParameterizedTest(name = "{0} → 기대 디비전")
         @EnumSource(Tier.class)
         @DisplayName("모든 티어에서 구 Rating 과 같은 디비전을 낸다")

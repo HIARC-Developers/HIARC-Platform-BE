@@ -26,8 +26,9 @@ public final class SolvedStatsScorer {
 
     /**
      * @param stats 한 회원의 기간 내 풀이 집계. {@code null} 이거나 티어별 분해가 비어 있으면 0 이다 — "이 기간에 푼 문제가 없다" 와 같은 뜻이다.
-     * @throws GeneralException {@link ErrorStatus#TIER_LEVEL_INVALID} — 응답의 {@code level} 이 우리 {@link Tier}
-     *     체계에 없다. <b>조용히 0 으로 만들지 않는다.</b> 명세가 아직 초안(v0.4)이라 체계가 어긋나면 즉시 드러나야 한다.
+     * @throws GeneralException {@link ErrorStatus#TIER_LEVEL_INVALID} — 응답의 {@code level} 이 문제 난이도 체계(0~30)에
+     *     없다. <b>조용히 0 으로 만들지 않는다.</b> 명세가 아직 초안(v0.4)이라 체계가 어긋나면 즉시 드러나야 한다. {@link Tier#MASTER}(31)는
+     *     사용자 티어에만 있고 문제 난이도에는 없으므로 여기서도 거부한다.
      * @throws GeneralException {@link ErrorStatus#LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH} — 필수 필드가 비었다.
      *     같은 이유로 0 처리하지 않는다.
      */
@@ -47,6 +48,10 @@ public final class SolvedStatsScorer {
         if (stat == null || stat.tier() == null || stat.tier().level() == null || stat.solved() == null) {
             throw new GeneralException(ErrorStatus.LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH);
         }
-        return Tier.getTier(stat.tier().level()).getTierRating() * stat.solved();
+        Tier tier = Tier.getTier(stat.tier().level());
+        if (tier == Tier.MASTER) {
+            throw new GeneralException(ErrorStatus.TIER_LEVEL_INVALID);
+        }
+        return tier.getTierRating() * stat.solved();
     }
 }

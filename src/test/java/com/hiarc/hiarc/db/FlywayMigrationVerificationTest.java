@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
 import com.hiarc.hiarc.domain.rating.application.RatingBatchScheduler;
+import com.hiarc.hiarc.domain.rating.domain.Division;
+import com.hiarc.hiarc.domain.rating.domain.Tier;
 import com.hiarc.hiarc.domain.semester.application.SemesterRolloverScheduler;
 import com.hiarc.hiarc.global.modulith.EventRetryManager;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
@@ -11,8 +13,10 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
@@ -141,6 +145,202 @@ class FlywayMigrationVerificationTest {
                     table);
             return count != null && count == 1;
         }
+
+        protected boolean indexExists(String indexName) {
+            Integer count = jdbcTemplate.queryForObject(
+                    "SELECT count(*) FROM pg_indexes WHERE schemaname = 'public' AND indexname = ?",
+                    Integer.class,
+                    indexName);
+            return count != null && count == 1;
+        }
+
+        protected boolean columnExists(String table, String column) {
+            Integer count = jdbcTemplate.queryForObject(
+                    "SELECT count(*) FROM information_schema.columns"
+                            + " WHERE table_schema = 'public' AND table_name = ? AND column_name = ?",
+                    Integer.class,
+                    table,
+                    column);
+            return count != null && count == 1;
+        }
+
+        /** {@code pg_indexes.indexdef} — 표현식·부분 인덱스의 정의까지 본다. */
+        protected String indexDefinition(String indexName) {
+            return jdbcTemplate.queryForObject(
+                    "SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND indexname = ?",
+                    String.class,
+                    indexName);
+        }
+
+        /** {@code pg_get_constraintdef} — CHECK 제약이 허용하는 값 목록을 본다. */
+        protected String constraintDefinition(String table, String constraintName) {
+            return jdbcTemplate.queryForObject(
+                    "SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c"
+                            + " WHERE c.conrelid = ?::regclass AND c.conname = ?",
+                    String.class,
+                    table,
+                    constraintName);
+        }
+
+        // ── V16~V20 (#194) — 두 시나리오 공통 ─────────────────────────────────────────────
+        //
+        // V3 테이블은 엔티티가 아직 없어(#196·#197) 컨텍스트 기동(ddl-auto: validate)이 이 스키마를 검증하지 않는다.
+        // 그래서 무엇이 만들어졌는지를 여기서 직접 본다.
+
+        private static final List<String> V3_TABLES = List.of(
+                "member_v3",
+                "semester_member_v3",
+                "rating_v3",
+                "season_score_v3",
+                "event_score_v3",
+                "solved_problem_v3");
+
+        @Test
+        @DisplayName("V16~V20 이 적용되고 V3 테이블 여섯 개가 비어 있는 채로 생긴다")
+        void v3TablesAreCreatedEmpty() {
+            List<String> versions = migrationHistory().stream()
+                    .map(row -> (String) row.get("version"))
+                    .toList();
+            assertThat(versions).contains("16", "17", "18", "19", "20");
+
+            for (String table : V3_TABLES) {
+                assertThat(tableExists(table)).as("%s 가 없다", table).isTrue();
+                assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM " + table, Integer.class))
+                        .as("%s 는 빈 테이블로 시작한다 — 이 이슈는 데이터를 옮기지 않는다", table)
+                        .isZero();
+            }
+        }
+
+        /**
+         * 회원 번호 시작값. H2 테스트에는 적용되지 않아 여기서만 확인할 수 있다.
+         *
+         * <p>시퀀스 정의(시작값·증가분)를 본다. 아직 번호를 꺼내지 않았다는 사실은 dev 사본에서
+         * ({@link BaselinedDatabase#memberV3NumberingIsUnused()}), 실제로 한 행을 넣어 보는 검사는 매번 새로 만드는 빈 DB 에서
+         * ({@link EmptyDatabase#firstMemberV3NumberIsOneMillion()}) 따로 한다. 빈 DB 쪽 검사는 시퀀스를 한 칸 소모하고, 그 소모는
+         * 롤백되지 않으므로 "아직 안 쓰였다" 는 단언은 여기 공통 검사에 둘 수 없다.
+         */
+        @Test
+        @DisplayName("member_v3 번호 시퀀스는 1,000,000 에서 시작해 1씩 증가한다")
+        void memberV3NumberingStartsAtOneMillion() {
+            Map<String, Object> sequence = memberV3Sequence();
+
+            assertThat(((Number) sequence.get("seqstart")).longValue())
+                    .as("구 member_id 와 겹치지 않도록 1,000,000 부터 시작해야 한다")
+                    .isEqualTo(1_000_000L);
+            assertThat(((Number) sequence.get("seqincrement")).longValue()).isEqualTo(1L);
+        }
+
+        /** member_v3 의 identity 시퀀스 정의와 현재 값. {@code last_value} 는 아직 한 번도 꺼내지 않았으면 NULL 이다. */
+        protected Map<String, Object> memberV3Sequence() {
+            return jdbcTemplate.queryForMap("""
+                    SELECT s.seqstart, s.seqincrement, ps.last_value
+                    FROM pg_sequence s
+                    JOIN pg_class c ON c.oid = s.seqrelid
+                    JOIN pg_sequences ps ON ps.schemaname = 'public' AND ps.sequencename = c.relname
+                    WHERE s.seqrelid = pg_get_serial_sequence('member_v3', 'member_v3_id')::regclass
+                    """);
+        }
+
+        /**
+         * {@code rating_v3.tier} CHECK 와 {@link Tier} enum 이 같은 값 집합인지 대조한다.
+         *
+         * <p>enum 에 값을 더하고 CHECK 를 넓히지 않으면 H2 테스트는 통과하고(Hibernate 가 enum 으로 제약을 만든다) 운영 DB 에서만 INSERT 가
+         * 실패한다. 대조는 이 하니스만 할 수 있다.
+         */
+        @Test
+        @DisplayName("rating_v3 의 tier·division CHECK 가 Tier·Division enum 과 정확히 같다 (MASTER 포함)")
+        void ratingV3ChecksMatchEnums() {
+            assertThat(allowedValues(constraintDefinition("rating_v3", "rating_v3_tier_check")))
+                    .containsExactlyInAnyOrderElementsOf(
+                            Arrays.stream(Tier.values()).map(Enum::name).toList())
+                    .contains("MASTER");
+            assertThat(allowedValues(constraintDefinition("rating_v3", "rating_v3_division_check")))
+                    .containsExactlyInAnyOrderElementsOf(
+                            Arrays.stream(Division.values()).map(Enum::name).toList());
+        }
+
+        @Test
+        @DisplayName("V3 테이블의 유니크 인덱스가 설계대로 생긴다")
+        void v3UniqueIndexesExist() {
+            assertThat(indexDefinition("ux_member_v3_solvedac_user_id")).contains("UNIQUE", "(solvedac_user_id)");
+            assertThat(indexDefinition("ux_member_v3_handle"))
+                    .as("핸들은 대소문자를 무시해 유일하다 — V7 과 같은 lower() 표현식 인덱스")
+                    .contains("UNIQUE", "lower((handle)::text)");
+            assertThat(indexDefinition("ux_semester_member_v3_semester_member"))
+                    .contains("UNIQUE", "(semester_id, member_v3_id)");
+            assertThat(indexDefinition("ux_rating_v3_member")).contains("UNIQUE", "(member_v3_id)");
+            assertThat(indexDefinition("ux_season_score_v3_season_member"))
+                    .contains("UNIQUE", "(season_id, semester_member_v3_id)");
+            assertThat(indexDefinition("ux_event_score_v3_event_member"))
+                    .contains("UNIQUE", "(event_id, semester_member_v3_id)");
+            assertThat(indexDefinition("ux_solved_problem_v3_member_problem"))
+                    .contains("UNIQUE", "(member_v3_id, problem_id, sub_id)");
+            assertThat(indexDefinition("ix_solved_problem_v3_member_solved_at"))
+                    .doesNotContain("UNIQUE")
+                    .contains("(member_v3_id, solved_at)");
+        }
+
+        /**
+         * V20 — 사람을 가리키는 기존 테이블의 V3 참조 컬럼.
+         *
+         * <p>컬럼마다 member_v3 로 가는 FK 가 <b>정확히 하나</b> 있어야 한다. 0 이면 DO 블록이 돌지 않은 것이고, 2 이상이면 멱등 가드가 깨진
+         * 것이다(V2 가 막으려던 "해시 이름 FK 옆에 하나 더" 와 같은 실패).
+         */
+        @Test
+        @DisplayName("V20 이 콘텐츠·감사 컬럼 9개에 member_v3 FK 를 하나씩 붙이고 기존 행은 비워 둔다")
+        void memberV3RefsAreAdded() {
+            List<List<String>> refs = List.of(
+                    List.of("study", "instructor_v3_id"),
+                    List.of("student", "member_v3_id"),
+                    List.of("award", "member_v3_id"),
+                    List.of("award", "created_member_v3_id"),
+                    List.of("award", "modified_member_v3_id"),
+                    List.of("announcement", "created_member_v3_id"),
+                    List.of("announcement", "modified_member_v3_id"),
+                    List.of("semester", "created_member_v3_id"),
+                    List.of("semester", "modified_member_v3_id"));
+
+            for (List<String> ref : refs) {
+                String table = ref.get(0);
+                String column = ref.get(1);
+                assertThat(columnExists(table, column))
+                        .as("%s.%s 가 없다", table, column)
+                        .isTrue();
+
+                Integer foreignKeys = jdbcTemplate.queryForObject("""
+                        SELECT count(*)
+                        FROM pg_constraint c
+                        JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+                        WHERE c.conrelid = ?::regclass
+                          AND c.contype = 'f'
+                          AND cardinality(c.conkey) = 1
+                          AND a.attname = ?
+                          AND c.confrelid = 'member_v3'::regclass
+                        """, Integer.class, table, column);
+                assertThat(foreignKeys)
+                        .as("%s.%s → member_v3 FK 개수", table, column)
+                        .isEqualTo(1);
+
+                Integer filled = jdbcTemplate.queryForObject(
+                        "SELECT count(*) FROM " + table + " WHERE " + column + " IS NOT NULL", Integer.class);
+                assertThat(filled)
+                        .as("%s.%s 는 기존 행에서 비어 있어야 한다 — 이 이슈는 백필하지 않는다", table, column)
+                        .isZero();
+            }
+
+            assertThat(indexDefinition("ux_student_study_member_v3"))
+                    .as("전환 전 수강생 행(member_v3_id NULL)은 인덱스에 들어오지 않는 부분 유니크 인덱스")
+                    .contains("UNIQUE", "(study_id, member_v3_id)", "WHERE (member_v3_id IS NOT NULL)");
+        }
+
+        /** {@code CHECK ((x)::text = ANY ((ARRAY['A'::character varying, ...])::text[]))} 에서 따옴표 안의 값만 뽑는다. */
+        private static List<String> allowedValues(String checkDefinition) {
+            return Pattern.compile("'([^']*)'")
+                    .matcher(checkDefinition)
+                    .results()
+                    .map(match -> match.group(1))
+                    .toList();
+        }
     }
 
     /**
@@ -199,6 +399,18 @@ class FlywayMigrationVerificationTest {
             assertThat(tableExists("member")).isTrue();
             assertThat(tableExists("semester")).isTrue();
             assertThat(tableExists("event_publication")).isTrue();
+        }
+
+        /**
+         * dev·prod 에 V16 이 막 적용된 상태에서는 member_v3 번호를 아직 하나도 꺼내지 않았다. 그래서 #196 이 첫 회원을 넣으면 1,000,000 을
+         * 받는다. 이 하니스는 dev 사본에 쓰지 않으므로 행을 넣어 확인하지 않고 시퀀스 상태만 본다.
+         */
+        @Test
+        @DisplayName("dev 사본의 member_v3 번호는 아직 하나도 쓰이지 않았다")
+        void memberV3NumberingIsUnused() {
+            assertThat(memberV3Sequence().get("last_value"))
+                    .as("이미 번호를 꺼냈다면 첫 회원이 1,000,000 을 받지 못한다 — docs/local-db/reset.sh 를 먼저 돌려라")
+                    .isNull();
         }
 
         /**
@@ -396,7 +608,7 @@ class FlywayMigrationVerificationTest {
         }
 
         @Test
-        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V15 체인이 전부 적용된다")
+        @DisplayName("컨텍스트가 뜬다 = 빈 DB 에서 V1→V20 체인이 전부 적용된다")
         void contextLoads() {
             assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
         }
@@ -415,11 +627,13 @@ class FlywayMigrationVerificationTest {
                     history.stream().map(row -> (String) row.get("version")).toList();
             assertThat(versions)
                     .as("클래스패스의 모든 마이그레이션이 순서대로 적용돼야 한다. " + "새 버전을 추가했다면 이 기대값도 함께 늘린다")
-                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15");
+                    .containsExactly(
+                            "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17",
+                            "18", "19", "20");
         }
 
         @Test
-        @DisplayName("V1 이 만든 스키마 위에 V2~V15 가 얹힌다")
+        @DisplayName("V1 이 만든 스키마 위에 V2~V20 이 얹힌다")
         void schemaChainIsComplete() {
             if (!tableExists("member")) {
                 fail("member 테이블이 없다 — V1 이 적용되지 않았다");
@@ -478,22 +692,20 @@ class FlywayMigrationVerificationTest {
                     .isTrue();
         }
 
-        private boolean indexExists(String indexName) {
-            Integer count = jdbcTemplate.queryForObject(
-                    "SELECT count(*) FROM pg_indexes WHERE schemaname = 'public' AND indexname = ?",
-                    Integer.class,
-                    indexName);
-            return count != null && count == 1;
-        }
+        /**
+         * 첫 회원 번호를 실제로 받아 본다.
+         *
+         * <p>이 DB 는 매 실행마다 새로 만들고 테스트 트랜잭션이 끝나면 행이 롤백되므로 실데이터에 영향이 없다. 시퀀스 값은 롤백되지 않지만 다음 실행에서 DB
+         * 째로 다시 만든다. dev 사본(시나리오 A)에서는 번호를 소모하지 않도록 시퀀스 정의만 본다.
+         */
+        @Test
+        @DisplayName("빈 DB 에서 처음 넣은 member_v3 행의 번호가 1,000,000 이다")
+        void firstMemberV3NumberIsOneMillion() {
+            Long firstId = jdbcTemplate.queryForObject(
+                    "INSERT INTO member_v3 (solvedac_user_id, member_role) VALUES (1, 'GUEST') RETURNING member_v3_id",
+                    Long.class);
 
-        private boolean columnExists(String table, String column) {
-            Integer count = jdbcTemplate.queryForObject(
-                    "SELECT count(*) FROM information_schema.columns"
-                            + " WHERE table_schema = 'public' AND table_name = ? AND column_name = ?",
-                    Integer.class,
-                    table,
-                    column);
-            return count != null && count == 1;
+            assertThat(firstId).isEqualTo(1_000_000L);
         }
     }
 }
