@@ -16,10 +16,8 @@ import org.springframework.stereotype.Component;
  * {@code updateApplicationStatusOnly}(미발행) 를 탄다. 이 이벤트는 등급이 아니라 "어느 학기에서든 승인됐다"는 사실을 알린다.
  * 기존 이벤트의 가드를 풀면 과거 학기 기록으로 {@code MemberV3.memberRole} 이 오염되므로 이벤트를 분리했다.
  *
- * <p><b>지금은 받는 쪽이 없다.</b> 처음 소비자였던 LinearSolve 팀 자동 가입은 #192 에서 지웠고, 레이팅 우선 갱신(#197)이 이 이벤트를
- * 다시 받는다. 받는 쪽이 없어도 발행은 그대로 둔다. 가드 없이 발행하는 결정도 바꾸지 않고, 어느 학기 승인에 반응할지는 받는 쪽 핸들러가
- * 현재 DB 상태를 다시 읽어 정한다. Modulith 는 리스너가 없는 이벤트를 {@code event_publication} 에 저장하지 않으므로 받는 쪽이 없는
- * 동안의 승인은 기록으로 남지 않는다.
+ * <p>받는 쪽은 레이팅 우선 갱신({@code rating/application/handler/SemesterMemberApprovedEventHandler})이다. 승인된 회원을 레이팅
+ * 갱신 큐 맨 앞에 넣는다. 가드 없이 발행하는 결정은 바꾸지 않고, 어느 학기 승인에 반응할지는 받는 쪽 핸들러가 현재 DB 상태를 다시 읽어 정한다.
  *
  * <p>발행 지점이 4개 서비스에 흩어져 있어, 이 판단이 흩어지면 누군가 "버그"로 보고 되돌린다. 판정을 여기 한 곳에만 둔다.
  *

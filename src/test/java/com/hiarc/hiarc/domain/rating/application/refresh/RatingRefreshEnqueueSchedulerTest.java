@@ -16,12 +16,17 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 
-/** {@link RatingRefreshEnqueueScheduler} 통합 테스트. 큐는 컨텍스트가 공유하는 빈이라 테스트마다 비운다. */
+/**
+ * {@link RatingRefreshEnqueueScheduler} 통합 테스트.
+ *
+ * <p>큐는 컨텍스트가 공유하는 빈이라 앞뒤로 비운다. 다른 테스트의 승인도 승인 핸들러를 거쳐 큐에 들어올 수 있기 때문이다.
+ */
 class RatingRefreshEnqueueSchedulerTest extends IntegrationTestSupport {
 
     @Autowired
@@ -42,6 +47,7 @@ class RatingRefreshEnqueueSchedulerTest extends IntegrationTestSupport {
     @Autowired
     private MemberV3Repository memberV3Repository;
 
+    @BeforeEach
     @AfterEach
     void drainQueue() {
         while (queue.poll() != null) {
