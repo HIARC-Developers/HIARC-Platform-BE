@@ -10,8 +10,7 @@
    `SolvedAcFacade.fetchMe` 로 받습니다. OIDC 가 아니라 discovery 가 없어 엔드포인트를 설정에 직접 적습니다 ([SECURITY.md](SECURITY.md))
 2. **SMTP** — 홍익대 이메일 인증 코드 발송 (`spring-boot-starter-mail`)
 3. **LinearSolve 파트너 API** — 서버-투-서버 REST 호출 (아래 6절)
-4. **solved.ac API v4** — 서버-투-서버 REST 호출 (아래 7절). 지금은 로그인 직후 `/me` 하나만 부르고, #197 레이팅 큐가
-   `/users/{handle}`·활동 피드를 붙입니다
+4. **solved.ac API v4** — 서버-투-서버 REST 호출 (아래 7절). 로그인 직후 `/me`, 레이팅 갱신 큐가 `/users/{handle}`·활동 피드를 부릅니다
 
 HTTP 클라이언트는 3·4 두 개뿐입니다.
 
@@ -119,8 +118,9 @@ aws:
 
 서버-투-서버 REST 호출입니다.
 
-**호출자는 레이팅 배치 하나이고, #196 부터 그 배치에 스케줄이 없어 실제로는 부르지 않습니다.** 예전에는 `RatingBatchScheduler`가
-15분마다 두 메서드를 불렀습니다 ([SCHEDULER.md](SCHEDULER.md)). 이 연동 전체는 #197 에서 지웁니다:
+**지금은 부르는 곳이 없습니다.** 예전에는 `RatingBatchScheduler`가 15분마다 두 메서드를 불렀고, 레이팅이 solved.ac 로 옮겨 가면서
+그 배치를 지웠습니다([SCHEDULER.md](SCHEDULER.md)). 운영 전환 뒤 되돌릴 일에 대비해 파사드와 설정은 남겨 두고, 이 연동 전체는
+안정화를 확인한 뒤 LinearSolve 잔여 제거(#198)에서 지웁니다:
 
 | 호출 | 목적 | 분할 |
 |---|---|---|
@@ -162,15 +162,14 @@ aws:
 - `solved-stats`는 **최대 200명/호출 · 기간 최대 1일** (`LinearSolveRequestGuard`가 호출 전에 검증)
 - 요청·응답 JSON은 전부 snake_case — DTO에 `@JsonProperty`를 붙이지 않고 `LinearSolveJsonMappers.snakeCase`가 그룹 단위로 처리합니다
 - **문제 식별자에 `boj_id`가 없습니다.** 매칭은 `id`(UUID) 기준 — BOJ 번호 의존 로직은 이식 불가.
-  지금 쓰는 사용자·`solved-stats` 응답에는 문제 단위 데이터가 없어 레이팅 배치는 해당하지 않습니다
+  사용자·`solved-stats` 응답에는 문제 단위 데이터가 없어 예전 레이팅 배치는 해당하지 않았습니다
 - 오류는 `{"error":{"code","message","detail"}}` → `ErrorStatus.LINEARSOLVE_*` (외부 장애는 502, 사전 검증 실패만 4xx).
   매핑은 **상태 코드가 아니라 봉투의 `code`를 먼저** 봅니다 — 같은 422에 `invalid_range`와 `invalid_request`가 함께 오기
   때문입니다. **4xx인데 본문이 봉투가 아니면**(예: HTML) 요청이 API에 닿지도 못한 것이라
   `LINEARSOLVE_ENDPOINT_UNAVAILABLE`로 넘기고 `Content-Type`·`Server` 헤더를 로그에 남깁니다
 - **`[GOOGLE]` 접두사가 붙은 핸들은 파트너 API로 보내지 않습니다** (`LinearSolveHandles`). V14가 레거시 Google 회원의
   `linear_solve_handle`에 붙인 표식이며, 보내면 요청 **전체가 422로 거부**되어 같은 청크의 정상 핸들까지 함께 실패합니다
-- **429 자동 재시도는 없습니다.** 호출자가 스케줄러라 다음 주기에 재시도됩니다. 레이팅 배치는 실패한 회원의
-  커서를 전진시키지 않는 방식으로 재시도를 보장합니다 ([SCHEDULER.md](SCHEDULER.md))
+- **429 자동 재시도는 없습니다.** 예전 호출자가 스케줄러라 다음 주기에 재시도됐습니다
 
 ### 설정
 
@@ -207,8 +206,12 @@ spring:
 ## 7. solved.ac API v4 (SolvedAcFacade)
 
 서버-투-서버 REST 호출입니다. 기준은 solved.ac API 한국어 레퍼런스(v4), 호스트는 `https://solved.ac`입니다.
-지금 부르는 곳은 로그인 하나입니다. `SolvedAcOAuth2UserService` 가 토큰 교환 직후 `fetchMe(accessToken)` 로 계정 번호와 핸들을 받습니다.
-#197 레이팅 큐가 `fetchUser`·`fetchActivityFeed`를 붙입니다.
+부르는 곳은 두 군데입니다.
+
+- 로그인: `SolvedAcOAuth2UserService` 가 토큰 교환 직후 `fetchMe(accessToken)`(`INTERACTIVE`)로 계정 번호와 핸들을 받습니다.
+- 레이팅 갱신 큐: `MemberRatingRefresher` 가 `fetchUser(handle, BATCH)`, `SolvedActivityFeedReader` 가 `fetchActivityFeed(handle, before, limit, BATCH)`
+  를 부릅니다. 회원 한 명이 푼 문제 수가 그대로면 1유닛, 바뀌었으면 1 + 피드 페이지 수만큼 씁니다. 처리 순서와 실패 처리는
+  [SCHEDULER.md](SCHEDULER.md) 레이팅 갱신 큐 절에 있습니다.
 
 | 구성요소 | 역할 |
 |---|---|
@@ -305,7 +308,7 @@ solvedac:
 
 관련 문서:
 
-- [SCHEDULER.md](SCHEDULER.md) - 파트너 API 를 호출하는 레이팅 배치 스케줄러
+- [SCHEDULER.md](SCHEDULER.md) - solved.ac API 를 호출하는 레이팅 갱신 큐
 - [EXCEPTION.md](EXCEPTION.md) - solved.ac 예외 4종이 `GeneralException`을 상속하는 이유
 - [INFRASTRUCTURE.md](INFRASTRUCTURE.md) - 환경변수 주입 방식
 - `docs/linearsolve-partner/OPERATIONS.md` - 파트너 시크릿 수령·로테이션 절차 (gitignore 대상, 로컬 전용)

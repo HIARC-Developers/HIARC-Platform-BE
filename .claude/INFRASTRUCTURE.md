@@ -113,7 +113,7 @@ solved.ac 로그인(#196)으로 바뀐 변수:
 `LINEARSOLVE_OIDC_CLIENT_ID`/`LINEARSOLVE_OIDC_CLIENT_SECRET` 은 더 이상 쓰지 않습니다(로그인 registration 이 사라졌습니다).
 JWT 서명 키 `JWT_SECRET_KEY` 는 전환 전과 같은 값을 그대로 씁니다. 전환 전 토큰은 키가 아니라 클레임으로 거릅니다([SECURITY.md](SECURITY.md) JWT 절).
 `LINEARSOLVE_OIDC_ISSUER_URI` 는 **아직 필요합니다** — 레이팅 파트너 provider 가 이 issuer 의 discovery 로 토큰 엔드포인트를 찾습니다.
-레이팅이 solved.ac 로 옮겨 가는 #197 에서 함께 걷어냅니다.
+레이팅은 solved.ac 로 옮겨 갔지만 LinearSolve 파트너 연동은 되돌릴 일에 대비해 남아 있어, LinearSolve 잔여 제거(#198)에서 함께 걷어냅니다.
 
 메일 인증 변수:
 
