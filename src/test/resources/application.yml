@@ -2,25 +2,26 @@ spring:
   profiles:
     active: local # 필수: LocalWebSecurityConfig(permitAll) 활성화
   security:
-    # 더미 OIDC 등록 — CustomOAuth2AuthorizationRequestResolver(@Component, 프로필 무관)가
+    # 더미 solved.ac 로그인 등록 — CustomOAuth2AuthorizationRequestResolver(@Component, 프로필 무관)가
     # ClientRegistrationRepository 를 주입받으므로 빈 생성용 최소 값만 제공한다.
     # (security 프로필을 include 하면 빈 placeholder 가 위 jwt 더미를 덮어쓰므로 프로필 대신 여기서 직접 선언)
+    # 운영과 같은 registrationId(solvedac)를 써야 인가 요청 테스트가 실제 경로(/oauth2/authorization/solvedac)를 탄다.
     #
-    # 운영 설정과 달리 issuer-uri 를 쓰지 않는다: issuer-uri 가 있으면 Spring 이 컨텍스트 기동 시점에
-    # discovery 문서를 가져오려고 실제 네트워크 호출을 하기 때문이다(§1 — 실제 OP 호출 금지).
+    # 파트너용 linearsolve provider 는 운영과 달리 issuer-uri 를 쓰지 않는다: issuer-uri 가 있으면 Spring 이 컨텍스트
+    # 기동 시점에 discovery 문서를 가져오려고 실제 네트워크 호출을 하기 때문이다(§1 — 실제 OP 호출 금지).
     # 대신 도달 불가능한 더미 endpoint 를 직접 지정해 ClientRegistration 만 성립시킨다.
     oauth2:
       client:
         registration:
-          linearsolve:
+          solvedac:
             client-id: test-client-id
             client-secret: test-client-secret
             client-authentication-method: client_secret_basic
             authorization-grant-type: authorization_code
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
-            scope: [openid, profile]
+            scope: [profile]
           # 더미 파트너 등록 — @ImportHttpServices 그룹이 이 registrationId 를 참조하므로
-          # ClientRegistration 이 성립해야 컨텍스트가 뜬다. token-uri 는 위 linearsolve provider 의
+          # ClientRegistration 이 성립해야 컨텍스트가 뜬다. token-uri 는 아래 linearsolve provider 의
           # 도달 불가 더미를 그대로 쓴다(실제 토큰 발급 시도 없음).
           linearsolve-partner:
             provider: linearsolve
@@ -30,6 +31,11 @@ spring:
             authorization-grant-type: client_credentials
             scope: [partner.users.read]
         provider:
+          solvedac:
+            authorization-uri: https://solvedac.invalid/oauth/authorize
+            token-uri: https://solvedac.invalid/api/v4/oauth/token
+            user-info-uri: https://solvedac.invalid/api/v4/me
+            user-name-attribute: id
           linearsolve:
             authorization-uri: https://op.invalid/api/o/authorize
             token-uri: https://op.invalid/api/o/token
@@ -104,8 +110,8 @@ solvedac:
     batch-per-second: 1.6
 hiarc:
   official-account:
-    # MemberFixture.OFFICIAL_ACCOUNT_LINEARSOLVE_HANDLE 과 일치해야 한다.
-    linear-solve-handle: hiarc_official
+    # MemberFixture.OFFICIAL_SOLVEDAC_USER_ID 와 일치해야 한다.
+    solvedac-user-id: 777777
 email-verification:
   code-ttl-seconds: 300
   cooldown-seconds: 60

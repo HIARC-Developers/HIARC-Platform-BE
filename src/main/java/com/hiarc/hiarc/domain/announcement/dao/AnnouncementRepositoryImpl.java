@@ -1,7 +1,7 @@
 package com.hiarc.hiarc.domain.announcement.dao;
 
 import static com.hiarc.hiarc.domain.announcement.domain.QAnnouncement.announcement;
-import static com.hiarc.hiarc.domain.member.domain.QMember.member;
+import static com.hiarc.hiarc.domain.member.domain.QMemberV3.memberV3;
 import static com.hiarc.hiarc.domain.semester.domain.QSemester.semester;
 import static com.hiarc.hiarc.domain.study.domain.QLecture.lecture;
 import static com.hiarc.hiarc.domain.study.domain.QStudy.study;
@@ -86,7 +86,7 @@ public class AnnouncementRepositoryImpl implements AnnouncementRepositoryCustom 
                         announcement.study.name,
                         announcement.lecture.round))
                 .from(announcement)
-                .join(announcement.createdBy, member)
+                .join(announcement.createdBy, memberV3)
                 .join(announcement.semester, semester)
                 .leftJoin(announcement.study, study)
                 .leftJoin(announcement.lecture, lecture)
@@ -103,7 +103,7 @@ public class AnnouncementRepositoryImpl implements AnnouncementRepositoryCustom 
         JPAQuery<Long> countQuery = queryFactory
                 .select(announcement.count())
                 .from(announcement)
-                .join(announcement.createdBy, member)
+                .join(announcement.createdBy, memberV3)
                 .join(announcement.semester, semester)
                 .where(
                         eqAnnouncementType(request.announcementType()),
@@ -125,7 +125,7 @@ public class AnnouncementRepositoryImpl implements AnnouncementRepositoryCustom 
                         announcement.study.name,
                         announcement.lecture.round))
                 .from(announcement)
-                .join(announcement.createdBy, member)
+                .join(announcement.createdBy, memberV3)
                 .join(announcement.semester, semester)
                 .leftJoin(announcement.study, study)
                 .leftJoin(announcement.lecture, lecture)
@@ -151,7 +151,7 @@ public class AnnouncementRepositoryImpl implements AnnouncementRepositoryCustom 
                         announcement.study.name,
                         announcement.lecture.round))
                 .from(announcement)
-                .join(announcement.createdBy, member)
+                .join(announcement.createdBy, memberV3)
                 .join(announcement.semester, semester)
                 .leftJoin(announcement.study, study)
                 .leftJoin(announcement.lecture, lecture)
@@ -177,7 +177,7 @@ public class AnnouncementRepositoryImpl implements AnnouncementRepositoryCustom 
                         announcement.study.name,
                         announcement.lecture.round))
                 .from(announcement)
-                .join(announcement.createdBy, member)
+                .join(announcement.createdBy, memberV3)
                 .join(announcement.semester, semester)
                 .leftJoin(announcement.study, study)
                 .leftJoin(announcement.lecture, lecture)
@@ -203,7 +203,7 @@ public class AnnouncementRepositoryImpl implements AnnouncementRepositoryCustom 
                         announcement.study.name,
                         announcement.lecture.round))
                 .from(announcement)
-                .join(announcement.createdBy, member)
+                .join(announcement.createdBy, memberV3)
                 .join(announcement.semester, semester)
                 .leftJoin(announcement.study, study)
                 .leftJoin(announcement.lecture, lecture)

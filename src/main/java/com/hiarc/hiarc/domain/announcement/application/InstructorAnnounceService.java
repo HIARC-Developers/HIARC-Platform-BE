@@ -7,8 +7,8 @@ import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementCreateRequest
 import com.hiarc.hiarc.domain.announcement.dto.request.AnnouncementUpdateRequest;
 import com.hiarc.hiarc.domain.announcement.dto.response.AdminAnnouncementSimpleResponse;
 import com.hiarc.hiarc.domain.announcement.dto.response.PresignedUrlResponse;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class InstructorAnnounceService {
 
     private final MemberUtil memberUtil;
-    private final MemberRepository memberRepository;
+    private final MemberV3Repository memberV3Repository;
     private final StudyRepository studyRepository;
     private final AnnouncementRepository announcementRepository;
     private final AdminAnnounceService adminAnnounceService;
@@ -38,7 +38,7 @@ public class InstructorAnnounceService {
     public PresignedUrlResponse generatePresignedUrl(Long studyId, String contentType) {
         // 스터디 강사 권한 검증
         Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
-        Member author = memberRepository
+        MemberV3 author = memberV3Repository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
@@ -140,7 +140,7 @@ public class InstructorAnnounceService {
 
     private void validateStudyAdminOrInstructor(Long studyId) {
         Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
-        Member author = memberRepository
+        MemberV3 author = memberV3Repository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Study study =

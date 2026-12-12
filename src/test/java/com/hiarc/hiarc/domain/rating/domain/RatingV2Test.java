@@ -2,8 +2,8 @@ package com.hiarc.hiarc.domain.rating.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.support.fixture.MemberFixture;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
+import com.hiarc.hiarc.support.fixture.LegacyFixture;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +29,7 @@ class RatingV2Test {
         @Test
         @DisplayName("초기 상태는 UNRATED · DIV_3 · 점수 0 · 커서 null 이다")
         void initialState() {
-            Member member = MemberFixture.regular(1L);
+            LegacyMember member = LegacyFixture.member("회원");
 
             RatingV2 rating = RatingV2.createFor(member);
 
@@ -45,7 +45,7 @@ class RatingV2Test {
         @Test
         @DisplayName("커서는 null 로 시작한다 — 첫 배치가 학기 시작부터 집계하라는 신호다")
         void cursorStartsNull() {
-            assertThat(RatingV2.createFor(MemberFixture.regular(1L)).getStatsCursorAt())
+            assertThat(RatingV2.createFor(LegacyFixture.member("회원")).getStatsCursorAt())
                     .isNull();
         }
     }
@@ -59,7 +59,7 @@ class RatingV2Test {
         @EnumSource(Tier.class)
         @DisplayName("모든 티어에서 구 Rating 과 같은 디비전을 낸다")
         void sameDivisionAsLegacy(Tier tier) {
-            RatingV2 rating = RatingV2.createFor(MemberFixture.regular(1L));
+            RatingV2 rating = RatingV2.createFor(LegacyFixture.member("회원"));
 
             rating.updateTierAndDivision(tier);
 
@@ -75,7 +75,7 @@ class RatingV2Test {
         @Test
         @DisplayName("티어는 갱신하되 디비전은 시즌 스냅샷 값으로 동결한다")
         void freezesDivisionToSeasonSnapshot() {
-            RatingV2 rating = RatingV2.createFor(MemberFixture.regular(1L));
+            RatingV2 rating = RatingV2.createFor(LegacyFixture.member("회원"));
 
             rating.updateTierWithFrozenDivision(Tier.RUBY_1, Division.DIV_3);
 
@@ -88,7 +88,7 @@ class RatingV2Test {
         @Test
         @DisplayName("스냅샷이 null 이면 기존 디비전을 유지한다 — NOT NULL 컬럼을 비우지 않는다")
         void keepsDivisionWhenSnapshotIsNull() {
-            RatingV2 rating = RatingV2.createFor(MemberFixture.regular(1L));
+            RatingV2 rating = RatingV2.createFor(LegacyFixture.member("회원"));
 
             rating.updateTierWithFrozenDivision(Tier.RUBY_1, null);
 
@@ -104,7 +104,7 @@ class RatingV2Test {
         @Test
         @DisplayName("dailyScore 와 totalScore 가 함께 증가한다")
         void bothScoresIncrease() {
-            RatingV2 rating = RatingV2.createFor(MemberFixture.regular(1L));
+            RatingV2 rating = RatingV2.createFor(LegacyFixture.member("회원"));
 
             rating.increaseScore(3);
             rating.increaseScore(4);
@@ -116,7 +116,7 @@ class RatingV2Test {
         @Test
         @DisplayName("일일 임계에 도달하면 스트릭이 완성된다")
         void completesStreakAtThreshold() {
-            RatingV2 rating = RatingV2.createFor(MemberFixture.regular(1L));
+            RatingV2 rating = RatingV2.createFor(LegacyFixture.member("회원"));
             int threshold = rating.getRequireScoreForDailyStreak();
 
             rating.increaseScore(threshold);
@@ -128,7 +128,7 @@ class RatingV2Test {
         @Test
         @DisplayName("임계 미만이면 스트릭이 완성되지 않는다")
         void doesNotCompleteStreakBelowThreshold() {
-            RatingV2 rating = RatingV2.createFor(MemberFixture.regular(1L));
+            RatingV2 rating = RatingV2.createFor(LegacyFixture.member("회원"));
             int threshold = rating.getRequireScoreForDailyStreak();
 
             rating.increaseScore(threshold - 1);
@@ -147,7 +147,7 @@ class RatingV2Test {
         @EnumSource(Tier.class)
         @DisplayName("모든 티어에서 구 Rating 과 같은 임계값을 낸다")
         void sameThresholdAsLegacy(Tier tier) {
-            RatingV2 v2 = RatingV2.createFor(MemberFixture.regular(1L));
+            RatingV2 v2 = RatingV2.createFor(LegacyFixture.member("회원"));
             v2.updateTierAndDivision(tier);
 
             Rating legacy = Rating.createEmptyRating();
@@ -164,7 +164,7 @@ class RatingV2Test {
         @Test
         @DisplayName("null 커서는 주어진 시각으로 설정된다")
         void setsFromNull() {
-            RatingV2 rating = RatingV2.createFor(MemberFixture.regular(1L));
+            RatingV2 rating = RatingV2.createFor(LegacyFixture.member("회원"));
 
             rating.advanceCursorTo(T0);
 
@@ -174,7 +174,7 @@ class RatingV2Test {
         @Test
         @DisplayName("더 뒤 시각이면 전진한다")
         void advancesForward() {
-            RatingV2 rating = RatingV2.createFor(MemberFixture.regular(1L));
+            RatingV2 rating = RatingV2.createFor(LegacyFixture.member("회원"));
             rating.advanceCursorTo(T0);
 
             rating.advanceCursorTo(T0.plusDays(1));
@@ -185,7 +185,7 @@ class RatingV2Test {
         @Test
         @DisplayName("더 앞 시각으로는 후퇴하지 않는다 — 같은 구간을 두 번 집계하지 않기 위한 방어다")
         void doesNotMoveBackward() {
-            RatingV2 rating = RatingV2.createFor(MemberFixture.regular(1L));
+            RatingV2 rating = RatingV2.createFor(LegacyFixture.member("회원"));
             rating.advanceCursorTo(T0);
 
             rating.advanceCursorTo(T0.minusDays(1));
@@ -196,7 +196,7 @@ class RatingV2Test {
         @Test
         @DisplayName("null 을 주면 커서가 그대로다")
         void ignoresNull() {
-            RatingV2 rating = RatingV2.createFor(MemberFixture.regular(1L));
+            RatingV2 rating = RatingV2.createFor(LegacyFixture.member("회원"));
             rating.advanceCursorTo(T0);
 
             rating.advanceCursorTo(null);
@@ -207,7 +207,7 @@ class RatingV2Test {
         @Test
         @DisplayName("오프셋이 달라도 같은 순간이면 전진하지 않는다")
         void comparesInstantsNotLocalFields() {
-            RatingV2 rating = RatingV2.createFor(MemberFixture.regular(1L));
+            RatingV2 rating = RatingV2.createFor(LegacyFixture.member("회원"));
             rating.advanceCursorTo(T0);
 
             rating.advanceCursorTo(T0.withOffsetSameInstant(ZoneOffset.UTC));

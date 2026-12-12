@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.study.dao;
 
-import static com.hiarc.hiarc.domain.member.domain.QMember.member;
+import static com.hiarc.hiarc.domain.member.domain.QMemberV3.memberV3;
 import static com.hiarc.hiarc.domain.semester.domain.QSemester.semester;
 import static com.hiarc.hiarc.domain.study.domain.QStudy.study;
 
@@ -28,7 +28,7 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                 .select(study)
                 .from(study)
                 .join(study.semester, semester)
-                .join(study.instructor, member)
+                .join(study.instructor, memberV3)
                 .where(semesterIdEq(semesterId), studyNameContains(studyName), study.isPublic.isTrue())
                 .orderBy(semester.semesterYear.desc(), semester.semesterType.desc())
                 .fetch();
@@ -62,7 +62,7 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                 .select(study)
                 .from(study)
                 .join(study.semester, semester)
-                .join(study.instructor, member)
+                .join(study.instructor, memberV3)
                 .where(semesterIdEq(semesterId))
                 .orderBy(semester.semesterYear.desc(), semester.semesterType.desc())
                 .fetch();

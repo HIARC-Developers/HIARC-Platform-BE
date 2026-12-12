@@ -4,9 +4,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberApprovedEvent;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.SemesterFixture;
@@ -32,9 +32,9 @@ class SemesterMemberApprovalPublisherTest {
     @InjectMocks
     private SemesterMemberApprovalPublisher publisher;
 
-    private static SemesterMember semesterMember(Semester semester, ApplicationStatus status, Long id) {
-        Member member = MemberFixture.regular(MEMBER_ID);
-        SemesterMember semesterMember = SemesterMember.createPendingSemesterMember(semester, member);
+    private static SemesterMemberV3 semesterMember(Semester semester, ApplicationStatus status, Long id) {
+        MemberV3 member = MemberFixture.regular(MEMBER_ID);
+        SemesterMemberV3 semesterMember = SemesterMemberV3.createPendingSemesterMember(semester, member);
         semesterMember.updateApplicationStatusOnly(status);
         if (id != null) {
             ReflectionTestUtils.setField(semesterMember, "id", id);
@@ -45,7 +45,7 @@ class SemesterMemberApprovalPublisherTest {
     @Test
     @DisplayName("APPROVED 면 ID만 담은 이벤트를 발행한다")
     void publishesWhenApproved() {
-        SemesterMember approved =
+        SemesterMemberV3 approved =
                 semesterMember(SemesterFixture.inProgress(1L), ApplicationStatus.APPROVED, SEMESTER_MEMBER_ID);
 
         publisher.publishIfApproved(approved);
@@ -56,7 +56,7 @@ class SemesterMemberApprovalPublisherTest {
     @Test
     @DisplayName("현재 학기가 아니어도 발행한다 — 승인 이벤트에는 학기 가드가 없다")
     void publishesRegardlessOfSemester() {
-        SemesterMember approvedInClosedSemester =
+        SemesterMemberV3 approvedInClosedSemester =
                 semesterMember(SemesterFixture.closed(2L), ApplicationStatus.APPROVED, SEMESTER_MEMBER_ID);
 
         publisher.publishIfApproved(approvedInClosedSemester);

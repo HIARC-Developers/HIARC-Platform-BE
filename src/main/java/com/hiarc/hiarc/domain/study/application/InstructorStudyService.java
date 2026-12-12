@@ -1,8 +1,8 @@
 package com.hiarc.hiarc.domain.study.application;
 
 import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.member.dto.request.UpdateIntroductionRequest;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
@@ -32,7 +32,7 @@ public class InstructorStudyService {
 
     private final StudyRepository studyRepository;
     private final StudentRepository studentRepository;
-    private final MemberRepository memberRepository;
+    private final MemberV3Repository memberV3Repository;
     private final SemesterRepository semesterRepository;
     private final LectureRepository lectureRepository;
     private final MemberUtil memberUtil;
@@ -167,7 +167,7 @@ public class InstructorStudyService {
 
         return students.stream()
                 .map(student -> {
-                    Member member = student.getMember();
+                    MemberV3 member = student.getMember();
 
                     // 3. getStatusAsMap에 조회해둔 전체 회차 목록(allRounds)을 전달합니다.
                     Map<Integer, Boolean> attendanceMap = student.getAttendance() != null
@@ -187,7 +187,7 @@ public class InstructorStudyService {
 
                     return new StudyMemberDto(
                             member.getName(),
-                            member.getLinearSolveHandle(),
+                            member.getHandle(),
                             member.getStudentId(),
                             member.getPhoneAddress(),
                             member.getEmail(),
@@ -314,8 +314,8 @@ public class InstructorStudyService {
         studyGroupRepository.save(studyGroup);
 
         for (String handle : request.handles()) {
-            Member member = memberRepository
-                    .findByLinearSolveHandleIgnoreCase(handle)
+            MemberV3 member = memberV3Repository
+                    .findByHandleIgnoreCase(handle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
             Student student = studentRepository
@@ -358,8 +358,8 @@ public class InstructorStudyService {
         }
 
         for (String handle : request.handles()) {
-            Member member = memberRepository
-                    .findByLinearSolveHandleIgnoreCase(handle)
+            MemberV3 member = memberV3Repository
+                    .findByHandleIgnoreCase(handle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
             Student student = studentRepository
@@ -377,8 +377,8 @@ public class InstructorStudyService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
     public void validateStudentHandle(Long studyId, HandleValidationRequest request) {
-        Member member = memberRepository
-                .findByLinearSolveHandleIgnoreCase(request.handle())
+        MemberV3 member = memberV3Repository
+                .findByHandleIgnoreCase(request.handle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         Study study =

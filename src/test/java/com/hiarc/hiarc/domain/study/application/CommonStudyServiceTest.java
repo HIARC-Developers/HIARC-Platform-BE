@@ -12,8 +12,8 @@ import com.hiarc.hiarc.domain.announcement.domain.Announcement;
 import com.hiarc.hiarc.domain.announcement.domain.AnnouncementType;
 import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
 import com.hiarc.hiarc.domain.common.dao.ImageRepository;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
@@ -52,7 +52,7 @@ class CommonStudyServiceTest {
     private static final Long ANNOUNCEMENT_ID = 10L;
 
     @Mock
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Mock
     private StudyRepository studyRepository;
@@ -225,7 +225,7 @@ class CommonStudyServiceTest {
         void memberEntityMissing_throws() {
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(StudyFixture.recruiting()));
             when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
-            when(memberRepository.findById(1L)).thenReturn(Optional.empty());
+            when(memberV3Repository.findById(1L)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> commonStudyService.applyToStudy(STUDY_ID))
                     .isInstanceOf(GeneralException.class)
@@ -236,11 +236,11 @@ class CommonStudyServiceTest {
         @Test
         @DisplayName("GUEST/ASSOCIATE 회원이면 STUDY_NOT_MEMBER")
         void guest_throws() {
-            Member guest = MemberFixture.guest(1L);
+            MemberV3 guest = MemberFixture.guest(1L);
             Study study = StudyFixture.recruiting();
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
-            when(memberRepository.findById(1L)).thenReturn(Optional.of(guest));
+            when(memberV3Repository.findById(1L)).thenReturn(Optional.of(guest));
 
             assertThatThrownBy(() -> commonStudyService.applyToStudy(STUDY_ID))
                     .isInstanceOf(GeneralException.class)
@@ -251,11 +251,11 @@ class CommonStudyServiceTest {
         @Test
         @DisplayName("이미 신청한 이력이 있으면 STUDY_APPLICATION_NOT_ALLOWED")
         void alreadyApplied_throws() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Study study = StudyFixture.recruiting();
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
-            when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
+            when(memberV3Repository.findById(1L)).thenReturn(Optional.of(member));
             when(studentRepository.findByMemberAndStudy(member, study))
                     .thenReturn(Optional.of(Student.createStudent(member, study)));
 
@@ -268,11 +268,11 @@ class CommonStudyServiceTest {
         @Test
         @DisplayName("정상 신청이면 학생으로 저장한다")
         void success_savesStudent() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Study study = StudyFixture.recruiting();
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
-            when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
+            when(memberV3Repository.findById(1L)).thenReturn(Optional.of(member));
             when(studentRepository.findByMemberAndStudy(member, study)).thenReturn(Optional.empty());
 
             commonStudyService.applyToStudy(STUDY_ID);

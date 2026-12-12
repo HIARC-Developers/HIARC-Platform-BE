@@ -12,8 +12,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.global.redis.EmailVerificationRedisService;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
@@ -40,16 +40,16 @@ class EmailVerificationIntegrationTest extends IntegrationTestSupport {
     private static final String VERIFY_URL = "/auth/email/verification-codes/verify";
 
     @Autowired
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @MockitoBean
     private EmailVerificationRedisService emailVerificationRedisService;
 
-    private Member member;
+    private MemberV3 member;
 
     @BeforeEach
     void setUp() {
-        member = memberRepository.save(MemberFixture.guest(null));
+        member = memberV3Repository.save(MemberFixture.guest(null));
         // 픽스처는 인증을 마친 상태로 조립되므로, 인증 이전 상태로 되돌린다.
         ReflectionTestUtils.setField(member, "email", null);
         ReflectionTestUtils.setField(member, "emailVerifiedAt", null);
@@ -68,8 +68,8 @@ class EmailVerificationIntegrationTest extends IntegrationTestSupport {
         return "{\"email\":\"%s\",\"code\":\"%s\"}".formatted(email, code);
     }
 
-    private Member reload() {
-        return memberRepository.findById(member.getId()).orElseThrow();
+    private MemberV3 reload() {
+        return memberV3Repository.findById(member.getId()).orElseThrow();
     }
 
     @Test
@@ -92,7 +92,7 @@ class EmailVerificationIntegrationTest extends IntegrationTestSupport {
                         .content(verifyBody(EMAIL, "123456")))
                 .andExpect(status().isOk());
 
-        Member verified = reload();
+        MemberV3 verified = reload();
         assertThat(verified.getEmail()).isEqualTo(EMAIL);
         assertThat(verified.getEmailVerifiedAt()).isNotNull();
         verify(emailVerificationRedisService).clearCode(member.getId());
@@ -186,9 +186,9 @@ class EmailVerificationIntegrationTest extends IntegrationTestSupport {
     @Test
     @DisplayName("다른 회원이 쓰는 이메일이면 409 AUTH4017")
     void rejectsEmailOwnedByOthers() throws Exception {
-        Member other = memberRepository.save(MemberFixture.guest(null));
+        MemberV3 other = memberV3Repository.save(MemberFixture.guest(null));
         other.verifyEmail(EMAIL);
-        memberRepository.flush();
+        memberV3Repository.flush();
 
         mockMvc.perform(post(SEND_URL)
                         .with(user(member.getId().toString()))

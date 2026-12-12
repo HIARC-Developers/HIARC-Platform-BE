@@ -3,7 +3,7 @@ package com.hiarc.hiarc.domain.study.dao;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.study.domain.Student;
@@ -38,11 +38,11 @@ class StudentRepositoryImplTest {
     @Autowired
     private StudentRepository studentRepository;
 
-    private Member persistMember(String name) {
+    private MemberV3 persistMember(String name) {
         return em.persistAndFlush(MemberFixture.regularNamed(name));
     }
 
-    private Study persistStudy(Member instructor) {
+    private Study persistStudy(MemberV3 instructor) {
         Semester semester = em.persistAndFlush(Semester.createSemester(2026, SemesterType.FIRST));
         Study study = Study.createStudy(
                 "스터디",
@@ -61,14 +61,14 @@ class StudentRepositoryImplTest {
         return em.persistAndFlush(study);
     }
 
-    private Student persistStudent(Member member, Study study) {
+    private Student persistStudent(MemberV3 member, Study study) {
         return em.persistAndFlush(Student.createStudent(member, study));
     }
 
     @Test
     @DisplayName("해당 스터디의 학생들을 member fetch join으로 조회한다")
     void findStudyMembersWithDetails_returnsStudents() {
-        Member instructor = persistMember("강사");
+        MemberV3 instructor = persistMember("강사");
         Study study = persistStudy(instructor);
         persistStudent(persistMember("학생1"), study);
         persistStudent(persistMember("학생2"), study);
@@ -84,7 +84,7 @@ class StudentRepositoryImplTest {
     @Test
     @DisplayName("다른 스터디의 학생은 포함하지 않는다")
     void findStudyMembersWithDetails_excludesOtherStudy() {
-        Member instructor = persistMember("강사");
+        MemberV3 instructor = persistMember("강사");
         Study study = persistStudy(instructor);
         Study otherStudy = persistStudy(persistMember("강사2"));
         persistStudent(persistMember("학생1"), study);

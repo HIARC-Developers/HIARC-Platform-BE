@@ -36,7 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * 파트너 토큰은 {@code client_credentials} 그랜트다 — 1시간 만료, refresh 토큰 없음(명세서 §2.1). Spring Security 의
  * {@code ClientCredentialsOAuth2AuthorizedClientProvider} 가 만료를 감지해(기본 60초 여유) 재발급하고, 토큰 엔드포인트를
- * OIDC 로그인과 같은 discovery 문서에서 읽는다 — {@code /api/o/token/} 을 하드코딩하지 않아도 된다.
+ * LinearSolve issuer 의 discovery 문서에서 읽는다 — {@code /api/o/token/} 을 하드코딩하지 않아도 된다.
  *
  * <h2>단, 기본값 그대로 쓰면 안 된다</h2>
  *

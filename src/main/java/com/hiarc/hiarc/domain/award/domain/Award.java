@@ -1,7 +1,7 @@
 package com.hiarc.hiarc.domain.award.domain;
 
 import com.hiarc.hiarc.domain.common.BaseEntity;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import lombok.AccessLevel;
@@ -37,9 +37,10 @@ public class Award extends BaseEntity {
     // 학회 관리 수상 실적 여부
     private Boolean isOfficial;
 
+    /** 수상자. #196 이후 등록한 수상만 채워진다. 전환 전 수상자는 {@code member_id}(구 회원)에 남아 있다. */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "member_id")
-    private Member member;
+    @JoinColumn(name = "member_v3_id")
+    private MemberV3 member;
 
     @Builder(access = AccessLevel.PRIVATE)
     private Award(
@@ -49,7 +50,7 @@ public class Award extends BaseEntity {
             LocalDate awardDate,
             String studentName,
             Boolean isOfficial,
-            Member member) {
+            MemberV3 member) {
         this.organization = organization;
         this.name = name;
         this.awardDetail = awardDetail;
@@ -60,7 +61,7 @@ public class Award extends BaseEntity {
     }
 
     public static Award createOfficialAward(
-            String organization, String name, String awardDetail, LocalDate awardDate, Member member) {
+            String organization, String name, String awardDetail, LocalDate awardDate, MemberV3 member) {
         return Award.builder()
                 .organization(organization)
                 .name(name)
@@ -73,7 +74,7 @@ public class Award extends BaseEntity {
     }
 
     public static Award createPersonalAward(
-            String organization, String name, String awardDetail, LocalDate awardDate, Member member) {
+            String organization, String name, String awardDetail, LocalDate awardDate, MemberV3 member) {
         return Award.builder()
                 .organization(organization)
                 .name(name)
@@ -83,6 +84,11 @@ public class Award extends BaseEntity {
                 .isOfficial(false)
                 .member(member)
                 .build();
+    }
+
+    /** 이 회원의 수상인가. 회원 번호로 비교한다. 전환 전 수상은 {@code member} 가 비어 있어 누구의 것도 아니다. */
+    public boolean isOwnedBy(Long memberId) {
+        return member != null && memberId != null && memberId.equals(member.getId());
     }
 
     public void update(String organization, String name, String awardDetail, LocalDate awardDate) {

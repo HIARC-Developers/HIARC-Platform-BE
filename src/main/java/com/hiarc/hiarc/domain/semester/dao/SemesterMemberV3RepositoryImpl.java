@@ -1,9 +1,9 @@
 package com.hiarc.hiarc.domain.semester.dao;
 
 import static com.hiarc.hiarc.domain.common.status.ApplicationStatus.APPROVED;
-import static com.hiarc.hiarc.domain.member.domain.QMember.member;
+import static com.hiarc.hiarc.domain.member.domain.QMemberV3.memberV3;
 import static com.hiarc.hiarc.domain.semester.domain.QSemester.semester;
-import static com.hiarc.hiarc.domain.semester.domain.QSemesterMember.semesterMember;
+import static com.hiarc.hiarc.domain.semester.domain.QSemesterMemberV3.semesterMemberV3;
 import static com.hiarc.hiarc.domain.study.domain.QStudent.student;
 import static com.hiarc.hiarc.domain.study.domain.QStudy.study;
 
@@ -25,26 +25,26 @@ import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.util.StringUtils;
 
 @RequiredArgsConstructor
-public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCustom {
+public class SemesterMemberV3RepositoryImpl implements SemesterMemberV3RepositoryCustom {
 
     private final JPAQueryFactory queryFactory;
 
     @Override
     public Page<MemberSearchResponse> search(MemberSearchRequest request, Pageable pageable) {
-        // 1. 메인 쿼리: SemesterMember에서 APPROVED 상태인 멤버들을 조회
+        // 1. 메인 쿼리: SemesterMemberV3에서 APPROVED 상태인 멤버들을 조회
         List<SemesterMemberSearchResult> content = queryFactory
                 .select(Projections.constructor(
                         SemesterMemberSearchResult.class,
-                        member.id,
-                        member.name,
-                        member.linearSolveHandle,
-                        member.studentId,
-                        member.phoneAddress,
-                        member.memberRole))
-                .from(semesterMember)
-                .join(semesterMember.member, member)
-                .join(semesterMember.semester, semester)
-                .where(buildWhereClause(request), semesterMember.applicationStatus.eq(APPROVED))
+                        memberV3.id,
+                        memberV3.name,
+                        memberV3.handle,
+                        memberV3.studentId,
+                        memberV3.phoneAddress,
+                        memberV3.memberRole))
+                .from(semesterMemberV3)
+                .join(semesterMemberV3.member, memberV3)
+                .join(semesterMemberV3.semester, semester)
+                .where(buildWhereClause(request), semesterMemberV3.applicationStatus.eq(APPROVED))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
@@ -56,11 +56,11 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
 
         // 3. 카운트 쿼리
         JPAQuery<Long> countQuery = queryFactory
-                .select(semesterMember.count())
-                .from(semesterMember)
-                .join(semesterMember.member, member)
-                .join(semesterMember.semester, semester)
-                .where(buildWhereClause(request), semesterMember.applicationStatus.eq(APPROVED));
+                .select(semesterMemberV3.count())
+                .from(semesterMemberV3)
+                .join(semesterMemberV3.member, memberV3)
+                .join(semesterMemberV3.semester, semester)
+                .where(buildWhereClause(request), semesterMemberV3.applicationStatus.eq(APPROVED));
 
         return PageableExecutionUtils.getPage(result, pageable, countQuery::fetchOne);
     }
@@ -69,11 +69,11 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
         BooleanBuilder builder = new BooleanBuilder();
 
         if (StringUtils.hasText(request.name())) {
-            builder.and(member.name.containsIgnoreCase(request.name()));
+            builder.and(memberV3.name.containsIgnoreCase(request.name()));
         }
 
         if (StringUtils.hasText(request.handle())) {
-            builder.and(member.linearSolveHandle.containsIgnoreCase(request.handle()));
+            builder.and(memberV3.handle.containsIgnoreCase(request.handle()));
         }
 
         if (request.semesterId() != null) {
@@ -82,7 +82,7 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
 
         if (request.memberRole() != null) {
             if (request.memberRole() == MemberRole.ASSOCIATE || request.memberRole() == MemberRole.REGULAR) {
-                builder.and(member.memberRole.eq(request.memberRole()));
+                builder.and(memberV3.memberRole.eq(request.memberRole()));
             }
             // 이외의 경우는 필터링하지 않음 (전부 조회)
         }
@@ -109,9 +109,9 @@ public class SemesterMemberRepositoryImpl implements SemesterMemberRepositoryCus
             participatedSemesters = queryFactory
                     .select(Projections.constructor(
                             SemesterInfoDto.class, semester.id, semester.semesterYear, semester.semesterType))
-                    .from(semesterMember)
-                    .join(semesterMember.semester, semester)
-                    .where(semesterMember.member.id.eq(result.memberId()), semester.id.ne(semesterId))
+                    .from(semesterMemberV3)
+                    .join(semesterMemberV3.semester, semester)
+                    .where(semesterMemberV3.member.id.eq(result.memberId()), semester.id.ne(semesterId))
                     .fetch();
         }
 

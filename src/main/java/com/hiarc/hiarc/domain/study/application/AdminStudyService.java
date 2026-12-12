@@ -3,14 +3,14 @@ package com.hiarc.hiarc.domain.study.application;
 import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberStatusChangedEvent;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
@@ -43,10 +43,10 @@ public class AdminStudyService {
 
     private final StudyRepository studyRepository;
     private final StudentRepository studentRepository;
-    private final MemberRepository memberRepository;
+    private final MemberV3Repository memberV3Repository;
     private final SemesterRepository semesterRepository;
     private final MemberUtil memberUtil;
-    private final SemesterMemberRepository semesterMemberRepository;
+    private final SemesterMemberV3Repository semesterMemberV3Repository;
     private final SemesterQueryService semesterQueryService;
     private final ApplicationEventPublisher eventPublisher;
     private final SemesterMemberApprovalPublisher approvalPublisher;
@@ -58,8 +58,8 @@ public class AdminStudyService {
 
     @Transactional(readOnly = true)
     public void validateInstructorHandle(HandleValidationRequest request) {
-        memberRepository
-                .findByLinearSolveHandleIgnoreCase(request.handle())
+        memberV3Repository
+                .findByHandleIgnoreCase(request.handle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 
@@ -69,8 +69,8 @@ public class AdminStudyService {
                 .findById(request.semesterId())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        Member instructor = memberRepository
-                .findByLinearSolveHandleIgnoreCase(request.handle())
+        MemberV3 instructor = memberV3Repository
+                .findByHandleIgnoreCase(request.handle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         // 3. ⭐ 스터디 기간 유효성 검증 로직 (추가된 부분)
@@ -82,13 +82,13 @@ public class AdminStudyService {
                 semester);
 
         // 해당 학기 스터디장은 학회원 자동 승급
-        // Member 등급은 직접 쓰지 않고 이벤트로 위임한다 — member 모듈 핸들러가 MemberRolePolicy로 파생(최종 일관성).
-        // 발행은 대상 학기가 현재 학기일 때만 한다: 회원 등급은 현재 학기 SemesterMember 기록에서만 파생되기 때문.
-        if (semesterMemberRepository
+        // MemberV3 등급은 직접 쓰지 않고 이벤트로 위임한다 — member 모듈 핸들러가 MemberRolePolicy로 파생(최종 일관성).
+        // 발행은 대상 학기가 현재 학기일 때만 한다: 회원 등급은 현재 학기 SemesterMemberV3 기록에서만 파생되기 때문.
+        if (semesterMemberV3Repository
                 .findBySemesterAndMember(semester, instructor)
                 .isEmpty()) {
-            SemesterMember created =
-                    semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, instructor));
+            SemesterMemberV3 created = semesterMemberV3Repository.save(
+                    SemesterMemberV3.createApprovedSemesterMember(semester, instructor));
             if (isCurrentSemester(semester)) {
                 eventPublisher.publishEvent(new SemesterMemberStatusChangedEvent(
                         created.getId(), instructor.getId(), ApplicationStatus.APPROVED));

@@ -8,7 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
 import com.hiarc.hiarc.domain.rating.dao.EventScoreV2Repository;
 import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
@@ -19,15 +19,15 @@ import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.SeasonScoreV2;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
+import com.hiarc.hiarc.domain.semester.domain.LegacySemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.linearsolve.dto.PartnerTierDto;
 import com.hiarc.hiarc.global.linearsolve.dto.ProblemTierStat;
 import com.hiarc.hiarc.global.linearsolve.dto.UserSolvedStats;
-import com.hiarc.hiarc.support.fixture.MemberFixture;
+import com.hiarc.hiarc.support.fixture.LegacyFixture;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -77,15 +77,15 @@ class RatingV2ScoreServiceTest {
     @InjectMocks
     private RatingV2ScoreService service;
 
-    private Member member;
-    private SemesterMember semesterMember;
+    private LegacyMember member;
+    private LegacySemesterMember semesterMember;
     private RatingV2 rating;
 
     @BeforeEach
     void setUp() {
-        member = MemberFixture.regular(1L);
+        member = LegacyFixture.member("회원");
         Semester semester = Semester.createSemester(2026, SemesterType.FIRST);
-        semesterMember = SemesterMember.createApprovedSemesterMember(semester, member);
+        semesterMember = LegacyFixture.approvedSemesterMember(semester, member);
         rating = RatingV2.createFor(member);
         lenient().when(ratingV2Repository.findByMember(member)).thenReturn(Optional.of(rating));
     }

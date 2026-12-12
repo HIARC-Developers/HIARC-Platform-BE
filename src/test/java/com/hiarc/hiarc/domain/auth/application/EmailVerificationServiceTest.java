@@ -14,8 +14,8 @@ import static org.mockito.Mockito.verify;
 import com.hiarc.hiarc.domain.auth.domain.service.HongikEmailPolicy;
 import com.hiarc.hiarc.domain.auth.dto.request.EmailVerificationConfirmRequest;
 import com.hiarc.hiarc.domain.auth.dto.request.EmailVerificationSendRequest;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.global.common.apiPayload.code.BaseErrorCode;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
@@ -54,7 +54,7 @@ class EmailVerificationServiceTest {
     private MemberUtil memberUtil;
 
     @Mock
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Mock
     private EmailVerificationRedisService redisService;
@@ -71,7 +71,7 @@ class EmailVerificationServiceTest {
     void setUp() {
         service = new EmailVerificationService(
                 memberUtil,
-                memberRepository,
+                memberV3Repository,
                 new HongikEmailPolicy(properties),
                 redisService,
                 new EmailVerificationMailFactory(properties),
@@ -82,7 +82,7 @@ class EmailVerificationServiceTest {
         given(redisService.generateCode()).willReturn("123456");
         given(redisService.isCoolingDown(MEMBER_ID)).willReturn(false);
         given(redisService.getDailyCount(MEMBER_ID)).willReturn(0L);
-        given(memberRepository.findByEmail(anyString())).willReturn(Optional.empty());
+        given(memberV3Repository.findByEmail(anyString())).willReturn(Optional.empty());
     }
 
     private static BaseErrorCode codeOf(Throwable throwable) {
@@ -152,7 +152,7 @@ class EmailVerificationServiceTest {
         @Test
         @DisplayName("다른 회원이 쓰는 이메일이면 EMAIL_ALREADY_REGISTERED")
         void rejectsEmailOwnedByOthers() {
-            given(memberRepository.findByEmail(EMAIL)).willReturn(Optional.of(MemberFixture.regular(99L)));
+            given(memberV3Repository.findByEmail(EMAIL)).willReturn(Optional.of(MemberFixture.regular(99L)));
 
             assertThatThrownBy(() -> service.sendVerificationCode(new EmailVerificationSendRequest(EMAIL)))
                     .isInstanceOf(GeneralException.class)
@@ -163,7 +163,7 @@ class EmailVerificationServiceTest {
         @Test
         @DisplayName("본인이 이미 쓰던 이메일이면 재발송을 허용한다")
         void allowsOwnEmail() {
-            given(memberRepository.findByEmail(EMAIL)).willReturn(Optional.of(MemberFixture.regular(MEMBER_ID)));
+            given(memberV3Repository.findByEmail(EMAIL)).willReturn(Optional.of(MemberFixture.regular(MEMBER_ID)));
 
             assertThatCode(() -> service.sendVerificationCode(new EmailVerificationSendRequest(EMAIL)))
                     .doesNotThrowAnyException();
@@ -186,14 +186,14 @@ class EmailVerificationServiceTest {
     @DisplayName("confirmVerificationCode()")
     class Confirm {
 
-        private Member member;
+        private MemberV3 member;
 
         @BeforeEach
         void prepareMember() {
             member = MemberFixture.guest(MEMBER_ID);
             ReflectionTestUtils.setField(member, "email", null);
             ReflectionTestUtils.setField(member, "emailVerifiedAt", null);
-            given(memberRepository.findById(MEMBER_ID)).willReturn(Optional.of(member));
+            given(memberV3Repository.findById(MEMBER_ID)).willReturn(Optional.of(member));
             given(redisService.increaseAttempt(MEMBER_ID)).willReturn(1L);
         }
 
@@ -278,7 +278,7 @@ class EmailVerificationServiceTest {
         @DisplayName("검증 직전에 다른 회원이 같은 이메일을 선점했으면 EMAIL_ALREADY_REGISTERED")
         void rejectsEmailTakenMeanwhile() {
             given(redisService.getCodeEntry(MEMBER_ID)).willReturn(Optional.of(EMAIL + ":123456"));
-            given(memberRepository.findByEmail(EMAIL)).willReturn(Optional.of(MemberFixture.regular(99L)));
+            given(memberV3Repository.findByEmail(EMAIL)).willReturn(Optional.of(MemberFixture.regular(99L)));
 
             assertThatThrownBy(
                             () -> service.confirmVerificationCode(new EmailVerificationConfirmRequest(EMAIL, "123456")))
@@ -293,7 +293,7 @@ class EmailVerificationServiceTest {
         @DisplayName("회원이 없으면 MEMBER_NOT_FOUND")
         void rejectsMissingMember() {
             given(redisService.getCodeEntry(MEMBER_ID)).willReturn(Optional.of(EMAIL + ":123456"));
-            given(memberRepository.findById(anyLong())).willReturn(Optional.empty());
+            given(memberV3Repository.findById(anyLong())).willReturn(Optional.empty());
 
             assertThatThrownBy(
                             () -> service.confirmVerificationCode(new EmailVerificationConfirmRequest(EMAIL, "123456")))

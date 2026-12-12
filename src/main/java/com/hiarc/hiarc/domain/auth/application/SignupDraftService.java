@@ -15,8 +15,8 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * 제출 전 가입 폼을 보관·복원한다.
  *
- * <p>이메일 인증을 마치기 전에 이탈해도 입력값이 남아 있어야 이어서 진행할 수 있다. 회원 신원은 이미 OIDC 로그인 시점에 확정되므로({@code
- * MemberService#fetchOrCreateFromOidc}) draft 는 memberId 로 식별한다.
+ * <p>이메일 인증을 마치기 전에 이탈해도 입력값이 남아 있어야 이어서 진행할 수 있다. 회원 신원은 이미 solved.ac 로그인 시점에 확정되므로({@code
+ * MemberV3Service#fetchOrCreateFromSolvedAc}) draft 는 memberId 로 식별한다.
  */
 @Slf4j
 @Service

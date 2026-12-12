@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
@@ -54,7 +54,7 @@ class InstructorStudyServiceTest {
     private StudentRepository studentRepository;
 
     @Mock
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Mock
     private SemesterRepository semesterRepository;
@@ -168,7 +168,7 @@ class InstructorStudyServiceTest {
         @Test
         @DisplayName("회차가 범위를 벗어나면 OUT_OF_RANGE_WEEK")
         void outOfRangeRound() {
-            Member member = MemberFixture.regular(MEMBER_ID);
+            MemberV3 member = MemberFixture.regular(MEMBER_ID);
             Student student = Student.createStudent(member, StudyFixture.recruiting());
             when(studentRepository.findByStudyIdAndMemberId(STUDY_ID, MEMBER_ID))
                     .thenReturn(Optional.of(student));
@@ -183,7 +183,7 @@ class InstructorStudyServiceTest {
         @Test
         @DisplayName("정상 회차면 출석이 반영된다")
         void validRound_marksAttendance() {
-            Member member = MemberFixture.regular(MEMBER_ID);
+            MemberV3 member = MemberFixture.regular(MEMBER_ID);
             Student student = Student.createStudent(member, StudyFixture.recruiting());
             when(studentRepository.findByStudyIdAndMemberId(STUDY_ID, MEMBER_ID))
                     .thenReturn(Optional.of(student));

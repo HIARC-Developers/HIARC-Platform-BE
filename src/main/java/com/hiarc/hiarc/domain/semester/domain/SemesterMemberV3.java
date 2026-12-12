@@ -7,7 +7,7 @@ import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Grade;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberStatusChangedEvent;
 import jakarta.persistence.*;
 import java.time.LocalDate;
@@ -16,17 +16,26 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+/**
+ * 학기별 가입 신청·승인 상태와 그 학기 시점의 회원 정보 스냅샷(#196). 테이블은 {@code semester_member_v3}(V17)이다.
+ *
+ * <p>전환 전 학기 명단은 {@link LegacySemesterMember} 로 남아 읽기만 한다. 한 회원은 한 학기에 한 행만 가진다({@code
+ * ux_semester_member_v3_semester_member}).
+ */
 @Getter
 @Entity
+@Table(name = "semester_member_v3")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class SemesterMember extends BaseEntity {
+public class SemesterMemberV3 extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "semester_member_id")
+    @Column(name = "semester_member_v3_id")
     private Long id;
 
-    private String linearSolveHandle;
+    /** 학기 시점의 solved.ac 핸들 스냅샷. */
+    @Column(length = 64)
+    private String handle;
 
     private String name;
 
@@ -40,6 +49,7 @@ public class SemesterMember extends BaseEntity {
     private Grade grade;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private ApplicationStatus applicationStatus;
 
     @Enumerated(EnumType.STRING)
@@ -57,16 +67,16 @@ public class SemesterMember extends BaseEntity {
     private Boolean hasApprovedNotification;
 
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST)
-    @JoinColumn(name = "member_id")
-    private Member member;
+    @JoinColumn(name = "member_v3_id", nullable = false)
+    private MemberV3 member;
 
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST)
-    @JoinColumn(name = "semester_id")
+    @JoinColumn(name = "semester_id", nullable = false)
     private Semester semester;
 
     @Builder(access = AccessLevel.PRIVATE)
-    private SemesterMember(
-            String linearSolveHandle,
+    private SemesterMemberV3(
+            String handle,
             String name,
             String email,
             String phoneAddress,
@@ -79,9 +89,9 @@ public class SemesterMember extends BaseEntity {
             Boolean isDoubleMajor,
             AbsenceStatus absenceStatus,
             Boolean hasApprovedNotification,
-            Member member,
+            MemberV3 member,
             Semester semester) {
-        this.linearSolveHandle = linearSolveHandle;
+        this.handle = handle;
         this.name = name;
         this.email = email;
         this.phoneAddress = phoneAddress;
@@ -98,9 +108,9 @@ public class SemesterMember extends BaseEntity {
         this.semester = semester;
     }
 
-    public static SemesterMember createPendingSemesterMember(Semester semester, Member member) {
-        return SemesterMember.builder()
-                .linearSolveHandle(member.getLinearSolveHandle())
+    public static SemesterMemberV3 createPendingSemesterMember(Semester semester, MemberV3 member) {
+        return SemesterMemberV3.builder()
+                .handle(member.getHandle())
                 .name(member.getName())
                 .email(member.getEmail())
                 .phoneAddress(member.getPhoneAddress())
@@ -117,9 +127,9 @@ public class SemesterMember extends BaseEntity {
                 .build();
     }
 
-    public static SemesterMember createApprovedSemesterMember(Semester semester, Member member) {
-        return SemesterMember.builder()
-                .linearSolveHandle(member.getLinearSolveHandle())
+    public static SemesterMemberV3 createApprovedSemesterMember(Semester semester, MemberV3 member) {
+        return SemesterMemberV3.builder()
+                .handle(member.getHandle())
                 .name(member.getName())
                 .email(member.getEmail())
                 .phoneAddress(member.getPhoneAddress())
@@ -192,9 +202,9 @@ public class SemesterMember extends BaseEntity {
         return LocalDate.now().isAfter(recruitment.getDateRange().getEndDate().plusDays(3));
     }
 
-    public static SemesterMember createAdminSemesterMember(Semester semester, Member member, AdminRole adminRole) {
-        return SemesterMember.builder()
-                .linearSolveHandle(member.getLinearSolveHandle())
+    public static SemesterMemberV3 createAdminSemesterMember(Semester semester, MemberV3 member, AdminRole adminRole) {
+        return SemesterMemberV3.builder()
+                .handle(member.getHandle())
                 .name(member.getName())
                 .email(member.getEmail())
                 .phoneAddress(member.getPhoneAddress())

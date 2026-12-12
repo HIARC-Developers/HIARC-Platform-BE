@@ -1,7 +1,7 @@
 package com.hiarc.hiarc.domain.award.dao;
 
 import static com.hiarc.hiarc.domain.award.domain.QAward.award;
-import static com.hiarc.hiarc.domain.member.domain.QMember.member;
+import static com.hiarc.hiarc.domain.member.domain.QMemberV3.memberV3;
 
 import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
@@ -31,14 +31,14 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
                         award.id,
                         award.member.id,
                         award.studentName,
-                        member.linearSolveHandle,
+                        memberV3.handle,
                         award.organization,
                         award.name,
                         award.awardDetail,
                         award.awardDate,
                         award.isOfficial))
                 .from(award)
-                .join(award.member, member)
+                .join(award.member, memberV3)
                 .where(
                         organizationContains(request.organization()),
                         awardNameContains(request.awardName()),
@@ -54,7 +54,7 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
         JPAQuery<Long> countQuery = queryFactory
                 .select(award.count())
                 .from(award)
-                .join(award.member, member)
+                .join(award.member, memberV3)
                 .where(
                         organizationContains(request.organization()),
                         awardNameContains(request.awardName()),
@@ -87,7 +87,7 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
     }
 
     private BooleanExpression handleContains(String handle) {
-        return StringUtils.hasText(handle) ? member.linearSolveHandle.contains(handle) : null;
+        return StringUtils.hasText(handle) ? memberV3.handle.contains(handle) : null;
     }
 
     private BooleanExpression awardDateInSemester(Semester semester) {

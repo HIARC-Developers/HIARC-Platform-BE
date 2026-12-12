@@ -7,8 +7,8 @@ import static org.mockito.Mockito.when;
 import com.hiarc.hiarc.domain.announcement.dao.AnnouncementRepository;
 import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
 import com.hiarc.hiarc.domain.common.dao.ImageRepository;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
@@ -47,7 +47,7 @@ class StudentStudyServiceTest {
     private static final Integer ROUND = 1;
 
     @Mock
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Mock
     private StudyRepository studyRepository;
@@ -113,7 +113,7 @@ class StudentStudyServiceTest {
         @Test
         @DisplayName("수강생이 아니면 NOT_APPLIED_STUDY")
         void notMember() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Study study = StudyFixture.recruiting();
             when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
@@ -129,7 +129,7 @@ class StudentStudyServiceTest {
         @Test
         @DisplayName("강의가 없으면 STUDY_LECTURE_NOT_FOUND")
         void lectureNotFound() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Study study = StudyFixture.recruiting();
             when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
@@ -189,7 +189,7 @@ class StudentStudyServiceTest {
         @Test
         @DisplayName("올바른 출석 번호면 출석이 반영된다")
         void success() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Study study = StudyFixture.recruiting();
             Student student = Student.createStudent(member, study);
             Lecture lecture = freshLecture();
@@ -205,7 +205,7 @@ class StudentStudyServiceTest {
         }
 
         private void stubMemberStudyStudentLecture(Lecture lecture) {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Study study = StudyFixture.recruiting();
             when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
@@ -233,7 +233,7 @@ class StudentStudyServiceTest {
         @Test
         @DisplayName("출석 가능한 강의가 없으면 NO_CURRENT_LECTURE_FOR_ATTENDANCE")
         void noCurrentLecture() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
             when(lectureRepository.findCurrentLecturesForAttendanceByMember(
                             org.mockito.ArgumentMatchers.eq(member), org.mockito.ArgumentMatchers.any()))
@@ -276,7 +276,7 @@ class StudentStudyServiceTest {
         @Test
         @DisplayName("강사/운영진/수강생이 아니면 NOT_APPLIED_STUDY")
         void notMember() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Study study = StudyFixture.recruiting(); // 강사는 별도 인스턴스
             when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
@@ -291,7 +291,7 @@ class StudentStudyServiceTest {
         @Test
         @DisplayName("강사인데 강의가 없으면 STUDY_LECTURE_NOT_FOUND")
         void instructorLectureNotFound() {
-            Member instructor = MemberFixture.instructor(1L);
+            MemberV3 instructor = MemberFixture.instructor(1L);
             Study study = StudyFixture.withInstructor(instructor);
             when(memberUtil.getCurrentMemberOrThrow()).thenReturn(instructor);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
@@ -306,7 +306,7 @@ class StudentStudyServiceTest {
         @Test
         @DisplayName("과제가 없으면 STUDY_LECTURE_ASSIGNMENT_NOT_FOUND")
         void assignmentNotFound() {
-            Member instructor = MemberFixture.instructor(1L);
+            MemberV3 instructor = MemberFixture.instructor(1L);
             Study study = StudyFixture.withInstructor(instructor);
             when(memberUtil.getCurrentMemberOrThrow()).thenReturn(instructor);
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
@@ -337,10 +337,10 @@ class StudentStudyServiceTest {
         @Test
         @DisplayName("스터디에 참여하지 않았으면 NOT_APPLIED_STUDY")
         void notApplied() {
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Study study = StudyFixture.recruiting();
             when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
-            when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
+            when(memberV3Repository.findById(1L)).thenReturn(Optional.of(member));
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(study));
             when(studentRepository.findByMemberAndStudy(member, study)).thenReturn(Optional.empty());
 

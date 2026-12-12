@@ -6,7 +6,8 @@ import com.hiarc.hiarc.global.security.jwt.JwtAuthenticationFilter;
 import com.hiarc.hiarc.global.security.oauth2.CookieOAuth2AuthorizationRequestRepository;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2AuthorizationRequestResolver;
 import com.hiarc.hiarc.global.security.oauth2.CustomOAuth2SuccessHandler;
-import com.hiarc.hiarc.global.security.oauth2.CustomOidcUserService;
+import com.hiarc.hiarc.global.security.oauth2.DiscardingOAuth2AuthorizedClientRepository;
+import com.hiarc.hiarc.global.security.oauth2.SolvedAcOAuth2UserService;
 import jakarta.servlet.DispatcherType;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -47,7 +48,7 @@ public class WebSecurityConfig {
             "https://*.hiarc-official.com",
             "https://local.test.hiarc-official.com:3000");
 
-    private final CustomOidcUserService customOidcUserService;
+    private final SolvedAcOAuth2UserService solvedAcOAuth2UserService;
     private final CustomOAuth2SuccessHandler customOAuthSuccessHandler;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomOAuth2AuthorizationRequestResolver customOAuth2AuthorizationRequestResolver;
@@ -63,8 +64,10 @@ public class WebSecurityConfig {
                 .cors(corsConfigurer -> corsConfigurer.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .oauth2Login(
-                        // openid 스코프를 요청하므로 principal 은 항상 OidcUser 다 — OAuth2 userinfo 경로는 존재하지 않는다.
-                        oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.oidcUserService(customOidcUserService))
+                        // solved.ac 는 OIDC 가 아니라(openid 스코프 없음) 사용자 정보는 OAuth2UserService 경로로 받는다.
+                        oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.userService(solvedAcOAuth2UserService))
+                                // 사용자 토큰은 /me 한 번에만 쓰고 보관하지 않는다.
+                                .authorizedClientRepository(new DiscardingOAuth2AuthorizedClientRepository())
                                 .successHandler(customOAuthSuccessHandler)
                                 .authorizationEndpoint(authorization -> authorization
                                         .authorizationRequestResolver(customOAuth2AuthorizationRequestResolver)

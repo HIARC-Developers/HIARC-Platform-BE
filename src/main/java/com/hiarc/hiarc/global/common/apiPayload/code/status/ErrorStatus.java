@@ -118,8 +118,6 @@ public enum ErrorStatus implements BaseErrorCode {
     EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT, "AUTH4017", "이미 다른 계정에서 사용 중인 이메일입니다."),
     EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "AUTH4018", "이메일 인증을 먼저 완료해 주세요."),
     EMAIL_SEND_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "AUTH5001", "인증 메일 발송에 실패했습니다."),
-    OIDC_HANDLE_CLAIM_MISSING(HttpStatus.UNAUTHORIZED, "AUTH4019", "인증 서버에서 핸들 정보를 받지 못했습니다."),
-    HANDLE_ALREADY_LINKED(HttpStatus.CONFLICT, "AUTH4020", "이미 다른 계정에 연결된 핸들입니다."),
     INVALID_TARGET_URL(HttpStatus.BAD_REQUEST, "AUTH4021", "허용되지 않은 리다이렉트 주소입니다."),
 
     // 관리자 관련

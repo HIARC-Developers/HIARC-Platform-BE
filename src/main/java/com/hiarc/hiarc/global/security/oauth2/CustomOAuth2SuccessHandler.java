@@ -1,8 +1,8 @@
 package com.hiarc.hiarc.global.security.oauth2;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.config.WebSecurityConfig;
 import com.hiarc.hiarc.global.properties.OfficialAccountProperties;
@@ -50,7 +50,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     private final JwtService jwtService;
     private final CookieProvider cookieProvider;
     private final SemesterQueryService semesterQueryService;
-    private final SemesterMemberRepository semesterMemberRepository;
+    private final SemesterMemberV3Repository semesterMemberV3Repository;
     private final CookieOAuth2AuthorizationRequestRepository authorizationRequestRepository;
     private final OfficialAccountProperties officialAccountProperties;
 
@@ -59,7 +59,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     public void onAuthenticationSuccess(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException, ServletException {
-        // 구체 타입이 아니라 MemberPrincipal 로 좁혀 캐스팅한다 — OAuth2/OIDC 어느 경로든 동일하게 동작해야 한다.
+        // 구체 타입이 아니라 MemberPrincipal 로 좁혀 캐스팅한다.
         MemberPrincipal principal = (MemberPrincipal) authentication.getPrincipal();
 
         // AT, RT 생성
@@ -87,7 +87,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     protected String determineTargetUrl(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
         MemberPrincipal principal = (MemberPrincipal) authentication.getPrincipal();
-        Member member = principal.getMember();
+        MemberV3 member = principal.getMember();
 
         TargetLocation target = resolveTarget(request);
         // 복귀 주소는 1회용이다 — 소비 즉시 만료시킨다.
@@ -117,14 +117,14 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
             return false; // 모집중이 아닐경우 false
         }
 
-        Member currentMember = principal.getMember();
+        MemberV3 currentMember = principal.getMember();
 
-        // 공식 계정은 가입 대상이 아니다. OIDC 로그인 직후 email 은 null 이므로 핸들로 판정한다.
-        if (officialAccountProperties.matches(currentMember.getLinearSolveHandle())) {
+        // 공식 계정은 가입 대상이 아니다. 로그인 직후 email 은 null 이므로 solved.ac 계정 번호로 판정한다.
+        if (currentMember.isOfficialAccount(officialAccountProperties.solvedAcUserId())) {
             return false;
         }
 
-        if (semesterMemberRepository
+        if (semesterMemberV3Repository
                 .findBySemesterAndMember(currentRecruitingSemester, currentMember)
                 .isPresent()) {
             return false; // 이미 신청 기록이 존재할경우 false

@@ -3,13 +3,13 @@ package com.hiarc.hiarc.domain.recruitment.application;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
@@ -39,10 +39,10 @@ class RecruitmentServiceTest {
     private SemesterQueryService semesterQueryService;
 
     @Mock
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Mock
-    private SemesterMemberRepository semesterMemberRepository;
+    private SemesterMemberV3Repository semesterMemberV3Repository;
 
     @Mock
     private SemesterRepository semesterRepository;
@@ -99,11 +99,11 @@ class RecruitmentServiceTest {
         @Test
         @DisplayName("승인 상태가 아니면 RECRUITMENT_NOT_APPROVED")
         void notApproved() {
-            Member member = MemberFixture.regular(1L);
-            SemesterMember pending = SemesterMember.createPendingSemesterMember(semester, member);
+            MemberV3 member = MemberFixture.regular(1L);
+            SemesterMemberV3 pending = SemesterMemberV3.createPendingSemesterMember(semester, member);
             when(memberUtil.getCurrentMemberOrThrow()).thenReturn(member);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(semesterMemberRepository.findBySemesterAndMember(semester, member))
+            when(semesterMemberV3Repository.findBySemesterAndMember(semester, member))
                     .thenReturn(Optional.of(pending));
 
             assertThatThrownBy(() -> recruitmentService.readNotification(SEMESTER_ID))

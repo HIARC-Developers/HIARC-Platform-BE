@@ -1,7 +1,7 @@
 package com.hiarc.hiarc.domain.semester.application;
 
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberApprovedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,9 +12,9 @@ import org.springframework.stereotype.Component;
  * {@link SemesterMemberApprovedEvent} 발행 판정을 한곳에 모은다.
  *
  * <p><b>이 이벤트에는 현재 학기 가드를 두지 않는다.</b> {@code .claude/EVENT.md} 의 「현재 학기 가드」는 <i>회원 등급이 현재 학기의
- * {@code SemesterMember} 기록에서만 파생되어야 한다</i>는 규칙에서 나온 것이라, 과거·미래 학기 승인은 의도적으로
+ * {@code SemesterMemberV3} 기록에서만 파생되어야 한다</i>는 규칙에서 나온 것이라, 과거·미래 학기 승인은 의도적으로
  * {@code updateApplicationStatusOnly}(미발행) 를 탄다. 이 이벤트는 등급이 아니라 "어느 학기에서든 승인됐다"는 사실을 알린다.
- * 기존 이벤트의 가드를 풀면 과거 학기 기록으로 {@code Member.memberRole} 이 오염되므로 이벤트를 분리했다.
+ * 기존 이벤트의 가드를 풀면 과거 학기 기록으로 {@code MemberV3.memberRole} 이 오염되므로 이벤트를 분리했다.
  *
  * <p><b>지금은 받는 쪽이 없다.</b> 처음 소비자였던 LinearSolve 팀 자동 가입은 #192 에서 지웠고, 레이팅 우선 갱신(#197)이 이 이벤트를
  * 다시 받는다. 받는 쪽이 없어도 발행은 그대로 둔다. 가드 없이 발행하는 결정도 바꾸지 않고, 어느 학기 승인에 반응할지는 받는 쪽 핸들러가
@@ -39,7 +39,7 @@ public class SemesterMemberApprovalPublisher {
      * <p>신규 엔티티는 반드시 {@code save()} <b>뒤에</b> 넘겨야 한다 — id 가 null 이면 리스너가 대상을 찾을 수 없다. 그 경우 예외를
      * 던지는 대신 경고만 남기고 반환한다: 발행 실패가 승인 트랜잭션 자체를 깨서는 안 된다.
      */
-    public void publishIfApproved(SemesterMember semesterMember) {
+    public void publishIfApproved(SemesterMemberV3 semesterMember) {
         if (semesterMember == null || semesterMember.getApplicationStatus() != ApplicationStatus.APPROVED) {
             return;
         }

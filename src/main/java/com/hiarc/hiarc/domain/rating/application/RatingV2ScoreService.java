@@ -10,7 +10,7 @@ import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.domain.SeasonScoreV2;
 import com.hiarc.hiarc.domain.rating.domain.Tier;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.LegacySemesterMember;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.linearsolve.dto.UserSolvedStats;
@@ -55,7 +55,7 @@ public class RatingV2ScoreService {
      * @param windowEnd 반영한 구간의 {@code to}. 커서가 여기까지 전진한다.
      */
     @Transactional
-    public void applySolvedStats(SemesterMember semesterMember, UserSolvedStats stats, OffsetDateTime windowEnd) {
+    public void applySolvedStats(LegacySemesterMember semesterMember, UserSolvedStats stats, OffsetDateTime windowEnd) {
         RatingV2 rating = findRating(semesterMember);
 
         int scoreDiff = SolvedStatsScorer.score(stats);
@@ -86,7 +86,7 @@ public class RatingV2ScoreService {
      * 시즌이 끝나면 다음 틱부터 티어 기준으로 따라잡는다.
      */
     @Transactional
-    public void updateTier(SemesterMember semesterMember, Tier tier) {
+    public void updateTier(LegacySemesterMember semesterMember, Tier tier) {
         RatingV2 rating = findRating(semesterMember);
         Season currentSeason = ratingQueryService.getCurrentSeason().orElse(null);
 
@@ -100,7 +100,7 @@ public class RatingV2ScoreService {
         rating.updateTierWithFrozenDivision(tier, seasonScore.getDivision());
     }
 
-    private RatingV2 findRating(SemesterMember semesterMember) {
+    private RatingV2 findRating(LegacySemesterMember semesterMember) {
         return ratingV2Repository
                 .findByMember(semesterMember.getMember())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_NOT_FOUND));
@@ -111,7 +111,7 @@ public class RatingV2ScoreService {
      *
      * <p>배율이 적용된 값이 <b>시즌 점수와 총점에도 그대로 쓰인다</b> — 구 {@code RatingScoreService:69} 와 같은 동작이다.
      */
-    private int applyEventMultiplierAndScore(SemesterMember semesterMember, int scoreDiff) {
+    private int applyEventMultiplierAndScore(LegacySemesterMember semesterMember, int scoreDiff) {
         Event currentEvent = ratingQueryService.getCurrentEvent().orElse(null);
         if (currentEvent == null) {
             return scoreDiff;
@@ -125,7 +125,7 @@ public class RatingV2ScoreService {
         return multiplied;
     }
 
-    private void applySeasonScore(SemesterMember semesterMember, int scoreDiff) {
+    private void applySeasonScore(LegacySemesterMember semesterMember, int scoreDiff) {
         ratingQueryService.getCurrentSeason().ifPresent(season -> seasonScore(season, semesterMember)
                 .increaseScore(scoreDiff));
     }
@@ -134,7 +134,7 @@ public class RatingV2ScoreService {
      * 시즌 점수 행을 얻는다(없으면 만든다). 디비전 확정은 여기서 하지 않는다 — {@link #updateTier} 만 방금 관측한 티어로 확정한다.
      * 대신 확정 전({@code null}) 구간은 다음 성공 티어 틱까지 디비전 랭킹에서 잠시 빠지는 것을 감수한다.
      */
-    private SeasonScoreV2 seasonScore(Season season, SemesterMember semesterMember) {
+    private SeasonScoreV2 seasonScore(Season season, LegacySemesterMember semesterMember) {
         return seasonScoreV2Repository
                 .findBySeasonAndSemesterMember(season, semesterMember)
                 .orElseGet(() -> seasonScoreV2Repository.save(SeasonScoreV2.createFor(season, semesterMember)));

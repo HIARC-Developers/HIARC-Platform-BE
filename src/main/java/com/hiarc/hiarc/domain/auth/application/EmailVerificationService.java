@@ -3,8 +3,8 @@ package com.hiarc.hiarc.domain.auth.application;
 import com.hiarc.hiarc.domain.auth.domain.service.HongikEmailPolicy;
 import com.hiarc.hiarc.domain.auth.dto.request.EmailVerificationConfirmRequest;
 import com.hiarc.hiarc.domain.auth.dto.request.EmailVerificationSendRequest;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.mail.EmailVerificationMailFactory;
@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class EmailVerificationService {
 
     private final MemberUtil memberUtil;
-    private final MemberRepository memberRepository;
+    private final MemberV3Repository memberV3Repository;
     private final HongikEmailPolicy hongikEmailPolicy;
     private final EmailVerificationRedisService emailVerificationRedisService;
     private final EmailVerificationMailFactory mailFactory;
@@ -85,7 +85,7 @@ public class EmailVerificationService {
         // 발송 시점과 검증 시점 사이에 다른 회원이 같은 주소를 인증했을 수 있어 한 번 더 본다.
         validateEmailNotTakenByOthers(email, memberId);
 
-        Member member = memberRepository
+        MemberV3 member = memberV3Repository
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         member.verifyEmail(email);
@@ -98,7 +98,7 @@ public class EmailVerificationService {
     }
 
     private void validateEmailNotTakenByOthers(String email, Long memberId) {
-        memberRepository.findByEmail(email).ifPresent(owner -> {
+        memberV3Repository.findByEmail(email).ifPresent(owner -> {
             if (!memberId.equals(owner.getId())) {
                 throw new GeneralException(ErrorStatus.EMAIL_ALREADY_REGISTERED);
             }

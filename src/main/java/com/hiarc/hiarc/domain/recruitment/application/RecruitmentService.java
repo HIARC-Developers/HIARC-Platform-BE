@@ -1,15 +1,15 @@
 package com.hiarc.hiarc.domain.recruitment.application;
 
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentApplyResponse;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
@@ -23,8 +23,8 @@ public class RecruitmentService {
 
     private final MemberUtil memberUtil;
     private final SemesterQueryService semesterQueryService;
-    private final MemberRepository memberRepository;
-    private final SemesterMemberRepository semesterMemberRepository;
+    private final MemberV3Repository memberV3Repository;
+    private final SemesterMemberV3Repository semesterMemberV3Repository;
     private final SemesterRepository semesterRepository;
 
     @Transactional(readOnly = true)
@@ -34,12 +34,12 @@ public class RecruitmentService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS));
 
         Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
-        Member currentMember = memberRepository
+        MemberV3 currentMember = memberV3Repository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         // 학회 신청을 한 사람인지 확인
-        SemesterMember semesterMember = semesterMemberRepository
+        SemesterMemberV3 semesterMember = semesterMemberV3Repository
                 .findBySemesterAndMember(currentRecruitingSemester, currentMember)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_NOT_APPLIED));
 
@@ -52,13 +52,13 @@ public class RecruitmentService {
 
     @Transactional
     public void readNotification(Long semesterId) {
-        Member currentMember = memberUtil.getCurrentMemberOrThrow();
+        MemberV3 currentMember = memberUtil.getCurrentMemberOrThrow();
 
         Semester semester = semesterRepository
                 .findById(semesterId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        SemesterMember semesterMember = semesterMemberRepository
+        SemesterMemberV3 semesterMember = semesterMemberV3Repository
                 .findBySemesterAndMember(semester, currentMember)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_NOT_APPLIED));
 

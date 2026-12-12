@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.study.domain.vo.ScheduledDay;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.StudyFixture;
@@ -162,7 +162,7 @@ class StudyTest {
         @DisplayName("추가 시 학생 목록과 학생의 study 참조가 함께 설정된다")
         void addMemberSetsBothSides() {
             Study study = StudyFixture.recruiting();
-            Member member = MemberFixture.regular(1L);
+            MemberV3 member = MemberFixture.regular(1L);
             Student student = Student.createStudent(member, null);
 
             study.addMember(student);

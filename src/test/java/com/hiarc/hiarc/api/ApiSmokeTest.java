@@ -6,10 +6,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.rating.dao.RatingV2Repository;
-import com.hiarc.hiarc.domain.rating.domain.RatingV2;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterRecruitment;
@@ -37,17 +35,14 @@ class ApiSmokeTest extends IntegrationTestSupport {
     private SemesterRepository semesterRepository;
 
     @Autowired
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Autowired
     private StudyRepository studyRepository;
 
-    @Autowired
-    private RatingV2Repository ratingV2Repository;
-
     private Study seedStudy() {
         Semester semester = seedCurrentSemester();
-        Member instructor = seedMember();
+        MemberV3 instructor = seedMember();
         Study study = Study.createStudy(
                 "스모크 스터디",
                 instructor,
@@ -72,17 +67,9 @@ class ApiSmokeTest extends IntegrationTestSupport {
         return semesterRepository.save(semester);
     }
 
-    /**
-     * 회원과 그 {@link RatingV2} 를 함께 심는다.
-     *
-     * <p>운영에서는 모든 회원이 레이팅 v2 를 갖는다 — 기존 회원은 V10 백필이, 신규 회원은
-     * {@code MemberService.fetchOrCreateFromOidc} 가 만든다. 이 시드는 리포지토리에 직접 저장해 그 경로를 건너뛰므로
-     * 여기서 같은 상태를 맞춰 준다. <b>단언은 하나도 바뀌지 않았다</b> — 응답 계약은 그대로다.
-     */
-    private Member seedMember() {
-        Member member = memberRepository.save(MemberFixture.regularNamed("smoke"));
-        ratingV2Repository.save(RatingV2.createFor(member));
-        return member;
+    /** 회원을 심는다. 새 회원의 레이팅은 #197 이 만들기 전까지 없고, 프로필은 빈 레이팅 블록으로 응답한다. */
+    private MemberV3 seedMember() {
+        return memberV3Repository.save(MemberFixture.regularNamed("smoke"));
     }
 
     @Nested
@@ -293,7 +280,7 @@ class ApiSmokeTest extends IntegrationTestSupport {
         @Test
         @DisplayName("GET /members/{memberId} (프로필 조회 happy-path)")
         void memberProfile() throws Exception {
-            Member member = seedMember();
+            MemberV3 member = seedMember();
 
             mockMvc.perform(get("/members/" + member.getId())).andExpect(status().isOk());
         }
@@ -316,7 +303,7 @@ class ApiSmokeTest extends IntegrationTestSupport {
         @DisplayName("GET /studies/me")
         void getMyStudies() throws Exception {
             seedCurrentSemester();
-            Member member = seedMember();
+            MemberV3 member = seedMember();
 
             mockMvc.perform(get("/studies/me")
                             .param("isCurrent", "true")
@@ -327,7 +314,7 @@ class ApiSmokeTest extends IntegrationTestSupport {
         @Test
         @DisplayName("GET /members/me (내 프로필)")
         void myProfile() throws Exception {
-            Member member = seedMember();
+            MemberV3 member = seedMember();
 
             mockMvc.perform(get("/members/me").with(user(member.getId().toString())))
                     .andExpect(status().isOk());
@@ -336,7 +323,7 @@ class ApiSmokeTest extends IntegrationTestSupport {
         @Test
         @DisplayName("GET /members/my-signup-info")
         void mySignupInfo() throws Exception {
-            Member member = seedMember();
+            MemberV3 member = seedMember();
 
             mockMvc.perform(get("/members/my-signup-info")
                             .with(user(member.getId().toString())))
@@ -346,7 +333,7 @@ class ApiSmokeTest extends IntegrationTestSupport {
         @Test
         @DisplayName("GET /awards/me (내 수상)")
         void myAwards() throws Exception {
-            Member member = seedMember();
+            MemberV3 member = seedMember();
 
             mockMvc.perform(get("/awards/me").with(user(member.getId().toString())))
                     .andExpect(status().isOk());
@@ -355,7 +342,7 @@ class ApiSmokeTest extends IntegrationTestSupport {
         @Test
         @DisplayName("GET /auth/me (내 정보)")
         void myAuthInfo() throws Exception {
-            Member member = seedMember();
+            MemberV3 member = seedMember();
 
             mockMvc.perform(get("/auth/me").with(user(member.getId().toString())))
                     .andExpect(status().isOk());
@@ -394,7 +381,7 @@ class ApiSmokeTest extends IntegrationTestSupport {
         @Test
         @DisplayName("GET /recruitment/application → 모집중 학기 없으면 400")
         void recruitmentNotInProgress() throws Exception {
-            Member member = seedMember();
+            MemberV3 member = seedMember();
 
             mockMvc.perform(get("/recruitment/application")
                             .with(user(member.getId().toString())))

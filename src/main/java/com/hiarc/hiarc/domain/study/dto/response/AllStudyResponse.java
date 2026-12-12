@@ -23,6 +23,6 @@ public record AllStudyResponse(
                 study.getStudyStatus(),
                 study.getInstructor().getId(),
                 study.getInstructor().getName(),
-                study.getInstructor().getLinearSolveHandle());
+                study.getInstructor().getHandle());
     }
 }

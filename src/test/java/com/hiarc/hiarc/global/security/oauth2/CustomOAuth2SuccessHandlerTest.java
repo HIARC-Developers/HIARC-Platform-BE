@@ -6,9 +6,9 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.global.properties.OfficialAccountProperties;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
@@ -53,13 +53,13 @@ class CustomOAuth2SuccessHandlerTest {
     private SemesterQueryService semesterQueryService;
 
     @Mock
-    private SemesterMemberRepository semesterMemberRepository;
+    private SemesterMemberV3Repository semesterMemberV3Repository;
 
     @Mock
     private CookieOAuth2AuthorizationRequestRepository authorizationRequestRepository;
 
     private final OfficialAccountProperties officialAccountProperties =
-            new OfficialAccountProperties(MemberFixture.OFFICIAL_ACCOUNT_LINEARSOLVE_HANDLE);
+            new OfficialAccountProperties(MemberFixture.OFFICIAL_SOLVEDAC_USER_ID);
 
     private CustomOAuth2SuccessHandler handler;
 
@@ -69,7 +69,7 @@ class CustomOAuth2SuccessHandlerTest {
                 jwtService,
                 cookieProvider,
                 semesterQueryService,
-                semesterMemberRepository,
+                semesterMemberV3Repository,
                 authorizationRequestRepository,
                 officialAccountProperties);
 
@@ -85,12 +85,12 @@ class CustomOAuth2SuccessHandlerTest {
     }
 
     /** principal 은 MemberPrincipal 계약만 만족하면 된다 — 구체 타입에 의존하지 않는다. */
-    private Authentication authenticationOf(Member member) {
+    private Authentication authenticationOf(MemberV3 member) {
         MemberPrincipal principal = () -> member;
         return new UsernamePasswordAuthenticationToken(principal, null, java.util.List.of());
     }
 
-    private String redirectFor(Member member, String targetUrlCookieValue) throws Exception {
+    private String redirectFor(MemberV3 member, String targetUrlCookieValue) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
         if (targetUrlCookieValue != null) {
             request.setCookies(new Cookie(
@@ -157,7 +157,7 @@ class CustomOAuth2SuccessHandlerTest {
     @Test
     @DisplayName("이메일 미인증 회원은 needEmailVerification=true 로 알린다")
     void signalsEmailVerificationNeeded() throws Exception {
-        Member unverified = MemberFixture.guest(1L);
+        MemberV3 unverified = MemberFixture.guest(1L);
         ReflectionTestUtils.setField(unverified, "emailVerifiedAt", null);
 
         String redirect = redirectFor(unverified, "https://hiarc-official.com");
@@ -168,7 +168,7 @@ class CustomOAuth2SuccessHandlerTest {
     @Test
     @DisplayName("이메일 인증을 마친 회원은 needEmailVerification=false")
     void signalsEmailVerificationDone() throws Exception {
-        Member verified = MemberFixture.guest(1L); // 픽스처는 verifyEmail 로 조립된다
+        MemberV3 verified = MemberFixture.guest(1L); // 픽스처는 verifyEmail 로 조립된다
 
         String redirect = redirectFor(verified, "https://hiarc-official.com");
 
@@ -178,7 +178,7 @@ class CustomOAuth2SuccessHandlerTest {
     @Test
     @DisplayName("모집 중이어도 공식 계정은 needSignup=false — email 이 null 이어도 NPE 가 나지 않는다")
     void officialAccountNeedsNoSignupEvenWithNullEmail() throws Exception {
-        Member official = MemberFixture.officialAdmin(1L);
+        MemberV3 official = MemberFixture.officialAdmin(1L);
         ReflectionTestUtils.setField(official, "email", null); // OIDC 로그인 직후 상태
         Semester recruiting = SemesterFixture.inProgress();
         given(semesterQueryService.getCurrentRecruitingSemester()).willReturn(Optional.of(recruiting));
@@ -191,10 +191,10 @@ class CustomOAuth2SuccessHandlerTest {
     @Test
     @DisplayName("모집 중이고 신청 이력이 없는 일반 회원은 needSignup=true")
     void ordinaryMemberNeedsSignup() throws Exception {
-        Member guest = MemberFixture.guest(1L);
+        MemberV3 guest = MemberFixture.guest(1L);
         given(semesterQueryService.getCurrentRecruitingSemester())
                 .willReturn(Optional.of(SemesterFixture.inProgress()));
-        given(semesterMemberRepository.findBySemesterAndMember(any(), any())).willReturn(Optional.empty());
+        given(semesterMemberV3Repository.findBySemesterAndMember(any(), any())).willReturn(Optional.empty());
 
         String redirect = redirectFor(guest, "https://hiarc-official.com");
 

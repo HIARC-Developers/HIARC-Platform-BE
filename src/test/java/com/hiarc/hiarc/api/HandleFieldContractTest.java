@@ -13,8 +13,10 @@ import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
 import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
+import com.hiarc.hiarc.domain.member.domain.SolvedAcMemberInfo;
 import com.hiarc.hiarc.domain.member.dto.request.AdminCreateRequest;
 import com.hiarc.hiarc.domain.member.dto.response.AdminListResponse;
 import com.hiarc.hiarc.domain.member.dto.response.InstructorListResponse;
@@ -26,10 +28,10 @@ import com.hiarc.hiarc.domain.rating.domain.RatingV2;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingScoreRankingResponse;
 import com.hiarc.hiarc.domain.rating.dto.response.RatingStreakRankingResponse;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitingMemberResponse;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.domain.StudyRecruitment;
@@ -42,12 +44,15 @@ import com.hiarc.hiarc.domain.study.dto.response.StudentDetailResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudentStatusDetailResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudentStatusSimpleResponse;
 import com.hiarc.hiarc.domain.study.dto.response.StudyDetailResponse;
-import com.hiarc.hiarc.global.security.oauth2.OidcMemberInfo;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
+import com.hiarc.hiarc.support.fixture.LegacyFixture;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.SemesterFixture;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.lang.reflect.RecordComponent;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -79,7 +84,7 @@ import tools.jackson.databind.json.JsonMapper;
 class HandleFieldContractTest extends IntegrationTestSupport {
 
     @Autowired
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Autowired
     private RatingV2Repository ratingV2Repository;
@@ -88,7 +93,7 @@ class HandleFieldContractTest extends IntegrationTestSupport {
     private SemesterRepository semesterRepository;
 
     @Autowired
-    private SemesterMemberRepository semesterMemberRepository;
+    private SemesterMemberV3Repository semesterMemberV3Repository;
 
     @Autowired
     private StudyRepository studyRepository;
@@ -96,26 +101,44 @@ class HandleFieldContractTest extends IntegrationTestSupport {
     @Autowired
     private JsonMapper jsonMapper;
 
+    @PersistenceContext
+    private EntityManager em;
+
     private Semester semester;
-    private Member alpha;
+    private MemberV3 alpha;
 
     @BeforeEach
     void seed() {
         semester = semesterRepository.save(SemesterFixture.inProgress());
         alpha = seedApprovedMember("alpha");
         seedApprovedMember("beta");
-        memberRepository.save(Member.createGuestOf(new OidcMemberInfo("legacy-1", null)));
-        memberRepository.save(Member.createGuestOf(new OidcMemberInfo("legacy-2", null)));
+        seedReleasedMember(91L);
+        seedReleasedMember(92L);
+        seedLegacyRatedMember("legacyalpha");
     }
 
-    private Member seedApprovedMember(String name) {
-        Member member = memberRepository.save(MemberFixture.regularNamed(name));
-        ratingV2Repository.save(RatingV2.createFor(member));
-        semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, member));
+    private MemberV3 seedApprovedMember(String name) {
+        MemberV3 member = memberV3Repository.save(MemberFixture.regularNamed(name));
+        semesterMemberV3Repository.save(SemesterMemberV3.createApprovedSemesterMember(semester, member));
         return member;
     }
 
-    private Study seedStudy(Member instructor) {
+    /** 핸들을 다른 계정에 넘겨 핸들이 비어 있는 회원. */
+    private void seedReleasedMember(long solvedAcUserId) {
+        MemberV3 member = MemberV3.createGuestOf(new SolvedAcMemberInfo(solvedAcUserId, "released" + solvedAcUserId));
+        member.releaseHandle(OffsetDateTime.now());
+        memberV3Repository.save(member);
+    }
+
+    /** 레이팅 랭킹은 #197 전까지 구 회원 기록을 읽으므로 구 회원·구 학회원·레이팅 v2 를 심는다. */
+    private void seedLegacyRatedMember(String name) {
+        LegacyMember legacy = LegacyFixture.member(name);
+        em.persist(legacy);
+        em.persist(LegacyFixture.approvedSemesterMember(semester, legacy));
+        ratingV2Repository.save(RatingV2.createFor(legacy));
+    }
+
+    private Study seedStudy(MemberV3 instructor) {
         return studyRepository.save(Study.createStudy(
                 "계약 스터디",
                 instructor,
@@ -175,12 +198,12 @@ class HandleFieldContractTest extends IntegrationTestSupport {
         }
 
         @Test
-        @DisplayName("GET /rating 은 디비전·스트릭 랭킹 항목을 handle 로 내려준다 (새 회원은 3 디비전)")
+        @DisplayName("GET /rating 은 디비전·스트릭 랭킹 항목을 handle 로 내려준다 (레이팅 v2 기본값은 3 디비전)")
         void ratingOverview() throws Exception {
             mockMvc.perform(get("/rating"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.div3Ranking[*].handle").value(hasItem("alpha_handle")))
-                    .andExpect(jsonPath("$.streakRanking[*].handle").value(hasItem("alpha_handle")))
+                    .andExpect(jsonPath("$.div3Ranking[*].handle").value(hasItem("legacyalpha_handle")))
+                    .andExpect(jsonPath("$.streakRanking[*].handle").value(hasItem("legacyalpha_handle")))
                     .andExpect(jsonPath("$..linearSolveHandle").doesNotExist());
         }
     }
@@ -227,10 +250,10 @@ class HandleFieldContractTest extends IntegrationTestSupport {
         }
 
         @Test
-        @DisplayName("GET /admin/rating/members 는 ?handle= 로 회원을 찾는다")
+        @DisplayName("GET /admin/rating/members 는 ?handle= 로 회원을 찾는다 (새 레이팅이 생기기 전이라 RATING_NOT_FOUND)")
         void adminMemberRating() throws Exception {
             mockMvc.perform(get("/admin/rating/members").param("handle", "alpha_handle"))
-                    .andExpect(status().isOk());
+                    .andExpect(status().isNotFound());
         }
 
         @Test

@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.global.security.jwt;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.redis.RefreshTokenRedisService;
@@ -16,11 +16,11 @@ public class JwtService {
     private final JwtProvider jwtProvider;
     private final RefreshTokenRedisService refreshTokenRedisService;
 
-    public String createAccessToken(Member member) {
+    public String createAccessToken(MemberV3 member) {
         return jwtProvider.generateAccessToken(member);
     }
 
-    public String createRefreshToken(Member member) {
+    public String createRefreshToken(MemberV3 member) {
         String refreshToken = jwtProvider.generateRefreshToken(member);
         refreshTokenRedisService.saveRefreshToken(member, refreshToken);
         return refreshToken;
@@ -30,7 +30,8 @@ public class JwtService {
     public Claims getClaimsFromRefreshToken(String token) {
         try {
             final Claims claims = jwtProvider.parseToken(token);
-            if (!"refresh".equals(claims.get("type", String.class))) {
+            // 전환 전(구 member 번호) 토큰도 같은 키로 서명돼 있어 클레임으로 거른다(#196).
+            if (!"refresh".equals(claims.get("type", String.class)) || !JwtProvider.isMemberV3Token(claims)) {
                 throw new GeneralException(ErrorStatus.INVALID_REFRESH_TOKEN);
             }
             return claims;
@@ -44,14 +45,14 @@ public class JwtService {
     }
 
     // 따로 validateToken으로 예외 처리 책임 분리
-    public boolean isRefreshTokenValid(Member member, String refreshToken) {
+    public boolean isRefreshTokenValid(MemberV3 member, String refreshToken) {
         return refreshTokenRedisService
                 .getRefreshToken(member)
                 .map(redisRefreshToken -> redisRefreshToken.equals(refreshToken))
                 .orElse(false);
     }
 
-    public void deleteRefreshTokenFromRedis(Member member) {
+    public void deleteRefreshTokenFromRedis(MemberV3 member) {
         refreshTokenRedisService.deleteRefreshToken(member);
     }
 }

@@ -3,8 +3,8 @@ package com.hiarc.hiarc.global.util;
 import static com.hiarc.hiarc.domain.common.role.MemberRole.ADMIN;
 import static com.hiarc.hiarc.domain.common.role.MemberRole.REGULAR;
 
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class MemberUtil {
 
-    private final MemberRepository memberRepository;
+    private final MemberV3Repository memberV3Repository;
     private final StudentRepository studentRepository;
 
     public Optional<Long> getCurrentMemberId() {
@@ -41,8 +41,8 @@ public class MemberUtil {
     }
 
     @Transactional(readOnly = true)
-    public Optional<Member> getCurrentMember() {
-        return getCurrentMemberId().flatMap(memberRepository::findById);
+    public Optional<MemberV3> getCurrentMember() {
+        return getCurrentMemberId().flatMap(memberV3Repository::findById);
     }
 
     /** 현재 로그인 사용자 id. 미인증이면 401 — 필터가 기록한 실패 사유(만료/변조 등)로 세분화된다. */
@@ -52,21 +52,21 @@ public class MemberUtil {
 
     /** 현재 로그인 사용자. 미인증이면 401, 인증됐지만 회원 행이 없으면(탈퇴 등 stale 토큰) 404. */
     @Transactional(readOnly = true)
-    public Member getCurrentMemberOrThrow() {
-        return memberRepository
+    public MemberV3 getCurrentMemberOrThrow() {
+        return memberV3Repository
                 .findById(getCurrentMemberIdOrThrow())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
     }
 
     @Transactional(readOnly = true)
-    public void validateLectureAccess(Member member, Study study) {
+    public void validateLectureAccess(MemberV3 member, Study study) {
         if (member == null) {
             throw JwtAuthenticationFailure.unauthorized();
         }
         if (member.getMemberRole() == ADMIN) {
             return;
         }
-        if (study.getInstructor().equals(member)) {
+        if (study.isInstructedBy(member)) {
             return;
         }
         if (studentRepository.findByMemberAndStudy(member, study).isPresent()) {
@@ -76,7 +76,7 @@ public class MemberUtil {
     }
 
     @Transactional(readOnly = true)
-    public void validateStudyAdmin(Member member, Study study) {
+    public void validateStudyAdmin(MemberV3 member, Study study) {
         if (member == null) {
             throw JwtAuthenticationFailure.unauthorized();
         }
@@ -85,14 +85,14 @@ public class MemberUtil {
             if (member.getMemberRole() != REGULAR) {
                 throw new GeneralException(ErrorStatus.FORBIDDEN);
             }
-            if (!study.getInstructor().equals(member)) {
+            if (!study.isInstructedBy(member)) {
                 throw new GeneralException(ErrorStatus.FORBIDDEN);
             }
         }
     }
 
     @Transactional(readOnly = true)
-    public void validateAdmin(Member member) {
+    public void validateAdmin(MemberV3 member) {
         if (member == null) {
             throw JwtAuthenticationFailure.unauthorized();
         }

@@ -2,16 +2,16 @@ package com.hiarc.hiarc.domain.auth.application;
 
 import com.hiarc.hiarc.domain.auth.dto.request.SignupRequest;
 import com.hiarc.hiarc.domain.auth.dto.response.MyInfoResponse;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.member.domain.service.MemberRolePolicy;
 import com.hiarc.hiarc.domain.recruitment.dto.response.RecruitmentApplyResponse;
 import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.security.cookie.CookieProvider;
@@ -34,10 +34,10 @@ public class AuthService {
     private final JwtProvider jwtProvider;
     private final JwtService jwtService;
     private final CookieProvider cookieProvider;
-    private final MemberRepository memberRepository;
+    private final MemberV3Repository memberV3Repository;
     private final MemberUtil memberUtil;
     private final SemesterQueryService semesterQueryService;
-    private final SemesterMemberRepository semesterMemberRepository;
+    private final SemesterMemberV3Repository semesterMemberV3Repository;
     private final MemberRolePolicy memberRolePolicy;
     private final SignupDraftService signupDraftService;
     private final SemesterMemberApprovalPublisher approvalPublisher;
@@ -50,7 +50,7 @@ public class AuthService {
 
         Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
 
-        Member currentMember = memberRepository
+        MemberV3 currentMember = memberV3Repository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
@@ -60,20 +60,20 @@ public class AuthService {
             throw new GeneralException(ErrorStatus.EMAIL_NOT_VERIFIED);
         }
 
-        if (semesterMemberRepository
+        if (semesterMemberV3Repository
                 .findBySemesterAndMember(currentRecruitingSemester, currentMember)
                 .isPresent()) {
             throw new GeneralException(ErrorStatus.RECRUITMENT_ALREADY_APPLIED);
         }
 
-        Member studentIdMember =
-                memberRepository.findByStudentId(request.studentId()).orElse(null);
+        MemberV3 studentIdMember =
+                memberV3Repository.findByStudentId(request.studentId()).orElse(null);
         if (studentIdMember != null && studentIdMember != currentMember) {
             throw new GeneralException(ErrorStatus.STUDENTID_CONFLICT);
         }
 
-        // solved.ac 핸들 검증·중복 확인은 없다 — 핸들은 사용자 입력이 아니라 OIDC 로그인에서 확정되며,
-        // (oauth_provider, oauth_id) 유니크와 핸들 재바인딩 규칙(MemberService §3.3)이 중복을 막는다.
+        // 핸들 검증·중복 확인은 없다 — 핸들은 사용자 입력이 아니라 solved.ac 로그인에서 확정되며,
+        // solvedac_user_id 유니크와 핸들 이동 규칙(SolvedAcIdentityResolver)이 중복을 막는다.
 
         if (!request.languages().isEmpty()
                 && (request.languageLevel() == null || request.languageLevel().isBlank())) {
@@ -93,19 +93,19 @@ public class AuthService {
                 request.motivations(), // List<String> 그대로 전달
                 request.expectedActivity());
 
-        SemesterMember semesterMember;
+        SemesterMemberV3 semesterMember;
         if (currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE) {
             // 군휴학은 자동 승인 — 사용자가 응답에서 즉시 결과를 봐야 하는 동기 흐름이라 이벤트화하지 않되(EVENT.md 예외 5),
             // 등급 파생 규칙만은 MemberRolePolicy 경유로 통일한다.
-            semesterMember = SemesterMember.createApprovedSemesterMember(currentRecruitingSemester, currentMember);
+            semesterMember = SemesterMemberV3.createApprovedSemesterMember(currentRecruitingSemester, currentMember);
             currentMember.updateMemberRole(
                     memberRolePolicy.derive(semesterMember.getAdminRole(), semesterMember.getApplicationStatus()));
         } else {
-            semesterMember = SemesterMember.createPendingSemesterMember(currentRecruitingSemester, currentMember);
+            semesterMember = SemesterMemberV3.createPendingSemesterMember(currentRecruitingSemester, currentMember);
         }
 
-        semesterMemberRepository.save(semesterMember);
-        // 군휴학 자동 승인도 학회원 승인이라 승인 이벤트를 발행한다. EVENT.md 예외 5 는 "SemesterMember 생성 자체를
+        semesterMemberV3Repository.save(semesterMember);
+        // 군휴학 자동 승인도 학회원 승인이라 승인 이벤트를 발행한다. EVENT.md 예외 5 는 "SemesterMemberV3 생성 자체를
         // 동기로 두라"는 뜻이고, 여기서 얹는 것은 응답 값에 영향을 주지 않는 별개의 부수효과다.
         // PENDING 이면 발행 판정 컴포넌트가 걸러낸다.
         approvalPublisher.publishIfApproved(semesterMember);
@@ -124,15 +124,15 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public MyInfoResponse getMyInfo() {
-        Member currentMember = memberUtil.getCurrentMemberOrThrow();
+        MemberV3 currentMember = memberUtil.getCurrentMemberOrThrow();
 
         // 승인 알림은 현재 학기(IN_PROGRESS)가 아니라 모집 중 학기 행에 붙을 수 있어(#181) 학기 스코프 없이 조회하고,
         // 표시 여부는 도메인 술어가 판정한다. 복수 행이면 최신 학기 것을 보여준다.
         Long currentSemesterId =
                 semesterQueryService.getCurrentSemester().map(Semester::getId).orElse(null);
 
-        SemesterMember notificationTarget =
-                semesterMemberRepository.findByMemberAndHasApprovedNotificationTrue(currentMember).stream()
+        SemesterMemberV3 notificationTarget =
+                semesterMemberV3Repository.findByMemberAndHasApprovedNotificationTrue(currentMember).stream()
                         .filter(semesterMember -> semesterMember.isApprovedNotificationVisible(currentSemesterId))
                         .max(Comparator.comparing(
                                 semesterMember -> semesterMember.getSemester().getStartDate()))
@@ -151,7 +151,7 @@ public class AuthService {
                 Long.valueOf(jwtService.getClaimsFromRefreshToken(refreshToken).getSubject());
 
         // 존재하지 않는 Member이면 Exception
-        Member member = memberRepository
+        MemberV3 member = memberV3Repository
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
@@ -180,7 +180,7 @@ public class AuthService {
             String refreshToken = refreshTokenCookie.getValue();
             Long memberId = Long.valueOf(
                     jwtService.getClaimsFromRefreshToken(refreshToken).getSubject());
-            Member member = memberRepository.findById(memberId).orElse(null);
+            MemberV3 member = memberV3Repository.findById(memberId).orElse(null);
 
             // Redis 토큰이 유효하면 삭제
             if (member != null && jwtService.isRefreshTokenValid(member, refreshToken)) {

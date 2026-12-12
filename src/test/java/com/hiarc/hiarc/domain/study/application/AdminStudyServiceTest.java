@@ -9,14 +9,14 @@ import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.auth.dto.request.HandleValidationRequest;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.application.SemesterMemberApprovalPublisher;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberStatusChangedEvent;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
@@ -63,7 +63,7 @@ class AdminStudyServiceTest {
     private StudentRepository studentRepository;
 
     @Mock
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Mock
     private SemesterRepository semesterRepository;
@@ -72,7 +72,7 @@ class AdminStudyServiceTest {
     private MemberUtil memberUtil;
 
     @Mock
-    private SemesterMemberRepository semesterMemberRepository;
+    private SemesterMemberV3Repository semesterMemberV3Repository;
 
     @Mock
     private SemesterQueryService semesterQueryService;
@@ -140,7 +140,7 @@ class AdminStudyServiceTest {
         @DisplayName("강사(handle)가 없으면 MEMBER_NOT_FOUND")
         void instructorNotFound() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester()));
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.empty());
+            when(memberV3Repository.findByHandleIgnoreCase("handle")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminStudyService.createStudy(createRequest(
                             LocalDate.of(2025, 4, 1),
@@ -159,7 +159,7 @@ class AdminStudyServiceTest {
 
         private void stubSemesterAndInstructor() {
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester()));
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle"))
+            when(memberV3Repository.findByHandleIgnoreCase("handle"))
                     .thenReturn(Optional.of(MemberFixture.instructor(2L)));
         }
 
@@ -228,11 +228,11 @@ class AdminStudyServiceTest {
         @DisplayName("유효한 요청이면 스터디를 저장한다")
         void validRequest_saves() {
             Semester semester = semester();
-            Member instructor = MemberFixture.instructor(2L);
+            MemberV3 instructor = MemberFixture.instructor(2L);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(instructor));
-            when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
-                    .thenReturn(Optional.of(SemesterMember.createApprovedSemesterMember(semester, instructor)));
+            when(memberV3Repository.findByHandleIgnoreCase("handle")).thenReturn(Optional.of(instructor));
+            when(semesterMemberV3Repository.findBySemesterAndMember(semester, instructor))
+                    .thenReturn(Optional.of(SemesterMemberV3.createApprovedSemesterMember(semester, instructor)));
 
             adminStudyService.createStudy(createRequest(
                     LocalDate.of(2025, 4, 1),
@@ -244,16 +244,16 @@ class AdminStudyServiceTest {
         }
 
         @Test
-        @DisplayName("현재 학기 스터디장은 SemesterMember 생성 후 등급 파생 이벤트를 발행한다")
+        @DisplayName("현재 학기 스터디장은 SemesterMemberV3 생성 후 등급 파생 이벤트를 발행한다")
         void newInstructorSemesterMember_currentSemester_publishes() {
             Semester semester = semesterWithId();
-            Member instructor = MemberFixture.instructor(2L);
+            MemberV3 instructor = MemberFixture.instructor(2L);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(instructor));
-            when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
+            when(memberV3Repository.findByHandleIgnoreCase("handle")).thenReturn(Optional.of(instructor));
+            when(semesterMemberV3Repository.findBySemesterAndMember(semester, instructor))
                     .thenReturn(Optional.empty());
-            when(semesterMemberRepository.save(any(SemesterMember.class))).thenAnswer(invocation -> {
-                SemesterMember saved = invocation.getArgument(0, SemesterMember.class);
+            when(semesterMemberV3Repository.save(any(SemesterMemberV3.class))).thenAnswer(invocation -> {
+                SemesterMemberV3 saved = invocation.getArgument(0, SemesterMemberV3.class);
                 ReflectionTestUtils.setField(saved, "id", 9L);
                 return saved;
             });
@@ -267,20 +267,20 @@ class AdminStudyServiceTest {
 
             verify(eventPublisher)
                     .publishEvent(new SemesterMemberStatusChangedEvent(9L, 2L, ApplicationStatus.APPROVED));
-            verify(approvalPublisher).publishIfApproved(any(SemesterMember.class));
+            verify(approvalPublisher).publishIfApproved(any(SemesterMemberV3.class));
         }
 
         @Test
         @DisplayName("현재 학기가 아니어도 스터디장 승인 이벤트는 발행한다")
         void newInstructorSemesterMember_notCurrentSemester_publishesApproval() {
             Semester semester = semesterWithId();
-            Member instructor = MemberFixture.instructor(2L);
+            MemberV3 instructor = MemberFixture.instructor(2L);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(instructor));
-            when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
+            when(memberV3Repository.findByHandleIgnoreCase("handle")).thenReturn(Optional.of(instructor));
+            when(semesterMemberV3Repository.findBySemesterAndMember(semester, instructor))
                     .thenReturn(Optional.empty());
-            when(semesterMemberRepository.save(any(SemesterMember.class))).thenAnswer(invocation -> {
-                SemesterMember saved = invocation.getArgument(0, SemesterMember.class);
+            when(semesterMemberV3Repository.save(any(SemesterMemberV3.class))).thenAnswer(invocation -> {
+                SemesterMemberV3 saved = invocation.getArgument(0, SemesterMemberV3.class);
                 ReflectionTestUtils.setField(saved, "id", 9L);
                 return saved;
             });
@@ -292,7 +292,7 @@ class AdminStudyServiceTest {
                     LocalDate.of(2025, 3, 10),
                     LocalDate.of(2025, 3, 20)));
 
-            ArgumentCaptor<SemesterMember> captor = ArgumentCaptor.forClass(SemesterMember.class);
+            ArgumentCaptor<SemesterMemberV3> captor = ArgumentCaptor.forClass(SemesterMemberV3.class);
             verify(approvalPublisher).publishIfApproved(captor.capture());
             assertThat(captor.getValue().getId()).isEqualTo(9L);
             assertThat(captor.getValue().getApplicationStatus()).isEqualTo(ApplicationStatus.APPROVED);
@@ -302,13 +302,13 @@ class AdminStudyServiceTest {
         @DisplayName("현재 학기가 아니면 스터디장 등급 파생 이벤트를 발행하지 않는다")
         void newInstructorSemesterMember_notCurrentSemester_doesNotPublish() {
             Semester semester = semesterWithId();
-            Member instructor = MemberFixture.instructor(2L);
+            MemberV3 instructor = MemberFixture.instructor(2L);
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.of(instructor));
-            when(semesterMemberRepository.findBySemesterAndMember(semester, instructor))
+            when(memberV3Repository.findByHandleIgnoreCase("handle")).thenReturn(Optional.of(instructor));
+            when(semesterMemberV3Repository.findBySemesterAndMember(semester, instructor))
                     .thenReturn(Optional.empty());
-            when(semesterMemberRepository.save(any(SemesterMember.class))).thenAnswer(invocation -> {
-                SemesterMember saved = invocation.getArgument(0, SemesterMember.class);
+            when(semesterMemberV3Repository.save(any(SemesterMemberV3.class))).thenAnswer(invocation -> {
+                SemesterMemberV3 saved = invocation.getArgument(0, SemesterMemberV3.class);
                 ReflectionTestUtils.setField(saved, "id", 9L);
                 return saved;
             });
@@ -333,7 +333,7 @@ class AdminStudyServiceTest {
         @Test
         @DisplayName("validateInstructorHandle - 없는 handle이면 MEMBER_NOT_FOUND")
         void validateInstructorHandle_notFound() {
-            when(memberRepository.findByLinearSolveHandleIgnoreCase("handle")).thenReturn(Optional.empty());
+            when(memberV3Repository.findByHandleIgnoreCase("handle")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> adminStudyService.validateInstructorHandle(new HandleValidationRequest("handle")))
                     .isInstanceOf(GeneralException.class)

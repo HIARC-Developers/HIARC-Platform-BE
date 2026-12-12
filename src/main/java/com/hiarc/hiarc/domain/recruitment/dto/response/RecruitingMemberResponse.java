@@ -3,7 +3,7 @@ package com.hiarc.hiarc.domain.recruitment.dto.response;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Grade;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 
 public record RecruitingMemberResponse(
         Long memberId,
@@ -17,11 +17,11 @@ public record RecruitingMemberResponse(
         AbsenceStatus absenceStatus,
         ApplicationStatus applicationStatus) {
 
-    public static RecruitingMemberResponse from(SemesterMember semesterMember) {
+    public static RecruitingMemberResponse from(SemesterMemberV3 semesterMember) {
         return new RecruitingMemberResponse(
                 semesterMember.getMember().getId(),
                 semesterMember.getMember().getName(),
-                semesterMember.getMember().getLinearSolveHandle(),
+                semesterMember.getMember().getHandle(),
                 semesterMember.getMember().getPhoneAddress(),
                 semesterMember.getMember().getStudentId(),
                 semesterMember.getMember().getDepartment(),

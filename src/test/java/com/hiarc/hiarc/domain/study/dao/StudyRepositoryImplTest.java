@@ -3,7 +3,7 @@ package com.hiarc.hiarc.domain.study.dao;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.domain.study.domain.Study;
@@ -39,7 +39,7 @@ class StudyRepositoryImplTest {
     @Autowired
     private StudyRepository studyRepository;
 
-    private Member persistInstructor(String name) {
+    private MemberV3 persistInstructor(String name) {
         return em.persistAndFlush(MemberFixture.regularNamed(name));
     }
 

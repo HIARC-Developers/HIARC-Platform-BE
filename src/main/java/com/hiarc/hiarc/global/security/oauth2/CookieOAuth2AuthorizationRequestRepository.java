@@ -30,7 +30,7 @@ import org.springframework.web.util.WebUtils;
  * <p>세션 정책이 STATELESS 이므로 기본 구현({@code HttpSessionOAuth2AuthorizationRequestRepository})을 쓸 수 없다. PKCE
  * {@code code_verifier} 와 {@code state}·{@code nonce} 가 인가 왕복 동안 보존되어야 하므로 직렬화해 쿠키에 담는다.
  *
- * <p>프론트 복귀 주소({@code target_url})는 <b>redirect_uri 에 붙이지 않고</b> 별도 쿠키로 나른다 — LinearSolve 는 redirect_uri 를
+ * <p>프론트 복귀 주소({@code target_url})는 <b>redirect_uri 에 붙이지 않고</b> 별도 쿠키로 나른다 — 인가 서버는 redirect_uri 를
  * 문자 단위로 완전 일치 비교하기 때문이다. 이 쿠키는 인가 요청 제거 시점이 아니라 성공 핸들러가 소비한 뒤 만료된다.
  *
  * <p>복귀 주소는 오리진뿐 아니라 경로·쿼리까지 담으므로 쿠키에 넣기 전에 퍼센트 인코딩한다. {@code ResponseCookie} 는 {@code ','} 와 {@code ';'} 를

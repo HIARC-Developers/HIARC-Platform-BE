@@ -9,7 +9,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
 import com.hiarc.hiarc.domain.rating.dao.EventRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonRepository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV2Repository;
@@ -17,7 +16,6 @@ import com.hiarc.hiarc.domain.rating.domain.Season;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonCreateRequest;
 import com.hiarc.hiarc.domain.rating.dto.request.RatingSeasonUpdateRequest;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
@@ -25,7 +23,6 @@ import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -55,9 +52,6 @@ class AdminRatingSeasonServiceTest {
 
     @Mock
     private EventRepository eventRepository;
-
-    @Mock
-    private SemesterMemberRepository semesterMemberRepository;
 
     @Mock
     private SeasonScoreV2Repository seasonScoreV2Repository;
@@ -196,9 +190,6 @@ class AdminRatingSeasonServiceTest {
                     LocalDate.now().minusYears(1), LocalDate.now().plusYears(1));
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));
             when(seasonRepository.existsOverlap(any(), any(), eq(semester))).thenReturn(false);
-            when(semesterMemberRepository.findBySemesterAndApplicationStatusOrderById(
-                            semester, ApplicationStatus.APPROVED))
-                    .thenReturn(List.of());
 
             service.createRatingSeason(createRequest(
                     SEMESTER_ID,

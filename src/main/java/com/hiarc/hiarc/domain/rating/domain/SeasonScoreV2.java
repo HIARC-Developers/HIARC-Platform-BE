@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.rating.domain;
 
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.LegacySemesterMember;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -45,11 +45,11 @@ public class SeasonScoreV2 {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "semester_member_id")
-    private SemesterMember semesterMember;
+    private LegacySemesterMember semesterMember;
 
     @Builder(access = AccessLevel.PRIVATE)
     private SeasonScoreV2(
-            Integer score, Division division, Integer ranking, Season season, SemesterMember semesterMember) {
+            Integer score, Division division, Integer ranking, Season season, LegacySemesterMember semesterMember) {
         this.score = score;
         this.division = division;
         this.ranking = ranking;
@@ -58,7 +58,7 @@ public class SeasonScoreV2 {
     }
 
     /** 점수 0, 랭킹·디비전 미정 상태로 만든다. 디비전은 {@link #updateDivision(Tier)} 로 따로 넣는다. */
-    public static SeasonScoreV2 createFor(Season season, SemesterMember semesterMember) {
+    public static SeasonScoreV2 createFor(Season season, LegacySemesterMember semesterMember) {
         return SeasonScoreV2.builder()
                 .score(0)
                 .division(null)

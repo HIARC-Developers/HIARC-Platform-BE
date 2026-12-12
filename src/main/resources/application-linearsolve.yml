@@ -9,9 +9,6 @@ spring:
         registration:
           # 서버-투-서버 파트너 API 호출용 자격증명 (명세서 §2).
           #
-          # ⚠️ 위 linearsolve(OIDC 로그인)와 **완전히 다른 자격증명**이다. OIDC client_secret 으로는
-          #    파트너 API 를 호출할 수 없다 — 두 값을 절대 같은 환경변수로 묶지 말 것.
-          #
           # 토큰은 1시간 만료이고 refresh 토큰이 없다. 재발급은
           # ClientCredentialsOAuth2AuthorizedClientProvider 가 만료를 감지해 자동으로 수행한다
           # (LinearSolveClientConfig 참고).
@@ -27,6 +24,12 @@ spring:
             # scoreboard.read · studies.write · members.write 는 요청하지 않는다(#192).
             scope:
               - partner.users.read
+        provider:
+          # 파트너 registration 이 토큰 엔드포인트를 discovery 로 찾는 데 쓴다. LinearSolve 로그인은 #196 에서
+          # solved.ac 로 바뀌었지만 파트너 API 는 #197 이 레이팅을 옮길 때까지 남는다.
+          # issuer 는 루트가 아니라 https://<host>/api/o 다.
+          linearsolve:
+            issuer-uri: ${LINEARSOLVE_OIDC_ISSUER_URI:}
 
   http:
     serviceclient:

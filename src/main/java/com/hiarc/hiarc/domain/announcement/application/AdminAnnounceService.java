@@ -15,8 +15,8 @@ import com.hiarc.hiarc.domain.common.Attachment;
 import com.hiarc.hiarc.domain.common.Image;
 import com.hiarc.hiarc.domain.common.dao.AttachmentRepository;
 import com.hiarc.hiarc.domain.common.dao.ImageRepository;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.application.LectureCommandService;
@@ -46,7 +46,7 @@ public class AdminAnnounceService {
     private final AttachmentRepository attachmentRepository;
     private final S3Service s3Service;
     private final MemberUtil memberUtil;
-    private final MemberRepository memberRepository;
+    private final MemberV3Repository memberV3Repository;
     private final StudyRepository studyRepository;
     private final SemesterQueryService semesterQueryService;
     private final LectureCommandService lectureCommandService;
@@ -110,7 +110,7 @@ public class AdminAnnounceService {
     @Transactional
     public AdminAnnouncementSimpleResponse createAnnouncement(AnnouncementCreateRequest request) {
         Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
-        Member author = memberRepository
+        MemberV3 author = memberV3Repository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
         Semester semester = semesterQueryService
@@ -221,7 +221,7 @@ public class AdminAnnounceService {
     @Transactional
     public AdminAnnouncementSimpleResponse updateAnnouncement(Long announcementId, AnnouncementUpdateRequest request) {
         Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
-        Member author = memberRepository
+        MemberV3 author = memberV3Repository
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 

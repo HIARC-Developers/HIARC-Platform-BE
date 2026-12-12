@@ -5,13 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.hiarc.hiarc.domain.award.domain.Award;
 import com.hiarc.hiarc.domain.award.dto.request.AwardSearchRequest;
 import com.hiarc.hiarc.domain.award.dto.response.AwardResponse;
-import com.hiarc.hiarc.domain.member.domain.Member;
-import com.hiarc.hiarc.domain.rating.domain.Tier;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
 import com.hiarc.hiarc.global.config.QueryDslConfig;
-import com.hiarc.hiarc.support.EntityPersister;
 import com.hiarc.hiarc.support.TestAuditingConfig;
+import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,20 +38,20 @@ class AwardRepositoryImplTest {
     @Autowired
     private AwardRepository awardRepository;
 
-    private Member member;
+    private MemberV3 member;
 
     private static final AwardSearchRequest EMPTY = new AwardSearchRequest(null, null, null, null, null);
 
     private Award persistOfficial(String org, String name, LocalDate date) {
         if (member == null) {
-            member = EntityPersister.member(em, "회원", Tier.UNRATED, 0);
+            member = em.persistAndFlush(MemberFixture.regularNamed("회원"));
         }
         return em.persistAndFlush(Award.createOfficialAward(org, name, "금상", date, member));
     }
 
     private Award persistPersonal(String org, String name, LocalDate date) {
         if (member == null) {
-            member = EntityPersister.member(em, "회원", Tier.UNRATED, 0);
+            member = em.persistAndFlush(MemberFixture.regularNamed("회원"));
         }
         return em.persistAndFlush(Award.createPersonalAward(org, name, "참가", date, member));
     }

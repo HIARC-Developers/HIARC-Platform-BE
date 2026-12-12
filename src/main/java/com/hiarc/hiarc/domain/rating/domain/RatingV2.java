@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.rating.domain;
 
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.LegacyMember;
 import com.hiarc.hiarc.domain.rating.domain.vo.Streak;
 import jakarta.persistence.*;
 import java.time.OffsetDateTime;
@@ -40,7 +40,7 @@ public class RatingV2 {
     /** 소유 회원. v2 는 이쪽이 FK 를 갖는다(1:1). */
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "member_id", nullable = false, unique = true)
-    private Member member;
+    private LegacyMember member;
 
     @Enumerated(EnumType.STRING)
     private Tier tier;
@@ -72,7 +72,7 @@ public class RatingV2 {
 
     @Builder(access = AccessLevel.PRIVATE)
     private RatingV2(
-            Member member,
+            LegacyMember member,
             Tier tier,
             Division division,
             Streak streak,
@@ -93,7 +93,7 @@ public class RatingV2 {
      *
      * <p>커서는 {@code null} 로 시작한다. 첫 배치가 학기 시작부터 집계하도록 하는 신호다.
      */
-    public static RatingV2 createFor(Member member) {
+    public static RatingV2 createFor(LegacyMember member) {
         return RatingV2.builder()
                 .member(member)
                 .tier(Tier.UNRATED)

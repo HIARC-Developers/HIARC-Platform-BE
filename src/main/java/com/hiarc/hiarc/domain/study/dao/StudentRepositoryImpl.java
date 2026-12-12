@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.study.dao;
 
-import static com.hiarc.hiarc.domain.member.domain.QMember.member;
+import static com.hiarc.hiarc.domain.member.domain.QMemberV3.memberV3;
 import static com.hiarc.hiarc.domain.study.domain.QStudent.student;
 
 import com.hiarc.hiarc.domain.study.domain.Student;
@@ -19,7 +19,7 @@ public class StudentRepositoryImpl implements StudentRepositoryCustom {
         return queryFactory
                 .select(student)
                 .from(student)
-                .join(student.member, member)
+                .join(student.member, memberV3)
                 .fetchJoin() // N+1 문제 방지를 위해 fetchJoin 사용
                 .where(student.study.id.eq(studyId))
                 .fetch();

@@ -26,7 +26,7 @@ public record AdminStudyInfoResponse(
     public static AdminStudyInfoResponse from(Study study) {
         return new AdminStudyInfoResponse(
                 study.getName(),
-                study.getInstructor().getLinearSolveHandle(),
+                study.getInstructor().getHandle(),
                 study.isGroupStudy(),
                 study.getSemester().getId(),
                 study.getDateRange() != null ? study.getDateRange().getStartDate() : null,

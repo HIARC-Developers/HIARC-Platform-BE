@@ -2,13 +2,13 @@ package com.hiarc.hiarc.domain.member.application.handler;
 
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.member.domain.service.MemberRolePolicy;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberAdminRoleChangedEvent;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberStatusChangedEvent;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterStartedEvent;
@@ -33,9 +33,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SemesterEventHandler {
 
-    private final MemberRepository memberRepository;
+    private final MemberV3Repository memberV3Repository;
     private final SemesterRepository semesterRepository;
-    private final SemesterMemberRepository semesterMemberRepository;
+    private final SemesterMemberV3Repository semesterMemberV3Repository;
     private final MemberRolePolicy memberRolePolicy;
     private final OfficialAccountProperties officialAccountProperties;
 
@@ -64,14 +64,14 @@ public class SemesterEventHandler {
      */
     @ApplicationModuleListener
     public void handleSemesterMemberStatusChanged(SemesterMemberStatusChangedEvent event) {
-        SemesterMember semesterMember =
-                semesterMemberRepository.findById(event.semesterMemberId()).orElse(null);
+        SemesterMemberV3 semesterMember =
+                semesterMemberV3Repository.findById(event.semesterMemberV3Id()).orElse(null);
         if (semesterMember == null) {
-            log.warn("[SemesterEventHandler] SemesterMember {}를 찾을 수 없어 등급 파생을 건너뜁니다.", event.semesterMemberId());
+            log.warn("[SemesterEventHandler] SemesterMemberV3 {}를 찾을 수 없어 등급 파생을 건너뜁니다.", event.semesterMemberV3Id());
             return;
         }
 
-        Member member = semesterMember.getMember();
+        MemberV3 member = semesterMember.getMember();
         MemberRole derived =
                 memberRolePolicy.derive(semesterMember.getAdminRole(), semesterMember.getApplicationStatus());
         member.updateMemberRole(derived);
@@ -90,14 +90,14 @@ public class SemesterEventHandler {
      */
     @ApplicationModuleListener
     public void handleSemesterMemberAdminRoleChanged(SemesterMemberAdminRoleChangedEvent event) {
-        SemesterMember semesterMember =
-                semesterMemberRepository.findById(event.semesterMemberId()).orElse(null);
+        SemesterMemberV3 semesterMember =
+                semesterMemberV3Repository.findById(event.semesterMemberV3Id()).orElse(null);
         if (semesterMember == null) {
-            log.warn("[SemesterEventHandler] SemesterMember {}를 찾을 수 없어 직책 파생을 건너뜁니다.", event.semesterMemberId());
+            log.warn("[SemesterEventHandler] SemesterMemberV3 {}를 찾을 수 없어 직책 파생을 건너뜁니다.", event.semesterMemberV3Id());
             return;
         }
 
-        Member member = semesterMember.getMember();
+        MemberV3 member = semesterMember.getMember();
         MemberRole derived =
                 memberRolePolicy.derive(semesterMember.getAdminRole(), semesterMember.getApplicationStatus());
         member.updateMemberRole(derived);
@@ -111,11 +111,11 @@ public class SemesterEventHandler {
 
     /** REGULAR/ADMIN 전원을 ASSOCIATE로 강등한다 (공식 계정 제외). */
     private void demoteAllActiveMembers() {
-        List<Member> activeMembers =
-                memberRepository.findByMemberRoleOrMemberRole(MemberRole.REGULAR, MemberRole.ADMIN);
-        for (Member member : activeMembers) {
-            // OIDC 전환 후 이메일은 인증 전까지 null 이므로 BOJ 핸들로 공식 계정을 판정한다.
-            if (officialAccountProperties.matches(member.getLinearSolveHandle())) {
+        List<MemberV3> activeMembers =
+                memberV3Repository.findByMemberRoleIn(List.of(MemberRole.REGULAR, MemberRole.ADMIN));
+        for (MemberV3 member : activeMembers) {
+            // 핸들은 바뀔 수 있으므로 공식 계정은 solved.ac 계정 번호로 판정한다.
+            if (member.isOfficialAccount(officialAccountProperties.solvedAcUserId())) {
                 continue;
             }
             member.updateMemberRole(MemberRole.ASSOCIATE);
@@ -123,16 +123,16 @@ public class SemesterEventHandler {
         }
     }
 
-    /** 신학기 SemesterMember 상태로부터 등급을 파생해 재승격한다. */
+    /** 신학기 SemesterMemberV3 상태로부터 등급을 파생해 재승격한다. */
     private void repromoteBySemesterMembers(Semester semester) {
-        for (SemesterMember semesterMember : semesterMemberRepository.findBySemesterAndAdminRoleNotNone(semester)) {
-            Member member = semesterMember.getMember();
+        for (SemesterMemberV3 semesterMember : semesterMemberV3Repository.findBySemesterAndAdminRoleNotNone(semester)) {
+            MemberV3 member = semesterMember.getMember();
             member.updateMemberRole(
                     memberRolePolicy.derive(semesterMember.getAdminRole(), semesterMember.getApplicationStatus()));
             member.updateAdminRole(semesterMember.getAdminRole());
         }
-        for (SemesterMember semesterMember : semesterMemberRepository.findBySemesterAndAdminRoleNone(semester)) {
-            Member member = semesterMember.getMember();
+        for (SemesterMemberV3 semesterMember : semesterMemberV3Repository.findBySemesterAndAdminRoleNone(semester)) {
+            MemberV3 member = semesterMember.getMember();
             member.updateMemberRole(
                     memberRolePolicy.derive(semesterMember.getAdminRole(), semesterMember.getApplicationStatus()));
         }

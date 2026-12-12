@@ -5,13 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.hiarc.hiarc.domain.common.role.AdminRole;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.common.status.ApplicationStatus;
-import com.hiarc.hiarc.domain.member.dao.MemberRepository;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.member.domain.service.MemberRolePolicy;
-import com.hiarc.hiarc.domain.semester.dao.SemesterMemberRepository;
+import com.hiarc.hiarc.domain.semester.dao.SemesterMemberV3Repository;
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.semester.domain.SemesterMember;
+import com.hiarc.hiarc.domain.semester.domain.SemesterMemberV3;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberAdminRoleChangedEvent;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterMemberStatusChangedEvent;
 import com.hiarc.hiarc.domain.semester.domain.event.SemesterStartedEvent;
@@ -36,13 +36,13 @@ import org.springframework.test.context.transaction.TestTransaction;
 class SemesterEventHandlerTest extends IntegrationTestSupport {
 
     @Autowired
-    private MemberRepository memberRepository;
+    private MemberV3Repository memberV3Repository;
 
     @Autowired
     private SemesterRepository semesterRepository;
 
     @Autowired
-    private SemesterMemberRepository semesterMemberRepository;
+    private SemesterMemberV3Repository semesterMemberV3Repository;
 
     @Autowired
     private ApplicationEventPublisher eventPublisher;
@@ -56,6 +56,8 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     @AfterEach
     void cleanUpCommittedData() {
         jdbcTemplate.update("DELETE FROM event_publication");
+        jdbcTemplate.update("DELETE FROM semester_member_v3");
+        jdbcTemplate.update("DELETE FROM member_v3");
         jdbcTemplate.update("DELETE FROM semester_member");
         jdbcTemplate.update("DELETE FROM member");
         jdbcTemplate.update("DELETE FROM rating");
@@ -77,26 +79,27 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     @DisplayName("SemesterStartedEvent 수신 시 신학기 상태로 전체 회원 등급을 재계산하고 event_publication이 완료된다")
     void recalculatesAllMemberRoles() {
         Semester semester = semesterRepository.save(SemesterFixture.inProgress());
-        Member demoted = memberRepository.save(MemberFixture.regularNamed("demoted")); // 신학기 미가입 → 강등 대상
-        Member approved = memberRepository.save(MemberFixture.regularNamed("approved"));
+        MemberV3 demoted = memberV3Repository.save(MemberFixture.regularNamed("demoted")); // 신학기 미가입 → 강등 대상
+        MemberV3 approved = memberV3Repository.save(MemberFixture.regularNamed("approved"));
         approved.updateMemberRole(MemberRole.ASSOCIATE); // 승격 검증을 위해 준회원에서 시작
-        Member secretary = memberRepository.save(MemberFixture.regularNamed("secretary"));
-        Member official = memberRepository.save(MemberFixture.officialAdmin(null));
-        semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, approved));
-        semesterMemberRepository.save(
-                SemesterMember.createAdminSemesterMember(semester, secretary, AdminRole.SECRETARY));
+        MemberV3 secretary = memberV3Repository.save(MemberFixture.regularNamed("secretary"));
+        MemberV3 official = memberV3Repository.save(MemberFixture.officialAdmin(null));
+        semesterMemberV3Repository.save(SemesterMemberV3.createApprovedSemesterMember(semester, approved));
+        semesterMemberV3Repository.save(
+                SemesterMemberV3.createAdminSemesterMember(semester, secretary, AdminRole.SECRETARY));
 
         eventPublisher.publishEvent(new SemesterStartedEvent(semester.getId()));
         commitAndFireListeners();
 
-        assertThat(memberRepository.findById(demoted.getId()).orElseThrow().getMemberRole())
+        assertThat(memberV3Repository.findById(demoted.getId()).orElseThrow().getMemberRole())
                 .isEqualTo(MemberRole.ASSOCIATE);
-        assertThat(memberRepository.findById(approved.getId()).orElseThrow().getMemberRole())
+        assertThat(memberV3Repository.findById(approved.getId()).orElseThrow().getMemberRole())
                 .isEqualTo(MemberRole.REGULAR);
-        Member reloadedSecretary = memberRepository.findById(secretary.getId()).orElseThrow();
+        MemberV3 reloadedSecretary =
+                memberV3Repository.findById(secretary.getId()).orElseThrow();
         assertThat(reloadedSecretary.getMemberRole()).isEqualTo(MemberRole.ADMIN);
         assertThat(reloadedSecretary.getAdminRole()).isEqualTo(AdminRole.SECRETARY);
-        assertThat(memberRepository.findById(official.getId()).orElseThrow().getMemberRole())
+        assertThat(memberV3Repository.findById(official.getId()).orElseThrow().getMemberRole())
                 .isEqualTo(MemberRole.ADMIN); // 공식 계정은 강등 제외
         assertThat(completedPublicationCount()).isEqualTo(1);
     }
@@ -105,15 +108,15 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     @DisplayName("같은 이벤트가 중복 발행되어도 전량 재계산이라 같은 결과로 수렴한다 (멱등)")
     void duplicateEvents_convergeToSameResult() {
         Semester semester = semesterRepository.save(SemesterFixture.inProgress());
-        Member approved = memberRepository.save(MemberFixture.regularNamed("approved"));
+        MemberV3 approved = memberV3Repository.save(MemberFixture.regularNamed("approved"));
         approved.updateMemberRole(MemberRole.ASSOCIATE);
-        semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, approved));
+        semesterMemberV3Repository.save(SemesterMemberV3.createApprovedSemesterMember(semester, approved));
 
         eventPublisher.publishEvent(new SemesterStartedEvent(semester.getId()));
         eventPublisher.publishEvent(new SemesterStartedEvent(semester.getId()));
         commitAndFireListeners();
 
-        assertThat(memberRepository.findById(approved.getId()).orElseThrow().getMemberRole())
+        assertThat(memberV3Repository.findById(approved.getId()).orElseThrow().getMemberRole())
                 .isEqualTo(MemberRole.REGULAR);
         assertThat(completedPublicationCount()).isEqualTo(2);
     }
@@ -121,12 +124,12 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     @Test
     @DisplayName("대상 학기가 없으면 예외 없이 조용히 완료 처리된다")
     void missingSemester_completesQuietly() {
-        Member untouched = memberRepository.save(MemberFixture.regularNamed("untouched"));
+        MemberV3 untouched = memberV3Repository.save(MemberFixture.regularNamed("untouched"));
 
         eventPublisher.publishEvent(new SemesterStartedEvent(999_999L));
         commitAndFireListeners();
 
-        assertThat(memberRepository.findById(untouched.getId()).orElseThrow().getMemberRole())
+        assertThat(memberV3Repository.findById(untouched.getId()).orElseThrow().getMemberRole())
                 .isEqualTo(MemberRole.REGULAR);
         assertThat(completedPublicationCount()).isEqualTo(1);
     }
@@ -135,16 +138,16 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     @DisplayName("승인 상태 변경 시 registerEvent+명시적 save로 이벤트가 발행되고 핸들러가 등급을 파생한다")
     void semesterMemberStatusChanged_derivesRole() {
         Semester semester = semesterRepository.save(SemesterFixture.recruitingNow());
-        Member applicant = memberRepository.save(MemberFixture.regularNamed("applicant"));
+        MemberV3 applicant = memberV3Repository.save(MemberFixture.regularNamed("applicant"));
         applicant.updateMemberRole(MemberRole.ASSOCIATE);
-        SemesterMember semesterMember =
-                semesterMemberRepository.save(SemesterMember.createPendingSemesterMember(semester, applicant));
+        SemesterMemberV3 semesterMember =
+                semesterMemberV3Repository.save(SemesterMemberV3.createPendingSemesterMember(semester, applicant));
 
         semesterMember.updateApplicationStatus(ApplicationStatus.APPROVED);
-        semesterMemberRepository.save(semesterMember); // registerEvent는 명시적 save 시에만 발행된다
+        semesterMemberV3Repository.save(semesterMember); // registerEvent는 명시적 save 시에만 발행된다
         commitAndFireListeners();
 
-        assertThat(memberRepository.findById(applicant.getId()).orElseThrow().getMemberRole())
+        assertThat(memberV3Repository.findById(applicant.getId()).orElseThrow().getMemberRole())
                 .isEqualTo(MemberRole.REGULAR);
         assertThat(completedPublicationCount()).isEqualTo(1);
     }
@@ -153,15 +156,15 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     @DisplayName("거절 상태 변경도 동일 경로로 ASSOCIATE를 파생한다")
     void semesterMemberRejected_derivesAssociate() {
         Semester semester = semesterRepository.save(SemesterFixture.recruitingNow());
-        Member applicant = memberRepository.save(MemberFixture.regularNamed("rejected"));
-        SemesterMember semesterMember =
-                semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, applicant));
+        MemberV3 applicant = memberV3Repository.save(MemberFixture.regularNamed("rejected"));
+        SemesterMemberV3 semesterMember =
+                semesterMemberV3Repository.save(SemesterMemberV3.createApprovedSemesterMember(semester, applicant));
 
         semesterMember.updateApplicationStatus(ApplicationStatus.REJECTED);
-        semesterMemberRepository.save(semesterMember);
+        semesterMemberV3Repository.save(semesterMember);
         commitAndFireListeners();
 
-        assertThat(memberRepository.findById(applicant.getId()).orElseThrow().getMemberRole())
+        assertThat(memberV3Repository.findById(applicant.getId()).orElseThrow().getMemberRole())
                 .isEqualTo(MemberRole.ASSOCIATE);
         assertThat(completedPublicationCount()).isEqualTo(1);
     }
@@ -170,9 +173,9 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     @DisplayName("명시적 save 없이 dirty checking만으로는 이벤트가 발행되지 않는다 (함정 고정)")
     void dirtyCheckingOnly_doesNotPublish() {
         Semester semester = semesterRepository.save(SemesterFixture.recruitingNow());
-        Member applicant = memberRepository.save(MemberFixture.regularNamed("dirty"));
-        SemesterMember semesterMember =
-                semesterMemberRepository.save(SemesterMember.createPendingSemesterMember(semester, applicant));
+        MemberV3 applicant = memberV3Repository.save(MemberFixture.regularNamed("dirty"));
+        SemesterMemberV3 semesterMember =
+                semesterMemberV3Repository.save(SemesterMemberV3.createPendingSemesterMember(semester, applicant));
         jdbcTemplate.update("DELETE FROM event_publication"); // save(신규 영속화)까지의 발행 이력 제거
 
         semesterMember.updateApplicationStatus(ApplicationStatus.APPROVED);
@@ -186,15 +189,15 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     @DisplayName("운영진 임명 시 등급 ADMIN + 직책이 파생된다")
     void adminRoleChanged_appointment_derivesAdmin() {
         Semester semester = semesterRepository.save(SemesterFixture.inProgress());
-        Member appointee = memberRepository.save(MemberFixture.regularNamed("appointee"));
+        MemberV3 appointee = memberV3Repository.save(MemberFixture.regularNamed("appointee"));
         appointee.updateMemberRole(MemberRole.ASSOCIATE);
-        SemesterMember semesterMember = semesterMemberRepository.save(
-                SemesterMember.createAdminSemesterMember(semester, appointee, AdminRole.SECRETARY));
+        SemesterMemberV3 semesterMember = semesterMemberV3Repository.save(
+                SemesterMemberV3.createAdminSemesterMember(semester, appointee, AdminRole.SECRETARY));
 
         eventPublisher.publishEvent(new SemesterMemberAdminRoleChangedEvent(semesterMember.getId(), appointee.getId()));
         commitAndFireListeners();
 
-        Member reloaded = memberRepository.findById(appointee.getId()).orElseThrow();
+        MemberV3 reloaded = memberV3Repository.findById(appointee.getId()).orElseThrow();
         assertThat(reloaded.getMemberRole()).isEqualTo(MemberRole.ADMIN);
         assertThat(reloaded.getAdminRole()).isEqualTo(AdminRole.SECRETARY);
         assertThat(completedPublicationCount()).isEqualTo(1);
@@ -204,16 +207,16 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     @DisplayName("운영진 해제 시 신청 상태가 APPROVED면 REGULAR를 파생한다")
     void adminRoleChanged_removalFromApproved_derivesRegular() {
         Semester semester = semesterRepository.save(SemesterFixture.inProgress());
-        Member former = memberRepository.save(MemberFixture.regularNamed("former"));
+        MemberV3 former = memberV3Repository.save(MemberFixture.regularNamed("former"));
         former.updateMemberRole(MemberRole.ADMIN);
         former.updateAdminRole(AdminRole.PRESIDENT);
-        SemesterMember semesterMember =
-                semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, former));
+        SemesterMemberV3 semesterMember =
+                semesterMemberV3Repository.save(SemesterMemberV3.createApprovedSemesterMember(semester, former));
 
         eventPublisher.publishEvent(new SemesterMemberAdminRoleChangedEvent(semesterMember.getId(), former.getId()));
         commitAndFireListeners();
 
-        Member reloaded = memberRepository.findById(former.getId()).orElseThrow();
+        MemberV3 reloaded = memberV3Repository.findById(former.getId()).orElseThrow();
         assertThat(reloaded.getMemberRole()).isEqualTo(MemberRole.REGULAR);
         assertThat(reloaded.getAdminRole()).isEqualTo(AdminRole.NONE);
         assertThat(completedPublicationCount()).isEqualTo(1);
@@ -223,16 +226,16 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     @DisplayName("운영진 해제 시 신청 상태가 APPROVED가 아니면 ASSOCIATE를 파생한다 (REGULAR 하드코딩 불일치 고정)")
     void adminRoleChanged_removalFromPending_derivesAssociate() {
         Semester semester = semesterRepository.save(SemesterFixture.inProgress());
-        Member former = memberRepository.save(MemberFixture.regularNamed("pendingFormer"));
+        MemberV3 former = memberV3Repository.save(MemberFixture.regularNamed("pendingFormer"));
         former.updateMemberRole(MemberRole.ADMIN);
         former.updateAdminRole(AdminRole.STAFF);
-        SemesterMember semesterMember =
-                semesterMemberRepository.save(SemesterMember.createPendingSemesterMember(semester, former));
+        SemesterMemberV3 semesterMember =
+                semesterMemberV3Repository.save(SemesterMemberV3.createPendingSemesterMember(semester, former));
 
         eventPublisher.publishEvent(new SemesterMemberAdminRoleChangedEvent(semesterMember.getId(), former.getId()));
         commitAndFireListeners();
 
-        Member reloaded = memberRepository.findById(former.getId()).orElseThrow();
+        MemberV3 reloaded = memberV3Repository.findById(former.getId()).orElseThrow();
         assertThat(reloaded.getMemberRole()).isEqualTo(MemberRole.ASSOCIATE);
         assertThat(reloaded.getAdminRole()).isEqualTo(AdminRole.NONE);
         assertThat(completedPublicationCount()).isEqualTo(1);
@@ -242,16 +245,16 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     @DisplayName("직책 변경 이벤트가 중복 발행되어도 현재 상태 재파생이라 같은 결과로 수렴한다 (멱등)")
     void adminRoleChanged_duplicateEvents_convergeToSameResult() {
         Semester semester = semesterRepository.save(SemesterFixture.inProgress());
-        Member appointee = memberRepository.save(MemberFixture.regularNamed("dupAppointee"));
+        MemberV3 appointee = memberV3Repository.save(MemberFixture.regularNamed("dupAppointee"));
         appointee.updateMemberRole(MemberRole.ASSOCIATE);
-        SemesterMember semesterMember = semesterMemberRepository.save(
-                SemesterMember.createAdminSemesterMember(semester, appointee, AdminRole.VICE_PRESIDENT));
+        SemesterMemberV3 semesterMember = semesterMemberV3Repository.save(
+                SemesterMemberV3.createAdminSemesterMember(semester, appointee, AdminRole.VICE_PRESIDENT));
 
         eventPublisher.publishEvent(new SemesterMemberAdminRoleChangedEvent(semesterMember.getId(), appointee.getId()));
         eventPublisher.publishEvent(new SemesterMemberAdminRoleChangedEvent(semesterMember.getId(), appointee.getId()));
         commitAndFireListeners();
 
-        Member reloaded = memberRepository.findById(appointee.getId()).orElseThrow();
+        MemberV3 reloaded = memberV3Repository.findById(appointee.getId()).orElseThrow();
         assertThat(reloaded.getMemberRole()).isEqualTo(MemberRole.ADMIN);
         assertThat(reloaded.getAdminRole()).isEqualTo(AdminRole.VICE_PRESIDENT);
         assertThat(completedPublicationCount()).isEqualTo(2);
@@ -260,12 +263,12 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     @Test
     @DisplayName("대상 SemesterMember가 없으면 예외 없이 조용히 완료 처리된다")
     void adminRoleChanged_missingSemesterMember_completesQuietly() {
-        Member untouched = memberRepository.save(MemberFixture.regularNamed("noSemesterMember"));
+        MemberV3 untouched = memberV3Repository.save(MemberFixture.regularNamed("noSemesterMember"));
 
         eventPublisher.publishEvent(new SemesterMemberAdminRoleChangedEvent(999_999L, untouched.getId()));
         commitAndFireListeners();
 
-        assertThat(memberRepository.findById(untouched.getId()).orElseThrow().getMemberRole())
+        assertThat(memberV3Repository.findById(untouched.getId()).orElseThrow().getMemberRole())
                 .isEqualTo(MemberRole.REGULAR);
         assertThat(completedPublicationCount()).isEqualTo(1);
     }
@@ -276,23 +279,23 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
         Semester semester = semesterRepository.save(SemesterFixture.inProgress());
 
         // ① 운영진 임명 경로 (SemesterMemberAdminRoleChangedEvent)
-        Member appointed = memberRepository.save(MemberFixture.regularNamed("pathAppointed"));
+        MemberV3 appointed = memberV3Repository.save(MemberFixture.regularNamed("pathAppointed"));
         appointed.updateMemberRole(MemberRole.ASSOCIATE);
-        SemesterMember appointedSm = semesterMemberRepository.save(
-                SemesterMember.createAdminSemesterMember(semester, appointed, AdminRole.SECRETARY));
+        SemesterMemberV3 appointedSm = semesterMemberV3Repository.save(
+                SemesterMemberV3.createAdminSemesterMember(semester, appointed, AdminRole.SECRETARY));
 
         // ② 운영진 해제 경로 — 신청 상태가 PENDING_APPROVAL이라 정책상 ASSOCIATE
-        Member removed = memberRepository.save(MemberFixture.regularNamed("pathRemoved"));
+        MemberV3 removed = memberV3Repository.save(MemberFixture.regularNamed("pathRemoved"));
         removed.updateMemberRole(MemberRole.ADMIN);
         removed.updateAdminRole(AdminRole.STAFF);
-        SemesterMember removedSm =
-                semesterMemberRepository.save(SemesterMember.createPendingSemesterMember(semester, removed));
+        SemesterMemberV3 removedSm =
+                semesterMemberV3Repository.save(SemesterMemberV3.createPendingSemesterMember(semester, removed));
 
         // ③ 가입 승인 경로 (SemesterMemberStatusChangedEvent)
-        Member approved = memberRepository.save(MemberFixture.regularNamed("pathApproved"));
+        MemberV3 approved = memberV3Repository.save(MemberFixture.regularNamed("pathApproved"));
         approved.updateMemberRole(MemberRole.ASSOCIATE);
-        SemesterMember approvedSm =
-                semesterMemberRepository.save(SemesterMember.createApprovedSemesterMember(semester, approved));
+        SemesterMemberV3 approvedSm =
+                semesterMemberV3Repository.save(SemesterMemberV3.createApprovedSemesterMember(semester, approved));
 
         eventPublisher.publishEvent(new SemesterMemberAdminRoleChangedEvent(appointedSm.getId(), appointed.getId()));
         eventPublisher.publishEvent(new SemesterMemberAdminRoleChangedEvent(removedSm.getId(), removed.getId()));
@@ -309,7 +312,7 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     }
 
     private void assertRoleMatchesPolicy(Long memberId, AdminRole adminRole, ApplicationStatus status) {
-        assertThat(memberRepository.findById(memberId).orElseThrow().getMemberRole())
+        assertThat(memberV3Repository.findById(memberId).orElseThrow().getMemberRole())
                 .isEqualTo(memberRolePolicy.derive(adminRole, status));
     }
 }

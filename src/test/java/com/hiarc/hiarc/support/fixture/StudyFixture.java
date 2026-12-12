@@ -1,7 +1,7 @@
 package com.hiarc.hiarc.support.fixture;
 
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
-import com.hiarc.hiarc.domain.member.domain.Member;
+import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.domain.study.domain.StudyRecruitment;
@@ -70,12 +70,12 @@ public final class StudyFixture {
     }
 
     /** 지정 강사의 최소 구성 스터디. */
-    public static Study withInstructor(Member instructor) {
+    public static Study withInstructor(MemberV3 instructor) {
         return Study.createStudy("테스트 스터디", instructor, false, null, null, null, null, null, null, null, null, null);
     }
 
     /** 지정 강사·학기의 최소 구성 스터디. */
-    public static Study withInstructorAndSemester(Member instructor, Semester semester) {
+    public static Study withInstructorAndSemester(MemberV3 instructor, Semester semester) {
         return Study.createStudy(
                 "테스트 스터디", instructor, false, semester, null, null, null, null, null, null, null, null);
     }

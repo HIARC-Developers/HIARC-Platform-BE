@@ -10,6 +10,10 @@ import com.hiarc.hiarc.global.properties.JwtProperties;
 import com.hiarc.hiarc.global.redis.RefreshTokenRedisService;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
+import java.util.Date;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -59,6 +63,26 @@ class JwtServiceTest {
     @DisplayName("변조된 토큰이면 INVALID_REFRESH_TOKEN")
     void malformedToken_throwsInvalid() {
         assertThatThrownBy(() -> jwtService.getClaimsFromRefreshToken("not-a-jwt"))
+                .isInstanceOf(GeneralException.class)
+                .extracting(e -> ((GeneralException) e).getCode())
+                .isEqualTo(ErrorStatus.INVALID_REFRESH_TOKEN);
+    }
+
+    @Test
+    @DisplayName("같은 키로 서명됐어도 전환 전(memberTable 클레임 없는) refresh 토큰이면 INVALID_REFRESH_TOKEN")
+    void legacyMemberRefreshToken_throwsInvalid() {
+        // 전환 전 JwtProvider 가 만들던 모양: 구 member 번호, memberTable 클레임 없음
+        Date now = new Date();
+        String token = Jwts.builder()
+                .issuer("HI-ARC")
+                .subject("42")
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + 604_800_000L))
+                .claim("type", "refresh")
+                .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRET)), Jwts.SIG.HS256)
+                .compact();
+
+        assertThatThrownBy(() -> jwtService.getClaimsFromRefreshToken(token))
                 .isInstanceOf(GeneralException.class)
                 .extracting(e -> ((GeneralException) e).getCode())
                 .isEqualTo(ErrorStatus.INVALID_REFRESH_TOKEN);
