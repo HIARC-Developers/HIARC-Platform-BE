@@ -21,7 +21,7 @@ public class AdminRatingController {
             description = "특정 멤버의 하이팅 정보를 확인합니다. level별 푼 문제 수, 하이팅 점수를 얻습니다. 두 파라미터 모두 보낼 경우 memberId 를 기반으로 동작합니다.")
     @GetMapping("/members")
     public ResponseEntity<MemberRatingInfoResponse> getMemberRating(
-            @RequestParam(required = false) Long memberId, @RequestParam(required = false) String linearSolveHandle) {
-        return ResponseEntity.ok(adminRatingService.getMemberRating(memberId, linearSolveHandle));
+            @RequestParam(required = false) Long memberId, @RequestParam(required = false) String handle) {
+        return ResponseEntity.ok(adminRatingService.getMemberRating(memberId, handle));
     }
 }

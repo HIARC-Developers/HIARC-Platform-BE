@@ -35,8 +35,8 @@ public class MemberController {
     // REGULAR
     @Operation(summary = "핸들로 학회원 ID 조회", description = "핸들로 학회원 ID를 얻습니다.")
     @GetMapping("/search")
-    public ResponseEntity<MemberIdResponse> getMemberProfile(@RequestParam String linearSolveHandle) {
-        return ResponseEntity.ok(memberService.getMemberId(linearSolveHandle));
+    public ResponseEntity<MemberIdResponse> getMemberProfile(@RequestParam String handle) {
+        return ResponseEntity.ok(memberService.getMemberId(handle));
     }
 
     // REGULAR

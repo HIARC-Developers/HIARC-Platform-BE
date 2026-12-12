@@ -5,7 +5,7 @@ import com.hiarc.hiarc.domain.rating.domain.Tier;
 public record RatingEventScoreRankingDto(
         Long memberId,
         String name,
-        String linearSolveHandle,
+        String handle,
         Tier tier,
         Integer totalScore,
         Integer dailyScore,

@@ -29,7 +29,7 @@ public record StudyDetailResponse(
         Boolean isOnline,
         Long instructorId,
         String instructorName,
-        String instructorLinearSolveHandle,
+        String instructorHandle,
         Boolean isInstructor,
         Boolean isStudent) {
 

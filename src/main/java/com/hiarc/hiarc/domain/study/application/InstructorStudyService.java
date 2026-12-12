@@ -313,9 +313,9 @@ public class InstructorStudyService {
         StudyGroup studyGroup = StudyGroup.createStudyGroup(request.groupName(), study);
         studyGroupRepository.save(studyGroup);
 
-        for (String linearSolveHandle : request.linearSolveHandles()) {
+        for (String handle : request.handles()) {
             Member member = memberRepository
-                    .findByLinearSolveHandleIgnoreCase(linearSolveHandle)
+                    .findByLinearSolveHandleIgnoreCase(handle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
             Student student = studentRepository
@@ -346,20 +346,20 @@ public class InstructorStudyService {
 
         studyGroup.updateGroupName(request.groupName());
 
-        if (request.linearSolveHandles() == null) {
+        if (request.handles() == null) {
             return;
         }
 
         studentRepository.findAllByStudyGroup(studyGroup).forEach(student -> student.updateStudentGroup(null));
 
-        if (request.linearSolveHandles().isEmpty()) {
+        if (request.handles().isEmpty()) {
             studyGroupRepository.delete(studyGroup);
             return;
         }
 
-        for (String linearSolveHandle : request.linearSolveHandles()) {
+        for (String handle : request.handles()) {
             Member member = memberRepository
-                    .findByLinearSolveHandleIgnoreCase(linearSolveHandle)
+                    .findByLinearSolveHandleIgnoreCase(handle)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
             Student student = studentRepository
@@ -378,7 +378,7 @@ public class InstructorStudyService {
     @Transactional(readOnly = true)
     public void validateStudentHandle(Long studyId, HandleValidationRequest request) {
         Member member = memberRepository
-                .findByLinearSolveHandleIgnoreCase(request.linearSolveHandle())
+                .findByLinearSolveHandleIgnoreCase(request.handle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
         Study study =

@@ -3,7 +3,7 @@ package com.hiarc.hiarc.domain.study.dto.response;
 import com.hiarc.hiarc.domain.study.domain.Student;
 
 public record StudentDetailResponse(
-        Long id, String name, String linearSolveHandle, Integer attendanceCount, Integer assignmentCount) {
+        Long id, String name, String handle, Integer attendanceCount, Integer assignmentCount) {
 
     public static StudentDetailResponse fromEntity(Student student) {
         return new StudentDetailResponse(

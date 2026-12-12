@@ -13,6 +13,7 @@ import com.hiarc.hiarc.domain.member.dto.response.MemberSearchResponse;
 import com.hiarc.hiarc.domain.semester.application.SemesterRolloverScheduler;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -56,7 +57,7 @@ public class AdminMemberController {
 
     @Operation(summary = "관리자 생성", description = "handle명이 일치하는 Member를 관리자로 지정합니다.")
     @PostMapping("/admin")
-    public ResponseEntity<Void> createAdmin(@RequestBody AdminCreateRequest request) {
+    public ResponseEntity<Void> createAdmin(@RequestBody @Valid AdminCreateRequest request) {
         adminMemberService.createAdmin(request);
         return ResponseEntity.ok().build();
     }
@@ -87,7 +88,7 @@ public class AdminMemberController {
             description =
                     "조회한 멤버가 서비스 회원이 아니라면 예외가 발생합니다. (현재 admin인지 여부는 실제로 admin 생성할때 검증하고, 여기서는 그냥 서비스 회원인지 여부만 검사합니다.)")
     @PostMapping("/validate-admin")
-    public ResponseEntity<Void> validateInstructor(@RequestBody HandleValidationRequest request) {
+    public ResponseEntity<Void> validateInstructor(@RequestBody @Valid HandleValidationRequest request) {
         adminMemberService.validateAdminHandle(request);
         return ResponseEntity.ok().build();
     }

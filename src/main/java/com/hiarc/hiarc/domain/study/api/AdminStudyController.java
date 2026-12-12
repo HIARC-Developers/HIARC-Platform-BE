@@ -34,7 +34,7 @@ public class AdminStudyController {
 
     @Operation(summary = "강사 핸들명 검증", description = "조회한 멤버가 서비스 회원이 아니라면 예외가 발생합니다.")
     @PostMapping("/validate-instructor")
-    public ResponseEntity<Void> validateInstructor(@RequestBody HandleValidationRequest request) {
+    public ResponseEntity<Void> validateInstructor(@RequestBody @Valid HandleValidationRequest request) {
         adminStudyService.validateInstructorHandle(request);
         return ResponseEntity.ok().build();
     }

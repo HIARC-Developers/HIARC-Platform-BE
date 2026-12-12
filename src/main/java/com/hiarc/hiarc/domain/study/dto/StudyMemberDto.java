@@ -4,7 +4,7 @@ import java.util.Map;
 
 public record StudyMemberDto(
         String memberName,
-        String linearSolveHandle,
+        String handle,
         String studentId,
         String phoneAddress,
         String email,
