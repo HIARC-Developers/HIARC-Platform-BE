@@ -11,6 +11,7 @@ spring:
       - mail
       - linearsolve
       - solvedac
+      - rating
 
   servlet:
     multipart:

@@ -80,6 +80,37 @@ class MemberV3Test {
         }
 
         @Test
+        @DisplayName("markHandleStale()은 핸들을 두고 처음 관측한 시각만 남긴다")
+        void markHandleStaleKeepsHandleAndFirstTime() {
+            MemberV3 member = guest(1L, "old_handle");
+            OffsetDateTime first = OffsetDateTime.parse("2026-12-12T12:00:00+09:00");
+
+            member.markHandleStale(first);
+            member.markHandleStale(first.plusHours(1));
+
+            assertThat(member.getHandle()).isEqualTo("old_handle");
+            assertThat(member.getHandleStaleAt()).isEqualTo(first);
+        }
+
+        @Test
+        @DisplayName("needsHandleRecheck()는 핸들이 낡았거나 비어 있으면 참이다")
+        void needsHandleRecheck() {
+            MemberV3 fresh = guest(1L, "fresh");
+            MemberV3 stale = guest(2L, "stale");
+            stale.markHandleStale(OffsetDateTime.now());
+            MemberV3 released = guest(3L, "released");
+            released.releaseHandle(OffsetDateTime.now());
+            MemberV3 resynced = guest(4L, "old");
+            resynced.markHandleStale(OffsetDateTime.now());
+            resynced.syncHandle("new");
+
+            assertThat(fresh.needsHandleRecheck()).isFalse();
+            assertThat(stale.needsHandleRecheck()).isTrue();
+            assertThat(released.needsHandleRecheck()).isTrue();
+            assertThat(resynced.needsHandleRecheck()).as("다시 로그인해 핸들을 받으면 풀린다").isFalse();
+        }
+
+        @Test
         @DisplayName("isSameAccount()는 핸들이 아니라 solved.ac 계정 번호로 판정한다")
         void sameAccountByUserId() {
             MemberV3 member = guest(1L, "same_handle");

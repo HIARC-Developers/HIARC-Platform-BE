@@ -6,6 +6,7 @@ import com.hiarc.hiarc.global.properties.JwtProperties;
 import com.hiarc.hiarc.global.properties.LinearSolvePartnerProperties;
 import com.hiarc.hiarc.global.properties.MailProperties;
 import com.hiarc.hiarc.global.properties.OfficialAccountProperties;
+import com.hiarc.hiarc.global.properties.RatingRefreshProperties;
 import com.hiarc.hiarc.global.properties.S3Properties;
 import com.hiarc.hiarc.global.properties.SignupDraftProperties;
 import com.hiarc.hiarc.global.properties.SolvedAcProperties;
@@ -21,7 +22,8 @@ import org.springframework.context.annotation.Configuration;
     EmailVerificationProperties.class,
     OfficialAccountProperties.class,
     SignupDraftProperties.class,
-    SolvedAcProperties.class
+    SolvedAcProperties.class,
+    RatingRefreshProperties.class
 })
 @Configuration
 public class PropertiesConfig {}

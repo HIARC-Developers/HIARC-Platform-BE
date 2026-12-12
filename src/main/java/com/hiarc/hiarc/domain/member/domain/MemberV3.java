@@ -137,6 +137,27 @@ public class MemberV3 {
         this.handleStaleAt = now;
     }
 
+    /**
+     * solved.ac 가 이 핸들을 모른다고 답했다. 핸들을 바꾼 것으로 보고 그 시각을 남긴다. 핸들은 비우지 않는다. 다음에 로그인해
+     * {@link #syncHandle(String)} 로 새 핸들을 받을 때까지 프로필은 옛 핸들로 보인다.
+     *
+     * <p>이미 남은 시각이 있으면 처음 관측한 시각을 지킨다.
+     */
+    public void markHandleStale(OffsetDateTime now) {
+        if (handleStaleAt == null) {
+            this.handleStaleAt = now;
+        }
+    }
+
+    /**
+     * 핸들을 다시 확인해야 하는 회원인가. 핸들이 낡았다고 관측됐거나 비어 있으면 그렇다. 다음 로그인 전까지 solved.ac 를 이 핸들로 부르지 않는다.
+     *
+     * <p>이 판정은 여기에만 둔다. 레이팅 갱신 큐 적재처럼 이 판정이 필요한 곳은 이 메서드를 부른다.
+     */
+    public boolean needsHandleRecheck() {
+        return handleStaleAt != null || handle == null || handle.isBlank();
+    }
+
     /** 같은 solved.ac 계정인가. 핸들이 아니라 바뀌지 않는 계정 번호로 본다. */
     public boolean isSameAccount(SolvedAcMemberInfo info) {
         return solvedAcUserId != null && solvedAcUserId == info.solvedAcUserId();
