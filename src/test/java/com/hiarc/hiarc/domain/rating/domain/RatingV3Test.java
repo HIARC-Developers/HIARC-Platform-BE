@@ -15,8 +15,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 /**
  * {@link RatingV3} 엔티티 단위 테스트.
  *
- * <p>일일 스트릭 요구 점수는 {@link #expectedRequireScore(Tier)} 리터럴 표와 32개 티어 전부를 직접 대조한다. 구 {@code Rating}
- * 의 임계값도 {@code RatingTest} 가 같은 표로 확인한다.
+ * <p>일일 스트릭 요구 점수는 {@link #expectedRequireScore(Tier)} 리터럴 표와 32개 티어 전부를 직접 대조한다.
  */
 class RatingV3Test {
 
