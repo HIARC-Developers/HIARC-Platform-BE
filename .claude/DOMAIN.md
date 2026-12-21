@@ -175,7 +175,7 @@ public class MemberV3 {
 private DateRange dateRange;
 ```
 
-`DateRange`는 `isBeforeRange()/isRangeNow()/isAfterRange()` 같은 기간 판정 메서드를 제공합니다.
+`DateRange`는 `isRangeNow()/isAfterRange()` 같은 기간 판정 메서드를 제공합니다.
 
 ### 학기 모델
 
@@ -268,7 +268,7 @@ public class StudentStudyService {
 
 부가 서비스는 역할과 별개로 분리합니다: `StudyExcelService`/`MemberExcelService`(엑셀), `RatingBatchScheduler`/`RatingRefreshEnqueueScheduler`/`RatingRefreshWorker`/`SemesterRolloverScheduler`(스케줄러).
 
-스터디 소유권 검증은 `domain/study/application/StudyPermissionEvaluator.java`(`isInstructor`/`isStudent`)와 `MemberUtil.validateStudyAdmin/validateLectureAccess`를 사용합니다.
+스터디 소유권 검증은 `domain/study/application/StudyPermissionEvaluator.java`(`isInstructor`)와 `MemberUtil.validateStudyAdmin/validateLectureAccess`를 사용합니다.
 
 ---
 
