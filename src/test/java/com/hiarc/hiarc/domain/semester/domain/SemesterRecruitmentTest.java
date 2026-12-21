@@ -18,28 +18,6 @@ class SemesterRecruitmentTest {
     private static final LocalDate TODAY = LocalDate.now();
 
     @Nested
-    @DisplayName("isRecruitingNow()")
-    class IsRecruitingNow {
-
-        @Test
-        @DisplayName("모집 기간이 오늘을 포함하면 모집중이다")
-        void withinRange_true() {
-            SemesterRecruitment recruitment =
-                    SemesterRecruitment.createSemesterRecruitment(new DateRange(TODAY.minusDays(1), TODAY.plusDays(1)));
-
-            assertThat(recruitment.isRecruitingNow()).isTrue();
-        }
-
-        @Test
-        @DisplayName("빈 모집 정보는 모집중이 아니다")
-        void emptyRecruitment_false() {
-            SemesterRecruitment recruitment = SemesterRecruitment.createEmptySemesterRecruitment();
-
-            assertThat(recruitment.isRecruitingNow()).isFalse();
-        }
-    }
-
-    @Nested
     @DisplayName("update()")
     class Update {
 

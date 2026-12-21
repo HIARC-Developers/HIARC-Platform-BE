@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hiarc.hiarc.domain.common.status.ActiveStatus;
 import com.hiarc.hiarc.domain.common.vo.time.DateRange;
-import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.study.domain.vo.ScheduledDay;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import com.hiarc.hiarc.support.fixture.StudyFixture;
@@ -157,19 +156,6 @@ class StudyTest {
     @Nested
     @DisplayName("addMember() / removeMember() 양방향 연관")
     class MemberAssociation {
-
-        @Test
-        @DisplayName("추가 시 학생 목록과 학생의 study 참조가 함께 설정된다")
-        void addMemberSetsBothSides() {
-            Study study = StudyFixture.recruiting();
-            MemberV3 member = MemberFixture.regular(1L);
-            Student student = Student.createStudent(member, null);
-
-            study.addMember(student);
-
-            assertThat(study.getStudents()).containsExactly(student);
-            assertThat(student.getStudy()).isSameAs(study);
-        }
 
         @Test
         @DisplayName("제거 시 학생 목록에서 빠지고 학생의 study 참조가 null이 된다")

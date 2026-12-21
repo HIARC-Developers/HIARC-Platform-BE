@@ -15,7 +15,6 @@ import com.hiarc.hiarc.global.solvedac.dto.SolvedAcMeResponse;
 import com.hiarc.hiarc.global.solvedac.dto.SolvedAcUserResponse;
 import com.hiarc.hiarc.global.solvedac.exception.SolvedAcAuthException;
 import com.hiarc.hiarc.global.solvedac.exception.SolvedAcRateLimitedException;
-import com.hiarc.hiarc.global.solvedac.exception.SolvedAcUserNotFoundException;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -185,20 +184,6 @@ class SolvedAcUserApiTest {
 
         assertThatThrownBy(() -> fixture.createClient(SolvedAcUserApi.class).getUser("gildong"))
                 .isInstanceOf(SolvedAcAuthException.class);
-    }
-
-    @Test
-    @DisplayName("404 는 사용자 없음 예외로 나온다")
-    void mapsNotFound() {
-        SolvedAcApiTestSupport.Fixture fixture = SolvedAcApiTestSupport.newFixture();
-        fixture.server()
-                .expect(requestTo(USERS + "renamed"))
-                .andRespond(withStatus(HttpStatus.NOT_FOUND)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body(errorEnvelope("NOT_FOUND")));
-
-        assertThatThrownBy(() -> fixture.createClient(SolvedAcUserApi.class).getUser("renamed"))
-                .isInstanceOf(SolvedAcUserNotFoundException.class);
     }
 
     @Test

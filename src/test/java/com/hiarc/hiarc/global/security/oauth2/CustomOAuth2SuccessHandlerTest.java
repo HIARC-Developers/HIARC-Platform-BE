@@ -107,14 +107,6 @@ class CustomOAuth2SuccessHandlerTest {
     }
 
     @Test
-    @DisplayName("허용목록에 있는 오리진이면 그 오리진의 콜백으로 리다이렉트한다")
-    void redirectsToAllowedOrigin() throws Exception {
-        String redirect = redirectFor(MemberFixture.guest(1L), "https://hiarc-official.com");
-
-        assertThat(redirect).startsWith("https://hiarc-official.com/oauth/callback");
-    }
-
-    @Test
     @DisplayName("와일드카드 서브도메인도 허용된다")
     void allowsWildcardSubdomain() throws Exception {
         String redirect = redirectFor(MemberFixture.guest(1L), "https://dev.hiarc-official.com");

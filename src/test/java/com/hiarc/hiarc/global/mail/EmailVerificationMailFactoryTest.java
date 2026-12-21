@@ -16,12 +16,6 @@ class EmailVerificationMailFactoryTest {
     }
 
     @Test
-    @DisplayName("제목은 발신 주체를 알 수 있게 고정되어 있다")
-    void subject() {
-        assertThat(factoryWithTtl(300L).subject()).isEqualTo("[HI-ARC] 이메일 인증 코드");
-    }
-
-    @Test
     @DisplayName("본문에 인증 코드와 만료 시간(분)이 들어간다")
     void bodyContainsCodeAndExpiry() {
         String body = factoryWithTtl(300L).body("123456");

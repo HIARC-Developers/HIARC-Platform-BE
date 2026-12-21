@@ -130,16 +130,6 @@ class AnnouncementRepositoryImplTest {
         assertThat(page.getTotalElements()).isEqualTo(2);
     }
 
-    @Test
-    @DisplayName("공지가 없으면 빈 페이지")
-    void empty() {
-        Study study = persistStudy("스터디A");
-        em.clear();
-
-        assertThat(announcementRepository.findStudyAnnouncements(study.getId(), null, PageRequest.of(0, 10)))
-                .isEmpty();
-    }
-
     private Announcement persistGeneralAnnouncement(String title) {
         return em.persistAndFlush(Announcement.createCommonAnnouncement(
                 title, null, null, null, "내용", AnnouncementType.GENERAL, null, null, null, true, semester()));

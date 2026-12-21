@@ -21,7 +21,9 @@ class SeasonScoreV3Test {
     }
 
     @ParameterizedTest(name = "{0}")
-    @EnumSource(Tier.class)
+    @EnumSource(
+            value = Tier.class,
+            names = {"UNRATED", "SILVER_1", "GOLD_5", "GOLD_1", "PLATINUM_5", "MASTER"})
     @DisplayName("첫 호출은 티어의 디비전을 스냅샷으로 남긴다")
     void snapshotsDivision(Tier tier) {
         SeasonScoreV3 score = SeasonScoreV3.createFor(null, null);

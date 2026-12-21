@@ -1,7 +1,6 @@
 package com.hiarc.hiarc.domain.auth.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
@@ -9,8 +8,6 @@ import com.hiarc.hiarc.domain.auth.dto.request.SignupDraftRequest;
 import com.hiarc.hiarc.domain.auth.dto.response.SignupDraftResponse;
 import com.hiarc.hiarc.domain.member.domain.AbsenceStatus;
 import com.hiarc.hiarc.domain.member.domain.Grade;
-import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
-import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.redis.SignupDraftRedisService;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import java.util.List;
@@ -110,17 +107,6 @@ class SignupDraftServiceTest {
         SignupDraftResponse response = service.find();
 
         assertThat(response.exists()).isFalse();
-    }
-
-    @Test
-    @DisplayName("로그인 정보가 없으면 JWT_TOKEN_MISSING")
-    void requiresAuthentication() {
-        given(memberUtil.getCurrentMemberIdOrThrow()).willThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-        assertThatThrownBy(() -> service.find())
-                .isInstanceOf(GeneralException.class)
-                .extracting(e -> ((GeneralException) e).getCode())
-                .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
     }
 
     @Test

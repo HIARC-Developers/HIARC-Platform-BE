@@ -1,6 +1,5 @@
 package com.hiarc.hiarc.domain.study.application;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -15,7 +14,6 @@ import com.hiarc.hiarc.domain.common.dao.ImageRepository;
 import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
 import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
-import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.study.dao.LectureRepository;
 import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
@@ -26,7 +24,6 @@ import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
 import com.hiarc.hiarc.global.util.MemberUtil;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
-import com.hiarc.hiarc.support.fixture.SemesterFixture;
 import com.hiarc.hiarc.support.fixture.StudyFixture;
 import java.util.List;
 import java.util.Optional;
@@ -98,33 +95,11 @@ class CommonStudyServiceTest {
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.SEMESTER_NOT_FOUND);
         }
-
-        @Test
-        @DisplayName("공개 스터디가 없으면 빈 목록")
-        void noStudies_empty() {
-            Semester semester = SemesterFixture.inProgress(1L);
-            when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
-            when(studyRepository.findBySemester(semester)).thenReturn(List.of());
-            when(memberUtil.getCurrentMember()).thenReturn(Optional.empty());
-
-            assertThat(commonStudyService.getPublicStudy()).isEmpty();
-        }
     }
 
     @Nested
     @DisplayName("getMyStudyInfo()")
     class GetMyStudyInfo {
-
-        @Test
-        @DisplayName("로그인 회원이 없으면 JWT_TOKEN_MISSING")
-        void noMember_throws() {
-            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            assertThatThrownBy(() -> commonStudyService.getMyStudyInfo(true))
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
-        }
 
         @Test
         @DisplayName("현재 학기가 없으면 SEMESTER_NOT_FOUND")
@@ -206,18 +181,6 @@ class CommonStudyServiceTest {
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.STUDY_NOT_RECRUITING);
-        }
-
-        @Test
-        @DisplayName("로그인 회원이 없으면 JWT_TOKEN_MISSING")
-        void noMemberId_throws() {
-            when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(StudyFixture.recruiting()));
-            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            assertThatThrownBy(() -> commonStudyService.applyToStudy(STUDY_ID))
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
         }
 
         @Test

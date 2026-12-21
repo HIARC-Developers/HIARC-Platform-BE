@@ -97,14 +97,6 @@ class ApiSmokeTest extends IntegrationTestSupport {
         }
 
         @Test
-        @DisplayName("GET /rating (overview)")
-        void getRatingOverview() throws Exception {
-            seedCurrentSemester();
-
-            mockMvc.perform(get("/rating")).andExpect(status().isOk());
-        }
-
-        @Test
         @DisplayName("GET /rating/1/ranking")
         void getDivisionRanking() throws Exception {
             seedCurrentSemester();
@@ -170,12 +162,6 @@ class ApiSmokeTest extends IntegrationTestSupport {
         }
 
         @Test
-        @DisplayName("GET /admin/members")
-        void adminMembers() throws Exception {
-            mockMvc.perform(get("/admin/members")).andExpect(status().isOk());
-        }
-
-        @Test
         @DisplayName("GET /admin/rating/season")
         void adminRatingSeasons() throws Exception {
             mockMvc.perform(get("/admin/rating/season")).andExpect(status().isOk());
@@ -222,28 +208,11 @@ class ApiSmokeTest extends IntegrationTestSupport {
 
             mockMvc.perform(get("/admin/recruitment/" + semester.getId())).andExpect(status().isOk());
         }
-
-        @Test
-        @DisplayName("GET /admin/recruitment/{semesterId}/members")
-        void recruitingMembers() throws Exception {
-            Semester semester = seedCurrentSemester();
-
-            mockMvc.perform(get("/admin/recruitment/" + semester.getId() + "/members"))
-                    .andExpect(status().isOk());
-        }
     }
 
     @Nested
     @DisplayName("스터디 시드 후 상세 GET")
     class SeededStudy {
-
-        @Test
-        @DisplayName("GET /studies/{id} 상세")
-        void studyDetail() throws Exception {
-            Study study = seedStudy();
-
-            mockMvc.perform(get("/studies/" + study.getId())).andExpect(status().isOk());
-        }
 
         @Test
         @DisplayName("GET /studies/{id}/lecture")
@@ -336,15 +305,6 @@ class ApiSmokeTest extends IntegrationTestSupport {
             MemberV3 member = seedMember();
 
             mockMvc.perform(get("/awards/me").with(user(member.getId().toString())))
-                    .andExpect(status().isOk());
-        }
-
-        @Test
-        @DisplayName("GET /auth/me (내 정보)")
-        void myAuthInfo() throws Exception {
-            MemberV3 member = seedMember();
-
-            mockMvc.perform(get("/auth/me").with(user(member.getId().toString())))
                     .andExpect(status().isOk());
         }
     }

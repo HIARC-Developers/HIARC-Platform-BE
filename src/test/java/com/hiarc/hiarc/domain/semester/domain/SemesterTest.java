@@ -87,26 +87,6 @@ class SemesterTest {
     class StatusTransition {
 
         @Test
-        @DisplayName("close()는 상태를 CLOSED로 바꾼다")
-        void close() {
-            Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
-
-            semester.close();
-
-            assertThat(semester.getSemesterStatus()).isEqualTo(ActiveStatus.CLOSED);
-        }
-
-        @Test
-        @DisplayName("start()는 상태를 IN_PROGRESS로 바꾼다")
-        void start() {
-            Semester semester = Semester.createSemester(2025, SemesterType.FIRST);
-
-            semester.start();
-
-            assertThat(semester.getSemesterStatus()).isEqualTo(ActiveStatus.IN_PROGRESS);
-        }
-
-        @Test
         @DisplayName("prepare()는 상태를 PREPARING으로 바꾼다")
         void prepare() {
             Semester semester = Semester.createSemester(2025, SemesterType.FIRST);

@@ -18,7 +18,8 @@ import org.springframework.context.annotation.Import;
 /**
  * {@link MemberV3Repository} 파생 쿼리 통합 테스트.
  *
- * <p>solved.ac 로그인이 의존하는 조회 — 계정 번호 조회, 대소문자 무관 핸들 조회 — 와 이메일 조회, 등급 목록 조회를 H2 로 고정한다.
+ * <p>solved.ac 로그인이 의존하는 조회 — 계정 번호 조회, 대소문자 무관 핸들 조회 — 와 등급 목록 조회를 H2 로 고정한다. 이메일 조회는
+ * {@code EmailVerificationIntegrationTest} 가 실제 리포지토리로 지난다.
  */
 // MemberV3Repository 자체는 QueryDSL 을 쓰지 않지만, @DataJpaTest 가 같은 컨텍스트에 올리는
 // 다른 리포지토리의 커스텀 프래그먼트가 JPAQueryFactory 를 요구하므로 함께 import 한다.
@@ -50,17 +51,6 @@ class MemberV3RepositoryTest {
         assertThat(memberV3Repository.findBySolvedAcUserId(-1L)).isEmpty();
     }
 
-    @Test
-    @DisplayName("핸들은 대소문자를 무시하고 조회된다")
-    void findByHandleIgnoreCase() {
-        persist("hong");
-        em.clear();
-
-        assertThat(memberV3Repository.findByHandleIgnoreCase("HONG_HANDLE")).isPresent();
-        assertThat(memberV3Repository.findByHandleIgnoreCase("hong_handle")).isPresent();
-        assertThat(memberV3Repository.findByHandleIgnoreCase("other_handle")).isEmpty();
-    }
-
     /**
      * 정확 일치 조회를 쓰지 않는 이유를 고정한다.
      *
@@ -82,16 +72,6 @@ class MemberV3RepositoryTest {
                     .extracting(MemberV3::getId)
                     .isEqualTo(expectedId);
         }
-    }
-
-    @Test
-    @DisplayName("이메일로 회원을 조회한다")
-    void findByEmail() {
-        persist("mail");
-        em.clear();
-
-        assertThat(memberV3Repository.findByEmail("mail@hiarc.test")).isPresent();
-        assertThat(memberV3Repository.findByEmail("absent@hiarc.test")).isEmpty();
     }
 
     @Test

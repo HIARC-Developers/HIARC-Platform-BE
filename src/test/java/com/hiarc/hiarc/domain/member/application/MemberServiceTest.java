@@ -32,9 +32,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 /**
  * {@link MemberService} 단위 테스트.
  *
- * <p>인증(JWT) 부재·회원 미존재·비학회원·자기소개 길이 등 가드절과 새 레이팅이 생기기 전의 프로필 모양을 다룬다. 인증 컨텍스트는 MemberUtil 을
- * 목킹해 대체한다. solved.ac 로그인 시 회원을 찾거나 만드는 규칙은 {@code MemberV3ServiceTest}·{@code SolvedAcIdentityResolverTest} 가
- * 다룬다.
+ * <p>회원 미존재·비학회원·자기소개 길이 등 가드절과 새 레이팅이 생기기 전의 프로필 모양을 다룬다. 인증 컨텍스트는 MemberUtil 을
+ * 목킹해 대체하며, 인증(JWT)이 없을 때 {@code JWT_TOKEN_MISSING} 을 던지는 가드는 {@code MemberUtilTest} 가 고정한다. solved.ac
+ * 로그인 시 회원을 찾거나 만드는 규칙은 {@code MemberV3ServiceTest}·{@code SolvedAcIdentityResolverTest} 가 다룬다.
  */
 @ExtendWith(MockitoExtension.class)
 class MemberServiceTest {
@@ -59,17 +59,6 @@ class MemberServiceTest {
     class MyInfo {
 
         @Test
-        @DisplayName("getMyProfile - 인증 정보가 없으면 JWT_TOKEN_MISSING")
-        void myProfile_noAuth() {
-            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            assertThatThrownBy(() -> memberService.getMyProfile())
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
-        }
-
-        @Test
         @DisplayName("getMyProfile - 회원이 없으면 MEMBER_NOT_FOUND")
         void myProfile_memberNotFound() {
             when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
@@ -79,17 +68,6 @@ class MemberServiceTest {
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
-        }
-
-        @Test
-        @DisplayName("getMySignupInfo - 인증 정보가 없으면 JWT_TOKEN_MISSING")
-        void signupInfo_noAuth() {
-            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            assertThatThrownBy(() -> memberService.getMySignupInfo())
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
         }
 
         @Test
@@ -178,17 +156,6 @@ class MemberServiceTest {
     @Nested
     @DisplayName("updateIntroduction()")
     class UpdateIntroduction {
-
-        @Test
-        @DisplayName("인증 정보가 없으면 JWT_TOKEN_MISSING")
-        void noAuth() {
-            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            assertThatThrownBy(() -> memberService.updateIntroduction(new UpdateIntroductionRequest("소개")))
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
-        }
 
         @Test
         @DisplayName("자기소개가 42자를 초과하면 INVALID_MEMBER_INFO")

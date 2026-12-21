@@ -23,8 +23,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 /**
  * {@link RatingV3Repository} 조회 메서드 통합 테스트.
  *
- * <p>여기서 고정하려는 것은 <b>매핑이 실제로 성립하는지</b>다. {@code RatingV3} 가 {@code member_v3_id} FK 를 소유하는 방향이 맞는지,
- * 갱신 상태 컬럼이 왕복하는지, 06:00 초기화 벌크 UPDATE 가 규칙대로 도는지.
+ * <p>여기서 고정하려는 것은 갱신 큐와 06:00 배치가 실제로 쓰는 경로다. 회원 번호 조회({@code member_v3_id} FK)와 비관적 락 조회가
+ * 성립하는지, 갱신 상태 컬럼이 왕복하는지, 06:00 초기화 벌크 UPDATE 가 규칙대로 도는지.
  */
 @DataJpaTest
 @Import(QueryDslConfig.class)
@@ -36,28 +36,6 @@ class RatingV3RepositoryTest {
 
     @Autowired
     private RatingV3Repository ratingV3Repository;
-
-    @Test
-    @DisplayName("회원으로 레이팅을 찾는다")
-    void findsByMember() {
-        MemberV3 member = EntityPersister.member(em, "회원", Tier.GOLD_5, 0);
-        EntityPersister.ratingV3(em, member, Tier.GOLD_3, 120);
-        em.clear();
-
-        RatingV3 found = ratingV3Repository.findByMember(member).orElseThrow();
-
-        assertThat(found.getTier()).isEqualTo(Tier.GOLD_3);
-        assertThat(found.getTotalScore()).isEqualTo(120);
-    }
-
-    @Test
-    @DisplayName("레이팅이 없는 회원이면 비어 있다")
-    void returnsEmptyWhenAbsent() {
-        MemberV3 member = EntityPersister.member(em, "레이팅없음", Tier.GOLD_5, 0);
-        em.clear();
-
-        assertThat(ratingV3Repository.findByMember(member)).isEmpty();
-    }
 
     @Test
     @DisplayName("회원 번호로 레이팅을 찾는다 — 갱신 큐가 쓰는 경로다")

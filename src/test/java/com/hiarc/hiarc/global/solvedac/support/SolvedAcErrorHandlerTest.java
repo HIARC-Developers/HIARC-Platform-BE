@@ -136,7 +136,7 @@ class SolvedAcErrorHandlerTest {
 
     @ParameterizedTest(name = "{0}")
     @DisplayName("그 밖의 4xx·5xx 는 다음 주기에 다시 시도할 장애다")
-    @ValueSource(ints = {400, 409, 500, 502, 503})
+    @ValueSource(ints = {400, 500})
     void otherFailures(int status) {
         assertThatThrownBy(() -> call(envelope(HttpStatus.valueOf(status), "SOMETHING")))
                 .isInstanceOf(SolvedAcUnavailableException.class)

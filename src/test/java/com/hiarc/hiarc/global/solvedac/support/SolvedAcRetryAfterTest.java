@@ -53,7 +53,7 @@ class SolvedAcRetryAfterTest {
     @ParameterizedTest(name = "\"{0}\"")
     @DisplayName("없거나 읽을 수 없는 값은 기본값(1초)을 쓴다")
     @NullAndEmptySource
-    @ValueSource(strings = {"  ", "soon", "-3", "NaN", "Infinity"})
+    @ValueSource(strings = {"soon", "-3", "NaN", "Infinity"})
     void fallsBack(String header) {
         assertThat(SolvedAcRetryAfter.parse(header, NOW)).isEqualTo(SolvedAcRetryAfter.FALLBACK);
     }

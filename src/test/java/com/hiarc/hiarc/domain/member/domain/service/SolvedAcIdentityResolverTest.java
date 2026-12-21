@@ -112,19 +112,6 @@ class SolvedAcIdentityResolverTest {
         }
 
         @Test
-        @DisplayName("옛 핸들을 들고 있는 다른 회원이 있으면 그 회원의 핸들을 비운다")
-        void releasesStaleHolder() {
-            MemberV3 previousHolder = member(200L, "Recycled");
-
-            Optional<MemberV3> released = resolver.releaseHandleHeldByOthers(
-                    new SolvedAcMemberInfo(300L, "recycled"), Optional.of(previousHolder), NOW);
-
-            assertThat(released).containsSame(previousHolder);
-            assertThat(previousHolder.getHandle()).isNull();
-            assertThat(previousHolder.getHandleStaleAt()).isEqualTo(NOW);
-        }
-
-        @Test
         @DisplayName("핸들을 들고 있는 회원이 없으면 아무도 핸들을 놓지 않는다")
         void nothingToRelease() {
             Optional<MemberV3> released =

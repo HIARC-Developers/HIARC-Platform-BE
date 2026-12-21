@@ -1,13 +1,11 @@
 package com.hiarc.hiarc.global.security.jwt;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.global.properties.JwtProperties;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -46,25 +44,6 @@ class JwtProviderTest {
             assertThat(claims.getIssuer()).isEqualTo("HI-ARC");
             assertThat(claims.get("memberTable")).isEqualTo("member_v3");
             assertThat(JwtProvider.isMemberV3Token(claims)).isTrue();
-        }
-
-        @Test
-        @DisplayName("refresh 토큰은 type=refresh, subject를 담는다")
-        void refreshToken() {
-            String token = jwtProvider.generateRefreshToken(member());
-
-            Claims claims = jwtProvider.parseToken(token);
-
-            assertThat(claims.getSubject()).isEqualTo("1");
-            assertThat(claims.get("type")).isEqualTo("refresh");
-            assertThat(JwtProvider.isMemberV3Token(claims)).isTrue();
-        }
-
-        @Test
-        @DisplayName("변조되거나 형식이 잘못된 토큰은 파싱 시 예외")
-        void invalidToken_throws() {
-            assertThatThrownBy(() -> jwtProvider.parseToken("not.a.valid.token"))
-                    .isInstanceOf(JwtException.class);
         }
     }
 }

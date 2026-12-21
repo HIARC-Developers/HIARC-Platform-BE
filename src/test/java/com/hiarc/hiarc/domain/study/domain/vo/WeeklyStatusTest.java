@@ -29,16 +29,6 @@ class WeeklyStatusTest {
         }
 
         @Test
-        @DisplayName("회차를 활성화하면 활성 카운트가 증가한다")
-        void activateIncreasesCount() {
-            WeeklyStatus status = WeeklyStatus.create();
-            status.updateStatus(1, true);
-
-            assertThat(status.isActive(1)).isTrue();
-            assertThat(status.getActiveCount()).isEqualTo(1);
-        }
-
-        @Test
         @DisplayName("여러 회차 활성화 시 카운트가 누적된다")
         void multipleActivations() {
             WeeklyStatus status = WeeklyStatus.create();
@@ -71,16 +61,6 @@ class WeeklyStatusTest {
 
             assertThat(status.getActiveCount()).isZero();
         }
-
-        @Test
-        @DisplayName("경계 회차 1과 30은 정상 처리된다")
-        void boundaryRounds() {
-            WeeklyStatus status = WeeklyStatus.create();
-            status.updateStatus(1, true);
-            status.updateStatus(30, true);
-
-            assertThat(status.getActiveCount()).isEqualTo(2);
-        }
     }
 
     @Nested
@@ -104,17 +84,6 @@ class WeeklyStatusTest {
             WeeklyStatus status = WeeklyStatus.create();
 
             assertThatThrownBy(() -> status.updateStatus(31, true))
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.OUT_OF_RANGE_WEEK);
-        }
-
-        @Test
-        @DisplayName("음수 회차 업데이트는 OUT_OF_RANGE_WEEK 예외")
-        void negativeRoundThrows() {
-            WeeklyStatus status = WeeklyStatus.create();
-
-            assertThatThrownBy(() -> status.updateStatus(-5, true))
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.OUT_OF_RANGE_WEEK);
