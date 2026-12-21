@@ -250,9 +250,32 @@ spotless {
 	}
 }
 
+// pre-commit 훅은 git 이 실제로 읽는 위치에 설치한다.
+//
+// ./.git/hooks 로 고정하면 git worktree 에서 빌드가 깨진다. worktree 의 .git 은 디렉터리가 아니라 메인 저장소를
+// 가리키는 파일이고, 훅은 메인 저장소의 hooks 디렉터리를 함께 쓴다. 그 위치는 git rev-parse --git-path hooks 가
+// 알려 준다(core.hooksPath 를 설정했다면 그 경로). git 이 없거나 git 저장소가 아니면(소스 압축본 등) 값이 비고,
+// 그때는 설치를 건너뛴다.
+def projectDirectory = layout.projectDirectory
+def gitHooksDir = providers.provider {
+	def gitPath = providers.exec {
+		workingDir = projectDirectory.asFile
+		commandLine 'git', 'rev-parse', '--git-path', 'hooks'
+		ignoreExitValue = true
+	}
+	try {
+		// 일반 클론은 ".git/hooks"(상대 경로), worktree 는 메인 저장소 hooks 의 절대 경로를 준다.
+		gitPath.result.get().exitValue == 0 ? projectDirectory.dir(gitPath.standardOutput.asText.get().trim()).asFile : null
+	} catch (Exception ignored) {
+		null // git 실행 파일이 없다
+	}
+}
+
 tasks.register('updateGitHooks', Copy) {
 	from 'scripts/pre-commit'
-	into './.git/hooks'
+	// 건너뛸 때도 Copy 에는 대상 경로가 있어야 해서 build 아래 경로를 대신 둔다. 이 경로에는 아무것도 쓰지 않는다.
+	into { gitHooksDir.getOrElse(layout.buildDirectory.dir('tmp/updateGitHooks').get().asFile) }
+	onlyIf('git 저장소 안에서만 설치한다') { gitHooksDir.present }
 	// 실행 권한이 없으면 git 이 훅을 조용히 무시한다("hook was ignored because it's not set as executable").
 	filePermissions {
 		unix('rwxr-xr-x')

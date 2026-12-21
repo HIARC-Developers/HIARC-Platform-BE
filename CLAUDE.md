@@ -60,7 +60,7 @@ HIARC-Platform-BE 프로젝트의 Claude Code 가이드입니다.
   dev/prod가 `ddl-auto: validate`라 빠뜨리면 배포 시 기동이 실패합니다. 테스트는 H2 `create-drop`이라
   잡아주지 못하니 작성 규칙과 검증 절차는 [db/migration/README.md](./src/main/resources/db/migration/README.md)를 따르세요.
   한 번 적용된 마이그레이션 파일은 절대 수정하지 말고 새 버전을 추가합니다.
-- `compileJava` 시 `updateGitHooks` 태스크가 `scripts/pre-commit`을 `.git/hooks`에 자동 설치합니다. 이 훅은 커밋 전에 `spotlessApply`를 실행하고 변경된 파일을 다시 스테이징합니다.
+- `compileJava` 시 `updateGitHooks` 태스크가 `scripts/pre-commit`을 git 훅 디렉터리(`git rev-parse --git-path hooks`. 보통 `.git/hooks`, git worktree 에서는 메인 저장소의 `.git/hooks`)에 자동 설치합니다. git 저장소가 아니면 건너뜁니다. 이 훅은 커밋 전에 `spotlessApply`를 실행하고 변경된 파일을 다시 스테이징합니다.
 - 로컬 기본 프로필은 `local`이며, 이때 Spring Security는 전부 permitAll입니다 (`LocalWebSecurityConfig`).
 
 ---
