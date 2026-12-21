@@ -15,7 +15,7 @@
 
 ### 파이프라인 단계
 
-1. Checkout → JDK 25 (temurin) 세팅
+1. Checkout → JDK 25 (temurin) 세팅 + Gradle 캐시 복원 (`setup-java` 의 `cache: 'gradle'`, [PR Build Check](#pr-build-check-pull_request_buildyml) 참고)
 2. `./gradlew clean build` — PR 시점에 `pull_request_build.yml` 이 같은 빌드를 먼저 돌리고 ([TESTING.md](TESTING.md)), push 후 이 단계가 최종 게이트다. 여기서 깨지면 이후 도커 빌드·배포 단계는 실행되지 않는다
 3. Docker Hub 로그인 → 메타데이터 추출 (`IMAGE_NAME: hiarc-platform-server`). **이미지 태그**: dev = 커밋 SHA 7자리, prod = 릴리스 semver(`1.2.3`). `latest` 태그는 만들지 않는다 — 불변 태그라서 롤백 시 재pull이 안전하다
 4. QEMU + Buildx로 **`linux/arm64`** 이미지 빌드 후 Docker Hub push (EC2가 t4g Graviton이므로 arm64 필수)
@@ -63,6 +63,12 @@ Actions → **Redeploy Production**(`production-redeploy.yml`)을 수동 실행�
 ### PR Build Check (`pull_request_build.yml`)
 
 `develop`/`main` 대상 PR에 `./gradlew clean build`를 실행합니다. 릴리스 PR(develop → main)도 병합 전에 빌드 검증을 받습니다.
+
+빌드 세 곳(PR, develop push, 태그 push) 모두 `setup-java` 의 `cache: 'gradle'` 로 `~/.gradle/caches` 와 `~/.gradle/wrapper` 를 캐시합니다.
+
+- 키는 `*.gradle*`·`gradle-wrapper.properties` 해시입니다. 부분 일치 복원이 없어서 의존성을 바꾸면 그 첫 빌드는 전부 새로 받고 새 키로 저장합니다.
+- PR 빌드는 기본 브랜치(develop) push 빌드가 저장한 캐시를 읽습니다. PR 에서 저장한 캐시는 그 PR 안에서만 쓰입니다.
+- 7일 동안 아무도 읽지 않은 캐시는 GitHub 이 지웁니다. 그 뒤 첫 빌드는 캐시 없이 돌고 다시 저장합니다.
 
 ### PR Auto Fill (`pull_request_auto_fill.yml`)
 

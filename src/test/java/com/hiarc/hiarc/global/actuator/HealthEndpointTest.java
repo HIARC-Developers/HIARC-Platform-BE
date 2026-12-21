@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hiarc.hiarc.support.IntegrationTestSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.context.TestPropertySource;
 
 /**
  * Actuator 헬스 엔드포인트 스모크.
@@ -21,9 +20,8 @@ import org.springframework.test.context.TestPropertySource;
  * <p><b>redis·mail 헬스 인디케이터를 끄는 이유</b>: 테스트 환경에는 Redis 가 없고 SMTP 는 도달 불가능한 더미
  * (localhost:3025)라 두 인디케이터가 항상 DOWN 이고, 그러면 전체 상태가 DOWN 이 되어 503 이 돌아온다. 이는 테스트
  * 환경의 사정일 뿐 엔드포인트의 결함이 아니다. 운영에서는 두 의존성이 실제로 존재하며 <b>끄지 않는다</b> — 죽으면 헬스체크가
- * DOWN 으로 알려 주는 것이 맞다.
+ * DOWN 으로 알려 주는 것이 맞다. 끄는 설정은 다른 통합 테스트와 컨텍스트를 함께 쓰도록 {@link IntegrationTestSupport} 에 있다.
  */
-@TestPropertySource(properties = {"management.health.redis.enabled=false", "management.health.mail.enabled=false"})
 class HealthEndpointTest extends IntegrationTestSupport {
 
     @Test

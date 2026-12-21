@@ -12,12 +12,15 @@ jobs:
       - name: Checkout a Git repository
         uses: actions/checkout@v7
 
-      # JDK 25 버전으로 세팅
+      # JDK 25 버전으로 세팅 + Gradle 래퍼·의존성 캐시
+      # 키는 *.gradle·gradle-wrapper.properties 해시라 의존성을 바꾸면 새로 받는다.
+      # develop push 빌드가 남긴 캐시를 읽는다. 맞는 키가 없으면 이 PR 범위에 새로 저장한다.
       - name: Set up JDK 25
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '25'
+          cache: 'gradle'
 
       # Gradlew 실행 허용
       - name: Run chmod to make gradlew executable
