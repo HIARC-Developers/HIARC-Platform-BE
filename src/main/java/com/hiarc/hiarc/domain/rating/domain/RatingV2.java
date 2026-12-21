@@ -105,16 +105,6 @@ public class RatingV2 {
                 .build();
     }
 
-    /** 구 {@code Rating#increaseScore} 와 동일하다 — 일일 임계 도달 시 스트릭을 완성한다. */
-    public void increaseScore(int scoreDiff) {
-        this.dailyScore += scoreDiff;
-        this.totalScore += scoreDiff;
-
-        if (this.dailyScore >= this.getRequireScoreForDailyStreak()) {
-            this.streak.completeDailyStreak();
-        }
-    }
-
     /**
      * 디비전 판정은 {@link Tier#toDivision()} 한 벌만 쓴다(이슈 1 통합분). <b>시즌 중에는 이 메서드를 쓰면 안 된다</b> —
      * {@link #updateTierWithFrozenDivision(Tier, Division)} 로 디비전을 동결한다.

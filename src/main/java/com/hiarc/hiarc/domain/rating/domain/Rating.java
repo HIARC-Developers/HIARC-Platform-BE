@@ -60,15 +60,6 @@ public class Rating {
         return dateTime.minusHours(6).toLocalDate();
     }
 
-    public void increaseScore(int scoreDiff) {
-        this.dailyScore += scoreDiff;
-        this.totalScore += scoreDiff;
-
-        if (this.dailyScore >= this.getRequireScoreForDailyStreak()) {
-            this.streak.completeDailyStreak();
-        }
-    }
-
     public void updateTierAndDivision(Tier tier) {
         this.tier = tier;
         this.division = tier.toDivision();

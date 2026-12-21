@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
 /**
  * 이벤트 점수(#197) — 이벤트 × 학기 학회원 단위. 테이블은 {@code event_score_v3}(V18)이다.
  *
- * <p>{@link EventScoreV2} 와 규칙이 같고 참조만 {@link SemesterMemberV3} 로 바뀌었다. 랭킹은 이벤트가 끝난 뒤 첫 조회에서 채운다.
+ * <p>구 {@code event_score_v2} 테이블과 규칙이 같고 참조만 {@link SemesterMemberV3} 로 바뀌었다. 랭킹은 이벤트가 끝난 뒤 첫 조회에서 채운다.
  */
 @Getter
 @Entity
