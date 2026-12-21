@@ -108,7 +108,7 @@ class RatingV3Test {
             rating.updateTier(tier, null);
 
             assertThat(rating.getTier()).isEqualTo(tier);
-            assertThat(rating.getDivision()).isEqualTo(RatingTest.expectedDivision(tier));
+            assertThat(rating.getDivision()).isEqualTo(TierTest.expectedDivision(tier));
         }
 
         @Test

@@ -11,52 +11,9 @@ import org.junit.jupiter.params.provider.EnumSource;
  * {@link Rating} 엔티티 단위 테스트.
  *
  * <p>일일 스트릭 요구 점수의 리터럴 표는 {@code RatingV3Test.expectedRequireScore} 가 갖는다. {@link AllTiers} 는 구
- * {@link Rating} 이 같은 표와 맞는지만 본다. {@link #expectedDivision(Tier)} 표는 아직 이 클래스에 있으므로 구 {@code Rating} 을
- * 지울 때 함께 옮겨야 한다.
+ * {@link Rating} 이 같은 표와 맞는지만 본다.
  */
 class RatingTest {
-
-    /**
-     * 티어 → 디비전 기대값 (현행 동작 고정).
-     *
-     * <p>프로덕션의 {@code >=} 비교를 그대로 옮겨 적으면 같은 실수를 함께 하게 되므로, <b>32개 상수를 하나씩 열거</b>한다. {@code default}
-     * 절이 없어 티어가 추가되면 <b>컴파일이 깨진다</b> — 새 티어의 디비전을 누락한 채 통과하는 일이 없다.
-     *
-     * <p>{@code TierTest} · {@code RatingV3Test} · {@code SeasonScoreV3Test} 가 같은 표를 재사용한다. 이 클래스 자신은 더 이상
-     * 쓰지 않고, 디비전 전수 고정은 {@code TierTest.ToDivision} 이 맡는다.
-     */
-    static Division expectedDivision(Tier tier) {
-        return switch (tier) {
-            case UNRATED,
-                    BRONZE_5,
-                    BRONZE_4,
-                    BRONZE_3,
-                    BRONZE_2,
-                    BRONZE_1,
-                    SILVER_5,
-                    SILVER_4,
-                    SILVER_3,
-                    SILVER_2,
-                    SILVER_1 -> Division.DIV_3;
-            case GOLD_5, GOLD_4, GOLD_3, GOLD_2, GOLD_1 -> Division.DIV_2;
-            case PLATINUM_5,
-                    PLATINUM_4,
-                    PLATINUM_3,
-                    PLATINUM_2,
-                    PLATINUM_1,
-                    DIAMOND_5,
-                    DIAMOND_4,
-                    DIAMOND_3,
-                    DIAMOND_2,
-                    DIAMOND_1,
-                    RUBY_5,
-                    RUBY_4,
-                    RUBY_3,
-                    RUBY_2,
-                    RUBY_1,
-                    MASTER -> Division.DIV_1;
-        };
-    }
 
     @Nested
     @DisplayName("32개 티어 전수 고정 (일일 스트릭 요구 점수 리터럴)")
