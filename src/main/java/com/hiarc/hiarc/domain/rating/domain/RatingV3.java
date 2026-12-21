@@ -23,13 +23,14 @@ import lombok.NoArgsConstructor;
 /**
  * solved.ac 풀이 기록으로 갱신하는 회원 레이팅(#197). 테이블은 {@code rating_v3}(V18)이다.
  *
- * <p>점수 규칙(디비전 동결, 일일 점수, 스트릭)은 {@link RatingV2} 를 그대로 옮겼다. 달라진 것은 갱신 상태다. LinearSolve 기간 집계 커서
+ * <p>점수 규칙(디비전 동결, 일일 점수, 스트릭)은 구 {@code rating_v2} 시절 규칙을 그대로 옮겼다. 달라진 것은 갱신 상태다. LinearSolve 기간 집계 커서
  * ({@code stats_cursor_at}) 대신 solved.ac 의 푼 문제 수({@link #lastSolvedCount})와 풀이 피드 커서({@link #feedCursorEventId})를 둔다.
  *
  * <p>회원 한 명의 레이팅 안에서 끝나는 규칙만 여기에 둔다. 시즌·이벤트 점수와 함께 보는 계산(이벤트 배율, 점수 분배)은 {@code
  * SolvedProblemScoringPolicy} 가 맡는다.
  *
- * <p>테이블명을 {@code @Table} 로 적는 이유는 {@link RatingV2} 와 같다. 암묵 네이밍은 {@code RatingV3} 를 {@code ratingv3} 로 만든다.
+ * <p>테이블명을 {@code @Table} 로 적는 이유: Hibernate 암묵 네이밍({@code CamelCaseToUnderscoresNamingStrategy})은 대문자 뒤가
+ * 숫자면 언더스코어를 넣지 않아 {@code RatingV3} 를 {@code ratingv3} 로 만든다.
  */
 @Getter
 @Entity
