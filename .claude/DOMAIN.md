@@ -147,7 +147,7 @@ public class MemberV3 {
   파생은 `MemberRolePolicy.derive(adminRole, applicationStatus)` 하나로 수렴합니다 (예외는
   [SECURITY.md](SECURITY.md)의 「등급은 항상 파생값입니다」 참고)
 - 모든 엔티티가 PROTECTED 생성자 + private `@Builder` + 정적 팩토리를 따릅니다 (public 빌더/setter 금지 —
-  `Rating`/`MemberV3`/`Study`/`Student`/`Semester` 전부 정리 완료). 무상태 순수 정책은 `@DomainService`
+  `MemberV3`/`Study`/`Student`/`Semester` 전부 정리 완료). 무상태 순수 정책은 `@DomainService`
   (`domain/<ctx>/domain/service/`, 예: `MemberRolePolicy`)로 둡니다. 엔티티 여러 개를 함께 보는 판정도 여기에 둡니다
   (예: `SolvedAcIdentityResolver` — 같은 계정의 회원과 같은 핸들을 쥔 회원을 받아 무엇을 할지 정합니다. 리포지토리는 주입하지 않고
   조회·저장은 서비스가 합니다. `SolvedProblemScoringPolicy` — 레이팅·시즌 점수·이벤트 점수·풀이 원장을 함께 보고 새 풀이의 점수를
