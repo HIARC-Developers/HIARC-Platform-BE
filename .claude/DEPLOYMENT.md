@@ -87,7 +87,7 @@ PR opened/reopened (대상: `develop`) 시 `actions/github-script`로:
 
 ## 로컬 pre-commit 훅
 
-`scripts/pre-commit` — `./gradlew updateGitHooks`(또는 아무 빌드)가 `.git/hooks`에 자동 설치:
+`scripts/pre-commit` — `./gradlew updateGitHooks`(또는 아무 빌드)가 git 훅 디렉터리에 자동 설치. 위치는 `git rev-parse --git-path hooks` 로 찾습니다. 보통 `.git/hooks` 이고, git worktree 에서는 메인 저장소의 `.git/hooks`(모든 worktree 가 함께 씀), `core.hooksPath` 를 설정했다면 그 경로입니다. git 저장소가 아니면 설치를 건너뜁니다.
 
 ```sh
 # 커밋 전 spotlessApply 실행 후, 스테이징돼 있던 파일을 다시 git add
