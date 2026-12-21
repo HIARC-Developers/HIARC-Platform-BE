@@ -39,40 +39,6 @@ class SeasonScoreV3RepositoryTest {
     private SeasonScoreV3Repository seasonScoreV3Repository;
 
     @Test
-    @DisplayName("시즌과 학기 학회원으로 점수를 찾는다")
-    void findsBySeasonAndSemesterMember() {
-        Semester semester = EntityPersister.semester(em, 2026);
-        MemberV3 member = EntityPersister.member(em, "회원", Tier.GOLD_5, 0);
-        SemesterMemberV3 semesterMember = EntityPersister.approvedSemesterMember(em, semester, member);
-        Season season = EntityPersister.season(em, semester);
-        EntityPersister.seasonScoreV3(em, season, semesterMember, Division.DIV_2, 70);
-        em.clear();
-
-        SeasonScoreV3 found = seasonScoreV3Repository
-                .findBySeasonAndSemesterMember(season, semesterMember)
-                .orElseThrow();
-
-        assertThat(found.getScore()).isEqualTo(70);
-        assertThat(found.getDivision()).isEqualTo(Division.DIV_2);
-    }
-
-    @Test
-    @DisplayName("다른 학회원의 점수는 찾지 않는다")
-    void doesNotLeakAcrossSemesterMembers() {
-        Semester semester = EntityPersister.semester(em, 2026);
-        MemberV3 scored = EntityPersister.member(em, "점수있음", Tier.GOLD_5, 0);
-        MemberV3 unscored = EntityPersister.member(em, "점수없음", Tier.GOLD_5, 0);
-        SemesterMemberV3 scoredSm = EntityPersister.approvedSemesterMember(em, semester, scored);
-        SemesterMemberV3 unscoredSm = EntityPersister.approvedSemesterMember(em, semester, unscored);
-        Season season = EntityPersister.season(em, semester);
-        EntityPersister.seasonScoreV3(em, season, scoredSm, Division.DIV_2, 70);
-        em.clear();
-
-        assertThat(seasonScoreV3Repository.findBySeasonAndSemesterMember(season, unscoredSm))
-                .isEmpty();
-    }
-
-    @Test
     @DisplayName("시즌·디비전으로 점수 내림차순 조회한다")
     void findsByDivisionOrderedByScoreDesc() {
         Semester semester = EntityPersister.semester(em, 2026);

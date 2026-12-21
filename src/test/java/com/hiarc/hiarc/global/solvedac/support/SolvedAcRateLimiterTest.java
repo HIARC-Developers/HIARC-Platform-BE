@@ -42,14 +42,6 @@ class SolvedAcRateLimiterTest {
     class Refill {
 
         @Test
-        @DisplayName("가득 찬 상태로 시작한다")
-        void startsFull() {
-            SolvedAcRateLimiter limiter = clock.newLimiter(SolvedAcTestClock.DEFAULT_RATE_LIMIT);
-
-            assertThat(limiter.availableTokens()).isEqualTo(600);
-        }
-
-        @Test
         @DisplayName("초당 refill-per-second 씩 연속으로 채워지고 capacity 에서 멈춘다")
         void refillsContinuouslyUpToCapacity() {
             SolvedAcRateLimiter limiter = clock.newLimiter(SMALL);

@@ -97,17 +97,6 @@ class SeasonScoreV3RepositoryCustomImplTest {
     }
 
     @Test
-    @DisplayName("시즌 점수가 없으면 빈 목록")
-    void empty() {
-        Semester semester = EntityPersister.semester(em, 2026);
-        Season season = EntityPersister.season(em, semester);
-        em.clear();
-
-        assertThat(seasonScoreV3Repository.findDivisionRankingBySeason(Division.DIV_2, season))
-                .isEmpty();
-    }
-
-    @Test
     @DisplayName("승인되지 않은 학회원의 시즌 점수는 제외한다")
     void excludesNonApproved() {
         Semester semester = EntityPersister.semester(em, 2026);

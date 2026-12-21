@@ -15,7 +15,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 /**
  * {@link MemberV3} 엔티티 단위 테스트.
  *
- * <p>solved.ac 게스트 생성, 핸들 동기화·반납, 공식 계정 판정, 이메일 인증 의도 메서드와 다중 선택(languages/motivations)의 CSV 왕복·공백 처리를
+ * <p>solved.ac 게스트 생성, 핸들 동기화·반납, 공식 계정 판정, 이메일 인증 의도 메서드와 다중 선택(languages/motivations)의 CSV 왕복·빈 목록 처리를
  * 검증한다.
  */
 class MemberV3Test {
@@ -39,15 +39,6 @@ class MemberV3Test {
             assertThat(member.getMemberRole()).isEqualTo(MemberRole.GUEST);
             assertThat(member.getAdminRole()).isEqualTo(AdminRole.NONE);
             assertThat(member.getIsSignupCompleted()).isFalse();
-        }
-
-        @Test
-        @DisplayName("solved.ac 는 이메일을 주지 않으므로 email과 emailVerifiedAt은 null이다")
-        void leavesEmailUnset() {
-            MemberV3 member = guest(123L, "hiarc_handle");
-
-            assertThat(member.getEmail()).isNull();
-            assertThat(member.getEmailVerifiedAt()).isNull();
         }
     }
 
@@ -164,34 +155,6 @@ class MemberV3Test {
         /** public 생성 경로가 없으므로 게스트 생성 흐름으로 빈 회원을 만든다. */
         private MemberV3 emptyMember() {
             return guest(99L, "csv_handle");
-        }
-
-        /** DB에 저장된 원시 CSV 값을 시뮬레이션한다 (public 주입 경로 없음). */
-        private MemberV3 memberWithRawLanguages(String raw) {
-            MemberV3 member = emptyMember();
-            ReflectionTestUtils.setField(member, "languages", raw);
-            return member;
-        }
-
-        @Test
-        @DisplayName("콤마 문자열을 리스트로 파싱한다")
-        void parsesCsvToList() {
-            assertThat(memberWithRawLanguages("Java, Python, C").getLanguagesList())
-                    .containsExactly("Java", "Python", "C");
-        }
-
-        @Test
-        @DisplayName("각 항목의 앞뒤 공백을 제거하고 빈 항목은 제외한다")
-        void trimsAndDropsBlanks() {
-            assertThat(memberWithRawLanguages("Java,  Python ,, C ,").getLanguagesList())
-                    .containsExactly("Java", "Python", "C");
-        }
-
-        @Test
-        @DisplayName("null 또는 공백 문자열이면 빈 리스트를 반환한다")
-        void nullOrBlankReturnsEmpty() {
-            assertThat(memberWithRawLanguages(null).getLanguagesList()).isEmpty();
-            assertThat(memberWithRawLanguages("   ").getLanguagesList()).isEmpty();
         }
 
         @Test

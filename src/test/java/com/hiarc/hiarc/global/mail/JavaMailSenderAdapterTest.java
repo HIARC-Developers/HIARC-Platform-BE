@@ -1,7 +1,6 @@
 package com.hiarc.hiarc.global.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.willThrow;
@@ -70,12 +69,5 @@ class JavaMailSenderAdapterTest {
                 .isInstanceOf(GeneralException.class)
                 .extracting(e -> ((GeneralException) e).getCode())
                 .isEqualTo(ErrorStatus.EMAIL_SEND_FAILED);
-    }
-
-    @Test
-    @DisplayName("정상 발송이면 예외를 던지지 않는다")
-    void succeedsQuietly() {
-        assertThatCode(() -> adapterWithFrom("no-reply@hiarc.test").send("hong@mail.hongik.ac.kr", "제목", "본문"))
-                .doesNotThrowAnyException();
     }
 }

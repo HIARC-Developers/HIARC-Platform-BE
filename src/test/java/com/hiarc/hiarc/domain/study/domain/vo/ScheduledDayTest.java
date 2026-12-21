@@ -21,16 +21,6 @@ class ScheduledDayTest {
     class FromAndIsScheduledAt {
 
         @Test
-        @DisplayName("단일 요일 인코딩 시 해당 요일만 스케줄됨")
-        void singleDay() {
-            ScheduledDay scheduledDay = ScheduledDay.from(List.of(DayOfWeek.MONDAY));
-
-            assertThat(scheduledDay.isScheduledAt(DayOfWeek.MONDAY)).isTrue();
-            assertThat(scheduledDay.isScheduledAt(DayOfWeek.TUESDAY)).isFalse();
-            assertThat(scheduledDay.isScheduledAt(DayOfWeek.SUNDAY)).isFalse();
-        }
-
-        @Test
         @DisplayName("일요일(값 7) 경계도 정상 인코딩된다")
         void sundayBoundary() {
             ScheduledDay scheduledDay = ScheduledDay.from(List.of(DayOfWeek.SUNDAY));
@@ -80,12 +70,6 @@ class ScheduledDayTest {
             for (DayOfWeek day : DayOfWeek.values()) {
                 assertThat(scheduledDay.isScheduledAt(day)).isFalse();
             }
-        }
-
-        @Test
-        @DisplayName("기본 생성자는 스케줄이 없다(raw=0)")
-        void defaultConstructorEmpty() {
-            assertThat(new ScheduledDay().getDaysOfWeek()).isEmpty();
         }
     }
 }

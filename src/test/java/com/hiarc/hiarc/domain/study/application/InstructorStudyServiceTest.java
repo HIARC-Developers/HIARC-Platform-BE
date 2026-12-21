@@ -37,8 +37,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 /**
  * {@link InstructorStudyService} 가드절 단위 테스트.
  *
- * <p>출석 코드 형식·회차 범위·강의/학생 조회 가드 위주. {@code @PreAuthorize} 는 단위 테스트(프록시 없음)에서 평가되지 않으므로 public 메서드를 직접
- * 호출한다.
+ * <p>출석 코드 형식·강의/학생 조회 가드 위주. 회차 범위({@code OUT_OF_RANGE_WEEK})는 {@code WeeklyStatusTest} 가 고정한다.
+ * {@code @PreAuthorize} 는 단위 테스트(프록시 없음)에서 평가되지 않으므로 public 메서드를 직접 호출한다.
  */
 @ExtendWith(MockitoExtension.class)
 class InstructorStudyServiceTest {
@@ -166,22 +166,7 @@ class InstructorStudyServiceTest {
         }
 
         @Test
-        @DisplayName("회차가 범위를 벗어나면 OUT_OF_RANGE_WEEK")
-        void outOfRangeRound() {
-            MemberV3 member = MemberFixture.regular(MEMBER_ID);
-            Student student = Student.createStudent(member, StudyFixture.recruiting());
-            when(studentRepository.findByStudyIdAndMemberId(STUDY_ID, MEMBER_ID))
-                    .thenReturn(Optional.of(student));
-
-            assertThatThrownBy(() -> instructorStudyService.checkAttendance(
-                            STUDY_ID, new CheckAttendanceRequest(MEMBER_ID, 0, true)))
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.OUT_OF_RANGE_WEEK);
-        }
-
-        @Test
-        @DisplayName("정상 회차면 출석이 반영된다")
+        @DisplayName("수강생이 있으면 출석이 해당 회차에 반영된다")
         void validRound_marksAttendance() {
             MemberV3 member = MemberFixture.regular(MEMBER_ID);
             Student student = Student.createStudent(member, StudyFixture.recruiting());

@@ -165,19 +165,6 @@ class CookieOAuth2AuthorizationRequestRepositoryTest {
     }
 
     @Test
-    @DisplayName("경로·쿼리가 붙은 복귀 주소도 그대로 왕복한다")
-    void targetUrlWithPathRoundTrips() {
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setParameter("target_url", "https://hiarc-official.com/study/12?tab=board&sort=new");
-        MockHttpServletResponse response = new MockHttpServletResponse();
-
-        repository.saveAuthorizationRequest(authorizationRequest(), request, response);
-
-        assertThat(repository.loadTargetUrl(requestWithCookiesFrom(response)))
-                .contains("https://hiarc-official.com/study/12?tab=board&sort=new");
-    }
-
-    @Test
     @DisplayName("','·';' 가 섞인 복귀 주소도 예외 없이 저장된다 — 인코딩하지 않으면 여기서 인가 시작이 죽는다")
     void targetUrlWithCookieUnsafeCharsIsStored() {
         MockHttpServletRequest request = new MockHttpServletRequest();

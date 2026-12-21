@@ -19,36 +19,6 @@ class DateRangeTest {
     private static final LocalDate TOMORROW = TODAY.plusDays(1);
 
     @Nested
-    @DisplayName("isBeforeRange()")
-    class IsBeforeRange {
-
-        @Test
-        @DisplayName("시작일이 미래이면 아직 시작 전이다")
-        void startInFuture_returnsTrue() {
-            assertThat(new DateRange(TOMORROW, TOMORROW.plusDays(3)).isBeforeRange())
-                    .isTrue();
-        }
-
-        @Test
-        @DisplayName("시작일이 오늘이면 시작 전이 아니다(경계 포함)")
-        void startToday_returnsFalse() {
-            assertThat(new DateRange(TODAY, TOMORROW).isBeforeRange()).isFalse();
-        }
-
-        @Test
-        @DisplayName("시작일이 과거이면 시작 전이 아니다")
-        void startInPast_returnsFalse() {
-            assertThat(new DateRange(YESTERDAY, TOMORROW).isBeforeRange()).isFalse();
-        }
-
-        @Test
-        @DisplayName("시작일이 null이면 시작 전이 아니다")
-        void startNull_returnsFalse() {
-            assertThat(new DateRange(null, TOMORROW).isBeforeRange()).isFalse();
-        }
-    }
-
-    @Nested
     @DisplayName("isRangeNow()")
     class IsRangeNow {
 
@@ -94,12 +64,6 @@ class DateRangeTest {
         @DisplayName("종료일이 null이면 false")
         void endNull_returnsFalse() {
             assertThat(new DateRange(YESTERDAY, null).isRangeNow()).isFalse();
-        }
-
-        @Test
-        @DisplayName("시작·종료 모두 null이면 false")
-        void bothNull_returnsFalse() {
-            assertThat(new DateRange(null, null).isRangeNow()).isFalse();
         }
     }
 

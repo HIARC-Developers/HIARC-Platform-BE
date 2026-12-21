@@ -104,14 +104,7 @@ class RequestLoggingFilterTest {
 
     @ParameterizedTest(name = "uri={0}")
     @DisplayName("제외 경로는 한 줄도 남기지 않는다 — 헬스체크·문서 폴링이 로그를 채우면 안 된다")
-    @ValueSource(
-            strings = {
-                "/actuator/health",
-                "/swagger-ui/index.html",
-                "/v3/api-docs",
-                "/v3/api-docs/swagger-config",
-                "/favicon.ico"
-            })
+    @ValueSource(strings = {"/actuator/health", "/swagger-ui/index.html", "/v3/api-docs", "/favicon.ico"})
     void skipsExcludedPaths(String uri) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", uri);
 

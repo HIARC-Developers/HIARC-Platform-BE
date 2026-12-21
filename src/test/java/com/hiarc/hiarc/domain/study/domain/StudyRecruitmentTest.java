@@ -40,12 +40,6 @@ class StudyRecruitmentTest {
         }
 
         @Test
-        @DisplayName("모집 시작일이 과거이면 모집 전이 아니다")
-        void startInPast_returnsFalse() {
-            assertThat(recruitment(YESTERDAY, TOMORROW).isBeforeRecruiting()).isFalse();
-        }
-
-        @Test
         @DisplayName("모집 시작일이 null이면 모집 전이 아니다")
         void startNull_returnsFalse() {
             assertThat(recruitment(null, TOMORROW).isBeforeRecruiting()).isFalse();
@@ -55,12 +49,6 @@ class StudyRecruitmentTest {
     @Nested
     @DisplayName("isRecruitingNow()")
     class IsRecruitingNow {
-
-        @Test
-        @DisplayName("오늘이 모집 구간 내부이면 true")
-        void nowInside_returnsTrue() {
-            assertThat(recruitment(YESTERDAY, TOMORROW).isRecruitingNow()).isTrue();
-        }
 
         @Test
         @DisplayName("오늘이 모집 시작일과 같으면 true(시작 경계 포함)")

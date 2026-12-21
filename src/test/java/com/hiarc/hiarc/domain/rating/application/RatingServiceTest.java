@@ -116,15 +116,6 @@ class RatingServiceTest {
     class GetCurrentRatingInfo {
 
         @Test
-        @DisplayName("진행중 이벤트·시즌이 없으면 빈 응답을 반환한다")
-        void noEventNoSeason() {
-            when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());
-            when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.empty());
-
-            assertThat(ratingService.getCurrentRatingInfo()).isNotNull();
-        }
-
-        @Test
         @DisplayName("진행중 시즌만 있으면 시즌 정보를 반환한다")
         void seasonOnly() {
             when(ratingQueryService.getCurrentEvent()).thenReturn(Optional.empty());

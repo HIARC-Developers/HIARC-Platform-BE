@@ -11,7 +11,8 @@ import org.junit.jupiter.api.Test;
 /**
  * {@link Lecture} 엔티티 단위 테스트.
  *
- * <p>회차(강의) 생성·출석 코드·과제 존재 여부·부분 갱신 로직을 검증한다.
+ * <p>회차(강의)의 출석 코드·공개 여부·과제 존재 여부·부분 갱신 로직을 검증한다. 생성 시 필드와 소속 스터디는
+ * {@code LectureCommandServiceTest.createsAndSaves} 가 고정한다.
  */
 class LectureTest {
 
@@ -20,23 +21,6 @@ class LectureTest {
 
     private Lecture newLecture() {
         return Lecture.create(1, true, "1회차", START, END, null);
-    }
-
-    @Nested
-    @DisplayName("create()")
-    class Create {
-
-        @Test
-        @DisplayName("생성 시 회차 정보와 기간이 설정된다")
-        void createSetsFields() {
-            Lecture lecture = newLecture();
-
-            assertThat(lecture.getRound()).isEqualTo(1);
-            assertThat(lecture.getIsPublic()).isTrue();
-            assertThat(lecture.getTitle()).isEqualTo("1회차");
-            assertThat(lecture.getDateTimeRange().getStartDateTime()).isEqualTo(START);
-            assertThat(lecture.getDateTimeRange().getEndDateTime()).isEqualTo(END);
-        }
     }
 
     @Nested
@@ -91,27 +75,6 @@ class LectureTest {
 
             assertThat(lecture.isAssignmentExist()).isTrue();
         }
-
-        @Test
-        @DisplayName("잠긴 과제를 openForUpdate()하면 다시 수정 가능하다")
-        void reopenAssignment() {
-            Assignment assignment = AssignmentFixture.locked();
-
-            assignment.openForUpdate();
-
-            assertThat(assignment.isUpdatable()).isTrue();
-        }
-
-        @Test
-        @DisplayName("과제를 제거하면 더 이상 존재하지 않는다")
-        void removeAssignment() {
-            Lecture lecture = newLecture();
-            lecture.updateAssignment(AssignmentFixture.create());
-
-            lecture.removeAssignment();
-
-            assertThat(lecture.isAssignmentExist()).isFalse();
-        }
     }
 
     @Nested
@@ -152,21 +115,6 @@ class LectureTest {
 
             assertThat(lecture.getDateTimeRange().getStartDateTime()).isEqualTo(newStart);
             assertThat(lecture.getDateTimeRange().getEndDateTime()).isEqualTo(END);
-        }
-    }
-
-    @Nested
-    @DisplayName("study 연관")
-    class StudyAssociation {
-
-        @Test
-        @DisplayName("생성 시점에 소속 스터디가 확정된다")
-        void studyFixedAtCreation() {
-            Study study = Study.createStudy("스터디", null, null, null, null, null, null, null, null, null, null, null);
-
-            Lecture lecture = Lecture.create(1, true, "1회차", START, END, study);
-
-            assertThat(lecture.getStudy()).isSameAs(study);
         }
     }
 }

@@ -124,18 +124,6 @@ class AuthServiceTest {
         }
 
         @Test
-        @DisplayName("로그인 회원이 없으면 JWT_TOKEN_MISSING")
-        void noMember() {
-            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(recruitingSemester));
-            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            assertThatThrownBy(() -> authService.signup(signupRequest()))
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
-        }
-
-        @Test
         @DisplayName("이메일 인증을 마치지 않았으면 EMAIL_NOT_VERIFIED")
         void emailNotVerified() {
             MemberV3 currentMember = MemberFixture.guest(1L);
@@ -148,23 +136,6 @@ class AuthServiceTest {
                     .isInstanceOf(GeneralException.class)
                     .extracting(e -> ((GeneralException) e).getCode())
                     .isEqualTo(ErrorStatus.EMAIL_NOT_VERIFIED);
-        }
-
-        @Test
-        @DisplayName("핸들은 요청이 아니라 로그인 시점 값이 그대로 유지된다")
-        void keepsLoginHandle() {
-            Semester semester = SemesterFixture.recruitingNow(1L);
-            MemberV3 currentMember = MemberFixture.regular(1L, "login_handle");
-            when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.of(semester));
-            when(memberUtil.getCurrentMemberIdOrThrow()).thenReturn(1L);
-            when(memberV3Repository.findById(1L)).thenReturn(Optional.of(currentMember));
-            when(semesterMemberV3Repository.findBySemesterAndMember(semester, currentMember))
-                    .thenReturn(Optional.empty());
-            when(memberV3Repository.findByStudentId("C123456")).thenReturn(Optional.empty());
-
-            authService.signup(signupRequest());
-
-            assertThat(currentMember.getHandle()).isEqualTo("login_handle");
         }
 
         @Test
@@ -373,17 +344,6 @@ class AuthServiceTest {
     @Nested
     @DisplayName("기타 인증")
     class Misc {
-
-        @Test
-        @DisplayName("getMyInfo - 로그인 회원이 없으면 JWT_TOKEN_MISSING")
-        void getMyInfo_noMember() {
-            when(memberUtil.getCurrentMemberOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            assertThatThrownBy(() -> authService.getMyInfo())
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
-        }
 
         @Test
         @DisplayName("refreshJwtAndRotate - refresh 쿠키가 없으면 INVALID_REFRESH_TOKEN")

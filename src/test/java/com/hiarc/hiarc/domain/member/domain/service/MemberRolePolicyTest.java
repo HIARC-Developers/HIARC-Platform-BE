@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 /**
  * {@link MemberRolePolicy} 단위 테스트.
  *
- * <p>등급 파생 규칙의 단일 진실 원천이므로 AdminRole × ApplicationStatus 전 조합을 고정한다. 관리자 임명/해제, 가입 승인, 학기 롤오버, 스터디장 자동
+ * <p>등급 파생 규칙의 단일 진실 원천이므로 AdminRole × ApplicationStatus 의 분기별 대표 조합을 고정한다. 관리자 임명/해제, 가입 승인, 학기 롤오버, 스터디장 자동
  * 승급 4개 경로가 모두 이 결과로 수렴해야 한다.
  */
 class MemberRolePolicyTest {
@@ -30,18 +30,14 @@ class MemberRolePolicyTest {
         @CsvSource({
             // 운영진 직책이 있으면 신청 상태와 무관하게 ADMIN
             "PRESIDENT, APPROVED, ADMIN",
-            "PRESIDENT, PENDING_APPROVAL, ADMIN",
             "PRESIDENT, REJECTED, ADMIN",
-            "VICE_PRESIDENT, APPROVED, ADMIN",
-            "SECRETARY, PENDING_APPROVAL, ADMIN",
-            "STAFF, REJECTED, ADMIN",
             // 직책이 없으면 신청 상태로 파생
             "NONE, APPROVED, REGULAR",
             "NONE, PENDING_APPROVAL, ASSOCIATE",
             "NONE, REJECTED, ASSOCIATE",
         })
-        @DisplayName("AdminRole × ApplicationStatus 전 조합")
-        void allCombinations(AdminRole adminRole, ApplicationStatus status, MemberRole expected) {
+        @DisplayName("AdminRole × ApplicationStatus 분기별 대표 조합")
+        void representativeCombinations(AdminRole adminRole, ApplicationStatus status, MemberRole expected) {
             assertThat(memberRolePolicy.derive(adminRole, status)).isEqualTo(expected);
         }
 

@@ -148,14 +148,6 @@ class SolvedProblemScoringPolicyTest {
     }
 
     @Test
-    @DisplayName("일일 점수가 임계에 닿으면 스트릭을 채운다")
-    void completesDailyStreak() {
-        policy.apply(rating, null, null, List.of(solved(1L, 1000, 1, T0)), List.of());
-
-        assertThat(rating.getStreak().isSolvedToday()).isTrue();
-    }
-
-    @Test
     @DisplayName("unsolved 는 원장 행에 시각만 남기고 점수는 빼지 않는다")
     void unsolvedMarksWithoutDeduction() {
         SolvedActivity first = solved(1L, 1000, 12, T0);

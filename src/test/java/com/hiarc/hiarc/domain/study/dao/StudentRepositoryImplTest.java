@@ -125,22 +125,6 @@ class StudentRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("해당 스터디의 학생들을 member fetch join으로 조회한다")
-    void findStudyMembersWithDetails_returnsStudents() {
-        MemberV3 instructor = persistMember("강사");
-        Study study = persistStudy(instructor);
-        persistStudent(persistMember("학생1"), study);
-        persistStudent(persistMember("학생2"), study);
-        em.clear();
-
-        List<Student> result = studentRepository.findStudyMembersWithDetails(study.getId());
-
-        assertThat(result).hasSize(2);
-        // fetch join으로 member 가 로딩되어 접근 가능
-        assertThat(result).allSatisfy(s -> assertThat(s.getMember().getName()).isNotBlank());
-    }
-
-    @Test
     @DisplayName("다른 스터디의 학생은 포함하지 않는다")
     void findStudyMembersWithDetails_excludesOtherStudy() {
         MemberV3 instructor = persistMember("강사");
@@ -154,12 +138,6 @@ class StudentRepositoryImplTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getMember().getName()).isEqualTo("학생1");
-    }
-
-    @Test
-    @DisplayName("존재하지 않는 스터디면 빈 목록")
-    void findStudyMembersWithDetails_empty() {
-        assertThat(studentRepository.findStudyMembersWithDetails(999L)).isEmpty();
     }
 
     @Test

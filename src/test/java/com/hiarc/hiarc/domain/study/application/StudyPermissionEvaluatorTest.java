@@ -28,7 +28,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 /**
  * {@link StudyPermissionEvaluator} 단위 테스트.
  *
- * <p>강사/수강생 권한 판단 분기를 Mockito 로 검증한다. Member/Semester 는 equals 가 identity 이므로 강사 일치 여부는 동일 인스턴스로 구성한다.
+ * <p>강사 권한 판단({@code isInstructor}) 분기를 Mockito 로 검증한다. {@code isStudent} 는 호출하는 곳이 없어 다루지 않는다.
+ * Member/Semester 는 equals 가 identity 이므로 강사 일치 여부는 동일 인스턴스로 구성한다.
  */
 @ExtendWith(MockitoExtension.class)
 class StudyPermissionEvaluatorTest {
@@ -134,41 +135,6 @@ class StudyPermissionEvaluatorTest {
                     .thenReturn(Optional.of(Semester.createSemester(2025, SemesterType.SECOND)));
 
             assertThat(evaluator.isInstructor(STUDY_ID)).isFalse();
-        }
-    }
-
-    @Nested
-    @DisplayName("isStudent()")
-    class IsStudent {
-
-        @Test
-        @DisplayName("로그인한 회원이 없으면 false")
-        void noMember_false() {
-            when(memberUtil.getCurrentMember()).thenReturn(Optional.empty());
-
-            assertThat(evaluator.isStudent(STUDY_ID)).isFalse();
-        }
-
-        @Test
-        @DisplayName("수강생으로 등록되어 있으면 true")
-        void registered_true() {
-            MemberV3 member = MemberFixture.regular(1L);
-            when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
-            when(studentRepository.existsByStudyIdAndMemberId(STUDY_ID, member.getId()))
-                    .thenReturn(true);
-
-            assertThat(evaluator.isStudent(STUDY_ID)).isTrue();
-        }
-
-        @Test
-        @DisplayName("수강생이 아니면 false")
-        void notRegistered_false() {
-            MemberV3 member = MemberFixture.regular(1L);
-            when(memberUtil.getCurrentMember()).thenReturn(Optional.of(member));
-            when(studentRepository.existsByStudyIdAndMemberId(STUDY_ID, member.getId()))
-                    .thenReturn(false);
-
-            assertThat(evaluator.isStudent(STUDY_ID)).isFalse();
         }
     }
 }

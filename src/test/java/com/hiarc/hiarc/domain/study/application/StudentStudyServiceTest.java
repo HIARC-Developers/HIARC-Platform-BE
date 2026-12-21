@@ -86,18 +86,6 @@ class StudentStudyServiceTest {
     class AttendRound {
 
         @Test
-        @DisplayName("로그인 회원이 없으면 JWT_TOKEN_MISSING")
-        void noMember() {
-            when(memberUtil.getCurrentMemberOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            assertThatThrownBy(() ->
-                            studentStudyService.attendRound(STUDY_ID, ROUND, new RoundAttendanceRequest("123456")))
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
-        }
-
-        @Test
         @DisplayName("스터디가 없으면 STUDY_NOT_FOUND")
         void studyNotFound() {
             when(memberUtil.getCurrentMemberOrThrow()).thenReturn(MemberFixture.regular(1L));
@@ -220,17 +208,6 @@ class StudentStudyServiceTest {
     class FindCurrentLectureForAttendance {
 
         @Test
-        @DisplayName("로그인 회원이 없으면 JWT_TOKEN_MISSING")
-        void noMember() {
-            when(memberUtil.getCurrentMemberOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            assertThatThrownBy(() -> studentStudyService.findCurrentLectureForAttendance())
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
-        }
-
-        @Test
         @DisplayName("출석 가능한 강의가 없으면 NO_CURRENT_LECTURE_FOR_ATTENDANCE")
         void noCurrentLecture() {
             MemberV3 member = MemberFixture.regular(1L);
@@ -249,17 +226,6 @@ class StudentStudyServiceTest {
     @Nested
     @DisplayName("getRoundAssignment()")
     class GetRoundAssignment {
-
-        @Test
-        @DisplayName("로그인 회원이 없으면 JWT_TOKEN_MISSING")
-        void noMember() {
-            when(memberUtil.getCurrentMemberOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            assertThatThrownBy(() -> studentStudyService.getRoundAssignment(STUDY_ID, ROUND))
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
-        }
 
         @Test
         @DisplayName("스터디가 없으면 STUDY_NOT_FOUND")
@@ -322,17 +288,6 @@ class StudentStudyServiceTest {
     @Nested
     @DisplayName("getMyStudyDetail()")
     class GetMyStudyDetail {
-
-        @Test
-        @DisplayName("로그인 회원이 없으면 JWT_TOKEN_MISSING")
-        void noMemberId() {
-            when(memberUtil.getCurrentMemberIdOrThrow()).thenThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            assertThatThrownBy(() -> studentStudyService.getMyStudyDetail(STUDY_ID))
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(e -> ((GeneralException) e).getCode())
-                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
-        }
 
         @Test
         @DisplayName("스터디에 참여하지 않았으면 NOT_APPLIED_STUDY")

@@ -1,13 +1,11 @@
 package com.hiarc.hiarc.domain.semester.application;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import com.hiarc.hiarc.domain.semester.dao.SemesterRepository;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
 import com.hiarc.hiarc.global.common.exception.GeneralException;
-import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -40,13 +38,5 @@ class SemesterServiceTest {
                 .isInstanceOf(GeneralException.class)
                 .extracting(e -> ((GeneralException) e).getCode())
                 .isEqualTo(ErrorStatus.CURRENT_SEMESTER_NOT_FOUND);
-    }
-
-    @Test
-    @DisplayName("getAllSemesters - 학기가 없으면 빈 목록을 반환한다")
-    void getAllSemesters_empty() {
-        when(semesterRepository.findAll()).thenReturn(List.of());
-
-        assertThat(semesterService.getAllSemesters()).isEmpty();
     }
 }

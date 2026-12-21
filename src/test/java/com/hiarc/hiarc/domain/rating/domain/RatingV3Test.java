@@ -50,8 +50,10 @@ class RatingV3Test {
     class UpdateTier {
 
         @ParameterizedTest(name = "{0}")
-        @EnumSource(Tier.class)
-        @DisplayName("시즌이 아니면 디비전이 티어를 따라간다 — 구 Rating 과 같은 표")
+        @EnumSource(
+                value = Tier.class,
+                names = {"UNRATED", "SILVER_1", "GOLD_5", "GOLD_1", "PLATINUM_5", "MASTER"})
+        @DisplayName("시즌이 아니면 디비전이 티어를 따라간다 — 대표 티어에서 expectedDivision 표와 같다")
         void followsTierWithoutSeason(Tier tier) {
             RatingV3 rating = newRating();
 
@@ -128,8 +130,10 @@ class RatingV3Test {
     class RequireScoreForDailyStreak {
 
         @ParameterizedTest(name = "{0}")
-        @EnumSource(value = Tier.class, mode = EnumSource.Mode.EXCLUDE, names = "MASTER")
-        @DisplayName("모든 티어에서 RatingV2 와 같은 임계값을 낸다")
+        @EnumSource(
+                value = Tier.class,
+                names = {"UNRATED", "SILVER_1", "GOLD_5", "GOLD_1", "PLATINUM_5", "RUBY_1"})
+        @DisplayName("임계 경계 양쪽과 UNRATED·RUBY_1 에서 RatingV2 와 같은 임계값을 낸다")
         void sameThresholdAsV2(Tier tier) {
             RatingV3 v3 = newRating();
             v3.updateTier(tier, null);

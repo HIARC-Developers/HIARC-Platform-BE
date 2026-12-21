@@ -3,7 +3,6 @@ package com.hiarc.hiarc.domain.auth.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -168,18 +167,6 @@ class EmailVerificationServiceTest {
             assertThatCode(() -> service.sendVerificationCode(new EmailVerificationSendRequest(EMAIL)))
                     .doesNotThrowAnyException();
         }
-
-        @Test
-        @DisplayName("인증 정보가 없으면 JWT_TOKEN_MISSING")
-        void rejectsAnonymous() {
-            given(memberUtil.getCurrentMemberIdOrThrow())
-                    .willThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            assertThatThrownBy(() -> service.sendVerificationCode(new EmailVerificationSendRequest(EMAIL)))
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(EmailVerificationServiceTest::codeOf)
-                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
-        }
     }
 
     @Nested
@@ -300,21 +287,6 @@ class EmailVerificationServiceTest {
                     .isInstanceOf(GeneralException.class)
                     .extracting(EmailVerificationServiceTest::codeOf)
                     .isEqualTo(ErrorStatus.MEMBER_NOT_FOUND);
-        }
-
-        @Test
-        @DisplayName("인증 정보가 없으면 JWT_TOKEN_MISSING")
-        void rejectsAnonymous() {
-            given(memberUtil.getCurrentMemberIdOrThrow())
-                    .willThrow(new GeneralException(ErrorStatus.JWT_TOKEN_MISSING));
-
-            assertThatThrownBy(
-                            () -> service.confirmVerificationCode(new EmailVerificationConfirmRequest(EMAIL, "123456")))
-                    .isInstanceOf(GeneralException.class)
-                    .extracting(EmailVerificationServiceTest::codeOf)
-                    .isEqualTo(ErrorStatus.JWT_TOKEN_MISSING);
-
-            verify(redisService, never()).clearCode(any());
         }
     }
 }

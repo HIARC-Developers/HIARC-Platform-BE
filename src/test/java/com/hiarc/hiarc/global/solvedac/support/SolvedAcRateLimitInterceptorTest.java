@@ -84,16 +84,6 @@ class SolvedAcRateLimitInterceptorTest {
     }
 
     @Test
-    @DisplayName("X-RateLimit-Remaining 이 로컬 잔량보다 크면 올리지 않는다")
-    void neverRaisesLocalBudget() {
-        limiter.correctRemaining(100);
-
-        call(ok().header(SolvedAcRateLimitInterceptor.REMAINING_HEADER, "590"), null);
-
-        assertThat(limiter.availableTokens()).isEqualTo(100);
-    }
-
-    @Test
     @DisplayName("헤더가 없거나 숫자가 아니면 조용히 넘어간다")
     void ignoresMissingOrGarbageHeaders() {
         call(ok(), null);

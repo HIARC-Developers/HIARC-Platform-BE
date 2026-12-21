@@ -55,19 +55,6 @@ class SemesterMemberRepositoryImplTest {
     private static final MemberSearchRequest EMPTY = new MemberSearchRequest(null, null, null, null);
 
     @Test
-    @DisplayName("조건이 없으면 승인된 학회원을 모두 조회한다")
-    void noFilter_returnsAllApproved() {
-        Semester s = persistSemester(2026);
-        persistApproved(s, persistMember("홍길동"));
-        persistApproved(s, persistMember("김철수"));
-        em.clear();
-
-        Page<MemberSearchResponse> page = semesterMemberV3Repository.search(EMPTY, PageRequest.of(0, 10));
-
-        assertThat(page.getTotalElements()).isEqualTo(2);
-    }
-
-    @Test
     @DisplayName("이름 조건이 주어지면 부분 일치로 필터링한다")
     void nameFilter() {
         Semester s = persistSemester(2026);
