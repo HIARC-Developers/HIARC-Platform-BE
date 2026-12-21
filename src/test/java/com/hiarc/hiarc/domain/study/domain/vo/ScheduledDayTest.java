@@ -17,15 +17,14 @@ import org.junit.jupiter.api.Test;
 class ScheduledDayTest {
 
     @Nested
-    @DisplayName("from() / isScheduledAt()")
-    class FromAndIsScheduledAt {
+    @DisplayName("from()")
+    class From {
 
         @Test
         @DisplayName("일요일(값 7) 경계도 정상 인코딩된다")
         void sundayBoundary() {
             ScheduledDay scheduledDay = ScheduledDay.from(List.of(DayOfWeek.SUNDAY));
 
-            assertThat(scheduledDay.isScheduledAt(DayOfWeek.SUNDAY)).isTrue();
             assertThat(scheduledDay.getDaysOfWeek()).containsExactly(DayOfWeek.SUNDAY);
         }
 
@@ -67,9 +66,6 @@ class ScheduledDayTest {
             ScheduledDay scheduledDay = ScheduledDay.from(List.of());
 
             assertThat(scheduledDay.getDaysOfWeek()).isEmpty();
-            for (DayOfWeek day : DayOfWeek.values()) {
-                assertThat(scheduledDay.isScheduledAt(day)).isFalse();
-            }
         }
     }
 }

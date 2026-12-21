@@ -64,7 +64,7 @@ public class Student {
         this.studyGroup = studyGroup;
     }
 
-    /** 소속 스터디를 배정/해제한다 — {@link Study#addMember}/{@link Study#removeMember}에서만 호출된다. */
+    /** 소속 스터디를 바꾼다 — {@link Study#removeMember}가 해제할 때만 호출된다. */
     void assignTo(Study study) {
         this.study = study;
     }

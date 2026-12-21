@@ -31,10 +31,6 @@ public class ScheduledDay {
         return daysOfWeek;
     }
 
-    public boolean isScheduledAt(DayOfWeek dayOfWeek) {
-        return (rawScheduledDayData & (1 << dayOfWeek.getValue())) != 0;
-    }
-
     public static ScheduledDay from(List<DayOfWeek> daysOfWeek) {
         int rawScheduledDayData = 0;
         for (DayOfWeek dayOfWeek : new java.util.HashSet<>(daysOfWeek)) {

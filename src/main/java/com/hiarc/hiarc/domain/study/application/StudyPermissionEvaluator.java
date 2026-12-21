@@ -3,7 +3,6 @@ package com.hiarc.hiarc.domain.study.application;
 import com.hiarc.hiarc.domain.common.role.MemberRole;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
-import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -19,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class StudyPermissionEvaluator {
 
     private final MemberUtil memberUtil;
-    private final StudentRepository studentRepository;
     private final StudyRepository studyRepository;
     private final SemesterQueryService semesterQueryService;
 
@@ -51,13 +49,6 @@ public class StudyPermissionEvaluator {
                     }
                     return false;
                 })
-                .orElse(false);
-    }
-
-    public boolean isStudent(Long studyId) {
-        return memberUtil
-                .getCurrentMember()
-                .map(member -> studentRepository.existsByStudyIdAndMemberId(studyId, member.getId()))
                 .orElse(false);
     }
 }

@@ -200,13 +200,6 @@ public class Study {
         return scheduledDay.getDaysOfWeek();
     }
 
-    public boolean isScheduledAt(DayOfWeek dayOfWeek) {
-        if (scheduledDay == null) {
-            return false;
-        }
-        return scheduledDay.isScheduledAt(dayOfWeek);
-    }
-
     public void updateInfo(
             LocalDate startDate,
             LocalDate endDate,
@@ -269,11 +262,6 @@ public class Study {
 
     public void updateIntroduction(String introduction) {
         this.introduction = introduction;
-    }
-
-    public void addMember(Student student) {
-        this.students.add(student);
-        student.assignTo(this);
     }
 
     public void removeMember(Student student) {

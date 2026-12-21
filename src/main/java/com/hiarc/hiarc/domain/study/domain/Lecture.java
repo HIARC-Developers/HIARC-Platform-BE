@@ -82,10 +82,6 @@ public class Lecture {
         this.assignment = assignment;
     }
 
-    public void removeAssignment() {
-        this.assignment = null;
-    }
-
     public void updateTitleAndDateTime(String title, LocalDateTime startAt, LocalDateTime endAt) {
         if (title != null) this.title = title;
         if (startAt != null || endAt != null) {
