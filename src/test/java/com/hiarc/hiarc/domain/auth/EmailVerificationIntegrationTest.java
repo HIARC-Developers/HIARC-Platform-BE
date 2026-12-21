@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.hiarc.hiarc.domain.member.dao.MemberV3Repository;
 import com.hiarc.hiarc.domain.member.domain.MemberV3;
-import com.hiarc.hiarc.global.redis.EmailVerificationRedisService;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import java.util.Optional;
@@ -23,15 +22,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * 이메일 인증 API 통합 테스트 (MockMvc).
  *
- * <p>Redis 는 {@link IntegrationTestSupport} 의 다른 외부 연동과 같은 이유로 목킹한다 — 테스트 환경에 Redis 서버가 없고, 여기서 확인할 것은
- * 코드 저장 방식이 아니라 <b>HTTP 계약과 차단 규칙, 그리고 DB 에 emailVerifiedAt 이 실제로 기록되는지</b>다. 메일 발송은 상위 클래스의 {@code
- * MailSender} 목이 막는다.
+ * <p>Redis({@code EmailVerificationRedisService})는 {@link IntegrationTestSupport} 가 다른 외부 연동과 함께 목으로 바꿔 두고, 스텁만
+ * 여기서 건다 — 테스트 환경에 Redis 서버가 없고, 여기서 확인할 것은 코드 저장 방식이 아니라 <b>HTTP 계약과 차단 규칙, 그리고 DB 에
+ * emailVerifiedAt 이 실제로 기록되는지</b>다. 메일 발송은 상위 클래스의 {@code MailSender} 목이 막는다.
  */
 class EmailVerificationIntegrationTest extends IntegrationTestSupport {
 
@@ -41,9 +39,6 @@ class EmailVerificationIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private MemberV3Repository memberV3Repository;
-
-    @MockitoBean
-    private EmailVerificationRedisService emailVerificationRedisService;
 
     private MemberV3 member;
 
