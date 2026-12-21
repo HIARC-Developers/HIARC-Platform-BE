@@ -154,15 +154,15 @@ class StudyTest {
     }
 
     @Nested
-    @DisplayName("addMember() / removeMember() 양방향 연관")
+    @DisplayName("removeMember() 양방향 연관 해제")
     class MemberAssociation {
 
         @Test
         @DisplayName("제거 시 학생 목록에서 빠지고 학생의 study 참조가 null이 된다")
         void removeMemberClearsBothSides() {
             Study study = StudyFixture.recruiting();
-            Student student = Student.createStudent(MemberFixture.regular(1L), null);
-            study.addMember(student);
+            Student student = Student.createStudent(MemberFixture.regular(1L), study);
+            study.getStudents().add(student); // JPA 가 수강생 목록을 읽어 온 상태
 
             study.removeMember(student);
 
@@ -194,12 +194,11 @@ class StudyTest {
         }
 
         @Test
-        @DisplayName("scheduledDay가 null이면 스케줄 요일은 빈 목록이고 어떤 요일도 스케줄되지 않는다")
+        @DisplayName("scheduledDay가 null이면 스케줄 요일은 빈 목록이다")
         void scheduledDayNull_empty() {
             Study study = minimal(null, null, null, null);
 
             assertThat(study.getScheduledDays()).isEmpty();
-            assertThat(study.isScheduledAt(DayOfWeek.MONDAY)).isFalse();
         }
     }
 

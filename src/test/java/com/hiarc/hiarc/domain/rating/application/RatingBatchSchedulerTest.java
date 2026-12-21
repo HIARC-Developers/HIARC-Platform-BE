@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.rating.dao.RatingV3Repository;
-import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.RatingV3;
+import com.hiarc.hiarc.domain.rating.domain.ServiceDate;
 import com.hiarc.hiarc.support.IntegrationTestSupport;
 import com.hiarc.hiarc.support.fixture.MemberFixture;
 import jakarta.persistence.EntityManager;
@@ -46,7 +46,7 @@ class RatingBatchSchedulerTest extends IntegrationTestSupport {
         assertThat(reloaded.getStreak().getStreakData())
                 .as("어제(방금 넘긴 날) 푼 기록이 두 번째 칸으로 밀린다")
                 .startsWith("01");
-        assertThat(reloaded.getStreak().getDataBasedAt()).isEqualTo(Rating.currentServiceDate());
+        assertThat(reloaded.getStreak().getDataBasedAt()).isEqualTo(ServiceDate.current());
     }
 
     @Test

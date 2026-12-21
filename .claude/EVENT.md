@@ -271,7 +271,7 @@ LIMIT 50;
 
 ### ApplicationModules verify()를 사용하지 않는 이유
 
-member↔rating(`Member`→`Rating` 연관 + rating→member 리포지토리 사용) 등 **엔티티 레벨 순환**이 존재한다.
+member↔rating(`RatingV3`→`MemberV3` 연관 + member→rating `RatingQueryService` 사용) 등 **엔티티 레벨 순환**이 존재한다.
 Modulith의 `ApplicationModules.verify()`는 순환을 허용하지 않으므로 FK→ID 대전환(범위 외) 전에는 통과가
 불가능하다. gdsc도 동일하게 생략한다. 모듈 경계는 이 문서의 컨벤션과 코드 리뷰로 관리한다.
 

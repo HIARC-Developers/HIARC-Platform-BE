@@ -12,13 +12,60 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-/** {@link RatingV3} 엔티티 단위 테스트. 점수 규칙은 {@link RatingV2} 와 같은 결과를 내야 한다. */
+/**
+ * {@link RatingV3} 엔티티 단위 테스트.
+ *
+ * <p>일일 스트릭 요구 점수는 {@link #expectedRequireScore(Tier)} 리터럴 표와 32개 티어 전부를 직접 대조한다.
+ */
 class RatingV3Test {
 
     private static final OffsetDateTime T0 = OffsetDateTime.of(2026, 3, 2, 9, 0, 0, 0, ZoneOffset.ofHours(9));
 
     private static RatingV3 newRating() {
         return RatingV3.createFor(MemberFixture.regularNamed("회원"));
+    }
+
+    /**
+     * 티어 → 일일 스트릭 요구 점수 기대값 (현행 동작 고정).
+     *
+     * <p>값은 각각 {@code BRONZE_5.tierRating}=1 · {@code SILVER_5.tierRating}=6 · {@code GOLD_5.tierRating}=12 와
+     * 같지만, <b>일부러 리터럴로 적는다</b> — {@code Tier} 의 {@code tierRating} 이 바뀌면 이 테스트가 실패해서 알려 줘야 하기 때문이다.
+     * (getter 로 기대값을 만들면 함께 바뀌어 아무것도 검증하지 못한다.) {@code default} 절이 없어 티어가 추가되면 컴파일이 깨진다.
+     *
+     * <p>주의: 디비전과 경계가 같아 보이지만 <b>성격이 다르다</b> — 이쪽 반환값은 {@code Tier.tierRating} 이라 M1-2 의
+     * {@code toDivision()} 통합 대상이 아니다(§2.3).
+     */
+    static int expectedRequireScore(Tier tier) {
+        return switch (tier) {
+            case UNRATED,
+                    BRONZE_5,
+                    BRONZE_4,
+                    BRONZE_3,
+                    BRONZE_2,
+                    BRONZE_1,
+                    SILVER_5,
+                    SILVER_4,
+                    SILVER_3,
+                    SILVER_2,
+                    SILVER_1 -> 1;
+            case GOLD_5, GOLD_4, GOLD_3, GOLD_2, GOLD_1 -> 6;
+            case PLATINUM_5,
+                    PLATINUM_4,
+                    PLATINUM_3,
+                    PLATINUM_2,
+                    PLATINUM_1,
+                    DIAMOND_5,
+                    DIAMOND_4,
+                    DIAMOND_3,
+                    DIAMOND_2,
+                    DIAMOND_1,
+                    RUBY_5,
+                    RUBY_4,
+                    RUBY_3,
+                    RUBY_2,
+                    RUBY_1,
+                    MASTER -> 12;
+        };
     }
 
     @Nested
@@ -60,7 +107,7 @@ class RatingV3Test {
             rating.updateTier(tier, null);
 
             assertThat(rating.getTier()).isEqualTo(tier);
-            assertThat(rating.getDivision()).isEqualTo(RatingTest.expectedDivision(tier));
+            assertThat(rating.getDivision()).isEqualTo(TierTest.expectedDivision(tier));
         }
 
         @Test
@@ -130,26 +177,13 @@ class RatingV3Test {
     class RequireScoreForDailyStreak {
 
         @ParameterizedTest(name = "{0}")
-        @EnumSource(
-                value = Tier.class,
-                names = {"UNRATED", "SILVER_1", "GOLD_5", "GOLD_1", "PLATINUM_5", "RUBY_1"})
-        @DisplayName("임계 경계 양쪽과 UNRATED·RUBY_1 에서 RatingV2 와 같은 임계값을 낸다")
-        void sameThresholdAsV2(Tier tier) {
-            RatingV3 v3 = newRating();
-            v3.updateTier(tier, null);
-            RatingV2 v2 = RatingV2.createFor(null);
-            v2.updateTierAndDivision(tier);
-
-            assertThat(v3.getRequireScoreForDailyStreak()).isEqualTo(v2.getRequireScoreForDailyStreak());
-        }
-
-        @Test
-        @DisplayName("Master 는 Platinum 이상과 같은 임계다")
-        void masterUsesTopThreshold() {
+        @EnumSource(Tier.class)
+        @DisplayName("32개 티어 전부에서 expectedRequireScore 리터럴 표와 같다")
+        void matchesLiteralTableForEveryTier(Tier tier) {
             RatingV3 rating = newRating();
-            rating.updateTier(Tier.MASTER, null);
+            rating.updateTier(tier, null);
 
-            assertThat(rating.getRequireScoreForDailyStreak()).isEqualTo(Tier.GOLD_5.getTierRating());
+            assertThat(rating.getRequireScoreForDailyStreak()).isEqualTo(expectedRequireScore(tier));
         }
     }
 

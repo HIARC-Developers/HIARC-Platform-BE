@@ -30,7 +30,7 @@ class SeasonScoreV3Test {
 
         score.updateDivision(tier);
 
-        assertThat(score.getDivision()).isEqualTo(RatingTest.expectedDivision(tier));
+        assertThat(score.getDivision()).isEqualTo(TierTest.expectedDivision(tier));
     }
 
     @Test

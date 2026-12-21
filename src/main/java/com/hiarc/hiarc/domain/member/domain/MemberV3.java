@@ -12,8 +12,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -226,25 +224,7 @@ public class MemberV3 {
         this.adminRole = adminRole;
     }
 
-    public List<String> getLanguagesList() {
-        return splitChoices(languages);
-    }
-
-    public List<String> getMotivationsList() {
-        return splitChoices(motivations);
-    }
-
     private static String joinChoices(List<String> choices) {
         return choices != null && !choices.isEmpty() ? String.join(", ", choices) : "";
-    }
-
-    private static List<String> splitChoices(String joined) {
-        if (joined == null || joined.trim().isEmpty()) {
-            return new ArrayList<>();
-        }
-        return Arrays.stream(joined.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .toList();
     }
 }

@@ -8,7 +8,6 @@ import com.hiarc.hiarc.domain.member.domain.MemberV3;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
 import com.hiarc.hiarc.domain.semester.domain.SemesterType;
-import com.hiarc.hiarc.domain.study.dao.StudentRepository;
 import com.hiarc.hiarc.domain.study.dao.StudyRepository;
 import com.hiarc.hiarc.domain.study.domain.Study;
 import com.hiarc.hiarc.global.common.apiPayload.code.status.ErrorStatus;
@@ -28,7 +27,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 /**
  * {@link StudyPermissionEvaluator} 단위 테스트.
  *
- * <p>강사 권한 판단({@code isInstructor}) 분기를 Mockito 로 검증한다. {@code isStudent} 는 호출하는 곳이 없어 다루지 않는다.
+ * <p>강사 권한 판단({@code isInstructor}) 분기를 Mockito 로 검증한다.
  * Member/Semester 는 equals 가 identity 이므로 강사 일치 여부는 동일 인스턴스로 구성한다.
  */
 @ExtendWith(MockitoExtension.class)
@@ -38,9 +37,6 @@ class StudyPermissionEvaluatorTest {
 
     @Mock
     private MemberUtil memberUtil;
-
-    @Mock
-    private StudentRepository studentRepository;
 
     @Mock
     private StudyRepository studyRepository;

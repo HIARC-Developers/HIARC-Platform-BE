@@ -2,7 +2,7 @@ package com.hiarc.hiarc.domain.rating.domain.vo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hiarc.hiarc.domain.rating.domain.Rating;
+import com.hiarc.hiarc.domain.rating.domain.ServiceDate;
 import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -68,7 +68,7 @@ class StreakTest {
             Streak streak = Streak.createEmptyStreak();
             streak.completeDailyStreak();
 
-            assertThat(streak.isSolvedOn(Rating.currentServiceDate())).isTrue();
+            assertThat(streak.isSolvedOn(ServiceDate.current())).isTrue();
         }
 
         @Test
@@ -76,10 +76,10 @@ class StreakTest {
         void staleDataIsNotToday() {
             Streak streak = Streak.createEmptyStreak();
             streak.completeDailyStreak();
-            LocalDate frozenAt = Rating.currentServiceDate().minusDays(3);
+            LocalDate frozenAt = ServiceDate.current().minusDays(3);
             ReflectionTestUtils.setField(streak, "dataBasedAt", frozenAt);
 
-            assertThat(streak.isSolvedOn(Rating.currentServiceDate())).isFalse();
+            assertThat(streak.isSolvedOn(ServiceDate.current())).isFalse();
             assertThat(streak.isSolvedOn(frozenAt)).isTrue();
         }
     }

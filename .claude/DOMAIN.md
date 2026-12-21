@@ -147,7 +147,7 @@ public class MemberV3 {
   파생은 `MemberRolePolicy.derive(adminRole, applicationStatus)` 하나로 수렴합니다 (예외는
   [SECURITY.md](SECURITY.md)의 「등급은 항상 파생값입니다」 참고)
 - 모든 엔티티가 PROTECTED 생성자 + private `@Builder` + 정적 팩토리를 따릅니다 (public 빌더/setter 금지 —
-  `Rating`/`MemberV3`/`Study`/`Student`/`Semester` 전부 정리 완료). 무상태 순수 정책은 `@DomainService`
+  `MemberV3`/`Study`/`Student`/`Semester` 전부 정리 완료). 무상태 순수 정책은 `@DomainService`
   (`domain/<ctx>/domain/service/`, 예: `MemberRolePolicy`)로 둡니다. 엔티티 여러 개를 함께 보는 판정도 여기에 둡니다
   (예: `SolvedAcIdentityResolver` — 같은 계정의 회원과 같은 핸들을 쥔 회원을 받아 무엇을 할지 정합니다. 리포지토리는 주입하지 않고
   조회·저장은 서비스가 합니다. `SolvedProblemScoringPolicy` — 레이팅·시즌 점수·이벤트 점수·풀이 원장을 함께 보고 새 풀이의 점수를
@@ -175,13 +175,13 @@ public class MemberV3 {
 private DateRange dateRange;
 ```
 
-`DateRange`는 `isBeforeRange()/isRangeNow()/isAfterRange()` 같은 기간 판정 메서드를 제공합니다.
+`DateRange`는 `isRangeNow()/isAfterRange()` 같은 기간 판정 메서드를 제공합니다.
 
 ### 학기 모델
 
 - `Semester`(`domain/semester/domain/`): `semesterYear` + `SemesterType`(FIRST/SECOND), 상태는 `ActiveStatus`(PREPARING/IN_PROGRESS/CLOSED)
 - `SemesterMemberV3`(`semester_member_v3`): `MemberV3` ↔ `Semester` 연결 엔티티이자 **가입 당시 회원 정보의 스냅샷**. 학기별 `ApplicationStatus`, `AdminRole`을 보유하며 `createPendingSemesterMember` / `createApprovedSemesterMember` / `createAdminSemesterMember` 정적 팩토리로 생성
-- `LegacySemesterMember`(`semester_member`, `@Immutable`): 전환 전 학기 명단. 지난 기록으로 남긴 `SeasonScoreV2` 매핑만 가리킵니다
+- `LegacySemesterMember`(`semester_member`, `@Immutable`): 전환 전 학기 명단. 이 엔티티를 가리키던 `SeasonScoreV2` 매핑을 지워 지금은 운영 코드에서 참조하지 않습니다
 
 ---
 
@@ -268,7 +268,7 @@ public class StudentStudyService {
 
 부가 서비스는 역할과 별개로 분리합니다: `StudyExcelService`/`MemberExcelService`(엑셀), `RatingBatchScheduler`/`RatingRefreshEnqueueScheduler`/`RatingRefreshWorker`/`SemesterRolloverScheduler`(스케줄러).
 
-스터디 소유권 검증은 `domain/study/application/StudyPermissionEvaluator.java`(`isInstructor`/`isStudent`)와 `MemberUtil.validateStudyAdmin/validateLectureAccess`를 사용합니다.
+스터디 소유권 검증은 `domain/study/application/StudyPermissionEvaluator.java`(`isInstructor`)와 `MemberUtil.validateStudyAdmin/validateLectureAccess`를 사용합니다.
 
 ---
 

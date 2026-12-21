@@ -20,7 +20,7 @@ import lombok.NoArgsConstructor;
 /**
  * 시즌 점수(#197) — 시즌 × 학기 학회원 단위. 테이블은 {@code season_score_v3}(V18)이다.
  *
- * <p>{@link SeasonScoreV2} 와 규칙이 같고 참조만 {@link SemesterMemberV3} 로 바뀌었다. {@code (season_id, semester_member_v3_id)}
+ * <p>구 {@code season_score_v2} 테이블과 규칙이 같고 참조만 {@link SemesterMemberV3} 로 바뀌었다. {@code (season_id, semester_member_v3_id)}
  * 유니크라 한 시즌에 학회원당 한 행이다.
  */
 @Getter

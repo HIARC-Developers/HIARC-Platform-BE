@@ -5,9 +5,9 @@ import com.hiarc.hiarc.domain.rating.dao.RatingV3Repository;
 import com.hiarc.hiarc.domain.rating.dao.SeasonScoreV3Repository;
 import com.hiarc.hiarc.domain.rating.domain.Division;
 import com.hiarc.hiarc.domain.rating.domain.Event;
-import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.RatingV3;
 import com.hiarc.hiarc.domain.rating.domain.Season;
+import com.hiarc.hiarc.domain.rating.domain.ServiceDate;
 import com.hiarc.hiarc.domain.rating.dto.response.*;
 import com.hiarc.hiarc.domain.semester.application.SemesterQueryService;
 import com.hiarc.hiarc.domain.semester.domain.Semester;
@@ -63,7 +63,7 @@ public class RatingService {
         int streakRatio = ratings.isEmpty()
                 ? 0
                 : (int) (ratings.stream()
-                                .filter(rating -> rating.getStreak().isSolvedOn(Rating.currentServiceDate()))
+                                .filter(rating -> rating.getStreak().isSolvedOn(ServiceDate.current()))
                                 .count()
                         * 100
                         / ratings.size());

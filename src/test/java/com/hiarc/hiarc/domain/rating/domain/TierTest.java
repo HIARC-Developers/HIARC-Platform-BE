@@ -148,10 +148,52 @@ class TierTest {
     }
 
     /**
+     * 티어 → 디비전 기대값 (현행 동작 고정).
+     *
+     * <p>프로덕션의 {@code >=} 비교를 그대로 옮겨 적으면 같은 실수를 함께 하게 되므로, <b>32개 상수를 하나씩 열거</b>한다. {@code default}
+     * 절이 없어 티어가 추가되면 <b>컴파일이 깨진다</b> — 새 티어의 디비전을 누락한 채 통과하는 일이 없다.
+     *
+     * <p>32개 전수 고정은 {@link ToDivision} 이 맡고, {@code RatingV3Test} · {@code SeasonScoreV3Test} 는 대표 티어에서 같은 표를
+     * 재사용한다.
+     */
+    static Division expectedDivision(Tier tier) {
+        return switch (tier) {
+            case UNRATED,
+                    BRONZE_5,
+                    BRONZE_4,
+                    BRONZE_3,
+                    BRONZE_2,
+                    BRONZE_1,
+                    SILVER_5,
+                    SILVER_4,
+                    SILVER_3,
+                    SILVER_2,
+                    SILVER_1 -> Division.DIV_3;
+            case GOLD_5, GOLD_4, GOLD_3, GOLD_2, GOLD_1 -> Division.DIV_2;
+            case PLATINUM_5,
+                    PLATINUM_4,
+                    PLATINUM_3,
+                    PLATINUM_2,
+                    PLATINUM_1,
+                    DIAMOND_5,
+                    DIAMOND_4,
+                    DIAMOND_3,
+                    DIAMOND_2,
+                    DIAMOND_1,
+                    RUBY_5,
+                    RUBY_4,
+                    RUBY_3,
+                    RUBY_2,
+                    RUBY_1,
+                    MASTER -> Division.DIV_1;
+        };
+    }
+
+    /**
      * {@code toDivision()} 자체에 대한 직접 검증.
      *
      * <p>디비전 판정의 단일 출처인 이 메서드를 직접 호출해 32개 티어를 고정한다. {@code RatingV3}·{@code SeasonScoreV3} 테스트는
-     * 대표 티어만 확인하므로, 전수 고정은 여기서 맡는다. 기대값 표는 {@link RatingTest#expectedDivision(Tier)} 를 재사용한다.
+     * 대표 티어만 확인하므로, 전수 고정은 여기서 맡는다. 기대값 표는 {@link #expectedDivision(Tier)} 다.
      */
     @Nested
     @DisplayName("toDivision() 디비전 산출 (임계값 단일 출처)")
@@ -161,7 +203,7 @@ class TierTest {
         @EnumSource(Tier.class)
         @DisplayName("모든 티어의 디비전이 고정된다")
         void division_isPinnedForEveryTier(Tier tier) {
-            assertThat(tier.toDivision()).isEqualTo(RatingTest.expectedDivision(tier));
+            assertThat(tier.toDivision()).isEqualTo(expectedDivision(tier));
         }
     }
 }

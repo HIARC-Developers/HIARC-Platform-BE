@@ -1,6 +1,6 @@
 package com.hiarc.hiarc.domain.rating.domain.vo;
 
-import com.hiarc.hiarc.domain.rating.domain.Rating;
+import com.hiarc.hiarc.domain.rating.domain.ServiceDate;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.time.*;
@@ -31,9 +31,9 @@ public class Streak {
     public static Streak createEmptyStreak() {
         return Streak.builder()
                 .streakData("0".repeat(365))
-                .dataBasedAt(Rating.currentServiceDate())
+                .dataBasedAt(ServiceDate.current())
                 .currentStreak(0)
-                .startedAt(Rating.currentServiceDate())
+                .startedAt(ServiceDate.current())
                 .build();
     }
 
