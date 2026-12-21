@@ -10,12 +10,11 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * {@link MemberV3} 엔티티 단위 테스트.
  *
- * <p>solved.ac 게스트 생성, 핸들 동기화·반납, 공식 계정 판정, 이메일 인증 의도 메서드와 다중 선택(languages/motivations)의 CSV 왕복·빈 목록 처리를
+ * <p>solved.ac 게스트 생성, 핸들 동기화·반납, 공식 계정 판정, 이메일 인증 의도 메서드와 다중 선택(languages/motivations)을 콤마로 이어 저장하는 것과 빈 목록 처리를
  * 검증한다.
  */
 class MemberV3Test {
@@ -158,26 +157,23 @@ class MemberV3Test {
         }
 
         @Test
-        @DisplayName("updateSurvey → getLanguagesList 왕복이 보존된다")
-        void listRoundTrip() {
+        @DisplayName("updateSurvey 는 언어 목록을 콤마로 이어 저장한다")
+        void joinsLanguages() {
             MemberV3 member = emptyMember();
 
             member.updateSurvey(List.of("Java", "Kotlin"), null, List.of(), null);
 
             assertThat(member.getLanguages()).isEqualTo("Java, Kotlin");
-            assertThat(member.getLanguagesList()).containsExactly("Java", "Kotlin");
         }
 
         @Test
-        @DisplayName("동기(motivations)도 동일하게 CSV 왕복된다")
-        void motivationsRoundTrip() {
+        @DisplayName("동기(motivations)도 콤마로 이어 저장한다")
+        void joinsMotivations() {
             MemberV3 member = emptyMember();
-            ReflectionTestUtils.setField(member, "motivations", "성장, 친목");
 
-            assertThat(member.getMotivationsList()).containsExactly("성장", "친목");
+            member.updateSurvey(List.of(), null, List.of("성장", "친목"), null);
 
-            member.updateSurvey(List.of(), null, List.of("취업"), null);
-            assertThat(member.getMotivations()).isEqualTo("취업");
+            assertThat(member.getMotivations()).isEqualTo("성장, 친목");
         }
 
         @Test
@@ -188,7 +184,6 @@ class MemberV3Test {
             member.updateSurvey(List.of(), null, List.of(), null);
 
             assertThat(member.getLanguages()).isEmpty();
-            assertThat(member.getLanguagesList()).isEmpty();
         }
     }
 }
