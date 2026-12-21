@@ -46,6 +46,7 @@ Testcontainers는 **없습니다**.
 ### 주의사항
 
 - `local` 프로필은 `datasource` 그룹을 포함하지 않으므로, 통합 테스트에는 `src/test/resources`에 H2 데이터소스를 정의한 테스트 전용 설정이 필요합니다.
+- **통합 테스트는 Spring 컨텍스트 하나를 함께 씁니다.** `IntegrationTestSupport` 하위 클래스에 `@MockitoBean`·`@TestPropertySource`·`@DirtiesContext` 를 두면 컨텍스트 캐시 키가 달라져 컨텍스트를 하나 더 띄웁니다(로컬에서 하나에 0.5초 안팎). 목이나 프로퍼티는 다른 테스트의 동작을 바꾸지 않으면 `IntegrationTestSupport` 에 두고, 스텁은 각 테스트에서 겁니다 (`EmailVerificationIntegrationTest`, `HealthEndpointTest`).
 - `test` 프로필은 **dev 서버 배포용**입니다 ([INFRASTRUCTURE.md](INFRASTRUCTURE.md)). 테스트 코드에서 `@ActiveProfiles("test")`를 쓰면 실제 PostgreSQL 환경변수를 요구하므로 사용하지 마세요.
 - 인증이 필요한 로직은 `SecurityContextHolder` 기반 `MemberUtil`을 목킹하거나 spring-security-test의 `@WithMockUser(username = "<memberId>")`를 사용합니다 (`MemberUtil`은 `auth.getName()`을 memberId로 파싱).
 - 스케줄러 로직(`RatingRefreshEnqueueScheduler`, `RatingRefreshWorker`, `SemesterRolloverScheduler`)은 `@Scheduled` 트리거와 무관하게 public 메서드를 직접 호출해 테스트합니다. 테스트 설정이 레이팅 적재 cron 을 `-` 로 끄고 워커 첫 틱을 1시간 뒤로 미뤄 두므로 큐는 테스트가 직접 넣고 꺼낼 때만 움직입니다. 큐 빈은 컨텍스트가 공유하므로 큐를 쓰는 테스트는 앞뒤로 비웁니다(`RatingRefreshEnqueueSchedulerTest`).
