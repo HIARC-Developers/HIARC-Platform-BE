@@ -181,7 +181,7 @@ private DateRange dateRange;
 
 - `Semester`(`domain/semester/domain/`): `semesterYear` + `SemesterType`(FIRST/SECOND), 상태는 `ActiveStatus`(PREPARING/IN_PROGRESS/CLOSED)
 - `SemesterMemberV3`(`semester_member_v3`): `MemberV3` ↔ `Semester` 연결 엔티티이자 **가입 당시 회원 정보의 스냅샷**. 학기별 `ApplicationStatus`, `AdminRole`을 보유하며 `createPendingSemesterMember` / `createApprovedSemesterMember` / `createAdminSemesterMember` 정적 팩토리로 생성
-- `LegacySemesterMember`(`semester_member`, `@Immutable`): 전환 전 학기 명단. 지난 기록으로 남긴 `SeasonScoreV2` 매핑만 가리킵니다
+- `LegacySemesterMember`(`semester_member`, `@Immutable`): 전환 전 학기 명단. 이 엔티티를 가리키던 `SeasonScoreV2` 매핑을 지워 지금은 운영 코드에서 참조하지 않습니다
 
 ---
 
