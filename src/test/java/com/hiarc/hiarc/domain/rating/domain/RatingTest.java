@@ -2,19 +2,13 @@ package com.hiarc.hiarc.domain.rating.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 /**
  * {@link Rating} 엔티티 단위 테스트.
- *
- * <p>서비스 일자 06시 경계와 일일 스트릭 요구 점수를 검증한다. {@code currentServiceDate()} 는 {@code now()} 의존이므로 직접
- * 단언하지 않고, 파라미터 버전 {@link Rating#calculateServiceDate(LocalDateTime)} 만 테스트한다(계획 함정 #3).
  *
  * <p>일일 스트릭 요구 점수의 리터럴 표는 {@code RatingV3Test.expectedRequireScore} 가 갖는다. {@link AllTiers} 는 구
  * {@link Rating} 이 같은 표와 맞는지만 본다. {@link #expectedDivision(Tier)} 표는 아직 이 클래스에 있으므로 구 {@code Rating} 을
@@ -76,43 +70,6 @@ class RatingTest {
             rating.updateTierAndDivision(tier);
 
             assertThat(rating.getRequireScoreForDailyStreak()).isEqualTo(RatingV3Test.expectedRequireScore(tier));
-        }
-    }
-
-    @Nested
-    @DisplayName("calculateServiceDate() 06시 경계")
-    class CalculateServiceDate {
-
-        @Test
-        @DisplayName("06:00은 당일로 간주한다")
-        void at6am_sameDay() {
-            LocalDateTime at6 = LocalDateTime.of(2025, 3, 10, 6, 0);
-
-            assertThat(Rating.calculateServiceDate(at6)).isEqualTo(LocalDate.of(2025, 3, 10));
-        }
-
-        @Test
-        @DisplayName("05:59는 전일로 간주한다")
-        void at559am_previousDay() {
-            LocalDateTime at559 = LocalDateTime.of(2025, 3, 10, 5, 59);
-
-            assertThat(Rating.calculateServiceDate(at559)).isEqualTo(LocalDate.of(2025, 3, 9));
-        }
-
-        @Test
-        @DisplayName("자정(00:00)은 전일로 간주한다")
-        void atMidnight_previousDay() {
-            LocalDateTime midnight = LocalDateTime.of(2025, 3, 10, 0, 0);
-
-            assertThat(Rating.calculateServiceDate(midnight)).isEqualTo(LocalDate.of(2025, 3, 9));
-        }
-
-        @Test
-        @DisplayName("23:59는 당일로 간주한다")
-        void lateNight_sameDay() {
-            LocalDateTime late = LocalDateTime.of(2025, 3, 10, 23, 59);
-
-            assertThat(Rating.calculateServiceDate(late)).isEqualTo(LocalDate.of(2025, 3, 10));
         }
     }
 }

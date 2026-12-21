@@ -1,7 +1,7 @@
 package com.hiarc.hiarc.domain.rating.dto;
 
-import com.hiarc.hiarc.domain.rating.domain.Rating;
 import com.hiarc.hiarc.domain.rating.domain.Season;
+import com.hiarc.hiarc.domain.rating.domain.ServiceDate;
 import com.hiarc.hiarc.domain.rating.domain.vo.Streak;
 import java.time.LocalDate;
 import java.time.Period;
@@ -16,13 +16,12 @@ public record StreakInfoDto(
         Integer currentSeasonStreak) {
 
     public static StreakInfoDto of(Streak streak, Season season) {
-        LocalDate currentServiceDate = Rating.currentServiceDate();
+        LocalDate currentServiceDate = ServiceDate.current();
         // 스트릭 데이터의 첫 글자는 기준일이다. 06:00 초기화가 멈춘 뒤(#196)에도 날짜가 하루씩 밀리지 않도록 오늘이 아니라 기준일에서 센다.
         LocalDate dataBasedAt = streak.getDataBasedAt() != null ? streak.getDataBasedAt() : currentServiceDate;
         LocalDate streakStartAt = streak.getStartedAt();
-        LocalDate seasonStartAt = season == null
-                ? null
-                : Rating.calculateServiceDate(season.getDateTimeRange().getStartDateTime());
+        LocalDate seasonStartAt =
+                season == null ? null : ServiceDate.of(season.getDateTimeRange().getStartDateTime());
         Integer currentTotalStreak = streak.getCurrentStreak();
         Integer currentSeasonStreak;
         if (season == null) {

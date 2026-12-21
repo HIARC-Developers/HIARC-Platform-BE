@@ -2,7 +2,7 @@ package com.hiarc.hiarc.domain.rating.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hiarc.hiarc.domain.rating.domain.Rating;
+import com.hiarc.hiarc.domain.rating.domain.ServiceDate;
 import com.hiarc.hiarc.domain.rating.domain.vo.Streak;
 import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +19,7 @@ class StreakInfoDtoTest {
     @Test
     @DisplayName("스트릭 날짜는 오늘이 아니라 데이터 기준일에서 센다")
     void datesCountFromDataBasedAt() {
-        LocalDate frozenAt = Rating.currentServiceDate().minusDays(5);
+        LocalDate frozenAt = ServiceDate.current().minusDays(5);
         Streak streak = Streak.createEmptyStreak();
         ReflectionTestUtils.setField(streak, "streakData", "101" + "0".repeat(362));
         ReflectionTestUtils.setField(streak, "dataBasedAt", frozenAt);
@@ -27,7 +27,7 @@ class StreakInfoDtoTest {
 
         StreakInfoDto dto = StreakInfoDto.of(streak, null);
 
-        assertThat(dto.today()).isEqualTo(Rating.currentServiceDate());
+        assertThat(dto.today()).isEqualTo(ServiceDate.current());
         assertThat(dto.streakData()).extracting(StreakDataDto::date).containsExactly(frozenAt, frozenAt.minusDays(2));
     }
 }

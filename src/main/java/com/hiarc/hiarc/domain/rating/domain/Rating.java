@@ -2,8 +2,6 @@ package com.hiarc.hiarc.domain.rating.domain;
 
 import com.hiarc.hiarc.domain.rating.domain.vo.Streak;
 import jakarta.persistence.*;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import lombok.*;
 
 @Getter
@@ -46,18 +44,6 @@ public class Rating {
                 .totalScore(0)
                 .dailyScore(0)
                 .build();
-    }
-
-    public static LocalDate currentServiceDate() {
-        // 서울 (UTC +09:00) 기준, 06:00 서비스 초기화.
-        // 06:00 까지 이전일로 간주.
-        return LocalDateTime.now().minusHours(6).toLocalDate();
-    }
-
-    public static LocalDate calculateServiceDate(LocalDateTime dateTime) {
-        // 서울 (UTC +09:00) 기준, 06:00 서비스 초기화.
-        // 06:00 까지 이전일로 간주.
-        return dateTime.minusHours(6).toLocalDate();
     }
 
     public void updateTierAndDivision(Tier tier) {
