@@ -19,7 +19,7 @@ import lombok.NoArgsConstructor;
 /**
  * 학기별 가입 신청·승인 상태와 그 학기 시점의 회원 정보 스냅샷(#196). 테이블은 {@code semester_member_v3}(V17)이다.
  *
- * <p>전환 전 학기 명단은 {@link LegacySemesterMember} 로 남아 읽기만 한다. 한 회원은 한 학기에 한 행만 가진다({@code
+ * <p>전환 전 학기 명단은 구 {@code semester_member} 테이블에 남아 있고 엔티티로 매핑하지 않는다. 한 회원은 한 학기에 한 행만 가진다({@code
  * ux_semester_member_v3_semester_member}).
  */
 @Getter
