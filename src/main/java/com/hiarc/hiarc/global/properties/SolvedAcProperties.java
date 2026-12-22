@@ -3,17 +3,10 @@ package com.hiarc.hiarc.global.properties;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * solved.ac API v4 클라이언트 설정.
+ * ID·시크릿이 비어 있어도 컨텍스트는 떠야 하므로 검증하지 않음. 실제 호출이 {@code 401} 로 실패하면서 노출.
+ * base URL·타임아웃은 {@code spring.http.serviceclient.solvedac.*} 담당
  *
- * <p>클라이언트 ID·시크릿은 모든 요청의 {@code x-client-id}·{@code x-client-secret} 헤더로 나간다. 비어 있어도 컨텍스트는 떠야 하므로
- * 여기서 검증하지 않는다 — 실제 호출이 {@code 401 invalid_client} 로 실패하면서 드러난다.
- *
- * <p>base URL·타임아웃은 여기가 아니라 {@code spring.http.serviceclient.solvedac.*} 가 담당한다(Boot 의 HTTP Service
- * Client 프로퍼티).
- *
- * @param clientId solved.ac 콘솔에서 발급한 클라이언트 ID. 개발·운영이 따로 발급받는다
- * @param clientSecret 위 클라이언트의 시크릿
- * @param rateLimit 로컬 토큰 버킷 설정 ({@code SolvedAcRateLimiter})
+ * @param clientId solved.ac 콘솔에서 발급한 클라이언트 ID. 개발·운영 별도 발급
  */
 @ConfigurationProperties(prefix = "solvedac")
 public record SolvedAcProperties(String clientId, String clientSecret, RateLimit rateLimit) {
@@ -26,7 +19,7 @@ public record SolvedAcProperties(String clientId, String clientSecret, RateLimit
         }
     }
 
-    /** 두 값이 모두 있어야 solved.ac 가 앱을 식별한다. */
+    /** 두 값이 모두 있어야 solved.ac 가 앱을 식별할 수 있음 */
     public boolean hasCredentials() {
         return !clientId.isEmpty() && !clientSecret.isEmpty();
     }
@@ -51,7 +44,7 @@ public record SolvedAcProperties(String clientId, String clientSecret, RateLimit
                 throw new IllegalArgumentException(
                         "solvedac.rate-limit.refill-per-second 는 0보다 커야 한다: " + refillPerSecond);
             }
-            // 배치가 한 번이라도 통과하려면 reserve 위에 1유닛 이상의 자리가 있어야 한다.
+            // 배치가 한 번이라도 통과하려면 reserve 위에 1유닛 이상의 자리 필요
             if (reserve < 0 || reserve >= capacity) {
                 throw new IllegalArgumentException("solvedac.rate-limit.reserve 는 0 이상 capacity 미만이어야 한다: " + reserve);
             }

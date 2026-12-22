@@ -23,12 +23,12 @@ public class SignupDraftRedisService {
 
     private static final String DRAFT_KEY_PREFIX = "signup:draft:";
 
-    /** 필드명이 곧 빈 이름이다 — 같은 타입 템플릿이 여럿이므로 이름으로 구분된다. */
+    /** 필드명이 곧 빈 이름. 같은 타입 템플릿이 여럿이라 이름으로 구분 */
     private final RedisTemplate<String, String> signupDraftRedisTemplate;
 
     private final SignupDraftProperties properties;
 
-    /** 저장할 때마다 TTL 을 새로 건다 — 작성 중인 사용자의 draft 가 도중에 만료되면 안 된다. */
+    /** 작성 중인 draft 가 도중에 만료되지 않도록 저장할 때마다 TTL 갱신 */
     public void save(Long memberId, String payload) {
         signupDraftRedisTemplate.opsForValue().set(draftKey(memberId), payload, ttl());
     }

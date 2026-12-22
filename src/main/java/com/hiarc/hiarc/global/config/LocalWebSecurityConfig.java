@@ -8,7 +8,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 
-@Profile("local") // "local" 프로필이 활성화될 때만 이 설정이 적용됩니다.
+@Profile("local")
 @Configuration
 @EnableWebSecurity
 public class LocalWebSecurityConfig {
@@ -17,7 +17,7 @@ public class LocalWebSecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http.csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(
-                        authorize -> authorize.anyRequest().permitAll() // 모든 요청을 인증 없이 허용합니다.
+                        authorize -> authorize.anyRequest().permitAll() // 모든 요청을 인증 없이 허용
                         )
                 .build();
     }

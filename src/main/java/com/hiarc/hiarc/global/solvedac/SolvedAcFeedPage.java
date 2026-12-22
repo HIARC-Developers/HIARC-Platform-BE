@@ -3,7 +3,7 @@ package com.hiarc.hiarc.global.solvedac;
 import java.util.List;
 
 /**
- * 활동 피드 한 페이지. 최신순이다.
+ * 활동 피드 한 페이지(최신순)
  *
  * @param nextCursor 다음 페이지의 {@code before}. 마지막 페이지면 {@code null}
  */

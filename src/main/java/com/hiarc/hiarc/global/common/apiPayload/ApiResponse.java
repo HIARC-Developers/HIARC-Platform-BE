@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
-@JsonPropertyOrder({"isSuccess", "code", "message", "data"}) // 순서 지정
+@JsonPropertyOrder({"isSuccess", "code", "message", "data"})
 public class ApiResponse<T> {
 
     private boolean isSuccess;
@@ -24,7 +24,6 @@ public class ApiResponse<T> {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private T data;
 
-    // 성공한 경우
     public static <T> ApiResponse<T> of(BaseCode code, T result) {
         return new ApiResponse<>(
                 true,
@@ -33,7 +32,6 @@ public class ApiResponse<T> {
                 result);
     }
 
-    // 성공한 경우 - 반환값 없을때
     public static <T> ApiResponse<T> onSuccess() {
         return new ApiResponse<>(
                 true,
@@ -42,7 +40,6 @@ public class ApiResponse<T> {
                 null);
     }
 
-    // 실패한 경우
     public static <T> ApiResponse<T> of(BaseErrorCode code, T result) {
         return new ApiResponse<>(
                 false,
@@ -51,12 +48,10 @@ public class ApiResponse<T> {
                 result);
     }
 
-    // 검증 오류 메시지를 message 필드에 담는 경우
     public static <T> ApiResponse<T> ofValidationError(BaseErrorCode code, String validationMessage) {
         return new ApiResponse<>(false, code.getReasonHttpStatus().code(), validationMessage, null);
     }
 
-    // 검증 오류 메시지 리스트를 하나의 메시지로 합쳐서 message 필드에 담는 경우
     public static <T> ApiResponse<T> ofValidationErrors(BaseErrorCode code, List<String> validationMessages) {
         String combinedMessage = String.join("; ", validationMessages);
         return new ApiResponse<>(false, code.getReasonHttpStatus().code(), combinedMessage, null);

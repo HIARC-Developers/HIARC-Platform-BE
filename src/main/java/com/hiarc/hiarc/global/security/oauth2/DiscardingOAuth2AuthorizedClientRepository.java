@@ -7,10 +7,8 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 
 /**
- * 로그인 뒤 solved.ac 사용자 토큰을 보관하지 않는 저장소.
- *
- * <p>지정하지 않으면 로그인 필터는 컨텍스트의 {@code OAuth2AuthorizedClientService} 빈에 액세스·리프레시 토큰을 넣는다. 우리는 토큰을
- * {@code /me} 한 번에만 쓰고 그 뒤로는 자체 JWT 로 인증하므로, 서버 메모리에도 남길 이유가 없다.
+ * 지정하지 않으면 로그인 필터가 {@code OAuth2AuthorizedClientService} 빈에 solved.ac 액세스·리프레시 토큰을 보관.
+ * 사용자 토큰은 {@code /me} 한 번에만 쓰고 이후 자체 JWT 로 인증하므로 서버 메모리에도 남기지 않음
  */
 public class DiscardingOAuth2AuthorizedClientRepository implements OAuth2AuthorizedClientRepository {
 
@@ -26,7 +24,7 @@ public class DiscardingOAuth2AuthorizedClientRepository implements OAuth2Authori
             Authentication principal,
             HttpServletRequest request,
             HttpServletResponse response) {
-        // 보관하지 않는다.
+        // 보관하지 않음
     }
 
     @Override
@@ -35,6 +33,6 @@ public class DiscardingOAuth2AuthorizedClientRepository implements OAuth2Authori
             Authentication principal,
             HttpServletRequest request,
             HttpServletResponse response) {
-        // 보관한 것이 없다.
+        // 보관한 것이 없음
     }
 }

@@ -162,10 +162,10 @@ public enum ErrorStatus implements BaseErrorCode {
     RATING_EVENT_END_BEFORE_NOW(HttpStatus.BAD_REQUEST, "RATING4019", "이벤트 종료일시가 현재 이전일 수 없습니다."),
     RATING_SEASON_HAS_EVENT_OUTSIDE(HttpStatus.BAD_REQUEST, "RATING4020", "시즌 기간은 소속 이벤트 기간을 모두 포함해야 합니다."),
 
-    // solved.ac API v4 관련 — global/solvedac/exception 의 예외 4종이 하나씩 쓴다.
-    // 404 만 그대로 흘리고, 자격 증명·장애는 우리 서버 쪽 문제라 502 로 노출한다.
+    // solved.ac API v4 관련
+    // 404 만 그대로 노출하고, 자격 증명·장애는 우리 서버 쪽 문제라 502 로 응답
     SOLVEDAC_USER_NOT_FOUND(HttpStatus.NOT_FOUND, "SOLVEDAC4041", "solved.ac 에서 사용자를 찾을 수 없습니다."),
-    // 요청 한도는 기다리면 풀린다. GlobalExceptionHandler 가 Retry-After 헤더를 함께 내려 준다.
+    // 기다리면 풀리는 상태라 GlobalExceptionHandler 가 Retry-After 헤더를 함께 반환
     SOLVEDAC_RATE_LIMITED(
             HttpStatus.SERVICE_UNAVAILABLE, "SOLVEDAC5031", "solved.ac 요청이 많아 잠시 처리할 수 없습니다. 잠시 후 다시 시도해 주세요."),
     SOLVEDAC_AUTH_FAILED(HttpStatus.BAD_GATEWAY, "SOLVEDAC5021", "solved.ac 클라이언트 인증에 실패했습니다."),

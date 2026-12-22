@@ -46,20 +46,18 @@ public class CookieOAuth2AuthorizationRequestRepository
     public static final String TARGET_URL_COOKIE_NAME = "oauth2_target_url";
     public static final String TARGET_URL_PARAMETER = "target_url";
 
-    /** 인가 왕복은 수 초~수십 초면 끝난다. 오래 남겨 둘 이유가 없다. */
+    /** 인가 왕복은 수 초~수십 초면 끝나므로 짧게 유지 */
     private static final long COOKIE_MAX_AGE_SECONDS = 180L;
 
     /**
-     * 복귀 주소 원문 길이 상한.
-     *
-     * <p>쿠키 4KB 한도를 {@code oauth2_auth_request} 와 나눠 쓰므로 복귀 주소가 그 예산을 잠식하면 안 된다. 초과분은 저장하지 않고 버리며, 성공 핸들러가
-     * 기본 오리진으로 폴백한다 — 로그인 자체를 막는 것보다 낫다.
+     * 쿠키 4KB 한도를 {@code oauth2_auth_request} 와 나눠 쓰기 위한 복귀 주소 원문 길이 상한.
+     * 초과하면 로그인을 막는 대신 복귀 주소를 저장하지 않고, 성공 핸들러가 기본 오리진으로 폴백
      */
     private static final int MAX_TARGET_URL_LENGTH = 512;
 
     /**
-     * 쿠키 값은 클라이언트가 조작할 수 있으므로 역직렬화 대상을 화이트리스트로 제한한다.
-     * OAuth2AuthorizationRequest 는 문자열·컬렉션과 oauth2 core 타입(AuthorizationGrantType 등)만 갖는다.
+     * 쿠키 값은 클라이언트가 조작할 수 있으므로 역직렬화 대상을 화이트리스트로 제한.
+     * OAuth2AuthorizationRequest 는 문자열·컬렉션과 oauth2 core 타입(AuthorizationGrantType 등)만 보유
      */
     private static final ObjectInputFilter DESERIALIZATION_FILTER = ObjectInputFilter.Config.createFilter(
             "org.springframework.security.oauth2.core.**;java.util.**;java.lang.**;!*");
@@ -98,17 +96,16 @@ public class CookieOAuth2AuthorizationRequestRepository
             HttpServletRequest request, HttpServletResponse response) {
         OAuth2AuthorizationRequest authorizationRequest = loadAuthorizationRequest(request);
         expireCookie(response, AUTHORIZATION_REQUEST_COOKIE_NAME);
-        // target_url 쿠키는 여기서 지우지 않는다 — 이 메서드는 성공 핸들러보다 먼저 호출되며,
-        // 핸들러가 복귀 주소를 읽어야 한다. 소비 후 만료는 CustomOAuth2SuccessHandler 가 담당한다.
+        // 이 메서드 뒤에 호출되는 성공 핸들러가 복귀 주소를 읽어야 하므로 target_url 쿠키는 여기서 삭제 금지.
+        // 소비 후 만료는 CustomOAuth2SuccessHandler 담당
         return authorizationRequest;
     }
 
-    /** 성공 핸들러가 복귀 주소를 읽을 때 사용한다. */
     public Optional<String> loadTargetUrl(HttpServletRequest request) {
         return readCookie(request, TARGET_URL_COOKIE_NAME).flatMap(this::decodeTargetUrl);
     }
 
-    /** 조작·손상된 쿠키는 복귀 주소 부재와 동일하게 취급한다(성공 핸들러가 기본 오리진으로 폴백). */
+    /** 조작·손상된 쿠키는 복귀 주소가 없는 것과 동일하게 취급(성공 핸들러가 기본 오리진으로 폴백) */
     private Optional<String> decodeTargetUrl(String encoded) {
         try {
             return Optional.of(URLDecoder.decode(encoded, StandardCharsets.UTF_8))
@@ -119,7 +116,7 @@ public class CookieOAuth2AuthorizationRequestRepository
         }
     }
 
-    /** 복귀 주소 소비 후 호출한다. */
+    /** 복귀 주소 소비 후 호출 */
     public void expireTargetUrl(HttpServletResponse response) {
         expireCookie(response, TARGET_URL_COOKIE_NAME);
     }
@@ -138,9 +135,7 @@ public class CookieOAuth2AuthorizationRequestRepository
         response.addHeader(HttpHeaders.SET_COOKIE, baseCookie(name, "", 0L));
     }
 
-    /**
-     * SameSite=Lax — 인가 서버에서 돌아오는 콜백은 top-level GET 내비게이션이라 Lax 로도 쿠키가 실린다. None 은 불필요하게 CSRF 노출면을 넓힌다.
-     */
+    /** 인가 서버의 콜백은 top-level GET 이동이라 SameSite=Lax 로 충분. None 은 CSRF 노출면만 넓히므로 사용하지 않음 */
     private String baseCookie(String name, String value, long maxAgeSeconds) {
         return ResponseCookie.from(name, value)
                 .path("/")
@@ -170,7 +165,7 @@ public class CookieOAuth2AuthorizationRequestRepository
             in.setObjectInputFilter(DESERIALIZATION_FILTER);
             return (OAuth2AuthorizationRequest) in.readObject();
         } catch (IllegalArgumentException | IOException | ClassNotFoundException | ClassCastException e) {
-            // 위조·손상된 쿠키는 인가 요청 부재와 동일하게 취급한다(Spring 이 authorization_request_not_found 로 처리).
+            // 위조·손상된 쿠키는 인가 요청이 없는 것과 동일하게 취급(Spring 이 authorization_request_not_found 로 처리)
             log.warn("authorization request 쿠키 복원 실패 — 쿠키를 무시한다: {}", e.getMessage());
             return null;
         }

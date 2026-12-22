@@ -18,7 +18,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** SecurityContext 기반 현재 사용자 조회기 — 전 모듈 공통 인증 횡단 관심사라 global/util에 의도적으로 잔류(M2-4 결정). */
+/** 전 모듈 공통 인증 횡단 관심사라 global/util 에 의도적으로 배치 */
 @Component
 @RequiredArgsConstructor
 public class MemberUtil {
@@ -45,12 +45,12 @@ public class MemberUtil {
         return getCurrentMemberId().flatMap(memberV3Repository::findById);
     }
 
-    /** 현재 로그인 사용자 id. 미인증이면 401 — 필터가 기록한 실패 사유(만료/변조 등)로 세분화된다. */
+    /** 미인증이면 401. 필터가 기록한 실패 사유(만료/변조 등)로 세분화 */
     public Long getCurrentMemberIdOrThrow() {
         return getCurrentMemberId().orElseThrow(JwtAuthenticationFailure::unauthorized);
     }
 
-    /** 현재 로그인 사용자. 미인증이면 401, 인증됐지만 회원 행이 없으면(탈퇴 등 stale 토큰) 404. */
+    /** 미인증이면 401, 인증됐지만 회원 행이 없으면(탈퇴 등 stale 토큰) 404 */
     @Transactional(readOnly = true)
     public MemberV3 getCurrentMemberOrThrow() {
         return memberV3Repository

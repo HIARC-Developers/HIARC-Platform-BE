@@ -41,8 +41,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 .extractValueFromCookie(request, cookieProperties.accessCookieName())
                 .orElse(null);
 
-        // 토큰이 없거나 무효해도 요청을 끊지 않는다 — 공개 엔드포인트는 만료 쿠키로 깨지면 안 된다.
-        // 실패 사유만 attribute에 남겨, 뒤의 인가 규칙이 차단할 때 401 코드를 세분화한다.
+        // 공개 엔드포인트가 만료 쿠키로 깨지지 않도록, 토큰이 없거나 무효해도 요청을 끊지 않음.
+        // 실패 사유만 attribute에 남겨, 뒤의 인가 규칙이 차단할 때 401 코드를 세분화
         if (accessToken != null) {
             try {
                 Authentication authentication = getAuthentication(accessToken);
@@ -76,12 +76,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private Authentication getAuthentication(String accessToken) {
         final Claims claims = jwtProvider.parseToken(accessToken);
 
-        // refresh 토큰을 access 쿠키에 실어 보내는 우회를 막는다
+        // refresh 토큰을 access 쿠키에 실어 보내는 우회 차단
         if (!"access".equals(claims.get("type", String.class))) {
             throw new IllegalArgumentException("access 타입 토큰이 아닙니다");
         }
 
-        // 전환 전(구 member 번호) 토큰은 서명이 맞아도 받지 않는다. 역할 클레임을 그대로 믿게 되기 때문이다(#196).
+        // 전환 전(구 member 번호) 토큰은 서명이 맞아도 거부. 받으면 역할 클레임을 그대로 믿게 되기 때문
         if (!JwtProvider.isMemberV3Token(claims)) {
             throw new IllegalArgumentException("전환 전에 발급된 토큰입니다");
         }
@@ -89,8 +89,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         Long memberId = Long.valueOf(claims.getSubject());
         String handle = claims.get("handle", String.class);
 
-        // Spring Security의 hasRole() 메서드 사용을 위해 "ROLE_" 접두사 추가
-        // MemberRole.ADMIN -> "ROLE_ADMIN"
+        // Spring Security의 hasRole() 사용을 위한 "ROLE_" 접두사 추가
         String memberRole = "ROLE_" + claims.get("memberRole", String.class);
         String adminRole = "ROLE_" + claims.get("adminRole", String.class);
 

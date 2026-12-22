@@ -8,20 +8,15 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
-/**
- * {@code Retry-After} 헤더 해석. RFC 9110 은 초 단위 정수와 HTTP 날짜 둘 다 허용한다. solved.ac 명세는 형식을 적지 않았으므로 둘 다 받는다.
- *
- * <p>헤더가 없거나 읽을 수 없으면 {@link #FALLBACK} 을 쓴다. 0 으로 두면 곧바로 다시 부딪힌다. {@link #MAX} 보다 긴 값은 {@link #MAX}
- * 로 줄인다 — 버킷은 5분이면 다 차므로 그보다 훨씬 긴 값은 잘못 온 값이고, 그대로 두면 나노초 변환이 넘친다.
- */
+/** solved.ac 명세에 {@code Retry-After} 형식이 없어, RFC 9110 이 허용하는 초 단위 정수와 HTTP 날짜를 모두 처리 */
 final class SolvedAcRetryAfter {
 
     static final String HEADER = "Retry-After";
 
-    /** 헤더가 없거나 해석할 수 없을 때 쉬는 시간. */
+    /** 헤더가 없거나 해석할 수 없을 때 쉬는 시간. 0 이면 곧바로 다시 한도에 걸림 */
     static final Duration FALLBACK = Duration.ofSeconds(1);
 
-    /** 한 번에 쉬는 시간의 상한. */
+    /** 한 번에 쉬는 시간의 상한. 버킷은 5분이면 다 차므로 훨씬 긴 값은 잘못 온 값이고, 그대로 두면 나노초 변환이 넘침 */
     static final Duration MAX = Duration.ofHours(1);
 
     private static final BigDecimal MAX_SECONDS = BigDecimal.valueOf(MAX.toSeconds());
@@ -29,10 +24,7 @@ final class SolvedAcRetryAfter {
 
     private SolvedAcRetryAfter() {}
 
-    /**
-     * @param value 헤더 값
-     * @param now HTTP 날짜 형식일 때 남은 시간을 셀 기준 시각
-     */
+    /** @param now HTTP 날짜 형식일 때 남은 시간을 셀 기준 시각 */
     static Duration parse(String value, Instant now) {
         if (value == null || value.isBlank()) {
             return FALLBACK;
@@ -56,9 +48,8 @@ final class SolvedAcRetryAfter {
     }
 
     /**
-     * 초 단위(소수 허용)면 밀리초 올림으로 돌려준다. 숫자가 아니거나 음수면 {@code null}.
-     *
-     * <p>{@code 1e50000000} 같은 값은 소수점을 옮기는 순간 거대한 정수를 만든다. 비교는 지수만 보고 끝나므로 상한·하한을 먼저 본다.
+     * 초 단위(소수 허용) 값을 밀리초로 올림. 숫자가 아니거나 음수면 {@code null}.
+     * {@code 1e50000000} 같은 값은 소수점을 옮기는 순간 거대한 정수가 되므로 상한·하한부터 비교
      */
     private static Duration parseSeconds(String value) {
         try {

@@ -24,7 +24,7 @@ public class S3Service {
         PutObjectRequest putObjectRequest = PutObjectRequest.builder()
                 .bucket(s3Properties.bucket())
                 .key(resourceKey)
-                .contentType(contentType) // "image/jpeg", "image/png"
+                .contentType(contentType)
                 .build();
 
         PresignedPutObjectRequest presignedRequest = s3Presigner.presignPutObject(
