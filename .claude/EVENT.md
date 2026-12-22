@@ -50,7 +50,7 @@ implementation 'org.springframework.modulith:spring-modulith-starter-jpa'
   `MemberHandleExpiredEvent` 의 `handle` 도 같은 경우다. 회원 상태의 스냅샷이 아니라 "어느 핸들로 조회했는가"라서,
   리스너가 지금 핸들과 비교해 그사이 다시 로그인한 회원을 건드리지 않는다.
 - 핸들러 네이밍: 크로스 도메인 내부 핸들러는 `*EventHandler`, 외부 시스템 연동 리스너는 `*EventListener`.
-  LinearSolve 연동 리스너 셋(팀 자동 가입·스터디 프로비저닝·공지 동기화)은 #192 에서 지웠다. 그 리스너 앞으로
+  외부 연동 리스너 셋(팀 자동 가입·스터디 프로비저닝·공지 동기화)은 #192 에서 지워 지금은 없다. 그 리스너 앞으로
   남은 미완료 발행은 V15 가 완료 처리한다.
 
 ### 이벤트로 만들지 않는 것 (명시 목록 — 추가 이벤트화 금지)
@@ -164,13 +164,13 @@ public void handleSemesterStarted(SemesterStartedEvent event) { ... }
 4. **외부 연동 리스너(`*EventListener`)는 실패를 두 부류로 나눈다** — 재시도로 해소될 수 있는 것만 예외를 던진다.
    `EventRetryManager`는 5초 폴링이고 `completion-mode: update`라 행이 지워지지 않으므로, 재시도해도 결과가 같은
    오류까지 던지면 같은 실패를 영원히 반복하며 레지스트리만 부푼다. 판정은 한 곳에 모아 둔다.
-   이 규칙을 따르던 `LinearSolveRetryPolicy` 는 LinearSolve 연동 리스너와 함께 #192 에서 지웠다. 외부 연동
-   리스너를 다시 만들면 같은 판정기를 함께 둔다. 아래 표는 그때 쓰던 분류다.
+   지금은 외부 연동 리스너가 없어 판정기도 없다(#192 에서 함께 지웠다). 외부 연동 리스너를 다시 만들면
+   판정기를 함께 두고 아래 분류를 따른다.
 
    | 부류 | 예 | 처리 |
    |---|---|---|
-   | 재시도한다 | `LINEARSOLVE_RATE_LIMITED`, `LINEARSOLVE_API_ERROR`(5xx·네트워크), `LINEARSOLVE_UNAUTHORIZED`(토큰 만료), 그 밖의 모르는 예외 | 예외를 던져 미완료로 남긴다 |
-   | 재시도하지 않는다 | `LINEARSOLVE_RESPONSE_SCHEMA_MISMATCH`, `LINEARSOLVE_FORBIDDEN`, `LINEARSOLVE_NOT_FOUND`, `LINEARSOLVE_INVALID_REQUEST`(422), `LINEARSOLVE_CONFLICT`(409), `LINEARSOLVE_ENDPOINT_UNAVAILABLE`, `LINEARSOLVE_TOO_MANY_HANDLES`, `LINEARSOLVE_INVALID_RANGE` | 실패를 기록하고 `error` 로그만 남긴 뒤 정상 반환 |
+   | 재시도한다 | 요청 한도 초과(429), 5xx·네트워크 오류, 토큰 만료(401), 그 밖의 모르는 예외 | 예외를 던져 미완료로 남긴다 |
+   | 재시도하지 않는다 | 응답 스키마 불일치, 권한 부족(403), 대상 없음(404), 상태 충돌(409), 요청 형식 거부(422), 경로·프록시 설정 오류, 호출 전 검증 실패 | 실패를 기록하고 `error` 로그만 남긴 뒤 정상 반환 |
 
    모르는 예외를 재시도 쪽에 두는 것은 의도적이다 — 재시도는 낭비로 끝나지만 잘못 포기하면 동기화가 조용히 빠진다.
 

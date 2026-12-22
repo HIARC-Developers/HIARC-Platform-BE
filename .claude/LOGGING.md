@@ -110,7 +110,7 @@ LOG_LEVEL_SQL=off ./gradlew bootRun
 ([EXCEPTION.md](./EXCEPTION.md) 핸들러 표, [EXTERNAL.md](./EXTERNAL.md) 7절).
 
 **4xx 를 WARN 으로 두면 안 되는 이유**: 앞으로 만들 에러율 알람의 신호가 평상시 클라이언트 트래픽으로 미리 오염된다.
-없는 스터디 조회 404 와 LinearSolve 연동 실패 502 가 같은 레벨이면 알람 임계치를 정할 수 없다.
+없는 스터디 조회 404 와 solved.ac 연동 실패 502 가 같은 레벨이면 알람 임계치를 정할 수 없다.
 
 ### 코드에서 지킬 것
 
@@ -132,7 +132,7 @@ LOG_LEVEL_SQL=off ./gradlew bootRun
 - 엔티티·DTO 의 `toString()` — 그 안에 위 항목들이 들어 있다.
   `GlobalAsyncExceptionHandler` 가 파라미터 값 대신 **클래스명·메서드명·파라미터 개수**만 남기는 이유다
 
-식별이 필요하면 `memberId` 같은 **불투명 ID** 를 쓴다. LinearSolve·solved.ac `handle` 은 공개 식별자라 허용한다.
+식별이 필요하면 `memberId` 같은 **불투명 ID** 를 쓴다. solved.ac `handle` 은 공개 식별자라 허용한다.
 
 > CloudWatch 에 평문으로 한 번 들어가면 **회수할 수 없다.** 보존 기간이 지나야 사라진다.
 
@@ -285,4 +285,4 @@ docker compose -f docker-compose.dev.yml -p dev up -d
 - [INFRASTRUCTURE.md](./INFRASTRUCTURE.md) - 인프라 구성, 프로필/설정 파일 구조
 - [EXCEPTION.md](./EXCEPTION.md) - 예외 처리 전략, API 응답 규격
 - [DEPLOYMENT.md](./DEPLOYMENT.md) - CI/CD 파이프라인
-- [EXTERNAL.md](./EXTERNAL.md) - 외부 연동 (LinearSolve 파트너 API, solved.ac API v4, AWS S3)
+- [EXTERNAL.md](./EXTERNAL.md) - 외부 연동 (solved.ac API v4, AWS S3)

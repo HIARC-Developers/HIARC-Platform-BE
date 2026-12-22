@@ -89,9 +89,9 @@ docs/local-db/reset.sh     # 기준 상태(V5 적용 + 실데이터)로 되돌�
 `migration` 태그가 붙어 `test` 태스크에서 제외된다(로컬 검증 DB 가 없는 CI 에서 깨지면 안 된다).
 로컬 DB 접속 정보와 리셋 절차는 `docs/local-db/README.md` 참고.
 
-**`bootRun --spring.profiles.active=prod` 는 쓰지 않는다** — 로컬에서 기동되지 않는다.
-`application-datasource.yml` 의 `spring.data.redis.host: redis` 가 환경변수가 아닌 하드코딩이고,
-`issuer-uri` 가 비면 기동 시점 OIDC discovery 호출에서 실패한다. 위 하니스가 이를 대체한다.
+**`bootRun --spring.profiles.active=prod` 는 쓰지 않는다** — 떴다는 것만으로는 마이그레이션 결과를 확인하지 못한다.
+`application-datasource.yml` 의 `spring.data.redis.host: redis` 가 환경변수가 아닌 하드코딩이라 로컬에서는
+Redis 를 쓰는 기능도 동작하지 않는다. 위 하니스가 이를 대체한다.
 
 > Supabase 를 직접 대상으로 삼을 때는 **커넥션 포트**를 확인할 것. Flyway 는 세션 수준
 > advisory lock 을 잡으므로 transaction mode 풀러(6543)에서는 실패하거나 매달릴 수 있다.

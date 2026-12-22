@@ -43,7 +43,7 @@ domain/study/
 
 - 모든 도메인이 모든 계층을 갖지는 않습니다. `auth`, `recruitment`, `schedule`은 자체 엔티티 없이 다른 도메인의 엔티티를 재사용합니다. 다만 `auth`는 엔티티 없이도 `domain/service/`를 가집니다 — 홍익대 이메일 허용 도메인 정책(`HongikEmailPolicy`)이 무상태 순수 규칙이라 서비스가 아니라 도메인 계층에 놓였습니다.
 - `domain/common/`에는 공유 요소가 있습니다: `BaseEntity`, `Attachment`, `Image`, `role/`(`MemberRole`, `AdminRole`), `status/`(`ActiveStatus`, `ApplicationStatus`), `vo/time/`(`DateRange`, `DateTimeRange`, `TimeRange`).
-- `global/` 구조: `common/apiPayload/`(응답 규격), `common/exception/`, `config/`, `security/`(`jwt/`, `oauth2/`, `cookie/`), `redis/`, `mail/`, `aws/`, `linearsolve/`, `properties/`, `util/`.
+- `global/` 구조: `common/apiPayload/`(응답 규격), `common/exception/`, `config/`, `security/`(`jwt/`, `oauth2/`, `cookie/`), `redis/`, `mail/`, `aws/`, `solvedac/`, `properties/`, `util/`.
 
 ### 도메인 간 통신
 
@@ -53,7 +53,7 @@ domain/study/
 - 크로스 모듈 **상태 전파(쓰기)**는 Spring Modulith 이벤트 레지스트리 기반 도메인 이벤트로 처리합니다 —
   `domain/<ctx>/domain/event/`의 record 발행 → `application/handler/*EventHandler`의 `@ApplicationModuleListener`가 수신.
   핸들러 이름은 성격에 따라 갈립니다 — 크로스 도메인 내부 전파는 `*EventHandler`, **외부 시스템 연동은 `*EventListener`**.
-  LinearSolve 연동 리스너 셋(팀 자동 가입·스터디 프로비저닝·공지 동기화)은 #192 에서 지웠고, 지금 핸들러는
+  외부 연동 리스너는 #192 에서 모두 지워 지금은 없습니다. 남은 핸들러는
   `SemesterEventHandler`·`RatingEventHandler`(member)와 `SemesterMemberApprovedEventHandler`(rating) 셋입니다.
   외부 연동 리스너를 새로 만들 때 이 이름 규칙을 따릅니다.
 - 구 `global/util` 공유 커널은 해체되어 각 모듈로 이동했습니다: `SemesterQueryService`(semester),
@@ -181,7 +181,7 @@ private DateRange dateRange;
 
 - `Semester`(`domain/semester/domain/`): `semesterYear` + `SemesterType`(FIRST/SECOND), 상태는 `ActiveStatus`(PREPARING/IN_PROGRESS/CLOSED)
 - `SemesterMemberV3`(`semester_member_v3`): `MemberV3` ↔ `Semester` 연결 엔티티이자 **가입 당시 회원 정보의 스냅샷**. 학기별 `ApplicationStatus`, `AdminRole`을 보유하며 `createPendingSemesterMember` / `createApprovedSemesterMember` / `createAdminSemesterMember` 정적 팩토리로 생성
-- `LegacySemesterMember`(`semester_member`, `@Immutable`): 전환 전 학기 명단. 이 엔티티를 가리키던 `SeasonScoreV2` 매핑을 지워 지금은 운영 코드에서 참조하지 않습니다
+- 전환 전 학기 명단은 구 `semester_member` 테이블에 남아 있습니다. 읽는 코드가 없어 엔티티(`LegacySemesterMember`)는 #198 에서 지웠습니다
 
 ---
 
