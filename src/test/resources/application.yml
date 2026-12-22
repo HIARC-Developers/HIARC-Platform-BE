@@ -23,8 +23,8 @@ spring:
             token-uri: https://solvedac.invalid/api/v4/oauth/token
             user-info-uri: https://solvedac.invalid/api/v4/me
             user-name-attribute: id
-  # 더미 SMTP — mail 프로필을 include 하지 않으므로 여기서 직접 선언한다.
-  # 실제 발송은 IntegrationTestSupport 의 MailSender @MockitoBean 이 차단한다.
+  # mail 프로필을 include 하지 않으므로 직접 선언한 더미 SMTP.
+  # 실제 발송은 IntegrationTestSupport 의 MailSender @MockitoBean 이 차단
   mail:
     host: localhost
     port: 3025
@@ -48,24 +48,22 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: create-drop
-  # db/migration 은 PostgreSQL 문법이라 H2 에서 돌지 않는다.
-  # 테스트 스키마는 계속 Hibernate create-drop 이 만든다.
+  # db/migration 은 PostgreSQL 문법이라 H2 에서 실행 불가. 테스트 스키마는 Hibernate create-drop 으로 생성
   flyway:
     enabled: false
   data:
     redis:
       repositories:
         enabled: false
-  # solved.ac 클라이언트 그룹 — 도달 불가 호스트로 고정한다.
-  # 실제 호출은 IntegrationTestSupport 의 SolvedAcFacade @MockitoBean 이 차단하지만,
-  # 배선이 새더라도 외부로 나가지 않도록 base-url 자체를 막아 둔다.
+  # 도달 불가능한 호스트로 고정. 실제 호출은 IntegrationTestSupport 의 SolvedAcFacade @MockitoBean 이 차단하지만,
+  # 목을 거치지 않는 호출이 생겨도 외부로 나가지 않게 하는 안전장치
   http:
     serviceclient:
       solvedac:
         base-url: https://solvedac.invalid
 
 jwt:
-  # 테스트 전용 더미 — Base64 디코딩 시 32바이트 이상 (HS256 WeakKeyException 방지). 운영 값과 무관.
+  # 테스트 전용 더미. HS256 WeakKeyException 을 피하려면 Base64 디코딩 시 32바이트 이상 필요
   secret-key: dGhpcy1pcy1hLWR1bW15LXNlY3JldC1rZXktZm9yLXRlc3Rpbmctb25seS0zMmJ5dGVzISE=
   access-token-exp-seconds: 3600
   refresh-token-exp-seconds: 604800
@@ -75,7 +73,7 @@ aws:
   s3:
     bucket: test-bucket
 solvedac:
-  # 일부러 비워 둔다 — 자격 증명이 없어도 컨텍스트가 떠야 한다(SolvedAcClientWiringTest).
+  # 의도적으로 비워 둔 값. 자격 증명이 없어도 컨텍스트가 떠야 함(SolvedAcClientWiringTest)
   client-id: ""
   client-secret: ""
   rate-limit:
@@ -85,10 +83,10 @@ solvedac:
     batch-per-second: 1.6
 hiarc:
   official-account:
-    # MemberFixture.OFFICIAL_SOLVEDAC_USER_ID 와 일치해야 한다.
+    # MemberFixture.OFFICIAL_SOLVEDAC_USER_ID 와 일치 필요
     solvedac-user-id: 777777
-  # 레이팅 갱신 큐. 스케줄러가 테스트 중에 돌지 않게 적재는 끄고(-) 워커 틱은 길게 둔다.
-  # 큐 동작은 테스트가 큐·워커·갱신기를 직접 불러 확인한다.
+  # 테스트 중에 스케줄러가 돌지 않도록 적재는 끄고(-) 워커 틱은 길게 설정.
+  # 큐 동작은 테스트가 큐·워커·갱신기를 직접 호출해 확인
   rating:
     queue:
       enqueue-cron: "-"

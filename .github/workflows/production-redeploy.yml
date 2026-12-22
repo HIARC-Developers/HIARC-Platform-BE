@@ -18,7 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      # 버전 입력 검증 + v 접두사 정규화
       - name: Validate version input
         run: |
           VERSION="${{ inputs.version }}"
@@ -29,13 +28,12 @@ jobs:
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-      # 해당 릴리스 시점의 컴포즈 파일을 배포하기 위해 릴리스 태그를 체크아웃 (없는 버전이면 여기서 실패)
+      # 해당 릴리스 시점의 컴포즈 파일을 배포하기 위한 체크아웃. 없는 버전이면 여기서 실패
       - name: Checkout the release tag
         uses: actions/checkout@v7
         with:
           ref: v${{ env.VERSION }}
 
-      # docker-compose.yml 파일을 EC2에 복사
       - name: Copy docker-compose.yml to EC2 via SSH
         uses: appleboy/scp-action@v1.0.0
         with:
@@ -46,7 +44,7 @@ jobs:
           target: ${{ env.DEPLOY_DIR }}
           overwrite: true
 
-      # EC2로 재배포 (빌드 없이 Docker Hub의 기존 이미지 pull)
+      # 빌드 없이 Docker Hub 의 기존 이미지를 pull
       - name: Deploy to EC2 Server
         uses: appleboy/ssh-action@v1.2.5
         env:
