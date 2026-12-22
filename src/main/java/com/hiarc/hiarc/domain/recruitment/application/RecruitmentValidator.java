@@ -5,7 +5,6 @@ import com.hiarc.hiarc.global.common.exception.GeneralException;
 import java.time.LocalDate;
 import org.springframework.stereotype.Component;
 
-/** 모집 기간 검증기 (구 global/util/RecruitmentUtil — M2-4에서 recruitment 모듈로 이동). */
 @Component
 public class RecruitmentValidator {
 

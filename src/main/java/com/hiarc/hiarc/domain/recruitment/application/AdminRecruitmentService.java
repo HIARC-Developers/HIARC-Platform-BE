@@ -93,7 +93,6 @@ public class AdminRecruitmentService {
             throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_NOT_IN_PROGRESS);
         }
 
-        // 지금 리크루팅 중인 "다른" 학기가 존재할 경우 에러
         if (semesterQueryService.getCurrentRecruitingSemester().isPresent()
                 && !semesterQueryService.getCurrentRecruitingSemester().get().equals(semester)) {
             throw new GeneralException(ErrorStatus.RECRUITMENT_SEMESTER_EXISTS);
@@ -133,40 +132,38 @@ public class AdminRecruitmentService {
                 .findBySemesterAndMember(semester, member)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_APPLICANT_NOT_FOUND));
 
-        if (semesterMember.getAdminRole() != AdminRole.NONE) { // 관리자에 대한 모집 상태 변경일 경우
+        if (semesterMember.getAdminRole() != AdminRole.NONE) {
             throw new GeneralException(ErrorStatus.ADMIN_STATUS_CHANGE_ERROR);
         }
 
-        if (semesterMember.getApplicationStatus() == request.applicationStatus()) { // 동일한 상태 변경일 경우
+        if (semesterMember.getApplicationStatus() == request.applicationStatus()) {
             throw new GeneralException(ErrorStatus.DUPLICATED_STATUS_CHANGE);
         }
 
         Semester currentRecruitingSemester =
                 semesterQueryService.getCurrentRecruitingSemester().orElse(null);
 
-        // 요청 학기가 모집중인 학기일 경우
         if (semester.equals(currentRecruitingSemester)) {
-            if (semester.getEndDate().isBefore(LocalDate.now())) { // 요청 학기가 과거 학기일 경우
+            if (semester.getEndDate().isBefore(LocalDate.now())) {
                 throw new GeneralException(ErrorStatus.PREVIOUS_RECRUITMENT_ERROR);
-            } else if (semester.getStartDate().isAfter(LocalDate.now())) { // 요청 학기가 미래 학기일 경우
+            } else if (semester.getStartDate().isAfter(LocalDate.now())) {
                 semesterMember.updateApplicationStatusOnly(request.applicationStatus());
-            } else { // 요청 학기가 현재 학기일 경우
+            } else {
                 semesterMember.updateApplicationStatus(request.applicationStatus());
-                semesterMemberV3Repository.save(semesterMember); // registerEvent 발행은 명시적 save 시점에만 일어난다
+                semesterMemberV3Repository.save(semesterMember); // registerEvent 이벤트는 명시적 save 시점에만 발행
             }
-        } else { // 요청 학기가 모집중인 학기가 아닌 경우 || 모집중인 학기가 없는 경우
-            if (semester.getEndDate().isBefore(LocalDate.now())) { // 요청 학기가 과거 학기일 경우
+        } else {
+            if (semester.getEndDate().isBefore(LocalDate.now())) {
                 semesterMember.updateApplicationStatusOnly(request.applicationStatus());
-            } else if (semester.getStartDate().isAfter(LocalDate.now())) { // 요청 학기가 미래 학기일 경우
+            } else if (semester.getStartDate().isAfter(LocalDate.now())) {
                 semesterMember.updateApplicationStatusOnly(request.applicationStatus());
-            } else { // 요청 학기가 현재 학기일 경우
+            } else {
                 semesterMember.updateApplicationStatus(request.applicationStatus());
-                semesterMemberV3Repository.save(semesterMember); // registerEvent 발행은 명시적 save 시점에만 일어난다
+                semesterMemberV3Repository.save(semesterMember); // registerEvent 이벤트는 명시적 save 시점에만 발행
             }
         }
 
-        // 승인 이벤트는 학기와 무관하게 발행한다. 위 5개 분기(현재 학기 발행 경로 2개 + 미래·과거 미발행 경로 3개)가
-        // 모두 여기로 모이므로 한 번만 호출한다 — 과거 학기 PREVIOUS_RECRUITMENT_ERROR 는 이미 예외로 빠져나간 뒤다.
+        // 승인 이벤트는 학기와 무관하게 발행. 등급 이벤트가 없는 과거·미래 학기 변경도 알리도록 분기 뒤에서 한 번만 호출
         approvalPublisher.publishIfApproved(semesterMember);
     }
 
@@ -178,7 +175,7 @@ public class AdminRecruitmentService {
 
         List<SemesterMemberV3> applicants = semesterMemberV3Repository.findBySemesterOrderById(semester);
 
-        // 1. HTTP 헤더 설정 (UTF-8 BOM 추가)
+        // UTF-8 BOM 추가 (Excel에서 한글 깨짐 방지)
         response.setContentType("text/csv; charset=UTF-8");
         String fileName = "hiarc_applicants_" + semester.getName() + ".csv";
         response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
@@ -187,7 +184,6 @@ public class AdminRecruitmentService {
 
         try (CSVWriter writer =
                 new CSVWriter(new OutputStreamWriter(response.getOutputStream(), StandardCharsets.UTF_8))) {
-            // 2. CSV 헤더 (컬럼명)
             List<String> headers = new ArrayList<>(List.of(
                     "신청 ID",
                     "이름",
@@ -206,7 +202,6 @@ public class AdminRecruitmentService {
                     "기대하는 활동"));
             writer.writeNext(headers.toArray(new String[0]));
 
-            // 3. 각 지원자의 정보를 CSV 행으로 추가
             for (SemesterMemberV3 semesterMember : applicants) {
                 MemberV3 member = semesterMember.getMember();
 

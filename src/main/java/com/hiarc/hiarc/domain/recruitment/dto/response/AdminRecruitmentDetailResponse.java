@@ -28,7 +28,7 @@ public record AdminRecruitmentDetailResponse(
 
         return new AdminRecruitmentDetailResponse(
                 true,
-                semester.getSemesterStatus() != ActiveStatus.CLOSED, // Closed면 false여야 함
+                semester.getSemesterStatus() != ActiveStatus.CLOSED,
                 dateRange.getStartDate(),
                 dateRange.getEndDate(),
                 recruitment.getGeneralDescription(),

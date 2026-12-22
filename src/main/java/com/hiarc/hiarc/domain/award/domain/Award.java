@@ -27,7 +27,7 @@ public class Award extends BaseEntity {
     // 대회명
     private String name;
 
-    // 수상 (null일경우 참여만. 이외의 경우 금상, 본선 진출)
+    // 수상 내용(예: 금상, 본선 진출). null 이면 참여만 한 경우
     private String awardDetail;
 
     // 개최 일자
@@ -39,12 +39,12 @@ public class Award extends BaseEntity {
     // 학회 관리 수상 실적 여부
     private Boolean isOfficial;
 
-    /** 수상자. #196 이후 등록한 수상만 채워진다. 전환 전 수상자는 {@code member_id}(구 회원)에 남아 있다. */
+    /** 수상자. 전환 전 수상은 비어 있고, 그 수상자는 {@code member_id}(구 회원)에 보존 */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "member_v3_id")
     private MemberV3 member;
 
-    /** 전환 전 수상자(구 회원). 표시에만 쓰고 이 엔티티로는 쓰지 않는다. */
+    /** 전환 전 수상자(구 회원). 표시에만 쓰는 읽기 전용 연관 */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "member_id", insertable = false, updatable = false)
     private LegacyMember legacyMember;
@@ -93,12 +93,11 @@ public class Award extends BaseEntity {
                 .build();
     }
 
-    /** 화면에 보여 줄 수상자. 새 회원이 없으면 전환 전 수상자를 쓰고, 그때 회원 번호는 비운다. */
     public MemberDisplay displayMember() {
         return MemberDisplay.of(member, legacyMember);
     }
 
-    /** 이 회원의 수상인가. 회원 번호로 비교한다. 전환 전 수상은 {@code member} 가 비어 있어 누구의 것도 아니다. */
+    /** 전환 전 수상은 {@code member} 가 비어 있어 누구의 소유도 아닌 것으로 판정 */
     public boolean isOwnedBy(Long memberId) {
         return member != null && memberId != null && memberId.equals(member.getId());
     }
