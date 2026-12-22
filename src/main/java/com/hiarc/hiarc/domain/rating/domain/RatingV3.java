@@ -23,8 +23,8 @@ import lombok.NoArgsConstructor;
 /**
  * solved.ac 풀이 기록으로 갱신하는 회원 레이팅(#197). 테이블은 {@code rating_v3}(V18)이다.
  *
- * <p>점수 규칙(디비전 동결, 일일 점수, 스트릭)은 구 {@code rating_v2} 시절 규칙을 그대로 옮겼다. 달라진 것은 갱신 상태다. LinearSolve 기간 집계 커서
- * ({@code stats_cursor_at}) 대신 solved.ac 의 푼 문제 수({@link #lastSolvedCount})와 풀이 피드 커서({@link #feedCursorEventId})를 둔다.
+ * <p>점수 규칙(디비전 동결, 일일 점수, 스트릭)은 구 {@code rating_v2} 시절 규칙을 그대로 옮겼다. 달라진 것은 갱신 상태다. 기간 집계 커서
+ * ({@code rating_v2.stats_cursor_at}) 대신 solved.ac 의 푼 문제 수({@link #lastSolvedCount})와 풀이 피드 커서({@link #feedCursorEventId})를 둔다.
  *
  * <p>회원 한 명의 레이팅 안에서 끝나는 규칙만 여기에 둔다. 시즌·이벤트 점수와 함께 보는 계산(이벤트 배율, 점수 분배)은 {@code
  * SolvedProblemScoringPolicy} 가 맡는다.

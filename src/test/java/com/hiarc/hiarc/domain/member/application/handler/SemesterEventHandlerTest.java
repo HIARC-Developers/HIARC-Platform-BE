@@ -58,7 +58,6 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
         jdbcTemplate.update("DELETE FROM event_publication");
         jdbcTemplate.update("DELETE FROM semester_member_v3");
         jdbcTemplate.update("DELETE FROM member_v3");
-        jdbcTemplate.update("DELETE FROM semester_member");
         jdbcTemplate.update("DELETE FROM member");
         jdbcTemplate.update("DELETE FROM semester");
     }

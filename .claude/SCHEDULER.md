@@ -129,8 +129,7 @@ javadoc 과 리포지토리 테스트가 보관합니다. 구 `rating`·`rating_
 ## 비동기 처리
 
 지금 `@Async` 로 도는 코드는 `@ApplicationModuleListener` 이벤트 핸들러뿐입니다(애너테이션이 `@Async` 를 포함한다).
-그래서 `AsyncConfig` 와 `@EnableAsync` 는 그대로 둡니다. 스터디 과제 자동 채점을 하던 `StudyAsyncService` 는 #192 에서
-LinearSolve 스코어보드 연동과 함께 지웠습니다.
+그래서 `AsyncConfig` 와 `@EnableAsync` 는 그대로 둡니다. 스터디 과제 자동 채점을 하던 `StudyAsyncService` 는 #192 에서 지웠습니다.
 
 주의:
 

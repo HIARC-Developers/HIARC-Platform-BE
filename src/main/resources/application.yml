@@ -9,7 +9,6 @@ spring:
       - aws
       - modulith
       - mail
-      - linearsolve
       - solvedac
       - rating
 

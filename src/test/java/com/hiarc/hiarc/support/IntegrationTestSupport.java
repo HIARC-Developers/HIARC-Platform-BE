@@ -1,7 +1,6 @@
 package com.hiarc.hiarc.support;
 
 import com.hiarc.hiarc.global.aws.S3Service;
-import com.hiarc.hiarc.global.linearsolve.LinearSolvePartnerService;
 import com.hiarc.hiarc.global.mail.MailSender;
 import com.hiarc.hiarc.global.redis.EmailVerificationRedisService;
 import com.hiarc.hiarc.global.redis.RefreshTokenRedisService;
@@ -19,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>{@code test} resources 의 {@code application.yml} 이 {@code spring.profiles.active: local} 을 강제하므로
  * {@link com.hiarc.hiarc.global.config.LocalWebSecurityConfig} (permitAll) 가 활성화되고 H2 인메모리 DB 가 사용된다.
- * 외부 연동(AWS S3, LinearSolve 파트너 API, solved.ac API, Redis, SMTP)은 실제 호출을 막기 위해 일괄 {@code @MockitoBean} 으로 대체한다.
+ * 외부 연동(AWS S3, solved.ac API, Redis, SMTP)은 실제 호출을 막기 위해 일괄 {@code @MockitoBean} 으로 대체한다.
  *
  * <p>주의: {@code @ActiveProfiles} 를 지정하지 않는다 — {@code test}/{@code prod} 프로필은 배포용이며 datasource 그룹과 묶여
  * {@code POSTGRESQL_*} 환경변수를 요구해 컨텍스트 로드가 즉시 실패한다.
@@ -66,15 +65,8 @@ public abstract class IntegrationTestSupport {
     protected MailSender mailSender;
 
     /**
-     * LinearSolve 파트너 API 경계. {@code @HttpExchange} 프록시 빈은 그대로 두고 이 파사드만 대체한다 — 프록시가 남아 있어야 {@link
-     * com.hiarc.hiarc.global.linearsolve.LinearSolveClientWiringTest} 가 배선을 검증할 수 있다.
-     */
-    @MockitoBean
-    protected LinearSolvePartnerService linearSolvePartnerService;
-
-    /**
-     * solved.ac API 경계. LinearSolve 와 같은 이유로 프록시 빈은 두고 파사드만 대체한다 — {@link
-     * com.hiarc.hiarc.global.solvedac.SolvedAcClientWiringTest} 가 배선을 검증한다.
+     * solved.ac API 경계. {@code @HttpExchange} 프록시 빈은 그대로 두고 이 파사드만 대체한다 — 프록시가 남아 있어야 {@link
+     * com.hiarc.hiarc.global.solvedac.SolvedAcClientWiringTest} 가 배선을 검증할 수 있다.
      */
     @MockitoBean
     protected SolvedAcFacade solvedAcFacade;

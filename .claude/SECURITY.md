@@ -4,7 +4,7 @@
 
 ## 개요
 
-- **로그인**: **solved.ac OAuth2** 인가 코드 방식 (유일한 프로바이더, OIDC 아님, scope `profile`, PKCE S256). #196 에서 LinearSolve OIDC 를 대체했습니다
+- **로그인**: **solved.ac OAuth2** 인가 코드 방식 (유일한 프로바이더, OIDC 아님, scope `profile`, PKCE S256).
 - **신원**: 회원은 `member_v3`(`MemberV3`)이고 1차 키는 solved.ac 계정 번호(`solvedac_user_id`)입니다. 구 `member` 는 읽기 전용 `LegacyMember` 로 지난 기록 표시에만 씁니다
 - **이메일**: provider가 주지 않으므로 **홍익대 이메일 인증**으로 별도 확보 (소속 검증도 겸함)
 - **세션**: 자체 발급 JWT를 **쿠키**로 전달 (Authorization 헤더 아님), stateless
@@ -35,12 +35,6 @@ global/properties/JwtProperties.java, CookieProperties.java,
                   EmailVerificationProperties.java, OfficialAccountProperties.java
 ```
 
-> **파트너 토큰은 별개 자격증명입니다**: LinearSolve 파트너 API(서버-투-서버) 호출에는 `client_credentials` 그랜트로 받은
-> 토큰을 쓰며 자격증명은 `LINEARSOLVE_PARTNER_*` 입니다. 로그인과는 관계가 없습니다. 이 토큰은 사용자에게 귀속되지 않으므로
-> `SecurityContextHolder` 기반 기본 배선을 쓰지 않고 **고정 principal**로 프로세스당 1개만 캐싱합니다 — 상세는
-> [EXTERNAL.md](EXTERNAL.md) 6절. 파트너 provider 는 여전히 `LINEARSOLVE_OIDC_ISSUER_URI` discovery 로 토큰 엔드포인트를 찾으므로
-> 파트너 연동을 지우는 LinearSolve 잔여 제거(#198)까지 이 변수를 지우지 마세요.
->
 > **엔드포인트 설정 원칙**: 개별 endpoint 를 하드코딩하지 않고 discovery 로 해결하는 것이 기본입니다. **solved.ac 는 예외입니다** —
 > OIDC 가 아니라 discovery 문서가 없으므로 `application-security.yml` 의 `provider.solvedac` 에 authorization·token·user-info
 > URI 를 직접 적습니다. `redirect_uri`는 solved.ac 에 등록한 값과 **문자 단위로 같아야** 하므로 쿼리 파라미터를 덧붙이지 마세요
