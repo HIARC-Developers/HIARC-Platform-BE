@@ -31,7 +31,6 @@ public class SemesterMemberV3RepositoryImpl implements SemesterMemberV3Repositor
 
     @Override
     public Page<MemberSearchResponse> search(MemberSearchRequest request, Pageable pageable) {
-        // 1. 메인 쿼리: SemesterMemberV3에서 APPROVED 상태인 멤버들을 조회
         List<SemesterMemberSearchResult> content = queryFactory
                 .select(Projections.constructor(
                         SemesterMemberSearchResult.class,
@@ -49,12 +48,10 @@ public class SemesterMemberV3RepositoryImpl implements SemesterMemberV3Repositor
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        // 2. 각 멤버에 대해 studies와 participatedSemesters 정보를 조회
         List<MemberSearchResponse> result = content.stream()
                 .map(resultItem -> buildMemberSearchResponse(resultItem, request.semesterId()))
                 .collect(Collectors.toList());
 
-        // 3. 카운트 쿼리
         JPAQuery<Long> countQuery = queryFactory
                 .select(semesterMemberV3.count())
                 .from(semesterMemberV3)
@@ -84,15 +81,14 @@ public class SemesterMemberV3RepositoryImpl implements SemesterMemberV3Repositor
             if (request.memberRole() == MemberRole.ASSOCIATE || request.memberRole() == MemberRole.REGULAR) {
                 builder.and(memberV3.memberRole.eq(request.memberRole()));
             }
-            // 이외의 경우는 필터링하지 않음 (전부 조회)
+            // 그 외 등급은 필터링하지 않고 전부 조회
         }
 
         return builder;
     }
 
     private MemberSearchResponse buildMemberSearchResponse(SemesterMemberSearchResult result, Long semesterId) {
-        // 4. studies 조회: request의 semester에 수강한 Study 정보
-        List<StudyInfoDto> studies = List.of(); // 기본값은 빈 리스트
+        List<StudyInfoDto> studies = List.of();
         if (semesterId != null && semesterId > 0) {
             studies = queryFactory
                     .select(Projections.constructor(StudyInfoDto.class, study.id, study.name))
@@ -103,8 +99,7 @@ public class SemesterMemberV3RepositoryImpl implements SemesterMemberV3Repositor
                     .fetch();
         }
 
-        // 5. participatedSemesters 조회: 해당 멤버가 참여한 다른 학기들
-        List<SemesterInfoDto> participatedSemesters = List.of(); // 기본값은 빈 리스트
+        List<SemesterInfoDto> participatedSemesters = List.of();
         if (semesterId != null && semesterId > 0) {
             participatedSemesters = queryFactory
                     .select(Projections.constructor(
@@ -126,7 +121,6 @@ public class SemesterMemberV3RepositoryImpl implements SemesterMemberV3Repositor
                 result.memberRole());
     }
 
-    // 중간 결과를 위한 DTO
     public record SemesterMemberSearchResult(
             Long memberId, String name, String handle, String studentId, String phoneAddress, MemberRole memberRole) {}
 }

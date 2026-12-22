@@ -19,10 +19,8 @@ public class MemberV3Service {
     private final SolvedAcIdentityResolver solvedAcIdentityResolver;
 
     /**
-     * solved.ac 로그인으로 회원을 찾거나 만든다. 규칙은 {@link SolvedAcIdentityResolver} 에 있고 여기서는 조회와 저장만 한다.
-     *
-     * <p>핸들을 비우는 UPDATE 는 곧바로 flush 한다. {@code ux_member_v3_handle} 은 문장마다 검사되는데, 새 회원 INSERT 는 IDENTITY
-     * 라 저장 즉시 나가고, 기존 회원 둘의 UPDATE 순서는 영속성 컨텍스트에 올라온 순서를 따르기 때문이다.
+     * 핸들을 비우는 UPDATE 는 즉시 flush 필요. {@code ux_member_v3_handle} 은 문장마다 검사되는데, 새 회원 INSERT 는
+     * IDENTITY 라 저장 즉시 나가고 기존 회원 둘의 UPDATE 순서는 영속성 컨텍스트에 올라온 순서를 따르기 때문
      */
     @Transactional
     public MemberV3 fetchOrCreateFromSolvedAc(SolvedAcMemberInfo info) {

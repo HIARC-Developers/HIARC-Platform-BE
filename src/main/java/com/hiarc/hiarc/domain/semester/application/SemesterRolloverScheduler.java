@@ -13,11 +13,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 학기 전환(롤오버) 스케줄러 — 매년 3/1, 9/1 자정에 현재 학기를 닫고 다음 학기를 시작한다.
- *
- * <p>학기 상태 전이는 이 트랜잭션에서 수행하고, 파생 작업(회원 등급 재산정 등)은
- * {@link SemesterClosedEvent}/{@link SemesterStartedEvent}로 전파한다(배치성 서비스 레벨 발행 — gdsc 공인 패턴). 구
- * MemberSchedulerService와 달리 예외를 삼키지 않는다 — 실패 시 전체 롤백 후 다음 주기·수동 재실행으로 복구한다.
+ * 회원 등급 재산정 등 파생 작업은 직접 처리하지 않고 {@link SemesterClosedEvent}/{@link SemesterStartedEvent} 로 전파.
+ * 예외는 삼키지 않으며, 실패 시 전체 롤백 후 다음 주기·수동 재실행으로 복구
  */
 @Slf4j
 @Component

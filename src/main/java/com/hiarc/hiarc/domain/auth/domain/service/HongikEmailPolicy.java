@@ -6,13 +6,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 홍익대 이메일 허용 도메인 정책.
- *
- * <p>solved.ac 단체 조회로 하던 소속 검증을 대신하는 축이므로, 판정은 좁고 단순해야 한다 — {@code @} 뒤 문자열이 허용 도메인과 <b>완전히 같을 때만</b>
- * 통과시킨다. 서브도메인 와일드카드나 {@code hongik.ac.kr} 루트 허용은 없다. {@code x.mail.hongik.ac.kr} 처럼 접미사만 맞는 주소, {@code
- * mail.hongik.ac.kr.evil.com} 처럼 접두사만 맞는 주소가 모두 막히는 이유다.
- *
- * <p>무상태 순수 정책 — 리포지토리·애플리케이션 서비스에 의존하지 않고 허용 목록만 주입받는다.
+ * 소속 검증을 겸하므로 {@code @} 뒤가 허용 도메인과 완전히 같을 때만 통과. {@code hongik.ac.kr} 루트와
+ * {@code x.mail.hongik.ac.kr}(접미사만 일치), {@code mail.hongik.ac.kr.evil.com}(접두사만 일치)은 모두 거부
  */
 @DomainService
 public class HongikEmailPolicy {
@@ -27,7 +22,7 @@ public class HongikEmailPolicy {
                         .toList();
     }
 
-    /** 저장·비교의 기준 형태로 정규화한다 (앞뒤 공백 제거 + 소문자화). */
+    /** 저장·비교의 기준 형태로 정규화(앞뒤 공백 제거, 소문자화) */
     public String normalize(String email) {
         return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
@@ -38,7 +33,7 @@ public class HongikEmailPolicy {
             return false;
         }
 
-        // '@' 가 없거나 둘 이상이면 도메인을 특정할 수 없다 — 거부한다.
+        // '@' 가 없거나 둘 이상이면 도메인을 특정할 수 없어 거부
         int at = normalized.indexOf('@');
         if (at < 0 || at != normalized.lastIndexOf('@')) {
             return false;

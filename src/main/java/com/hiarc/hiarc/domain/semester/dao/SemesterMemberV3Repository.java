@@ -22,7 +22,7 @@ public interface SemesterMemberV3Repository
 
     Optional<SemesterMemberV3> findBySemesterAndMember(Semester semester, MemberV3 member);
 
-    /** 학기의 승인 학회원. 레이팅이 시즌·이벤트를 열 때 학회원별 점수 행을 만드는 데 쓴다. */
+    /** 레이팅이 시즌·이벤트를 열 때 승인 학회원별 점수 행을 만드는 데 사용 */
     List<SemesterMemberV3> findBySemesterAndApplicationStatusOrderById(
             Semester semester, ApplicationStatus applicationStatus);
 
@@ -42,11 +42,9 @@ public interface SemesterMemberV3Repository
     List<SemesterMemberV3> findWithMemberBySemesterAndApplicationStatus(
             @Param("semester") Semester semester, @Param("status") ApplicationStatus status);
 
-    // 특정 학기에서 AdminRole != NONE인 SemesterMemberV3 조회
     @Query("SELECT sm FROM SemesterMemberV3 sm WHERE sm.semester = :semester AND sm.adminRole != 'NONE'")
     List<SemesterMemberV3> findBySemesterAndAdminRoleNotNone(@Param("semester") Semester semester);
 
-    // 특정 학기에서 AdminRole == NONE인 SemesterMemberV3 조회
     @Query("SELECT sm FROM SemesterMemberV3 sm WHERE sm.semester = :semester AND sm.adminRole = 'NONE'")
     List<SemesterMemberV3> findBySemesterAndAdminRoleNone(@Param("semester") Semester semester);
 

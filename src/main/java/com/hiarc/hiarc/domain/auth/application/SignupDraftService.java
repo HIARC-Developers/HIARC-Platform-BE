@@ -13,10 +13,8 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 제출 전 가입 폼을 보관·복원한다.
- *
- * <p>이메일 인증을 마치기 전에 이탈해도 입력값이 남아 있어야 이어서 진행할 수 있다. 회원 신원은 이미 solved.ac 로그인 시점에 확정되므로({@code
- * MemberV3Service#fetchOrCreateFromSolvedAc}) draft 는 memberId 로 식별한다.
+ * 이메일 인증을 마치기 전에 이탈해도 이어서 작성할 수 있도록 제출 전 가입 폼을 보관·복원.
+ * 회원은 solved.ac 로그인 시점에 이미 확정되므로 draft 는 memberId 로 식별
  */
 @Slf4j
 @Service
@@ -47,7 +45,7 @@ public class SignupDraftService {
         return signupDraftRedisService.exists(memberId);
     }
 
-    /** 가입이 확정되면 draft 는 역할을 다한다. */
+    /** 가입이 확정돼 역할을 다한 draft 삭제 */
     public void clear(Long memberId) {
         signupDraftRedisService.clear(memberId);
     }
@@ -61,11 +59,7 @@ public class SignupDraftService {
         }
     }
 
-    /**
-     * 스키마가 바뀌어 예전 draft 를 읽지 못하면 <b>없는 것으로 취급</b>한다.
-     *
-     * <p>여기서 예외를 던지면 사용자는 가입 화면 자체에 들어가지 못한다. 폼을 다시 채우게 하는 편이 낫다.
-     */
+    /** 스키마가 바뀌어 읽지 못하는 draft 는 없는 것으로 취급. 예외를 던지면 가입 화면에 들어갈 수조차 없기 때문 */
     private SignupDraftRequest deserialize(String payload) {
         try {
             return objectMapper.readValue(payload, SignupDraftRequest.class);

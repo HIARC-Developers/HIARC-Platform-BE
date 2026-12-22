@@ -12,7 +12,7 @@ import lombok.*;
 
 @Getter
 @Entity
-@NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA를 위해 기본 생성자는 열어두되, 무분별한 생성을 막기 위해 protected로 설정
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Semester extends BaseEntity {
 
     @Id
@@ -46,7 +46,6 @@ public class Semester extends BaseEntity {
         return semester;
     }
 
-    /** 학기 기간과 오늘 날짜로 초기 상태를 결정한다 — 과거: CLOSED, 미래: PREPARING, 현재: IN_PROGRESS. */
     private void initializeStatusByDate() {
         if (semesterYear == null || semesterType == null) {
             return;
@@ -101,17 +100,14 @@ public class Semester extends BaseEntity {
         return recruitment != null && recruitment.isRecruitingNow();
     }
 
-    // 학기 상태를 CLOSED로 변경
     public void close() {
         this.semesterStatus = ActiveStatus.CLOSED;
     }
 
-    // 학기 상태를 IN_PROGRESS로 변경
     public void start() {
         this.semesterStatus = ActiveStatus.IN_PROGRESS;
     }
 
-    // 학기 상태를 PREPARING으로 변경
     public void prepare() {
         this.semesterStatus = ActiveStatus.PREPARING;
     }

@@ -54,8 +54,7 @@ public class AuthService {
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        // 홍익대 이메일 인증이 solved.ac 소속 검증을 대신한다 — 미인증 상태의 가입은 여기서 끊는다.
-        // (회원 로딩 이후가 가장 이른 시점이라 학기 조회 바로 다음 자리에 둔다)
+        // 홍익대 이메일 인증이 소속 검증을 대신하므로 미인증 회원의 가입 차단
         if (currentMember.getEmailVerifiedAt() == null) {
             throw new GeneralException(ErrorStatus.EMAIL_NOT_VERIFIED);
         }
@@ -72,8 +71,8 @@ public class AuthService {
             throw new GeneralException(ErrorStatus.STUDENTID_CONFLICT);
         }
 
-        // 핸들 검증·중복 확인은 없다 — 핸들은 사용자 입력이 아니라 solved.ac 로그인에서 확정되며,
-        // solvedac_user_id 유니크와 핸들 이동 규칙(SolvedAcIdentityResolver)이 중복을 막는다.
+        // 핸들은 사용자 입력이 아니라 solved.ac 로그인에서 확정되므로 여기서 검증·중복 확인을 하지 않음.
+        // 중복은 solvedac_user_id 유니크와 핸들 이동 규칙(SolvedAcIdentityResolver)이 차단
 
         if (!request.languages().isEmpty()
                 && (request.languageLevel() == null || request.languageLevel().isBlank())) {
@@ -88,15 +87,15 @@ public class AuthService {
                 request.isDoubleMajor(),
                 request.grade(),
                 request.absenceStatus(),
-                request.languages(), // List<String> 그대로 전달
-                request.languageLevel(), // String 그대로 전달
-                request.motivations(), // List<String> 그대로 전달
+                request.languages(),
+                request.languageLevel(),
+                request.motivations(),
                 request.expectedActivity());
 
         SemesterMemberV3 semesterMember;
         if (currentMember.getAbsenceStatus() == AbsenceStatus.MILITARY_LEAVE) {
-            // 군휴학은 자동 승인 — 사용자가 응답에서 즉시 결과를 봐야 하는 동기 흐름이라 이벤트화하지 않되(EVENT.md 예외 5),
-            // 등급 파생 규칙만은 MemberRolePolicy 경유로 통일한다.
+            // 군휴학은 자동 승인. 응답에서 바로 결과를 봐야 하는 동기 흐름이라 이벤트로 만들지 않되(EVENT.md 예외 5),
+            // 등급 파생은 다른 경로와 같이 MemberRolePolicy 로 통일
             semesterMember = SemesterMemberV3.createApprovedSemesterMember(currentRecruitingSemester, currentMember);
             currentMember.updateMemberRole(
                     memberRolePolicy.derive(semesterMember.getAdminRole(), semesterMember.getApplicationStatus()));
@@ -105,9 +104,8 @@ public class AuthService {
         }
 
         semesterMemberV3Repository.save(semesterMember);
-        // 군휴학 자동 승인도 학회원 승인이라 승인 이벤트를 발행한다. EVENT.md 예외 5 는 "SemesterMemberV3 생성 자체를
-        // 동기로 두라"는 뜻이고, 여기서 얹는 것은 응답 값에 영향을 주지 않는 별개의 부수효과다.
-        // PENDING 이면 발행 판정 컴포넌트가 걸러낸다.
+        // 군휴학 자동 승인도 학회원 승인이라 승인 이벤트 발행(PENDING 은 발행 판정 컴포넌트가 제외).
+        // EVENT.md 예외 5 는 SemesterMemberV3 생성만 동기로 두라는 뜻이라, 응답 값에 영향이 없는 이 부수효과는 해당하지 않음
         approvalPublisher.publishIfApproved(semesterMember);
         currentMember.completeSignup();
 
@@ -126,8 +124,8 @@ public class AuthService {
     public MyInfoResponse getMyInfo() {
         MemberV3 currentMember = memberUtil.getCurrentMemberOrThrow();
 
-        // 승인 알림은 현재 학기(IN_PROGRESS)가 아니라 모집 중 학기 행에 붙을 수 있어(#181) 학기 스코프 없이 조회하고,
-        // 표시 여부는 도메인 술어가 판정한다. 복수 행이면 최신 학기 것을 보여준다.
+        // 승인 알림은 현재 학기(IN_PROGRESS)가 아닌 모집 중 학기 행에 붙을 수 있어 학기 구분 없이 조회.
+        // 표시 여부는 도메인 술어가 판정하고, 여러 행이면 최신 학기 것을 표시
         Long currentSemesterId =
                 semesterQueryService.getCurrentSemester().map(Semester::getId).orElse(null);
 
@@ -142,7 +140,6 @@ public class AuthService {
     }
 
     public void refreshJwtAndRotate(Cookie refreshTokenCookie, HttpServletResponse response) {
-        // RT 만료되었는지 판단하기, 만료 또는 변조시 Exception
         if (refreshTokenCookie == null) {
             throw new GeneralException(ErrorStatus.INVALID_REFRESH_TOKEN);
         }
@@ -150,7 +147,6 @@ public class AuthService {
         Long memberId =
                 Long.valueOf(jwtService.getClaimsFromRefreshToken(refreshToken).getSubject());
 
-        // 존재하지 않는 Member이면 Exception
         MemberV3 member = memberV3Repository
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
@@ -160,13 +156,11 @@ public class AuthService {
             throw new GeneralException(ErrorStatus.INVALID_REFRESH_TOKEN);
         }
 
-        // AT 발급
         String newAccessToken = jwtService.createAccessToken(member);
 
         // RT 발급 및 redis 저장
         String newRefreshToken = jwtService.createRefreshToken(member);
 
-        // AT, RT Cookie 설정
         ResponseCookie newAccessTokenCookie = cookieProvider.generateAccessTokenCookie(newAccessToken);
         response.addHeader(HttpHeaders.SET_COOKIE, newAccessTokenCookie.toString());
 
@@ -176,13 +170,11 @@ public class AuthService {
 
     public void logout(Cookie refreshTokenCookie, HttpServletResponse response) {
         try {
-            // RT 토큰 검증 시도 (실패해도 로그아웃은 진행)
             String refreshToken = refreshTokenCookie.getValue();
             Long memberId = Long.valueOf(
                     jwtService.getClaimsFromRefreshToken(refreshToken).getSubject());
             MemberV3 member = memberV3Repository.findById(memberId).orElse(null);
 
-            // Redis 토큰이 유효하면 삭제
             if (member != null && jwtService.isRefreshTokenValid(member, refreshToken)) {
                 jwtService.deleteRefreshTokenFromRedis(member);
             }

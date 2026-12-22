@@ -35,11 +35,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 관리자용 회원·운영진 관리 서비스.
- *
- * <p>운영진 직책 변경은 {@code SemesterMemberV3}에만 기록하고, 연관 {@code Member}의 등급·직책은 {@link
- * SemesterMemberAdminRoleChangedEvent}를 발행해 member 모듈 핸들러가 {@code MemberRolePolicy}로 파생한다(최종 일관성). 발행은 대상
- * 학기가 <b>현재 학기</b>일 때만 한다 — 회원 등급은 현재 학기 기록에서만 파생되기 때문.
+ * 운영진 직책은 {@code SemesterMemberV3} 에만 기록하고, 회원의 등급·직책은 이벤트를 받은 핸들러가 파생(최종 일관성).
+ * 등급은 현재 학기 기록에서만 파생되므로 {@link SemesterMemberAdminRoleChangedEvent} 도 현재 학기일 때만 발행
  */
 @Service
 @RequiredArgsConstructor
@@ -64,17 +61,14 @@ public class AdminMemberService {
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        // 학회원(REGULAR)인 경우에만 탈퇴 처리 — 대상 상태 문제라 400
+        // 권한이 아닌 대상 상태의 문제라 400
         if (member.getMemberRole() != MemberRole.REGULAR) {
             throw new GeneralException(ErrorStatus.MEMBER_NOT_REGULAR);
         }
 
-        // memberRole을 ASSOCIATE로 변경 (준회원으로 전환)
-        // MemberRolePolicy를 적용하지 않는다 — 탈퇴는 SemesterMemberV3(APPROVED 유지)와 의도적으로 어긋나는 명령이므로,
-        // 파생 규칙을 적용하면 REGULAR로 되돌아가 탈퇴가 무효화된다.
+        // 탈퇴는 SemesterMemberV3(APPROVED 유지)와 의도적으로 어긋나는 명령.
+        // MemberRolePolicy 로 파생하면 REGULAR 로 되돌아가 탈퇴 무효화
         member.updateMemberRole(MemberRole.ASSOCIATE);
-
-        // semesterMember는 그대로 유지 (삭제하지 않음)
     }
 
     @Transactional(readOnly = true)
@@ -94,72 +88,63 @@ public class AdminMemberService {
 
     @Transactional(readOnly = true)
     public List<AdminRole> getAdminRoles() {
-        // AdminRole.NONE은 내부 로직 전용이므로 API에서 반환하지 않음
+        // AdminRole.NONE은 내부 로직 전용이라 응답에서 제외
         return List.of(AdminRole.PRESIDENT, AdminRole.VICE_PRESIDENT, AdminRole.SECRETARY, AdminRole.STAFF);
     }
 
     @Transactional
     public void createAdmin(AdminCreateRequest request) {
-        // 1. 존재하지 않는 Semester일 경우 -> 예외
         Semester semester = getSemester(request.semesterId());
 
-        // 2. 존재하지 않는 Member일 경우 -> 예외
         MemberV3 member = memberV3Repository
                 .findByHandleIgnoreCase(request.handle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        // 3. AdminRole.NONE은 내부 로직 전용이므로 API에서 사용할 수 없음
+        // AdminRole.NONE은 내부 로직 전용이라 요청 값으로 사용 불가
         if (request.adminRole() == AdminRole.NONE) {
             throw new GeneralException(ErrorStatus.BAD_REQUEST);
         }
 
-        // SemesterMemberV3 조회 (존재하지 않을 수 있음)
         Optional<SemesterMemberV3> semesterMemberOpt =
                 semesterMemberV3Repository.findBySemesterAndMember(semester, member);
 
-        if (isCurrentSemester(semester)) { // 요청 학기가 현재 학기라면
-            if (semesterMemberOpt.isPresent()) { // SemesterMember가 존재할 경우
+        if (isCurrentSemester(semester)) {
+            if (semesterMemberOpt.isPresent()) {
                 SemesterMemberV3 semesterMember = semesterMemberOpt.get();
 
-                // 이미 ADMIN 권한이 있는지 확인
                 if (semesterMember.getAdminRole() != AdminRole.NONE) {
                     throw new GeneralException(ErrorStatus.ADMIN_ALREADY_EXISTS);
                 }
 
-                // 해당 SemesterMemberV3 갱신
                 semesterMember.updateApplicationStatusOnly(ApplicationStatus.APPROVED);
                 semesterMember.updateAdminRole(request.adminRole());
 
-                // 해당 Member의 등급·직책은 핸들러가 MemberRolePolicy로 파생한다
                 publishAdminRoleChanged(semesterMember, member);
-                // 운영진 임명은 곧 학회원 승인이다. 승인 이벤트는 학기와 무관하게 발행한다
+                // 운영진 임명은 곧 학회원 승인. 승인 이벤트는 학기와 무관하게 발행
                 approvalPublisher.publishIfApproved(semesterMember);
 
-            } else { // SemesterMember가 존재하지 않을 경우
+            } else {
                 SemesterMemberV3 created = semesterMemberV3Repository.save(
                         SemesterMemberV3.createAdminSemesterMember(semester, member, request.adminRole()));
 
                 publishAdminRoleChanged(created, member);
                 approvalPublisher.publishIfApproved(created);
             }
-        } else { // 요청 학기가 미래 학기, 또는 과거 학기일 경우
+        } else {
             if (semesterMemberOpt.isPresent()) {
-                // SemesterMember가 존재할 경우
                 SemesterMemberV3 semesterMember = semesterMemberOpt.get();
 
-                // 이미 ADMIN 권한이 있는지 확인
                 if (semesterMember.getAdminRole() != AdminRole.NONE) {
                     throw new GeneralException(ErrorStatus.ADMIN_ALREADY_EXISTS);
                 }
 
-                // 해당 SemesterMemberV3 갱신
                 semesterMember.updateApplicationStatusOnly(ApplicationStatus.APPROVED);
                 semesterMember.updateAdminRole(request.adminRole());
 
-                // 등급 파생은 현재 학기 기록에서만 하지만, 승인 이벤트는 학기와 무관하게 발행한다
+                // 등급 파생과 달리 승인 이벤트는 학기와 무관하게 발행
                 approvalPublisher.publishIfApproved(semesterMember);
 
-            } else { // SemesterMember가 존재하지 않을 경우
+            } else {
                 SemesterMemberV3 created = semesterMemberV3Repository.save(
                         SemesterMemberV3.createAdminSemesterMember(semester, member, request.adminRole()));
 
@@ -176,7 +161,7 @@ public class AdminMemberService {
                 .findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        // AdminRole.NONE은 내부 로직 전용이므로 API에서 사용할 수 없음
+        // AdminRole.NONE은 내부 로직 전용이라 요청 값으로 사용 불가
         if (request.adminRole() == AdminRole.NONE) {
             throw new GeneralException(ErrorStatus.MEMBER_INFO_INVALID);
         }
@@ -189,17 +174,14 @@ public class AdminMemberService {
             throw new GeneralException(ErrorStatus.ADMIN_NOT_FOUND);
         }
 
-        // adminStartedAt은 현재 이후일 수 없음
         if (request.adminRole() != null && semesterMember.getAdminStartedAt() != null) {
             if (semesterMember.getAdminStartedAt().isAfter(LocalDate.now())) {
                 throw new GeneralException(ErrorStatus.ADMIN_START_DATE_INVALID);
             }
         }
 
-        // SemesterMemberV3 업데이트
         semesterMember.updateAdminRole(request.adminRole());
 
-        // 현재 학기인 경우 MemberV3 등급·직책 파생을 이벤트로 위임
         if (isCurrentSemester(semester)) {
             publishAdminRoleChanged(semesterMember, member);
         }
@@ -220,7 +202,6 @@ public class AdminMemberService {
             throw new GeneralException(ErrorStatus.ADMIN_NOT_FOUND);
         }
 
-        // SemesterMemberV3 업데이트
         semesterMember.updateAdminRole(AdminRole.NONE);
 
         // 현재 학기인 경우 MemberV3 등급·직책 파생을 이벤트로 위임
@@ -234,7 +215,7 @@ public class AdminMemberService {
     public List<InstructorListResponse> getInstructorList(Long semesterId) {
         Semester semester = getSemester(semesterId);
 
-        // 전환 전 스터디는 구 강사로 보여 주고 회원 번호는 비운다.
+        // 전환 전 스터디는 구 강사로 표시하고 회원 번호는 비움
         return studyRepository.findBySemester(semester).stream()
                 .filter(study -> study.getInstructor() != null || study.getLegacyInstructor() != null)
                 .map(study -> {
@@ -270,10 +251,8 @@ public class AdminMemberService {
     }
 
     /**
-     * 운영진 직책 변경 사실을 발행한다 — 연관 {@code Member}의 등급·직책은 핸들러가 파생한다.
-     *
-     * <p>발행 트랜잭션 안에서 호출해야 레지스트리에 영속화된다. 호출부에서 dirty checking으로만 갱신한 {@code SemesterMemberV3}도 핸들러는 커밋
-     * 이후 별도 트랜잭션에서 재조회하므로 최신 값을 읽는다.
+     * 레지스트리에 영속화되도록 발행 트랜잭션 안에서만 호출. 핸들러는 커밋 뒤 별도 트랜잭션에서 재조회하므로
+     * dirty checking 으로만 갱신한 {@code SemesterMemberV3} 도 최신 값으로 반영
      */
     private void publishAdminRoleChanged(SemesterMemberV3 semesterMember, MemberV3 member) {
         eventPublisher.publishEvent(new SemesterMemberAdminRoleChangedEvent(semesterMember.getId(), member.getId()));
