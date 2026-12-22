@@ -101,7 +101,7 @@ public class EventScoreV3RepositoryCustomImpl implements EventScoreV3RepositoryC
         return joinGraph(select, season).where(rankingConditions(division, event));
     }
 
-    /** 여섯 개 빌더가 같은 조인 그래프를 쓰도록 한곳에 모은다. */
+    /** 목록·페이지·카운트 쿼리가 같은 조인 그래프를 쓰도록 통합 */
     private <T> JPAQuery<T> joinGraph(JPAQuery<T> query, Season season) {
         return query.from(eventScoreV3)
                 .join(eventScoreV3.semesterMember, semesterMember)
@@ -125,7 +125,7 @@ public class EventScoreV3RepositoryCustomImpl implements EventScoreV3RepositoryC
         return dtos.stream().map(RatingScoreRankingResponse::from).toList();
     }
 
-    /** 디비전은 <b>시즌 점수</b>의 스냅샷을 본다. 이벤트 점수에는 디비전이 없다. */
+    /** 이벤트 점수에는 디비전이 없어 시즌 점수의 스냅샷으로 판정 */
     private BooleanExpression eqDivision(Division division) {
         return division != null ? seasonScoreV3.division.eq(division) : null;
     }

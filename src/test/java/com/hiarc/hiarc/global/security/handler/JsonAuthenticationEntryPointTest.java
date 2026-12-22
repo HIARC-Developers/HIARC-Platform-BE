@@ -11,7 +11,6 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import tools.jackson.databind.ObjectMapper;
 
-/** {@link JsonAuthenticationEntryPoint}가 필터의 실패 사유에 따라 401 코드를 세분화하는지 검증한다. */
 class JsonAuthenticationEntryPointTest {
 
     private final JsonAuthenticationEntryPoint entryPoint = new JsonAuthenticationEntryPoint(new ObjectMapper());

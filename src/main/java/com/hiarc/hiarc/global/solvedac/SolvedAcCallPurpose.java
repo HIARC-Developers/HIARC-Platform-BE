@@ -1,8 +1,6 @@
 package com.hiarc.hiarc.global.solvedac;
 
-/**
- * solved.ac 호출의 목적. 로컬 리미터가 목적마다 다른 규칙으로 예산을 내준다.
- */
+/** solved.ac 호출의 목적. 로컬 리미터가 목적마다 다른 규칙으로 예산 배정 */
 public enum SolvedAcCallPurpose {
 
     /**
@@ -12,8 +10,8 @@ public enum SolvedAcCallPurpose {
     INTERACTIVE,
 
     /**
-     * 레이팅 큐처럼 사람이 기다리지 않는 호출. 쓰고 난 뒤에도 reserve 이상이 남고 배치 슬롯이 열렸을 때만 통과한다. 슬롯 한 칸보다 오래 기다려야 하면
-     * 바로 실패한다.
+     * 레이팅 큐처럼 사람이 기다리지 않는 호출. 쓰고 난 뒤에도 reserve 이상이 남고 배치 슬롯이 열렸을 때만 통과하며,
+     * 슬롯 한 칸보다 오래 기다려야 하면 바로 실패
      */
     BATCH
 }

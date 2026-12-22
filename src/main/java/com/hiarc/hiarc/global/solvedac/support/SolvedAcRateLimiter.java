@@ -33,7 +33,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class SolvedAcRateLimiter {
 
-    /** 사람이 기다리는 호출을 붙잡아 둘 수 있는 최대 시간. */
     static final Duration INTERACTIVE_MAX_WAIT = Duration.ofSeconds(2);
 
     private static final double NANOS_PER_SECOND = 1_000_000_000d;
@@ -55,7 +54,7 @@ public class SolvedAcRateLimiter {
         this(properties.rateLimit(), System::nanoTime, nanos -> TimeUnit.NANOSECONDS.sleep(nanos));
     }
 
-    /** 시간과 대기를 바꿔 끼울 수 있는 생성자. 테스트가 가짜 시계로 충전·대기를 결정적으로 검증한다. */
+    /** 테스트가 가짜 시계로 충전·대기를 결정적으로 검증하기 위한 생성자 */
     SolvedAcRateLimiter(SolvedAcProperties.RateLimit config, LongSupplier nanoClock, Sleeper sleeper) {
         Objects.requireNonNull(config, "config");
         this.capacity = config.capacity();
@@ -73,9 +72,9 @@ public class SolvedAcRateLimiter {
     }
 
     /**
-     * 예산을 1유닛 받는다. 모자라면 목적별 최대 대기 시간({@code INTERACTIVE} 2초, {@code BATCH} 배치 슬롯 한 칸) 안에서 기다린다.
+     * 예산을 1유닛 차감. 모자라면 목적별 최대 대기 시간({@code INTERACTIVE} 2초, {@code BATCH} 배치 슬롯 한 칸) 안에서 대기
      *
-     * @throws SolvedAcRateLimitedException 최대 대기 시간 안에 받을 수 없을 때. 다시 시도해도 되는 시점을 싣는다
+     * @throws SolvedAcRateLimitedException 최대 대기 시간 안에 받을 수 없을 때. 재시도 가능 시점 포함
      */
     public void acquire(SolvedAcCallPurpose purpose) {
         Objects.requireNonNull(purpose, "purpose");
@@ -98,7 +97,7 @@ public class SolvedAcRateLimiter {
         }
     }
 
-    /** 기다리지 않고 지금 받을 수 있으면 1유닛을 받고 {@code true}. */
+    /** 대기 없이 지금 받을 수 있을 때만 1유닛 차감 */
     public synchronized boolean tryAcquire(SolvedAcCallPurpose purpose) {
         Objects.requireNonNull(purpose, "purpose");
         long now = nanoClock.getAsLong();
@@ -110,7 +109,7 @@ public class SolvedAcRateLimiter {
         return true;
     }
 
-    /** 지금 받을 수 있는지만 본다. 예산을 쓰지 않는다 — 레이팅 워커가 큐에서 회원을 꺼낼지 정할 때 쓴다. */
+    /** 예산을 쓰지 않고 지금 받을 수 있는지만 확인. 레이팅 워커가 큐에서 회원을 꺼낼지 정할 때 사용 */
     public synchronized boolean canAcquire(SolvedAcCallPurpose purpose) {
         Objects.requireNonNull(purpose, "purpose");
         long now = nanoClock.getAsLong();
@@ -118,13 +117,13 @@ public class SolvedAcRateLimiter {
         return waitNanos(purpose, now) == 0;
     }
 
-    /** 현재 로컬 잔량(내림). 지표 로그용. */
+    /** 현재 로컬 잔량(소수점 버림). 지표 로그용 */
     public synchronized long availableTokens() {
         refill(nanoClock.getAsLong());
         return (long) Math.floor(tokens);
     }
 
-    /** 서버가 알려 준 잔량이 로컬보다 작으면 그 값으로 내린다. 올리지는 않는다 — 진행 중인 요청이 서버에 아직 반영되지 않았을 수 있다. */
+    /** 서버 잔량이 로컬보다 작을 때만 반영. 진행 중인 요청이 서버에 아직 반영되지 않았을 수 있어 로컬 잔량을 올리지는 않음 */
     public synchronized void correctRemaining(long remaining) {
         refill(nanoClock.getAsLong());
         if (remaining < tokens) {
@@ -133,8 +132,8 @@ public class SolvedAcRateLimiter {
     }
 
     /**
-     * {@code 429} 를 받았다. {@code retryAfter} 동안 모든 목적의 호출을 막고 잔량을 0 으로 둔다. 이미 더 길게 멈춰 있으면 그대로 둔다. 응답을 받은 뒤
-     * 인터셉터에서 불리므로 예외를 던지지 않도록 {@link SolvedAcRetryAfter#MAX} 로 자른다.
+     * {@code 429} 면 모든 목적의 호출을 막고 잔량을 0 으로 설정. 이미 더 길게 멈춰 있으면 유지.
+     * 응답을 받은 뒤 인터셉터에서 불리므로 예외를 던지지 않도록 {@link SolvedAcRetryAfter#MAX} 로 제한
      */
     public synchronized void pause(Duration retryAfter) {
         Objects.requireNonNull(retryAfter, "retryAfter");
@@ -158,15 +157,15 @@ public class SolvedAcRateLimiter {
         }
     }
 
-    /** 이 목적으로 1유닛을 받기까지 기다려야 하는 시간. 0 이면 지금 받을 수 있다. */
+    /** 1유닛을 받기까지 기다려야 하는 시간. 0 이면 바로 사용 가능 */
     private long waitNanos(SolvedAcCallPurpose purpose, long now) {
         long pauseWait = Math.max(0, pausedUntilNanos - now);
-        // 배치는 쓰고 난 뒤에도 reserve 가 남아야 한다.
+        // 배치는 쓰고 난 뒤에도 reserve 유지 필요
         double needed = purpose == SolvedAcCallPurpose.BATCH ? reserve + 1 : 1;
         long tokenWait =
                 tokens >= needed ? 0 : (long) Math.ceil((needed - tokens) * NANOS_PER_SECOND / refillPerSecond);
         long slotWait = purpose == SolvedAcCallPurpose.BATCH ? Math.max(0, nextBatchSlotNanos - now) : 0;
-        // 멈춘 동안에도 버킷은 채워지므로 세 대기는 더하지 않고 가장 긴 것을 따른다.
+        // 멈춘 동안에도 버킷은 채워지므로 세 대기를 더하지 않고 가장 긴 것을 사용
         return Math.max(pauseWait, Math.max(tokenWait, slotWait));
     }
 
@@ -193,7 +192,7 @@ public class SolvedAcRateLimiter {
         }
     }
 
-    /** 대기 방법. 운영은 {@link TimeUnit#sleep}, 테스트는 가짜 시계를 앞으로 돌린다. */
+    /** 운영은 {@link TimeUnit#sleep}, 테스트는 가짜 시계 전진으로 대체 */
     @FunctionalInterface
     interface Sleeper {
         void sleep(long nanos) throws InterruptedException;

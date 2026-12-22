@@ -32,12 +32,7 @@ import org.springframework.web.bind.MissingRequestCookieException;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-/**
- * {@link GlobalExceptionHandler} 단위 테스트.
- *
- * <p>요청 컨텍스트(RequestContextHolder) 없이 핸들러 메서드를 직접 호출한다 — 요청 정보는 "[알 수 없는 요청]"으로 로깅되고 응답 본문에는 영향이
- * 없다.
- */
+/** 요청 컨텍스트 없이 핸들러를 직접 호출. 요청 정보가 "[알 수 없는 요청]"으로 로깅될 뿐 응답 본문에는 영향 없음 */
 class GlobalExceptionHandlerTest {
 
     private final GlobalExceptionHandler handler = new GlobalExceptionHandler();

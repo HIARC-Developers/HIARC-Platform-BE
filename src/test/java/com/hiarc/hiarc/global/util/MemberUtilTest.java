@@ -29,11 +29,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-/**
- * {@link MemberUtil} 단위 테스트.
- *
- * <p>인증 컨텍스트(SecurityContextHolder)는 테스트마다 직접 구성/정리하고, 리포지토리는 Mockito 로 목킹한다.
- */
 @ExtendWith(MockitoExtension.class)
 class MemberUtilTest {
 

@@ -19,7 +19,7 @@ public record MemberProfileResponse(
         StreakInfoDto streak,
         List<MemberAwardDto> award) {
 
-    /** 디비전·티어는 레이팅이 아직 없는 회원(첫 갱신 전)이면 {@code null} 이다. */
+    /** 디비전·티어는 레이팅이 아직 없는 회원(첫 갱신 전)이면 {@code null} */
     public static MemberProfileResponse of(
             MemberV3 member,
             Division division,

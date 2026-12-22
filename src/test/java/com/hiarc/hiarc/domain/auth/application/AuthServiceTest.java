@@ -80,7 +80,7 @@ class AuthServiceTest {
     @Mock
     private SemesterMemberApprovalPublisher approvalPublisher;
 
-    /** 순수 정책이므로 목킹하지 않고 실제 규칙을 주입한다 — 등급 파생이 정책과 일치하는지 함께 검증하기 위함. */
+    /** 순수 정책이라 목 대신 실제 규칙 주입. 등급 파생이 정책과 일치하는지 함께 검증 */
     @Spy
     private MemberRolePolicy memberRolePolicy = new MemberRolePolicy();
 
@@ -189,7 +189,7 @@ class AuthServiceTest {
 
             assertThat(currentMember.getMemberRole()).isEqualTo(MemberRole.REGULAR);
             assertThat(currentMember.getIsSignupCompleted()).isTrue();
-            // 군휴학 자동 승인도 승인 이벤트를 발행한다
+            // 군휴학 자동 승인도 승인 이벤트 발행
             ArgumentCaptor<SemesterMemberV3> captor = ArgumentCaptor.forClass(SemesterMemberV3.class);
             verify(approvalPublisher).publishIfApproved(captor.capture());
             assertThat(captor.getValue().getApplicationStatus()).isEqualTo(ApplicationStatus.APPROVED);
@@ -210,7 +210,7 @@ class AuthServiceTest {
             authService.signup(signupRequest());
 
             assertThat(currentMember.getMemberRole()).isEqualTo(MemberRole.GUEST);
-            // PENDING_APPROVAL 이라 발행 판정 컴포넌트가 걸러낸다
+            // PENDING_APPROVAL 은 발행 판정 컴포넌트가 걸러냄
             ArgumentCaptor<SemesterMemberV3> captor = ArgumentCaptor.forClass(SemesterMemberV3.class);
             verify(approvalPublisher).publishIfApproved(captor.capture());
             assertThat(captor.getValue().getApplicationStatus()).isEqualTo(ApplicationStatus.PENDING_APPROVAL);
@@ -239,7 +239,7 @@ class AuthServiceTest {
             Semester previous = SemesterFixture.recruitingNow(1L);
             Semester current = SemesterFixture.recruitingNow(2L);
             MemberV3 returning = MemberFixture.guest(1L);
-            // 이전 학기 신청 이력은 남아 있지만, 중복 검사는 '현재 모집 학기' 로만 스코프된다.
+            // 이전 학기 신청 이력은 남지만 중복 검사는 현재 모집 학기로만 한정
             SemesterMemberV3 previousApplication = SemesterMemberV3.createApprovedSemesterMember(previous, returning);
             assertThat(previousApplication).isNotNull();
 
@@ -252,7 +252,7 @@ class AuthServiceTest {
 
             authService.signup(signupRequest());
 
-            // 기존 MemberV3 행을 그대로 재사용하고, 새 학기 SemesterMemberV3 만 추가한다.
+            // 기존 MemberV3 행은 재사용하고 새 학기 SemesterMemberV3 만 추가
             verify(semesterMemberV3Repository).save(org.mockito.ArgumentMatchers.any(SemesterMemberV3.class));
             assertThat(returning.getIsSignupCompleted()).isTrue();
         }

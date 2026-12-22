@@ -7,11 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link DateRange} 도메인 VO 단위 테스트.
- *
- * <p>시간 로직에 Clock 주입이 없어 내부에서 {@code LocalDate.now()} 를 직접 호출하므로, 모든 경계는 오늘 기준 상대 날짜로 구성한다.
- */
+/** Clock 주입 없이 내부에서 {@code LocalDate.now()} 를 호출하므로 모든 경계를 오늘 기준 상대 날짜로 구성 */
 class DateRangeTest {
 
     private static final LocalDate TODAY = LocalDate.now();

@@ -12,7 +12,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface AnnouncementRepository extends JpaRepository<Announcement, Long>, AnnouncementRepositoryCustom {
 
-    // scheduleStartAt 있으면 무조건 그거 기준으로 정렬.
+    // scheduleStartAt 이 있으면 항상 그 값을 기준으로 정렬
     @Query("""
             SELECT a FROM Announcement a
             LEFT JOIN a.study s

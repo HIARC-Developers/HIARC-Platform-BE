@@ -36,12 +36,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
 
-/**
- * {@link CommonStudyService} 조회·신청 가드절 단위 테스트.
- *
- * <p>리포지토리·유틸·외부 서비스를 전부 목킹하고, ErrorStatus 가드 경로 위주로 검증한다. strict stubbing 을 위해 각 테스트는 해당 경로에서만
- * 필요한 스터빙을 둔다.
- */
 @ExtendWith(MockitoExtension.class)
 class CommonStudyServiceTest {
 

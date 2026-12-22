@@ -11,12 +11,7 @@ import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 
-/**
- * {@link CustomOAuth2AuthorizationRequestResolver} 단위 테스트.
- *
- * <p>solved.ac 로그인은 PKCE(S256)를 붙여 보내고, 인가 서버는 redirect_uri 를 문자 단위로 완전 일치 비교한다. 두 계약을 여기서 고정한다. 실제
- * 인가 서버는 호출하지 않는다 — 운영 설정과 같은 모양의 등록 정보만 인메모리로 만든다.
- */
+/** 인가 서버가 redirect_uri 를 문자 단위로 완전 일치 비교하므로, PKCE(S256) 부착과 함께 redirect_uri 불변을 검증 */
 class CustomOAuth2AuthorizationRequestResolverTest {
 
     private static final String REDIRECT_URI = "https://api.hiarc.test/login/oauth2/code/solvedac";

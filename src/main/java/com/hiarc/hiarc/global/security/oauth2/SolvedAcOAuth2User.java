@@ -8,9 +8,8 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 
 /**
- * solved.ac 로그인 principal. 로그인 성공 핸들러가 {@link MemberPrincipal} 로 회원을 꺼내 JWT 를 발급하는 데만 쓴다.
- *
- * <p>권한은 비워 둔다. 요청 인가는 이 principal 이 아니라 우리 JWT 의 {@code memberRole} 클레임으로 한다.
+ * 로그인 성공 핸들러가 {@link MemberPrincipal} 로 회원을 꺼내 JWT 를 발급하는 데만 쓰는 principal.
+ * 요청 인가는 우리 JWT 의 {@code memberRole} 클레임으로 하므로 권한은 비워 둠
  */
 public class SolvedAcOAuth2User implements OAuth2User, MemberPrincipal {
 
@@ -25,13 +24,13 @@ public class SolvedAcOAuth2User implements OAuth2User, MemberPrincipal {
         return member;
     }
 
-    /** 이름은 바뀌지 않는 solved.ac 계정 번호다. 핸들은 바뀔 수 있어 식별자로 쓰지 않는다. */
+    /** 바뀌지 않는 solved.ac 계정 번호 사용. 핸들은 바뀔 수 있어 식별자로 쓰지 않음 */
     @Override
     public String getName() {
         return String.valueOf(member.getSolvedAcUserId());
     }
 
-    /** 핸들은 다른 계정이 가져가면 비어 있을 수 있어({@code releaseHandle}) 그때는 넣지 않는다. {@code Map.of} 는 null 을 받지 않는다. */
+    /** 핸들은 다른 계정이 가져가면 null 이 될 수 있고({@code releaseHandle}) {@code Map.of} 는 null 을 받지 않으므로 그때는 제외 */
     @Override
     public Map<String, Object> getAttributes() {
         String handle = member.getHandle();

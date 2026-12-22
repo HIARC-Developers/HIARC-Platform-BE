@@ -47,7 +47,7 @@ public class ScheduleService {
             scheduleMap.put(date, new DayScheduleResponse(date, new ArrayList<>()));
         }
 
-        // Schedule Form & Not Schedule Form 한번에 조회
+        // 일정이 있는 공지와 없는 공지를 한 번에 조회
         List<Announcement> announcements =
                 announcementRepository.findPublicScheduleByDateTimeBetween(startDateTime, endDateTime);
         for (Announcement announcement : announcements) {

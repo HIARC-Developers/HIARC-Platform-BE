@@ -33,9 +33,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/**
- * {@link AdminRecruitmentService} 가드절 단위 테스트.
- */
 @ExtendWith(MockitoExtension.class)
 class AdminRecruitmentServiceTest {
 
@@ -167,11 +164,8 @@ class AdminRecruitmentServiceTest {
     }
 
     /**
-     * 승인 이벤트 발행.
-     *
-     * <p>{@code updateRecruitingMember} 는 "모집중 학기인가 × 과거·미래·현재인가" 로 상태를 바꾸는 분기가 5개다. 그중 셋은 등급 파생을
-     * 오염시키지 않으려고 일부러 {@code updateApplicationStatusOnly}(기존 이벤트 미발행) 를 탄다. 승인 이벤트는 학기 가드 없이 발행하는
-     * 것이 결정이므로(SemesterMemberApprovalPublisher 클래스 주석) <b>그 셋에서도</b> 나가야 한다.
+     * 상태 변경 분기 5개 중 셋은 등급 파생 오염을 막으려고 등급 이벤트를 발행하지 않는 {@code updateApplicationStatusOnly} 사용.
+     * 승인 이벤트는 학기 가드가 없으므로 그 셋에서도 발행 필요(SemesterMemberApprovalPublisher 클래스 주석)
      */
     @Nested
     @DisplayName("updateRecruitingMember() — 승인 이벤트 발행")
@@ -180,7 +174,7 @@ class AdminRecruitmentServiceTest {
         private final RecruitingMemberUpdateRequest approve =
                 new RecruitingMemberUpdateRequest(ApplicationStatus.APPROVED);
 
-        /** 오늘이 속한 학기. 러너의 날짜에 기대지 않도록 항상 현재 시각에서 계산한다. */
+        /** 오늘이 속한 학기. 러너의 날짜에 기대지 않도록 항상 현재 시각에서 계산 */
         private Semester currentSemester() {
             LocalDate today = LocalDate.now();
             if (today.getMonthValue() >= 3 && today.getMonthValue() <= 8) {
@@ -203,7 +197,7 @@ class AdminRecruitmentServiceTest {
             return Semester.createSemester(year, type);
         }
 
-        /** 요청 학기의 신청자를 PENDING 으로 세팅하고 {@code currentRecruiting} 을 모집중 학기로 물린다. */
+        /** 요청 학기의 신청자는 PENDING, 모집중 학기는 {@code currentRecruiting} 으로 설정 */
         private void givenApplicant(Semester target, Semester currentRecruiting) {
             MemberV3 member = MemberFixture.regular(MEMBER_ID);
             SemesterMemberV3 applicant = SemesterMemberV3.createPendingSemesterMember(target, member);

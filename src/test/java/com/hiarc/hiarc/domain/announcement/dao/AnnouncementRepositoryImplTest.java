@@ -31,11 +31,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
-/**
- * {@link AnnouncementRepositoryImpl} QueryDSL 통합 테스트.
- *
- * <p>스터디 공지(회차 없음) 조회의 studyId·isPublic 필터를 H2 로 검증한다. 관리자 목록은 전환 전 작성자(구 감사 컬럼만 있는 행)도 빠뜨리지 않는지 본다.
- */
 @DataJpaTest
 @Import({QueryDslConfig.class, TestAuditingConfig.class})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -140,7 +135,7 @@ class AnnouncementRepositoryImplTest {
     void adminSearchIncludesLegacyAuthor() {
         MemberV3 author = em.persistAndFlush(MemberFixture.regularNamed("새운영진"));
         Announcement current = persistGeneralAnnouncement("새공지");
-        // 테스트 감사자는 비어 있으므로 새 작성자도 SQL 로 넣는다.
+        // 테스트 감사자는 비어 있으므로 새 작성자도 SQL 로 입력
         em.flush();
         em.getEntityManager()
                 .createNativeQuery("UPDATE announcement SET created_member_v3_id = :author WHERE announcement_id = :id")

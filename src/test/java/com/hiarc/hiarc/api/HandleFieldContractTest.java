@@ -121,7 +121,7 @@ class HandleFieldContractTest extends IntegrationTestSupport {
         return member;
     }
 
-    /** 핸들을 다른 계정에 넘겨 핸들이 비어 있는 회원. */
+    /** 핸들을 다른 계정에 넘겨 핸들이 비어 있는 회원 */
     private void seedReleasedMember(long solvedAcUserId) {
         MemberV3 member = MemberV3.createGuestOf(new SolvedAcMemberInfo(solvedAcUserId, "released" + solvedAcUserId));
         member.releaseHandle(OffsetDateTime.now());
@@ -379,7 +379,7 @@ class HandleFieldContractTest extends IntegrationTestSupport {
             assertThat(keys).noneMatch(key -> key.toLowerCase(Locale.ROOT).contains("linearsolve"));
         }
 
-        /** 정규 생성자에 문자열은 임의 값, 원시형은 기본값, 목록은 빈 목록, 나머지는 null 을 넣어 만든다. 키 이름만 보므로 값은 상관없다. */
+        /** 타입별 임의 값으로 채운 레코드 생성. 키 이름만 보므로 값은 무관 */
         private Record withPlaceholders(Class<? extends Record> type) throws ReflectiveOperationException {
             Class<?>[] types = Arrays.stream(type.getRecordComponents())
                     .map(RecordComponent::getType)

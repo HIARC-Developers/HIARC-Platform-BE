@@ -17,10 +17,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * 학기별 가입 신청·승인 상태와 그 학기 시점의 회원 정보 스냅샷(#196). 테이블은 {@code semester_member_v3}(V17)이다.
- *
- * <p>전환 전 학기 명단은 구 {@code semester_member} 테이블에 남아 있고 엔티티로 매핑하지 않는다. 한 회원은 한 학기에 한 행만 가진다({@code
- * ux_semester_member_v3_semester_member}).
+ * 학기별 가입 신청·승인 상태와 그 학기 시점의 회원 정보 스냅샷. 한 회원은 한 학기에 한 행만 보유(V17 유니크 인덱스).
+ * 전환 전 학기 명단은 엔티티로 매핑하지 않은 구 {@code semester_member} 테이블에 보존
  */
 @Getter
 @Entity
@@ -33,7 +31,7 @@ public class SemesterMemberV3 extends BaseEntity {
     @Column(name = "semester_member_v3_id")
     private Long id;
 
-    /** 학기 시점의 solved.ac 핸들 스냅샷. */
+    /** 학기 시점의 solved.ac 핸들 스냅샷 */
     @Column(length = 64)
     private String handle;
 
@@ -147,8 +145,8 @@ public class SemesterMemberV3 extends BaseEntity {
     }
 
     /**
-     * 가입 신청 상태를 변경하고 이벤트를 발행한다. 회원 등급 반영은 이벤트 핸들러가 전담한다(최종 일관성 — D2). 이벤트는 호출부의 명시적
-     * {@code repository.save()} 시점에 발행된다 — dirty checking만으로는 발행되지 않음.
+     * 회원 등급 반영은 이벤트 핸들러가 전담(최종 일관성).
+     * dirty checking 만으로는 이벤트가 발행되지 않으므로 호출부에서 명시적 {@code repository.save()} 필요
      */
     public void updateApplicationStatus(ApplicationStatus applicationStatus) {
         updateApplicationStatusOnly(applicationStatus);
@@ -171,8 +169,8 @@ public class SemesterMemberV3 extends BaseEntity {
     }
 
     /**
-     * 승인 알림 표시 여부. 현재 학기 행은 플래그만 보고, 그 외(모집 중·미래 학기) 행은 모집 마감 +3일 이내에만 노출한다 — 학기 무관 조회로
-     * 넓어진 범위에서 과거 학기의 읽지 않은 플래그가 되살아나지 않게 하는 안전장치를 겸한다.
+     * 현재 학기 행은 플래그만 확인하고, 그 외(모집 중·미래 학기) 행은 모집 마감 +3일 이내에만 노출.
+     * 학기와 무관하게 조회하므로, 과거 학기의 읽지 않은 플래그가 되살아나지 않게 하는 안전장치
      */
     public boolean isApprovedNotificationVisible(Long currentSemesterId) {
         if (!Boolean.TRUE.equals(this.hasApprovedNotification)) {
@@ -188,10 +186,10 @@ public class SemesterMemberV3 extends BaseEntity {
         if (isApprovedNotificationExpired()) {
             this.hasApprovedNotification = false;
         }
-        // 모집 마감일 + 3일 이전일 경우, 알림 읽어도 삭제되지 않음.
+        // 모집 마감 +3일까지는 알림을 읽어도 삭제하지 않음
     }
 
-    /** 모집 정보가 없거나 모집 마감 +3일이 지났으면 승인 알림은 만료로 본다. */
+    /** 모집 정보가 없거나 모집 마감 +3일이 지난 승인 알림은 만료로 처리 */
     private boolean isApprovedNotificationExpired() {
         SemesterRecruitment recruitment = this.semester.getRecruitment();
         if (recruitment == null

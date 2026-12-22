@@ -50,8 +50,7 @@ public class GlobalExceptionHandler {
         String requestInfo = getRequestInfo();
         BaseErrorCode errorCode = e.getCode();
 
-        // 같은 예외 타입이라도 502(외부 연동 실패)와 404(없는 리소스)는 성격이 다르다.
-        // 4xx 를 WARN 으로 두면 향후 에러 알람의 신호가 정상 클라이언트 이벤트로 미리 오염된다.
+        // 5xx(외부 연동 실패 등)만 ERROR. 4xx 를 WARN 으로 두면 앞으로 만들 에러 알람의 신호가 정상 클라이언트 이벤트로 오염
         if (errorCode.getReasonHttpStatus().httpStatus().is5xxServerError()) {
             log.error(
                     "GeneralException 발생: {} - code={}, message={}",
@@ -72,10 +71,7 @@ public class GlobalExceptionHandler {
                 errorResponse, errorCode.getReasonHttpStatus().httpStatus());
     }
 
-    /**
-     * solved.ac 요청 한도에 걸렸다. 기다리면 풀리는 일시 상태라 사람이 개입할 일이 아니므로 다른 5xx 와 달리 WARN 으로 남기고, 언제 다시 시도하면 되는지
-     * {@code Retry-After}(초, 올림)로 알려 준다.
-     */
+    /** 기다리면 풀리는 일시 상태라 다른 5xx 와 달리 WARN 으로 기록하고, 재시도 시점을 {@code Retry-After}(초, 올림)로 안내 */
     @ExceptionHandler(SolvedAcRateLimitedException.class)
     public ResponseEntity<ApiResponse<Void>> handleSolvedAcRateLimitedException(SolvedAcRateLimitedException e) {
         String requestInfo = getRequestInfo();
@@ -155,8 +151,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleAccessDeniedException(AccessDeniedException e) {
         String requestInfo = getRequestInfo();
 
-        // 메서드 시큐리티(@PreAuthorize) 예외는 ExceptionTranslationFilter의 익명→401 분기를 우회해 여기로 온다.
-        // 익명 사용자의 거부는 인가 실패가 아니라 인증 실패이므로 401로 응답한다 (미인증은 정상 클라이언트 이벤트라 info).
+        // 메서드 시큐리티(@PreAuthorize) 예외는 ExceptionTranslationFilter의 익명→401 분기를 우회해 여기로 전달.
+        // 익명 사용자의 거부는 인가 실패가 아니라 인증 실패이므로 401로 응답(미인증은 정상 클라이언트 이벤트라 info)
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || authentication instanceof AnonymousAuthenticationToken) {
             BaseErrorCode errorCode = JwtAuthenticationFailure.resolveCurrent();
@@ -177,9 +173,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ApiResponse<Void>> handleRuntimeException(RuntimeException e) {
         String requestInfo = getRequestInfo();
-        // RuntimeException이 발생하면 INTERNAL_SERVER_ERROR로 처리.
-        // 스택트레이스는 throwable 을 마지막 인자로 넘기면 logback 이 알아서 붙인다 —
-        // e.getStackTrace() 를 포맷 인자로 넘기면 배열의 toString() 이 메시지에 박히고 트레이스가 두 번 찍힌다.
+        // 스택트레이스는 마지막 인자로 넘긴 throwable 을 logback 이 출력.
+        // e.getStackTrace() 를 포맷 인자로 넘기면 배열의 toString() 이 메시지에 박히고 트레이스가 두 번 기록
         log.error("RuntimeException 발생: {} - message={}", requestInfo, e.getMessage(), e);
         BaseErrorCode errorCode = ErrorStatus.INTERNAL_SERVER_ERROR;
         ApiResponse<Void> errorResponse = ApiResponse.of(errorCode, null);

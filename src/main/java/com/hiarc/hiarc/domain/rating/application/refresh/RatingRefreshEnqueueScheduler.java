@@ -16,12 +16,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 주기마다 현재 학기 승인 학회원을 레이팅 갱신 큐에 넣는다.
- *
- * <p>넣기 전에 직전 주기 지표를 한 줄로 남긴다. 큐에 남은 인원이 있으면 한 주기가 주기 안에 끝나지 않은 것이라 WARN 이다. 이미 기다리는 회원은 다시
- * 넣지 않으므로 남은 회원이 두 번 처리되지는 않는다.
- *
- * <p>핸들을 다시 확인해야 하는 회원은 넣지 않는다. 판정은 {@link MemberV3#needsHandleRecheck()} 한 곳에 있다.
+ * 큐에 남은 인원이 있으면 직전 주기가 제시간에 끝나지 않은 것이라 지표를 WARN 으로 기록(이미 기다리는 회원은 중복 추가 없음).
+ * 핸들을 다시 확인해야 하는 회원은 제외하며, 판정은 {@link MemberV3#needsHandleRecheck()} 로 일원화
  */
 @Slf4j
 @Component

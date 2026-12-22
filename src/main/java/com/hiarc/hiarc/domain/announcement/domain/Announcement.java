@@ -55,7 +55,7 @@ public class Announcement extends BaseEntity {
     @JoinColumn(name = "lecture_id")
     private Lecture lecture;
 
-    /** 전환 전 작성자(구 회원, 구 감사 컬럼 {@code created_member_id}). 표시에만 쓰고 이 엔티티로는 쓰지 않는다. */
+    /** 전환 전 작성자(구 회원, 구 감사 컬럼 {@code created_member_id}). 표시 전용이며 이 엔티티로는 쓰지 않음 */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_member_id", insertable = false, updatable = false)
     private LegacyMember legacyCreatedBy;
@@ -86,10 +86,7 @@ public class Announcement extends BaseEntity {
         this.lecture = lecture;
     }
 
-    /**
-     * 일반 공지
-     * ADMIN 전용
-     */
+    /** 일반 공지. ADMIN 전용 */
     public static Announcement createCommonAnnouncement(
             String title,
             String place,
@@ -118,10 +115,7 @@ public class Announcement extends BaseEntity {
                 .build();
     }
 
-    /**
-     * 회차 없는 스터디 공지
-     * INSTRUCTOR, ADMIN 전용
-     */
+    /** 회차 없는 스터디 공지. INSTRUCTOR, ADMIN 전용 */
     public static Announcement createStudyAnnouncement(
             String title,
             String place,
@@ -144,10 +138,7 @@ public class Announcement extends BaseEntity {
                 .build();
     }
 
-    /**
-     * 회차 있는 스터디 공지
-     * INSTRUCTOR, ADMIN 전용
-     */
+    /** 회차 있는 스터디 공지. INSTRUCTOR, ADMIN 전용 */
     public static Announcement createLectureAnnouncement(
             String title,
             String place,
@@ -172,7 +163,7 @@ public class Announcement extends BaseEntity {
                 .build();
     }
 
-    /** 화면에 보여 줄 작성자. 새 회원이 없으면 전환 전 작성자를 쓰고, 그때 회원 번호는 비운다. */
+    /** 새 회원이 없으면 전환 전 작성자로 표시하고, 그때 회원 번호는 비움 */
     public MemberDisplay displayAuthor() {
         return MemberDisplay.of(getCreatedBy(), legacyCreatedBy);
     }

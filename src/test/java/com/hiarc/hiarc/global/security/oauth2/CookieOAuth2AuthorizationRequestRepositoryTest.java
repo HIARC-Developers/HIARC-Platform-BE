@@ -13,12 +13,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 
-/**
- * {@link CookieOAuth2AuthorizationRequestRepository} 단위 테스트.
- *
- * <p>STATELESS 세션에서 PKCE code_verifier 가 인가 왕복 동안 살아남아야 하므로 저장→복원 왕복이 핵심이다. target_url 쿠키가 인가 요청 제거
- * 시점에 함께 지워지지 않는 것도 함께 고정한다(성공 핸들러가 아직 읽어야 한다).
- */
+/** STATELESS 세션이라 PKCE code_verifier 가 쿠키로 인가 왕복을 견뎌야 하므로 저장·복원 왕복이 핵심 */
 class CookieOAuth2AuthorizationRequestRepositoryTest {
 
     private final CookieOAuth2AuthorizationRequestRepository repository =
@@ -36,7 +31,7 @@ class CookieOAuth2AuthorizationRequestRepositoryTest {
                 .build();
     }
 
-    /** Set-Cookie 헤더로 나간 쿠키를 다음 요청에 실어 준다(브라우저 왕복 시뮬레이션). */
+    /** 브라우저 왕복 시뮬레이션. Set-Cookie 로 나간 쿠키를 다음 요청에 실음 */
     private MockHttpServletRequest requestWithCookiesFrom(MockHttpServletResponse response) {
         MockHttpServletRequest request = new MockHttpServletRequest();
         List<String> setCookies = response.getHeaders(HttpHeaders.SET_COOKIE);
@@ -60,7 +55,7 @@ class CookieOAuth2AuthorizationRequestRepositoryTest {
     private String setCookieHeaderFor(MockHttpServletResponse response, String name) {
         return response.getHeaders(HttpHeaders.SET_COOKIE).stream()
                 .filter(header -> header.startsWith(name + "="))
-                .reduce((first, second) -> second) // 같은 이름이 여러 번 나가면 마지막 것이 유효하다
+                .reduce((first, second) -> second) // 같은 이름이 여러 번 나가면 마지막 것이 유효
                 .orElse(null);
     }
 
@@ -105,7 +100,7 @@ class CookieOAuth2AuthorizationRequestRepositoryTest {
         repository.saveAuthorizationRequest(authorizationRequest(), request, response);
 
         assertThat(repository.loadTargetUrl(requestWithCookiesFrom(response))).contains("https://hiarc-official.com");
-        // redirect_uri 는 저장 과정에서 손대지 않는다 (완전 일치 요구)
+        // redirect_uri 는 완전 일치가 필요하므로 저장 과정에서 변경 금지
         assertThat(repository
                         .loadAuthorizationRequest(requestWithCookiesFrom(response))
                         .getRedirectUri())
@@ -138,7 +133,7 @@ class CookieOAuth2AuthorizationRequestRepositoryTest {
         assertThat(removed.getState()).isEqualTo("state-123");
         assertThat(setCookieHeaderFor(callbackResponse, AUTHORIZATION_REQUEST_COOKIE_NAME))
                 .contains("Max-Age=0");
-        // 성공 핸들러가 아직 읽어야 하므로 target_url 은 살아 있어야 한다
+        // 성공 핸들러가 아직 읽어야 하므로 target_url 쿠키는 유지
         assertThat(setCookieHeaderFor(callbackResponse, TARGET_URL_COOKIE_NAME)).isNull();
     }
 
@@ -168,7 +163,7 @@ class CookieOAuth2AuthorizationRequestRepositoryTest {
     @DisplayName("','·';' 가 섞인 복귀 주소도 예외 없이 저장된다 — 인코딩하지 않으면 여기서 인가 시작이 죽는다")
     void targetUrlWithCookieUnsafeCharsIsStored() {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        // ',' 와 ';' 는 RFC 3986 sub-delims 라 URL 에 인코딩 없이 들어올 수 있지만 cookie-octet 위반이다.
+        // ',' 와 ';' 는 URL 에 인코딩 없이 들어올 수 있지만(RFC 3986 sub-delims) cookie-octet 위반
         String targetUrl = "https://hiarc-official.com/study;id=12?tags=algo,ps";
         request.setParameter("target_url", targetUrl);
         MockHttpServletResponse response = new MockHttpServletResponse();

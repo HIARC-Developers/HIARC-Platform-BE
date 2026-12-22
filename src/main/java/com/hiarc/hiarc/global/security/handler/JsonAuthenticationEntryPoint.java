@@ -15,7 +15,7 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
-/** 미인증 요청(401)을 GlobalExceptionHandler와 동일한 ApiResponse 형식으로 응답한다. */
+/** 미인증 요청(401)을 GlobalExceptionHandler와 동일한 ApiResponse 형식으로 응답 */
 @Slf4j
 @Component
 @RequiredArgsConstructor

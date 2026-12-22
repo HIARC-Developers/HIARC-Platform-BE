@@ -22,11 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/**
- * 관리자 공지 상세 응답의 계약을 지킨다.
- *
- * <p>프론트가 읽는 필드의 이름과 값이 그대로여야 화면이 깨지지 않으므로 하나씩 단언한다.
- */
+/** 필드 이름과 값이 바뀌면 프론트 화면이 깨지므로 하나씩 단언 */
 class AdminAnnouncementControllerTest extends IntegrationTestSupport {
 
     @Autowired

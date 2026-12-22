@@ -15,20 +15,8 @@ import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.stereotype.Component;
 
 /**
- * 응답 헤더로 로컬 리미터를 서버 상태에 맞춘다.
- *
- * <ul>
- *   <li>{@code X-RateLimit-Remaining} 이 로컬 잔량보다 작으면 내린다
- *   <li>{@code 429} 면 {@code Retry-After} 동안 리미터를 멈춘다. 예외 변환은 {@link SolvedAcErrorHandler} 가 따로 한다
- *   <li>{@code X-RateLimit-Limit} 이 처음 보이거나 바뀌면 한 번 기록한다. 설정한 {@code capacity} 와 다르면 WARN 이다 — 클라이언트 배수를
- *       실측하는 단서이고, 다르면 설정을 실측값에 맞춰야 한다
- * </ul>
- *
- * <p><b>{@code Authorization} 이 붙은 요청은 아무것도 하지 않고 넘긴다.</b> solved.ac 가 그 요청을 사용자별 예산과 사용자 토큰용 공용
- * 예산(앱 예산의 200배)에서 차감하므로, 그 응답의 잔량으로 앱 예산을 고치면 값이 틀어진다. 같은 이유로 그 요청의 {@code 429} 도 앱 예산을 멈추지
- * 않는다.
- *
- * <p>헤더가 없거나 숫자가 아니면 조용히 넘어간다. 헤더 때문에 정상 호출을 실패시킬 이유는 없다.
+ * 응답 헤더로 로컬 리미터를 서버 상태에 맞춤. 헤더가 없거나 숫자가 아니면 정상 호출을 살리기 위해 무시.
+ * {@code Authorization} 요청은 앱 예산이 아닌 사용자 토큰용 예산에서 차감되므로 보정·정지 모두 제외
  */
 @Slf4j
 @Component
@@ -62,7 +50,7 @@ public class SolvedAcRateLimitInterceptor implements ClientHttpRequestIntercepto
         Long remaining = parseLong(headers.getFirst(REMAINING_HEADER));
         if (remaining != null) {
             rateLimiter.correctRemaining(remaining);
-            // 로컬 잔량 조회도 잠금을 잡으므로 DEBUG 가 꺼져 있으면 부르지 않는다.
+            // 로컬 잔량 조회도 잠금을 잡으므로 DEBUG 일 때만 호출
             if (log.isDebugEnabled()) {
                 log.debug(
                         "solved.ac 잔량: remaining={} local={} [{}] {}",

@@ -20,11 +20,6 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
-/**
- * {@link JavaMailSenderAdapter} 단위 테스트.
- *
- * <p>SMTP 에 실제로 붙지 않는다 — {@link JavaMailSender} 를 목킹해 메시지 조립과 실패 변환만 본다.
- */
 @ExtendWith(MockitoExtension.class)
 class JavaMailSenderAdapterTest {
 

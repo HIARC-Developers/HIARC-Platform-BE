@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-/** {@link SeasonScoreV3} 엔티티 단위 테스트. */
 class SeasonScoreV3Test {
 
     @Test

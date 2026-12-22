@@ -25,11 +25,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
- * 이메일 인증 API 통합 테스트 (MockMvc).
- *
- * <p>Redis({@code EmailVerificationRedisService})는 {@link IntegrationTestSupport} 가 다른 외부 연동과 함께 목으로 바꿔 두고, 스텁만
- * 여기서 건다 — 테스트 환경에 Redis 서버가 없고, 여기서 확인할 것은 코드 저장 방식이 아니라 <b>HTTP 계약과 차단 규칙, 그리고 DB 에
- * emailVerifiedAt 이 실제로 기록되는지</b>다. 메일 발송은 상위 클래스의 {@code MailSender} 목이 막는다.
+ * 코드 저장 방식이 아닌 HTTP 계약, 차단 규칙, {@code emailVerifiedAt} 기록을 검증.
+ * Redis·메일 발송 목은 {@link IntegrationTestSupport} 에 있고 여기서는 스텁만 설정
  */
 class EmailVerificationIntegrationTest extends IntegrationTestSupport {
 
@@ -45,7 +42,7 @@ class EmailVerificationIntegrationTest extends IntegrationTestSupport {
     @BeforeEach
     void setUp() {
         member = memberV3Repository.save(MemberFixture.guest(null));
-        // 픽스처는 인증을 마친 상태로 조립되므로, 인증 이전 상태로 되돌린다.
+        // 픽스처는 인증을 마친 상태라 인증 이전 상태로 되돌림
         ReflectionTestUtils.setField(member, "email", null);
         ReflectionTestUtils.setField(member, "emailVerifiedAt", null);
 

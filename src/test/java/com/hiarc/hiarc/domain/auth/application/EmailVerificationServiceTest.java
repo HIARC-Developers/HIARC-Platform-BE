@@ -37,11 +37,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/**
- * {@link EmailVerificationService} 단위 테스트.
- *
- * <p>이 인증이 이메일 확보와 학회 소속 검증을 동시에 맡으므로, 통과 경로 하나보다 <b>차단 경로</b>를 촘촘히 고정하는 데 무게를 둔다.
- */
+/** 이메일 확보와 학회 소속 검증을 함께 맡는 인증이라, 통과 경로보다 차단 경로를 촘촘히 고정 */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class EmailVerificationServiceTest {

@@ -15,7 +15,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 학기 조회 애플리케이션 서비스 (구 global/util/SemesterUtil — M2-1에서 semester 모듈로 이동). */
 @Service
 @RequiredArgsConstructor
 public class SemesterQueryService {
@@ -56,7 +55,7 @@ public class SemesterQueryService {
         return semesterRepository.findBySemesterStatus(ActiveStatus.IN_PROGRESS);
     }
 
-    // 현재 모집 중인 학기는 1개라고 가정한다.
+    // 현재 모집 중인 학기는 1개라고 가정
     @Transactional(readOnly = true)
     public Optional<Semester> getCurrentRecruitingSemester() {
         return semesterRepository.findAll().stream()
@@ -69,16 +68,13 @@ public class SemesterQueryService {
         LocalDate endDate;
 
         if (semesterType == FIRST) {
-            // 1학기: 해당 년도 3월 1일 ~ 8월 31일
             startDate = LocalDate.of(year, 3, 1);
             endDate = LocalDate.of(year, 8, 31);
         } else if (semesterType == SECOND) {
-            // 2학기: 해당 년도 9월 1일 ~ 다음 해 2월 마지막 날
             startDate = LocalDate.of(year, 9, 1);
-            // 윤년을 고려하여 다음 해 2월의 마지막 날짜를 정확히 계산합니다.
+            // 윤년 고려
             endDate = LocalDate.of(year + 1, 2, 1).with(TemporalAdjusters.lastDayOfMonth());
         } else {
-            // 유효하지 않은 학기 타입일 경우 예외 처리
             throw new IllegalArgumentException("유효하지 않은 학기 타입입니다: " + semesterType);
         }
 

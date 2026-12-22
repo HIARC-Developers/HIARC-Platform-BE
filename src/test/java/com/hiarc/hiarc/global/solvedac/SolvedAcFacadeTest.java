@@ -27,11 +27,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
-/**
- * {@link SolvedAcFacade} 단위 테스트.
- *
- * <p>운영과 같은 설정을 붙인 프록시({@link SolvedAcApiTestSupport})와 가짜 시계 리미터로 돌린다. 응답 검증, 결과 타입 변환, 리미터 사용을 본다.
- */
+/** 운영과 같은 설정을 붙인 프록시({@link SolvedAcApiTestSupport})와 가짜 시계 리미터로 검증 */
 class SolvedAcFacadeTest {
 
     private static final String BASE = SolvedAcApiTestSupport.BASE_URL + "/api/v4";

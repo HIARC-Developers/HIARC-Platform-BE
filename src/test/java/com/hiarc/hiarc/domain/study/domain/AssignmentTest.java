@@ -7,11 +7,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link Assignment} 단위 테스트.
- *
- * <p>과제 링크는 해석하지 않고 받은 그대로 저장한다. 링크 형식을 검사하지 않으므로 어떤 문자열이든 그대로 남아야 한다.
- */
 class AssignmentTest {
 
     @Nested

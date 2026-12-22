@@ -92,7 +92,7 @@ public class SolvedAcErrorHandler implements RestClient.ResponseSpec.ErrorHandle
         }
     }
 
-    /** solved.ac 오류 봉투로 읽는다. 형식이 다르거나 {@code error.code} 가 없으면 {@code null}. */
+    /** 형식이 다르거나 {@code error.code} 가 없으면 {@code null} */
     private SolvedAcErrorResponse parseEnvelope(String body) {
         if (body.isBlank()) {
             return null;

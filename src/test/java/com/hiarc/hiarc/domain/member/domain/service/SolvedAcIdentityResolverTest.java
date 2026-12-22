@@ -13,11 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link SolvedAcIdentityResolver} 단위 테스트. DB 없이 규칙만 고정한다.
- *
- * <p>flush 순서와 {@code lower(handle)} 유니크 인덱스는 H2 로 확인할 수 없어 PostgreSQL 대상 테스트에서 따로 본다.
- */
+/** flush 순서와 {@code lower(handle)} 유니크 인덱스는 H2 로 확인할 수 없어 PostgreSQL 대상 테스트에서 따로 검증 */
 class SolvedAcIdentityResolverTest {
 
     private static final OffsetDateTime NOW = OffsetDateTime.of(2026, 12, 12, 21, 0, 0, 0, ZoneOffset.ofHours(9));

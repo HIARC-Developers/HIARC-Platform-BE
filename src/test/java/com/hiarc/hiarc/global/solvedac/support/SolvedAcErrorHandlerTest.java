@@ -31,11 +31,7 @@ import org.springframework.test.web.client.response.DefaultResponseCreator;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * {@link SolvedAcErrorHandler} 단위 테스트.
- *
- * <p>실제 {@link RestClient} 에 {@code defaultStatusHandler} 로 물려 운영과 같은 경로로 호출되게 한다.
- */
+/** 실제 {@link RestClient} 에 {@code defaultStatusHandler} 로 물려 운영과 같은 경로로 검증 */
 class SolvedAcErrorHandlerTest {
 
     private static final String URL = "https://solvedac.invalid/api/v4/users/gildong";
@@ -56,7 +52,6 @@ class SolvedAcErrorHandlerTest {
         logger.detachAppender(appender);
     }
 
-    /** solved.ac 오류 봉투. */
     private static DefaultResponseCreator envelope(HttpStatus status, String code) {
         return withStatus(status).contentType(MediaType.APPLICATION_JSON).body("""
                         {"error": {"code": "%s", "message": "실패했습니다", "details": {"limit": 8}}}

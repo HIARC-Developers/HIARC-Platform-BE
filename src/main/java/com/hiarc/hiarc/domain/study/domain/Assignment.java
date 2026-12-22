@@ -7,10 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * 스터디 회차의 과제. {@code lecture} 테이블에 인라인되는 값 객체다.
- *
- * <p>강사가 등록한 문제 링크를 <b>받은 그대로</b> 저장한다. 링크 형식은 해석하지 않는다. 수강생의 과제 달성은 강사가 수강생 상태 수정
- * API 로 직접 표시한다.
+ * {@code lecture} 테이블에 인라인되는 값 객체. 문제 링크는 형식을 해석하지 않고 받은 그대로 저장.
+ * 수강생의 과제 달성은 강사가 수강생 상태 수정 API 로 직접 표시
  */
 @Embeddable
 @Getter
@@ -52,12 +50,7 @@ public class Assignment {
         return isUpdatable != null && isUpdatable;
     }
 
-    /**
-     * 과제 수정을 다시 허용한다.
-     *
-     * <p>과제를 잠그는 코드는 이제 없다. 자동 채점이 있던 때 잠긴 과제({@code is_updatable = false})가 DB 에 남아 있어서 재등록할 때 이
-     * 메서드로 잠금을 푼다.
-     */
+    /** 자동 채점이 있던 때 잠긴 과제({@code is_updatable = false})의 재등록용 잠금 해제. 지금은 과제를 잠그는 코드 없음 */
     public void openForUpdate() {
         this.isUpdatable = true;
     }

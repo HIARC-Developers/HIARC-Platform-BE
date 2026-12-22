@@ -34,12 +34,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-/**
- * {@link RatingService} 조회 가드·위임 단위 테스트.
- *
- * <p>현재 학기 부재 시 SEMESTER_NOT_FOUND 가드, 이벤트/시즌 유무에 따른 랭킹 조회 위임 경로를 검증한다. 세 조회가 공유하는 분기
- * 규칙 — <b>시즌 중일 때만 시즌·이벤트 점수, 아니면 학기 total</b>, 시즌 밖 이벤트는 무시 — 을 여기서 고정한다.
- */
+/** 세 조회의 공통 분기 규칙을 고정. 시즌 중에만 시즌·이벤트 점수, 아니면 학기 total 사용. 시즌 밖 이벤트는 무시 */
 @ExtendWith(MockitoExtension.class)
 class RatingServiceTest {
 
@@ -189,7 +184,7 @@ class RatingServiceTest {
         @DisplayName("시즌·이벤트가 모두 진행중이면 이벤트 랭킹으로 위임하되, 시즌 인자는 진행 중인 시즌이다")
         void delegatesToEventRankingWithCurrentSeason() {
             Season progressSeason = season();
-            Event event = event(season()); // 이벤트에 걸린 시즌이 다른 인스턴스여도 진행 중인 시즌을 쓴다
+            Event event = event(season()); // 이벤트에 걸린 시즌이 다른 인스턴스여도 진행 중인 시즌 사용
             when(semesterQueryService.getCurrentSemester()).thenReturn(Optional.of(semester));
             when(ratingV3Repository.findAllBySemesterAndDivision(any(), any())).thenReturn(List.of());
             when(ratingQueryService.getCurrentSeason()).thenReturn(Optional.of(progressSeason));

@@ -22,9 +22,9 @@ public record SignupRequest(
         @NotNull(message = "학년은 필수 항목입니다.") Grade grade,
         @NotNull(message = "재학 상태는 필수 항목입니다.") AbsenceStatus absenceStatus,
 
-        // 핸들은 사용자 입력이 아니다 — solved.ac 로그인 시점에 /me 응답의 handle 로 확정된다.
+        // 핸들은 사용자 입력이 아니라 solved.ac 로그인 시점에 /me 응답의 handle 로 확정
 
-        // 설문조사 형식으로 변경된 필드들
+        // 설문조사 문항
         @NotNull(message = "프로그래밍 언어 선택은 필수 항목입니다.") List<String> languages, // 첫번째 문항: List<String> (기타 옵션 포함)
         String languageLevel, // 두번째 문항: String (기타 옵션 포함)
         @NotNull(message = "동기 선택은 필수 항목입니다.") List<String> motivations, // 세번째 문항: List<String> (기타 옵션 포함)

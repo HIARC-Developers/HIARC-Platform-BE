@@ -26,12 +26,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
-/**
- * {@link StudyRepositoryImpl} QueryDSL 통합 테스트.
- *
- * <p>동적 조건(semesterId·studyName null 분기)과 isPublic 필터, 페이지네이션을 H2 로 검증한다. 전환 전 스터디(구 강사만 있는 행)가 목록 본문에서
- * 빠지지 않는지도 본다. total 은 강사를 조인하지 않는 count 쿼리에서 오므로 본문을 따로 확인해야 한다.
- */
+/** total 은 강사를 조인하지 않는 count 쿼리 결과라, 구 강사만 있는 스터디가 목록 본문에서 빠지는지는 따로 확인 필요 */
 @DataJpaTest
 @Import(QueryDslConfig.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)

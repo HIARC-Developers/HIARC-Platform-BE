@@ -48,15 +48,13 @@ public class CommonStudyService {
     private final SemesterQueryService semesterQueryService;
     private final MemberUtil memberUtil;
     private final LectureRepository lectureRepository;
-    // 크로스 모듈 읽기 의존(§1 허용 방향): 스터디 화면의 공지 목록·상세 조합 조회 전용.
-    // 공지 쓰기(CRUD)는 M5-1부터 announcement 모듈(InstructorAnnounceService)이 소유한다.
+    // 크로스 모듈 읽기 의존: 스터디 화면의 공지 목록·상세 조합 조회 전용. 공지 쓰기는 announcement 모듈 소유
     private final AnnouncementRepository announcementRepository;
     private final AttachmentRepository attachmentRepository;
     private final ImageRepository imageRepository;
     private final S3Service s3Service;
 
-    // 로그인하지 않은 사용자라면 isEnrolled == null
-    // 로그인 한 사용자라면 수강 상태에 따라 isEnrolled 달라짐.
+    // 비로그인 사용자의 isEnrolled 는 false 가 아닌 null
     @Transactional(readOnly = true)
     public List<PublicStudyResponse> getPublicStudy() {
         Semester currentSemester = semesterQueryService
@@ -119,7 +117,7 @@ public class CommonStudyService {
 
         MemberV3 currentMember = memberUtil.getCurrentMember().orElse(null);
 
-        // 로그인 안함 — 준비 중 스터디 접근 차단은 인가가 아니라 인증 문제라 401
+        // 준비 중 스터디의 비로그인 접근 차단은 인가가 아닌 인증 문제라 401
         if (currentMember == null) {
             if (study.getStudyStatus() == ActiveStatus.PREPARING) {
                 throw JwtAuthenticationFailure.unauthorized();
@@ -131,19 +129,17 @@ public class CommonStudyService {
                 .getCurrentSemester()
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-        // 강사임
         if (study.isInstructedBy(currentMember)) {
             if (study.getStudyStatus() == ActiveStatus.PREPARING && currentMember.getMemberRole() != MemberRole.ADMIN) {
                 throw new GeneralException(ErrorStatus.FORBIDDEN);
             }
             if (study.getSemester().equals(currentSemester)) {
                 return StudyDetailResponse.from(study, true, false);
-            } else { // 강사 학기가 끝난 경우 학생 뷰와 동일하게 보여져야 함.
+            } else { // 강사 학기가 끝난 경우 학생 뷰와 동일하게 표시
                 return StudyDetailResponse.from(study, false, true);
             }
         }
 
-        // 수강생 아님
         if (studentRepository.findByMemberAndStudy(currentMember, study).isEmpty()) {
             if (study.getStudyStatus() == ActiveStatus.PREPARING && currentMember.getMemberRole() != MemberRole.ADMIN) {
                 throw new GeneralException(ErrorStatus.FORBIDDEN);
@@ -151,7 +147,6 @@ public class CommonStudyService {
             return StudyDetailResponse.from(study, false, false);
         }
 
-        // 수강생임
         if (study.getStudyStatus() == ActiveStatus.PREPARING && currentMember.getMemberRole() != MemberRole.ADMIN) {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
@@ -195,11 +190,6 @@ public class CommonStudyService {
 
         MemberV3 currentMember = memberUtil.getCurrentMember().orElse(null);
 
-        // 해당 스터디의 강사 또는 관리자라면
-        // 해당 Study의 Lecture 모두 조회
-        // lecture.round 순으로 정렬
-        // Boolean isAttendanceCompleted는 nullable
-        // Boolean isAssignmentCompleted는 nullable
         if (currentMember != null
                 && (currentMember.getMemberRole() == MemberRole.ADMIN || currentStudy.isInstructedBy(currentMember))) {
 
@@ -215,17 +205,14 @@ public class CommonStudyService {
                                 lecture.getTitle(),
                                 announcement.getPlace(),
                                 lecture.getAttendanceCode() != null,
-                                null, // isAttendanceCompleted는 nullable
+                                null, // isAttendanceCompleted
                                 lecture.getAssignment() != null,
-                                null // isAssignmentCompleted는 nullable
+                                null // isAssignmentCompleted
                                 );
                     })
                     .collect(Collectors.toList());
         }
 
-        // 해당 스터디의 학생이라면
-        // 해당 Study의 Lecture 중 isPublic == true인 것 모두 조회
-        // lecture.round 순으로 정렬
         if (currentMember != null && studentRepository.existsByStudyIdAndMemberId(studyId, currentMember.getId())) {
 
             Student student = studentRepository
@@ -271,9 +258,9 @@ public class CommonStudyService {
                             lecture.getTitle(),
                             announcement.getPlace(),
                             lecture.getAttendanceCode() != null,
-                            null, // isAttendanceCompleted는 nullable
+                            null, // isAttendanceCompleted
                             lecture.getAssignment() != null,
-                            null // isAssignmentCompleted는 nullable
+                            null // isAssignmentCompleted
                             );
                 })
                 .collect(Collectors.toList());
@@ -286,15 +273,13 @@ public class CommonStudyService {
 
         MemberV3 currentMember = memberUtil.getCurrentMember().orElse(null);
 
-        // 강사 또는 관리자라면 모든 공지 조회 (비공개 포함)
         if (currentMember != null
                 && (currentMember.getMemberRole() == MemberRole.ADMIN || study.isInstructedBy(currentMember))) {
 
-            // isPublic = null로 설정하여 모든 공지 조회
+            // isPublic 이 null 이면 비공개 공지까지 모두 조회
             return announcementRepository.findStudyAnnouncements(studyId, null, pageable);
         }
 
-        // 일반 사용자라면 공개된 공지만 조회
         return announcementRepository.findStudyAnnouncements(studyId, true, pageable);
     }
 
@@ -307,19 +292,16 @@ public class CommonStudyService {
                 .findById(announcementId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
 
-        // 공지가 해당 스터디에 속하지 않으면 예외
         if (!studyId.equals(announcement.getStudy().getId())) {
             throw new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND);
         }
 
-        // STUDY 타입 공지가 아니면 예외
         if (announcement.getAnnouncementType() != AnnouncementType.STUDY) {
             throw new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND);
         }
 
         MemberV3 currentMember = memberUtil.getCurrentMember().orElse(null);
 
-        // 강사 또는 관리자가 아니고, 비공개 공지라면 예외
         if (!announcement.getIsPublic()
                 && (currentMember == null
                         || (currentMember.getMemberRole() != MemberRole.ADMIN
@@ -327,7 +309,6 @@ public class CommonStudyService {
             throw new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND);
         }
 
-        // 이웃 공지 조회 (이전/다음)
         NeighborAnnouncementDto prev = getPreviousAnnouncement(studyId, announcementId, currentMember, study);
         NeighborAnnouncementDto next = getNextAnnouncement(studyId, announcementId, currentMember, study);
 
@@ -352,14 +333,12 @@ public class CommonStudyService {
 
         List<Announcement> previousAnnouncements;
 
-        // 강사 또는 관리자라면 모든 공지에서 이전 공지 조회
         if (currentMember != null
                 && (currentMember.getMemberRole() == MemberRole.ADMIN || study.isInstructedBy(currentMember))) {
 
             previousAnnouncements = announcementRepository.findPreviousStudyAnnouncements(
                     studyId, AnnouncementType.STUDY, currentAnnouncement.getCreatedAt());
         } else {
-            // 일반 사용자라면 공개된 공지에서만 이전 공지 조회
             previousAnnouncements = announcementRepository.findPreviousPublicStudyAnnouncements(
                     studyId, AnnouncementType.STUDY, currentAnnouncement.getCreatedAt());
         }
@@ -384,14 +363,12 @@ public class CommonStudyService {
 
         List<Announcement> nextAnnouncements;
 
-        // 강사 또는 관리자라면 모든 공지에서 다음 공지 조회
         if (currentMember != null
                 && (currentMember.getMemberRole() == MemberRole.ADMIN || study.isInstructedBy(currentMember))) {
 
             nextAnnouncements = announcementRepository.findNextStudyAnnouncements(
                     studyId, AnnouncementType.STUDY, currentAnnouncement.getCreatedAt());
         } else {
-            // 일반 사용자라면 공개된 공지에서만 다음 공지 조회
             nextAnnouncements = announcementRepository.findNextPublicStudyAnnouncements(
                     studyId, AnnouncementType.STUDY, currentAnnouncement.getCreatedAt());
         }

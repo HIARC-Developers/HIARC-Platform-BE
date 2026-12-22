@@ -4,7 +4,7 @@ import com.hiarc.hiarc.domain.rating.dto.RatingEventScoreRankingDto;
 import com.hiarc.hiarc.domain.rating.dto.RatingScoreRankingDto;
 import com.hiarc.hiarc.domain.rating.dto.RatingSeasonScoreRankingDto;
 
-/** 랭킹 한 줄. {@code memberId} 는 새 회원 번호({@code member_v3_id})라 그대로 프로필 조회에 쓸 수 있다. */
+/** {@code memberId} 는 새 회원 번호({@code member_v3_id})라 그대로 프로필 조회에 사용 가능 */
 public record RatingScoreRankingResponse(
         Long memberId,
         String name,

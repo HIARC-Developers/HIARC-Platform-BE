@@ -19,11 +19,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * 스터디 강사의 공지 관리 서비스 (구 InstructorStudyService 공지 위임 4메서드 — M5-1에서 announcement 모듈로 이관, URL 불변).
- *
- * <p>스터디 권한 검사는 study 모듈의 StudyPermissionEvaluator·MemberUtil을 참조한다(announcement→study 허용 방향).
- */
+/** 스터디 권한 검사는 MemberUtil 과 study 모듈의 StudyPermissionEvaluator 참조(announcement 의 study 의존은 허용 방향) */
 @Service
 @RequiredArgsConstructor
 public class InstructorAnnounceService {
@@ -36,7 +32,6 @@ public class InstructorAnnounceService {
 
     @Transactional
     public PresignedUrlResponse generatePresignedUrl(Long studyId, String contentType) {
-        // 스터디 강사 권한 검증
         Long currentMemberId = memberUtil.getCurrentMemberIdOrThrow();
         MemberV3 author = memberV3Repository
                 .findById(currentMemberId)
@@ -53,10 +48,9 @@ public class InstructorAnnounceService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public AdminAnnouncementSimpleResponse createAnnouncement(Long studyId, AnnouncementCreateRequest request) {
-        // 스터디 강사 권한 검증
         validateStudyAdminOrInstructor(studyId);
 
-        // announcementType이 Study인 경우만 허용 — 요청 값 검증이라 400
+        // 요청 값 검증이라 400
         if (request.announcementType() != AnnouncementType.STUDY) {
             throw new GeneralException(ErrorStatus.ANNOUNCEMENT_TYPE_NOT_STUDY);
         }
@@ -74,7 +68,7 @@ public class InstructorAnnounceService {
                 request.applicationStartAt(),
                 request.applicationEndAt(),
                 request.isPublic(),
-                studyId, // studyId 설정
+                studyId,
                 request.lectureRound(),
                 request.imageKeys(),
                 request.attachmentUrls());
@@ -86,10 +80,9 @@ public class InstructorAnnounceService {
     @Transactional
     public AdminAnnouncementSimpleResponse updateAnnouncement(
             Long studyId, Long announcementId, AnnouncementUpdateRequest request) {
-        // 스터디 강사 권한 검증
         validateStudyAdminOrInstructor(studyId);
 
-        // announcementType이 Study인 경우만 허용 — 요청 값 검증이라 400
+        // 요청 값 검증이라 400
         if (request.announcementType() != AnnouncementType.STUDY) {
             throw new GeneralException(ErrorStatus.ANNOUNCEMENT_TYPE_NOT_STUDY);
         }
@@ -107,7 +100,7 @@ public class InstructorAnnounceService {
                 request.applicationStartAt(),
                 request.applicationEndAt(),
                 request.isPublic(),
-                studyId, // studyId 설정
+                studyId,
                 request.lectureRound(),
                 request.imageKeys(),
                 request.attachmentUrls());
@@ -118,19 +111,16 @@ public class InstructorAnnounceService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void deleteAnnouncement(Long studyId, Long announcementId) {
-        // 스터디 강사 권한 검증
         validateStudyAdminOrInstructor(studyId);
 
-        // 기존 공지가 해당 스터디에 속하는지 확인
         Announcement announcement = announcementRepository
                 .findById(announcementId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND));
-        // 해당 스터디 소속이 아니면 그 스터디 관점에선 존재하지 않는 공지다
+        // 해당 스터디 소속이 아니면 그 스터디 관점에서는 존재하지 않는 공지
         if (!studyId.equals(announcement.getStudy().getId())) {
             throw new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND);
         }
 
-        // 기존 공지의 타입이 Study인지 확인
         if (!announcement.isStudyAnnouncement()) {
             throw new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND);
         }
@@ -146,7 +136,6 @@ public class InstructorAnnounceService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        // memberUtil의 기존 검증 로직을 그대로 활용
         memberUtil.validateStudyAdmin(author, study);
     }
 }

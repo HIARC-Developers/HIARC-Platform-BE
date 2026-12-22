@@ -7,10 +7,8 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
- * 전환 전 회원({@link LegacyMember}) 테스트 픽스처.
- *
- * <p>읽기 전용 엔티티라 생성 경로가 없다. 운영에서는 #196 이전에 쌓인 행을 읽기만 하므로, 테스트는 보호 생성자로 만들고 필드를 리플렉션으로
- * 채운다. id 생성기도 없어 픽스처가 직접 번호를 매긴다(H2 에 그대로 persist 된다).
+ * 읽기 전용 엔티티라 생성 경로가 없어 보호 생성자와 리플렉션으로 조립.
+ * id 생성기도 없어 픽스처가 직접 번호를 부여(H2 에 그대로 persist 가능)
  */
 public final class LegacyFixture {
 
@@ -18,7 +16,7 @@ public final class LegacyFixture {
 
     private LegacyFixture() {}
 
-    /** 구 정회원. 핸들은 {@code name_handle}, 학번은 id 기반이다. */
+    /** 구 정회원. 핸들은 {@code name_handle}, 학번은 id 기반 */
     public static LegacyMember member(String name) {
         return member(ID_SEQ.getAndIncrement(), name, name + "_handle", MemberRole.REGULAR);
     }

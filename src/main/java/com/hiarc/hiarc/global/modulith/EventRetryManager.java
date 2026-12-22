@@ -76,7 +76,7 @@ public class EventRetryManager {
         return deadLetterIds;
     }
 
-    /** 재시도 창 시작 이전의 이벤트를 데드 레터로 판정해 ID를 캡처한다. 항상 false를 반환해 재제출은 하지 않는다. */
+    /** 재시도 창 시작 이전의 이벤트 ID 를 데드 레터로 수집. 재제출하지 않도록 항상 false 반환 */
     private static boolean captureDeadLetterAndAlwaysReturnFalse(
             EventPublication publication, List<UUID> deadLetterIds, Instant retryRangeStart) {
         if (isDeadLetter(publication, retryRangeStart)) {

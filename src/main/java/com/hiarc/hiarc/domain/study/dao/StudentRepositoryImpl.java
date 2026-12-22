@@ -16,7 +16,7 @@ public class StudentRepositoryImpl implements StudentRepositoryCustom {
 
     @Override
     public List<Student> findStudyMembersWithDetails(Long studyId) {
-        // 전환 전 수강생(구 회원만 있는 행)도 명단에 남도록 두 회원 참조를 모두 LEFT JOIN 한다.
+        // 구 회원만 있는 전환 전 수강생도 명단에 남도록 두 회원 참조를 모두 LEFT JOIN
         return queryFactory
                 .select(student)
                 .from(student)

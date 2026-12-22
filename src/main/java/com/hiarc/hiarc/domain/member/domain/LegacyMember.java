@@ -33,10 +33,8 @@ public class LegacyMember {
     private Long id;
 
     /**
-     * 전환 전 로그인 서비스의 핸들. solved.ac 핸들과 이름공간이 달라 같은 문자열이어도 같은 사람이라는 보장이 없다.
-     *
-     * <p>더 오래된 Google 로그인 회원의 값은 {@code [GOOGLE]} 로 시작한다. 중복 판정에 걸리지 않게 V14 가 붙인 표식이고 실제 핸들이 아니다.
-     * 핸들이 없던 회원에게는 붙이지 않아 {@code null} 로 남아 있다.
+     * 전환 전 로그인 서비스의 핸들(없던 회원은 null). solved.ac 와 이름공간이 달라 문자열이 같아도 같은 사람이라는 보장 없음.
+     * {@code [GOOGLE]} 로 시작하는 값은 중복 판정에 걸리지 않도록 V14 가 붙인 표식으로, 실제 핸들이 아님
      */
     @Column(name = "linear_solve_handle")
     private String handle;

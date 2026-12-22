@@ -33,7 +33,7 @@ public class AuthController {
     private final SignupDraftService signupDraftService;
     private final CookieProperties cookieProperties;
 
-    // GUEST — /auth/** 는 WebSecurityConfig 에서 이미 GUEST 이상만 허용된다(URL 레벨 가드와 이중화).
+    // /auth/** 는 WebSecurityConfig 에서도 GUEST 이상만 허용(URL 레벨 가드와 이중화)
     @Operation(
             summary = "이메일 인증 코드 발송",
             description = "홍익대 이메일(mail.hongik.ac.kr, g.hongik.ac.kr)로 6자리 인증 코드를 보냅니다. 발송은 동기이며 실패 시 오류를 반환합니다.")
@@ -44,7 +44,6 @@ public class AuthController {
         return ResponseEntity.accepted().build();
     }
 
-    // GUEST
     @Operation(summary = "이메일 인증 코드 검증", description = "발송된 코드를 검증하고 회원의 이메일·인증 시각을 기록합니다.")
     @PreAuthorize("hasAnyRole('GUEST','ASSOCIATE','REGULAR','ADMIN')")
     @PostMapping("/email/verification-codes/verify")
@@ -61,7 +60,6 @@ public class AuthController {
         return ResponseEntity.ok(authService.signup(request));
     }
 
-    // GUEST
     @Operation(
             summary = "가입 폼 임시 저장",
             description = "작성 중인 회원가입 폼을 저장합니다. 모든 필드가 선택 항목이며, 이메일 인증 전에 이탈해도 이어서 작성할 수 있게 합니다.")
@@ -72,7 +70,6 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
-    // GUEST
     @Operation(summary = "가입 폼 임시 저장 조회", description = "저장해 둔 회원가입 폼을 돌려줍니다. 없으면 exists=false 입니다.")
     @PreAuthorize("hasAnyRole('GUEST','ASSOCIATE','REGULAR','ADMIN')")
     @GetMapping("/signup/draft")
@@ -80,7 +77,6 @@ public class AuthController {
         return ResponseEntity.ok(signupDraftService.find());
     }
 
-    // GUEST
     @Operation(summary = "가입 폼 임시 저장 삭제", description = "저장해 둔 회원가입 폼을 지웁니다.")
     @PreAuthorize("hasAnyRole('GUEST','ASSOCIATE','REGULAR','ADMIN')")
     @DeleteMapping("/signup/draft")

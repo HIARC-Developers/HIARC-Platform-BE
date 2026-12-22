@@ -12,4 +12,4 @@ public record StudyMemberDto(
         Map<Integer, Boolean> attendanceStatusByRound,
         int attendanceCount,
         Map<Integer, Boolean> assignmentStatusByRound,
-        int assignmentCount) {} // 과제 통계
+        int assignmentCount) {}

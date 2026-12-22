@@ -41,13 +41,8 @@ public enum Tier {
     RUBY_1(30, "Ruby 1", 80),
 
     /**
-     * solved.ac 사용자 티어의 최상위(31).
-     *
-     * <p>solved.ac {@code GET /users/{handle}} 의 {@code tier} 는 31 까지 온다. 문제 {@code level} 에는 Master 가 없고(0~30)
-     * 점수는 문제 레벨로만 계산하므로 {@code tierRating} 80 은 쓰이지 않는다. 값은 바로 아래인 {@link #RUBY_1} 과 같게 뒀다.
-     *
-     * <p>DB 에서 이 값을 받는 테이블은 {@code rating_v3} 뿐이다({@code V18} 의 {@code rating_v3_tier_check}). 구 {@code rating}
-     * · {@code rating_v2} 의 tier CHECK 에는 없다. 두 테이블은 전환 전 기록이라 Master 행이 없다.
+     * 사용자 티어에만 있는 최상위(31). 문제 {@code level} 은 0~30 이고 점수는 문제 레벨로만 계산하므로 {@code tierRating} 80 은 미사용.
+     * DB 의 tier CHECK 는 {@code rating_v3}(V18)만 이 값을 허용하고, 구 {@code rating}·{@code rating_v2} 는 허용하지 않음
      */
     MASTER(31, "Master", 80);
 
@@ -55,13 +50,7 @@ public enum Tier {
     private final String tier;
     private final Integer tierRating;
 
-    /**
-     * 레벨에 해당하는 티어.
-     *
-     * @throws GeneralException 존재하지 않는 레벨이면 {@link ErrorStatus#TIER_LEVEL_INVALID}({@code ENUM4001}).
-     *     이전에는 {@code BAD_REQUEST} 를 던졌으나, 삭제된 {@code TierCategory.fromLeveltoTierRating} 이 쓰던 전용 코드로
-     *     통일했다 — 티어 레벨 오류를 일반 요청 오류와 구분할 수 있어야 한다.
-     */
+    /** @throws GeneralException 없는 레벨이면 일반 요청 오류와 구분되는 {@link ErrorStatus#TIER_LEVEL_INVALID} */
     public static Tier getTier(Integer level) {
         for (Tier tier : Tier.values()) {
             if (tier.getLevel().equals(level)) {
@@ -71,15 +60,7 @@ public enum Tier {
         throw new GeneralException(ErrorStatus.TIER_LEVEL_INVALID);
     }
 
-    /**
-     * 티어가 속한 디비전.
-     *
-     * <p>임계값의 <b>단일 출처</b>다. 이전에는 구 {@code Rating.updateTierAndDivision} 과
-     * 구 {@code SeasonScore.updateDivision}(둘 다 지금은 지웠다)에 같은 3분기가 한 벌씩 있었다 — 한쪽만 고치면 두 값이 조용히 어긋난다.
-     *
-     * <p>경계는 {@link #PLATINUM_5} 이상이 {@code DIV_1}, {@link #GOLD_5} 이상이 {@code DIV_2}, 나머지가
-     * {@code DIV_3} 이다. {@link #UNRATED} 는 최하위이므로 {@code DIV_3} 이다.
-     */
+    /** 디비전 임계값의 단일 출처. 같은 분기를 다른 곳에 두면 한쪽만 고쳐져 값이 조용히 어긋나므로 복제 금지 */
     public Division toDivision() {
         if (this.level >= PLATINUM_5.level) {
             return Division.DIV_1;

@@ -23,11 +23,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * {@link SignupDraftService} 단위 테스트.
- *
- * <p>핵심은 <b>부분 입력이 그대로 왕복하는가</b>다 — 이메일 인증 전에 이탈한 사용자가 이어서 작성할 수 있어야 하므로, 필수값이 비어 있어도 저장·복원이 성립해야 한다.
- */
+/** 이메일 인증 전에 이탈한 사용자가 이어서 작성할 수 있도록, 필수값이 비어도 저장·복원이 되는지 검증 */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class SignupDraftServiceTest {
@@ -51,7 +47,7 @@ class SignupDraftServiceTest {
     }
 
     private SignupDraftRequest partialDraft() {
-        // 이름과 학번만 채운 작성 중 상태 — SignupRequest 라면 검증에서 걸릴 값이다.
+        // 이름과 학번만 채운 작성 중 상태. SignupRequest 라면 검증에서 걸릴 값
         return new SignupDraftRequest("홍길동", null, "C123456", null, null, null, null, null, null, null, null);
     }
 

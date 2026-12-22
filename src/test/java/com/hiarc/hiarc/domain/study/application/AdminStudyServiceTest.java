@@ -45,11 +45,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/**
- * {@link AdminStudyService} 가드절 단위 테스트.
- *
- * <p>스터디 생성/수정 시 날짜 유효성(스터디·모집 기간, 학기 포함 여부) 검증 위주. 학기는 2025-1학기(2025-03-01 ~ 2025-08-31)로 고정한다.
- */
 @ExtendWith(MockitoExtension.class)
 class AdminStudyServiceTest {
 
@@ -90,7 +85,7 @@ class AdminStudyServiceTest {
         return Semester.createSemester(2025, SemesterType.FIRST); // 03-01 ~ 08-31
     }
 
-    /** id 가 있는 학기 — {@code isCurrentSemester} 가 id 비교를 하므로 리플렉션 id 가 필요하다. */
+    /** id 가 있는 학기. {@code isCurrentSemester} 가 id 를 비교하므로 리플렉션으로 넣은 id 필요 */
     private Semester semesterWithId() {
         Semester semester = semester();
         ReflectionTestUtils.setField(semester, "id", SEMESTER_ID);
@@ -321,7 +316,7 @@ class AdminStudyServiceTest {
                     LocalDate.of(2025, 3, 20)));
 
             verify(studyRepository).save(any(Study.class));
-            // createStudy 가 직접 발행하는 이벤트는 등급 파생 이벤트뿐이다. 승인 이벤트는 approvalPublisher 가 맡는다.
+            // createStudy 가 직접 발행하는 이벤트는 등급 파생 이벤트뿐. 승인 이벤트는 approvalPublisher 담당
             verifyNoInteractions(eventPublisher);
         }
     }

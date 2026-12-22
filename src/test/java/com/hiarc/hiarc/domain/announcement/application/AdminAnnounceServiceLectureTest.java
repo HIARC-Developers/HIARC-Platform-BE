@@ -38,16 +38,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
- * {@link AdminAnnounceService} 의 <b>회차(Lecture) 생명주기 특성화 테스트</b>.
- *
- * <p>M0(회차 소유권을 announcement → study 도메인으로 이관)의 안전망이다. 여기 고정된 것은 "바람직한 동작"이 아니라
- * <b>이관 전 현재 동작</b>이며, M0-4 위임 전환 후에도 <b>이 파일을 수정하지 않고</b> 통과해야 한다. 통과하지 않으면 이관이 동작을 바꾼 것이다.
- *
- * <p><b>실 리포지토리 통합 테스트인 이유</b>: 이관의 본질이 "어느 협력자가 회차를 저장하는가"를 바꾸는 것이라, 목 상호작용
- * ({@code verify(lectureRepository).save(...)})으로 고정하면 이관과 함께 반드시 깨져 안전망 구실을 못 한다. 그래서 협력자가 아니라
- * <b>영속 상태</b>(회차가 실제로 만들어졌는지·지워졌는지, 출석·과제 비트가 어떻게 되는지)로 고정한다.
- *
- * <p>회차를 만드는 컨트롤러는 없다 — 회차는 STUDY 타입 공지를 {@code lectureRound} 와 함께 생성/수정할 때만 만들어진다.
+ * 회차(Lecture) 생명주기의 현재 동작을 고정한 특성화 테스트. 바람직한 동작이라는 뜻은 아님.
+ * 회차를 저장하는 협력자가 바뀌어도 깨지지 않도록, 목 호출이 아닌 실 리포지토리의 영속 상태로 검증
  */
 class AdminAnnounceServiceLectureTest extends IntegrationTestSupport {
 
@@ -92,10 +84,7 @@ class AdminAnnounceServiceLectureTest extends IntegrationTestSupport {
         SecurityContextHolder.clearContext();
     }
 
-    /**
-     * 공지를 비STUDY 로 바꾸는 수정(⑥·⑥-b)은 공지 생성 시각으로 학기를 다시 찾는다. 학기를 연도로 고정하면 그 학기 기간에만 통과하므로 오늘 날짜의 학기를
-     * 쓴다.
-     */
+    /** 공지를 비STUDY 로 바꾸는 수정은 공지 생성 시각으로 학기를 다시 찾으므로, 연도 고정 대신 오늘이 속한 학기 사용 */
     private Semester currentSemester() {
         return SemesterFixture.inProgressForToday();
     }
@@ -105,14 +94,14 @@ class AdminAnnounceServiceLectureTest extends IntegrationTestSupport {
                 Study.createStudy(name, admin, false, semester, null, null, null, null, null, null, null, true));
     }
 
-    /** {@code MemberUtil.getCurrentMemberId()} 는 {@code Authentication.getName()} 을 memberId 로 읽는다. */
+    /** {@code MemberUtil.getCurrentMemberId()} 는 {@code Authentication.getName()} 을 memberId 로 해석 */
     private void authenticateAs(MemberV3 member) {
         SecurityContextHolder.getContext()
                 .setAuthentication(
                         new UsernamePasswordAuthenticationToken(String.valueOf(member.getId()), null, List.of()));
     }
 
-    /** 1차 캐시를 비워 다음 조회가 DB 상태를 읽게 한다 — 회차가 정말 지워졌는지는 이걸 거쳐야 확인된다. */
+    /** 1차 캐시를 비워 다음 조회가 DB 상태를 읽게 함. 회차가 실제로 지워졌는지 확인할 때 필요 */
     private void flushAndClear() {
         entityManager.flush();
         entityManager.clear();
@@ -183,7 +172,7 @@ class AdminAnnounceServiceLectureTest extends IntegrationTestSupport {
             Announcement announcement = reload(response.announcementId());
             assertThat(announcement.isLectureAnnouncement()).isTrue();
             assertThat(announcement.getLecture().getId()).isEqualTo(created.getId());
-            // 스터디 공지의 학기는 요청 시점 학기가 아니라 스터디 학기로 강제된다
+            // 스터디 공지의 학기는 요청 시점 학기가 아니라 스터디 학기로 강제
             assertThat(announcement.getSemester().getId()).isEqualTo(semester.getId());
         }
 
@@ -234,12 +223,8 @@ class AdminAnnounceServiceLectureTest extends IntegrationTestSupport {
     class UpdateAnnouncement {
 
         /**
-         * 회차 참조를 끊지 않고 회차만 지우므로 {@code announcement.lecture_id} 가 사라진 행을 가리킨 채 남는다.
-         * 서비스 호출 자체는 통과하고 <b>flush/commit 시점에 FK 위반</b>으로 터진다 — 운영에서는 500 이다.
-         * 같은 FK({@code fkng01fxttv1e273nm3i9t3x1kw})가 운영 스키마(V1 baseline)에도 있으므로 H2 한정 현상이 아니다.
-         *
-         * <p>M0 은 순수 이관이라 이 동작을 그대로 옮긴다. 한 줄({@code announcement.updateLecture(null)})이면 고쳐지지만
-         * 500 이 정상 응답으로 바뀌는 <b>동작 변경</b>이라 별도 과제다 — PLAN §6.4 참고.
+         * 회차만 지우고 {@code announcement.lecture_id} 는 끊지 않아 flush/commit 시점에 FK 위반 발생(운영에서는 500).
+         * 같은 FK 가 운영 스키마(V1)에도 있어 H2 한정 현상이 아님. {@code updateLecture(null)} 로 고치면 동작 변경이라 별도 과제
          */
         @Test
         @DisplayName("③ 회차 공지 → 스터디 일반 공지: 회차 참조가 남아 flush 시 FK 위반 (현재 동작 고정)")
@@ -343,7 +328,7 @@ class AdminAnnounceServiceLectureTest extends IntegrationTestSupport {
                     .isEqualTo(ErrorStatus.STUDY_LECTURE_ALREADY_EXISTS);
         }
 
-        /** ③ 과 같은 분기를 타므로 같은 FK 위반이 난다 — studyId 를 주지 않으면 requestStudy 가 기존 study 와 같기 때문이다. */
+        /** studyId 를 주지 않으면 requestStudy 가 기존 study 와 같아, ③ 과 같은 분기에서 같은 FK 위반 발생 */
         @Test
         @DisplayName("⑥ STUDY → 비STUDY 전환(스터디 참조 유지): ③ 과 같은 분기라 flush 시 FK 위반 (현재 동작 고정)")
         void studyToNonStudyKeepingSameStudyLeavesDanglingReference() {
@@ -379,9 +364,8 @@ class AdminAnnounceServiceLectureTest extends IntegrationTestSupport {
             assertThat(announcement.getStudy()).isNull();
             assertThat(announcement.getAnnouncementType()).isEqualTo(AnnouncementType.GENERAL);
 
-            // 현재 동작 고정: AdminAnnounceService 가 isLectureAnnouncement() 검사보다 먼저 updateStudy(null) 을 호출해
-            // isStudyAnnouncement() 이 false 가 되고, 회차 삭제 분기에 절대 들어가지 못한다 → 옛 회차가 고아로 남는다.
-            // M0 은 순수 이관이므로 이 동작을 그대로 옮긴다 (수정은 PLAN §6.4 후속 과제).
+            // 현재 동작 고정. updateStudy(null) 이 isLectureAnnouncement() 검사보다 먼저라 회차 삭제 분기에 들어가지 못하고
+            // 옛 회차가 고아로 남음. 수정은 후속 과제
             Study reloaded = studyRepository.findById(study.getId()).orElseThrow();
             assertThat(lectureRepository.findByStudyAndRound(reloaded, 2)).isPresent();
             assertThat(announcement.getLecture()).isNotNull();
@@ -406,7 +390,7 @@ class AdminAnnounceServiceLectureTest extends IntegrationTestSupport {
             assertThat(announcement.getStudy().getId()).isEqualTo(other.getId());
             assertThat(announcement.getLecture().getId()).isEqualTo(created.getId());
 
-            // ⑥-b 와 같은 원인으로 옛 회차 삭제 분기에 들어가지 못한다 — 현재 동작 고정
+            // 현재 동작 고정. ⑥-b 와 같은 원인으로 옛 회차 삭제 분기에 들어가지 못함
             Study reloaded = studyRepository.findById(study.getId()).orElseThrow();
             assertThat(lectureRepository.findByStudyAndRound(reloaded, 2)).isPresent();
         }
@@ -423,7 +407,6 @@ class AdminAnnounceServiceLectureTest extends IntegrationTestSupport {
                     announcementId, updateRequest(AnnouncementType.STUDY, other.getId(), 4, null));
             flushAndClear();
 
-            // 현재 동작 고정: 중복 검사가 없어 other 스터디에 round=4 회차가 둘 생긴다
             Study reloadedOther = studyRepository.findById(other.getId()).orElseThrow();
             assertThat(lectureRepository.findAllByStudy(reloadedOther).stream()
                             .filter(lecture -> lecture.getRound() == 4)

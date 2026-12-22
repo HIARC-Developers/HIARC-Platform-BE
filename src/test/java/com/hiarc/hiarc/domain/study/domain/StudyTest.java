@@ -15,17 +15,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link Study} 엔티티 단위 테스트.
- *
- * <p>상태·기간 판단이 내부 {@code LocalDate.now()} 에 의존하므로 상대 날짜로 구성한다. 픽스처는 canonical 5분기를 검증하고, null·경계
- * 케이스는 최소 구성 팩토리로 직접 구성한다.
- */
+/** 상태·기간 판단이 내부 {@code LocalDate.now()} 에 의존하므로 상대 날짜로 구성 */
 class StudyTest {
 
     private static final LocalDate TODAY = LocalDate.now();
 
-    /** null·경계 케이스 검증용 최소 구성 스터디. */
+    /** null·경계 케이스 검증용 최소 구성 스터디 */
     private static Study minimal(
             Boolean isGroupStudy, ScheduledDay scheduledDay, StudyRecruitment recruitment, Boolean isPublic) {
         return Study.createStudy(

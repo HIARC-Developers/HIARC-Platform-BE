@@ -22,10 +22,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
- * {@link MemberV3Service#fetchOrCreateFromSolvedAc} 단위 테스트.
- *
- * <p>규칙 자체는 {@code SolvedAcIdentityResolverTest} 가 고정한다. 여기서는 서비스가 조회한 결과를 규칙에 넘기고, 핸들을 비운 UPDATE 를 새 핸들을
- * 쓰기 전에 flush 하는 순서를 고정한다. 순서가 뒤집히면 PostgreSQL 의 {@code ux_member_v3_handle} 이 같은 핸들 두 개를 보고 막는다.
+ * 핸들을 비운 UPDATE 를 새 핸들을 쓰기 전에 flush 하는 순서를 고정. 순서가 뒤집히면 PostgreSQL 의
+ * {@code ux_member_v3_handle} 유니크 위반. 규칙 자체는 {@code SolvedAcIdentityResolverTest} 가 검증
  */
 @ExtendWith(MockitoExtension.class)
 class MemberV3ServiceTest {

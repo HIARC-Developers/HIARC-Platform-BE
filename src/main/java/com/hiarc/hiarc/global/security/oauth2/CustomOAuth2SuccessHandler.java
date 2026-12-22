@@ -33,18 +33,13 @@ import org.springframework.web.util.UriUtils;
 @RequiredArgsConstructor
 public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
-    /**
-     * 복귀 주소를 결정하지 못했을 때 쓰는 오리진.
-     *
-     * <p>이 시점에는 AT/RT 쿠키가 이미 발급된 뒤라 예외를 던지면 사용자는 "로그인은 됐지만 아무 데도 못 가는" 오류 화면에 갇힌다. 리다이렉트 대상은 어차피 허용목록
-     * 안으로 제한되므로 열린 리다이렉트 위험 없이 폴백하는 편이 낫다 — 대신 warn 을 남겨 오설정을 추적한다.
-     */
+    /** 복귀 주소를 정하지 못할 때의 기본 오리진. 쿠키 발급 뒤라 예외를 던지면 사용자가 오류 화면에 갇히므로 폴백 처리 */
     private static final String DEFAULT_FRONTEND_ORIGIN = "https://hiarc-official.com";
 
-    /** 프론트가 로그인 후처리를 수행하는 단일 진입점. 딥링크 복귀는 여기서 클라이언트 라우팅으로 이어진다. */
+    /** 프론트의 로그인 후처리 단일 진입점 */
     private static final String CALLBACK_PATH = "/oauth/callback";
 
-    /** 복귀 경로 상한. 쿠키 단계에서 이미 원문을 512 자로 제한하므로 여기서는 방어적 재확인이다. */
+    /** 복귀 경로 길이 상한. 쿠키 단계의 512자 제한에 대한 방어적 재확인 */
     private static final int MAX_REDIRECT_PATH_LENGTH = 512;
 
     private final JwtService jwtService;
@@ -59,26 +54,20 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     public void onAuthenticationSuccess(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException, ServletException {
-        // 구체 타입이 아니라 MemberPrincipal 로 좁혀 캐스팅한다.
         MemberPrincipal principal = (MemberPrincipal) authentication.getPrincipal();
 
-        // AT, RT 생성
         String accessToken = jwtService.createAccessToken(principal.getMember());
         String refreshToken = jwtService.createRefreshToken(principal.getMember());
 
-        // AT, RT 쿠키 생성
         ResponseCookie accessTokenCookie = cookieProvider.generateAccessTokenCookie(accessToken);
         ResponseCookie refreshTokenCookie = cookieProvider.generateRefreshTokenCookie(refreshToken);
 
-        // AT, RT set-cookie 설정
         response.addHeader(HttpHeaders.SET_COOKIE, accessTokenCookie.toString());
         response.addHeader(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString());
 
-        // Redirect URI 설정
         String targetUrl = determineTargetUrl(request, response, authentication);
         getRedirectStrategy().sendRedirect(request, response, targetUrl);
 
-        // 인증 속성 제거
         clearAuthenticationAttributes(request);
     }
 
@@ -90,18 +79,17 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
         MemberV3 member = principal.getMember();
 
         TargetLocation target = resolveTarget(request);
-        // 복귀 주소는 1회용이다 — 소비 즉시 만료시킨다.
+        // 복귀 주소는 1회용이라 읽는 즉시 만료
         authorizationRequestRepository.expireTargetUrl(response);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(target.origin() + CALLBACK_PATH)
                 .queryParam("needSignup", determineNeedSignup(principal))
                 .queryParam("needEmailVerification", member.getEmailVerifiedAt() == null);
 
-        // 프론트는 콜백 후처리를 마친 뒤 이 값으로 클라이언트 라우팅한다.
+        // 프론트가 콜백 후처리 뒤 클라이언트 라우팅에 쓰는 값
         if (target.redirectPath() != null) {
-            // UriComponentsBuilder#encode 로는 부족하다 — '/' 와 '?' 는 query 컴포넌트에서 합법이라 그대로 남고,
-            // 딥링크 쿼리에 '&' 가 있으면 파라미터가 쪼개진다. UriUtils#encode 는 unreserved 를 제외한 전부를
-            // 퍼센트 인코딩하므로(= JS encodeURIComponent) 프론트에서 decodeURIComponent 한 번으로 복원된다.
+            // UriComponentsBuilder#encode 는 '/'·'?' 를 남기고 딥링크의 '&' 에서 파라미터가 쪼개지므로 UriUtils#encode 사용.
+            // 프론트는 decodeURIComponent 한 번으로 복원
             builder.queryParam("redirectPath", UriUtils.encode(target.redirectPath(), StandardCharsets.UTF_8));
         }
 
@@ -114,7 +102,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
                 semesterQueryService.getCurrentRecruitingSemester().orElse(null);
 
         if (currentRecruitingSemester == null) {
-            return false; // 모집중이 아닐경우 false
+            return false;
         }
 
         MemberV3 currentMember = principal.getMember();
@@ -127,25 +115,21 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
         if (semesterMemberV3Repository
                 .findBySemesterAndMember(currentRecruitingSemester, currentMember)
                 .isPresent()) {
-            return false; // 이미 신청 기록이 존재할경우 false
+            return false;
         }
 
         return true;
     }
 
     /**
-     * 복귀 위치.
-     *
      * @param origin 허용목록을 통과한 {@code scheme://host[:port]}
      * @param redirectPath 로그인 전 보던 경로({@code /path?query}). 없거나 형식이 어긋나면 null
      */
     private record TargetLocation(String origin, String redirectPath) {}
 
     /**
-     * 인가 요청 시 쿠키에 담아 둔 복귀 주소를 꺼내 오리진과 경로를 <b>따로</b> 검증한다.
-     *
-     * <p>폴백은 단계별이다 — 오리진이 허용목록 밖이면 기본 오리진으로 떨어지며 경로도 버리고, 경로만 형식 위반이면 오리진은 살린 채 경로만 버린다. 어느 쪽이든 예외를 던지지
-     * 않는다({@link #DEFAULT_FRONTEND_ORIGIN} 주석 참고).
+     * 쿠키에 담아 둔 복귀 주소의 오리진과 경로를 따로 검증. 오리진이 허용목록 밖이면 기본 오리진으로 폴백하고 경로도 폐기.
+     * 경로만 형식 위반이면 경로만 폐기. 어느 쪽이든 예외는 던지지 않음({@link #DEFAULT_FRONTEND_ORIGIN} 주석 참고)
      */
     private TargetLocation resolveTarget(HttpServletRequest request) {
         Optional<String> targetUrl = authorizationRequestRepository.loadTargetUrl(request);
@@ -178,14 +162,11 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     }
 
     /**
-     * {@code scheme://host[:port]} 만 남긴다.
-     *
-     * <p>경로를 남기면 {@code https://evil.com/x.hiarc-official.com} 같은 문자열이 와일드카드 패턴에 걸려 허용목록을 우회할 수 있다. 이는
-     * <b>오리진 판정에 경로를 섞었을 때</b> 생기는 위험이므로, 경로 자체는 {@link #toRedirectPath(UriComponents)} 가 별도 필드로만 다룬다 —
-     * 허용목록 비교 문자열에는 절대 들어가지 않는다.
+     * {@code scheme://host[:port]} 만 추출. 경로를 섞어 비교하면 {@code https://evil.com/x.hiarc-official.com} 이
+     * 와일드카드 패턴을 통과하므로, 허용목록 비교에 경로 사용 금지
      */
     private String toOrigin(UriComponents uri) {
-        // 스킴 없는 "//evil.com/x" 같은 입력은 host 가 null 이 아니라 빈 문자열로 파싱된다 — hasText 로 함께 막는다.
+        // 스킴 없는 "//evil.com/x" 의 host 는 null 이 아닌 빈 문자열이라 hasText 로 함께 차단
         if (!StringUtils.hasText(uri.getHost())) {
             return null;
         }
@@ -195,21 +176,15 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     }
 
     /**
-     * 파싱된 복귀 주소에서 경로+쿼리만 뽑아 형식을 검증한다.
-     *
-     * <p>host 는 이미 분리된 뒤라 여기 남은 값은 오리진에 영향을 주지 않는다. 그래도 프론트가 이 값을 그대로 라우팅에 쓰므로, 오리진을 벗어나게 만드는 형태는 막는다 —
-     * {@code //evil.com} 은 protocol-relative URL 로 해석되고, 역슬래시는 일부 브라우저가 {@code /} 로 정규화한다. fragment 는 서버에 도달하지
-     * 않으므로 대상이 아니다.
-     *
-     * <p>퍼센트 인코딩된 슬래시({@code %2F}·{@code %5C})도 막는다. 파서는 이들을 정규화하지 않고 그대로 통과시키므로, 프론트가 규약대로 {@code
-     * decodeURIComponent} 를 한 번만 하면 안전하지만 두 번 하면 {@code //evil.com} 으로 되살아난다. 정상 딥링크에는 등장할 일이 없는 형태라 막는 비용이 없다.
+     * 경로+쿼리 추출과 형식 검증. 프론트 라우팅에서 오리진을 벗어나게 하는 {@code //}, 역슬래시(일부 브라우저가 {@code /} 로
+     * 정규화), 인코딩된 슬래시(두 번 디코딩하면 {@code //evil.com} 으로 복원)를 거부
      */
     private String toRedirectPath(UriComponents uri) {
         String path = uri.getPath();
         if (path == null || path.isBlank() || "/".equals(path)) {
             return null;
         }
-        // 앞의 두 조건은 현재 파서가 정규화해 주지만, 파싱 구현이 바뀌어도 계약이 유지되도록 남겨 둔다.
+        // 앞의 두 조건은 현재 파서가 정규화하지만, 파싱 구현이 바뀔 때를 대비한 방어
         if (!path.startsWith("/") || path.startsWith("//") || path.contains("\\") || containsEncodedSlash(path)) {
             log.warn("복귀 경로 형식이 올바르지 않아 무시합니다: {}", path);
             return null;

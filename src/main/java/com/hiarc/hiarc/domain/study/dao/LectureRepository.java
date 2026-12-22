@@ -21,14 +21,13 @@ public interface LectureRepository extends JpaRepository<Lecture, Long> {
 
     List<Lecture> findAllByStudy(Study study);
 
-    // Assignment 관련 메서드들
     @Query("SELECT l.assignment FROM Lecture l WHERE l.study = :study AND l.round = :round")
     Optional<Assignment> findAssignmentByStudyAndRound(@Param("study") Study study, @Param("round") int round);
 
     @Query("SELECT l.assignment FROM Lecture l WHERE l.study = :study AND l.assignment IS NOT NULL")
     List<Assignment> findAssignmentsByStudy(@Param("study") Study study);
 
-    // 현재 로그인한 member의 student가 속한 스터디의 강의 중, 현재 시간이 attendanceDeadline 이하인 강의 조회
+    // 회원이 수강하는 스터디의 강의 중 출석 마감 시각이 지나지 않은 강의 조회
     @Query("SELECT l FROM Lecture l "
             + "JOIN FETCH l.study s "
             + "JOIN FETCH s.students st "

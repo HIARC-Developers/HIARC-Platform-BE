@@ -12,11 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-/**
- * {@link RatingV3} 엔티티 단위 테스트.
- *
- * <p>일일 스트릭 요구 점수는 {@link #expectedRequireScore(Tier)} 리터럴 표와 32개 티어 전부를 직접 대조한다.
- */
 class RatingV3Test {
 
     private static final OffsetDateTime T0 = OffsetDateTime.of(2026, 3, 2, 9, 0, 0, 0, ZoneOffset.ofHours(9));
@@ -26,14 +21,8 @@ class RatingV3Test {
     }
 
     /**
-     * 티어 → 일일 스트릭 요구 점수 기대값 (현행 동작 고정).
-     *
-     * <p>값은 각각 {@code BRONZE_5.tierRating}=1 · {@code SILVER_5.tierRating}=6 · {@code GOLD_5.tierRating}=12 와
-     * 같지만, <b>일부러 리터럴로 적는다</b> — {@code Tier} 의 {@code tierRating} 이 바뀌면 이 테스트가 실패해서 알려 줘야 하기 때문이다.
-     * (getter 로 기대값을 만들면 함께 바뀌어 아무것도 검증하지 못한다.) {@code default} 절이 없어 티어가 추가되면 컴파일이 깨진다.
-     *
-     * <p>주의: 디비전과 경계가 같아 보이지만 <b>성격이 다르다</b> — 이쪽 반환값은 {@code Tier.tierRating} 이라 M1-2 의
-     * {@code toDivision()} 통합 대상이 아니다(§2.3).
+     * {@code tierRating} 변경을 잡도록 기대값은 리터럴로 작성. {@code default} 절이 없어 새 티어를 누락하면 컴파일 오류 발생.
+     * 디비전과 경계가 같아 보여도 반환값이 {@code tierRating} 이라 {@code toDivision()} 통합 대상이 아님
      */
     static int expectedRequireScore(Tier tier) {
         return switch (tier) {

@@ -13,7 +13,6 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 @RequiredArgsConstructor
 public class RedisConfig {
 
-    // Boot 4 에서 RedisProperties → DataRedisProperties 로 이름과 패키지가 함께 바뀌었다.
     private final DataRedisProperties redisProperties;
 
     @Bean
@@ -21,8 +20,7 @@ public class RedisConfig {
         return new LettuceConnectionFactory(redisProperties.getHost(), redisProperties.getPort());
     }
 
-    // <String, String> 형으로, String 형인 RT만 저장합니다.
-    // Object 타입 필요시 다르게 구현해야 합니다.
+    // String 형인 RT 전용. Object 타입을 저장하려면 별도 구현 필요
     @Bean
     public RedisTemplate<String, String> refreshTokenRedisTemplate(RedisConnectionFactory factory) {
         return stringRedisTemplate(factory);
@@ -39,7 +37,7 @@ public class RedisConfig {
         return stringRedisTemplate(factory);
     }
 
-    /** 제출 전 가입 폼(JSON 문자열) 전용 템플릿. 위와 같은 이유로 빈을 분리한다. */
+    /** 제출 전 가입 폼(JSON 문자열) 전용 템플릿. 위와 같은 이유로 빈 분리 */
     @Bean
     public RedisTemplate<String, String> signupDraftRedisTemplate(RedisConnectionFactory factory) {
         return stringRedisTemplate(factory);

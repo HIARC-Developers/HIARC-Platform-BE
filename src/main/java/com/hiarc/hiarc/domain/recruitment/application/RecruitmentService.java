@@ -38,7 +38,6 @@ public class RecruitmentService {
                 .findById(currentMemberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        // 학회 신청을 한 사람인지 확인
         SemesterMemberV3 semesterMember = semesterMemberV3Repository
                 .findBySemesterAndMember(currentRecruitingSemester, currentMember)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RECRUITMENT_NOT_APPLIED));

@@ -65,10 +65,8 @@ import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 
 /**
- * {@link MemberRatingRefresher} 통합 테스트. solved.ac 파사드만 대체하고 저장은 실제 H2 에 한다.
- *
- * <p>학기는 1년 전 1학기로 둔다. 학기 시작이 7일 안이면 반영 하한이 학기 시작으로 바뀌어, 학기 초에 돌릴 때만 결과가 달라지기 때문이다. 갱신기는 학기
- * 상태(진행 중)로 현재 학기를 고르므로 날짜와 무관하게 현재 학기다.
+ * solved.ac 파사드만 대체하고 저장은 실제 H2 사용. 학기 시작이 7일 안이면 반영 하한이 학기 시작으로 바뀌어 학기 초에만
+ * 결과가 달라지므로 1년 전 1학기로 고정. 현재 학기는 날짜가 아닌 학기 상태(진행 중)로 판정
  */
 @RecordApplicationEvents
 class MemberRatingRefresherTest extends IntegrationTestSupport {

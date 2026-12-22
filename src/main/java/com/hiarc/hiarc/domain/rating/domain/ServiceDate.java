@@ -3,11 +3,7 @@ package com.hiarc.hiarc.domain.rating.domain;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/**
- * 레이팅 서비스 일자. 하루는 06:00 에 바뀌고, 06:00 전은 전날로 친다.
- *
- * <p>06:00 일일 초기화, 스트릭, 시즌 시작일이 이 규칙을 함께 쓴다. 구 {@code Rating} 엔티티에 있던 정적 헬퍼를 본문 그대로 옮겼다.
- */
+/** 레이팅 서비스 일자. 06:00 에 하루가 바뀌고 06:00 전은 전날로 계산. 일일 초기화·스트릭·시즌 시작일의 공통 규칙 */
 public final class ServiceDate {
 
     private ServiceDate() {}

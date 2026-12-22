@@ -20,14 +20,13 @@ spring:
   jpa:
     open-in-view: false
 
-  # 기본은 off 로 두고 datasource 프로필(test·prod)에서만 켠다.
-  # local 은 datasource 설정이 없어도 클래스패스의 H2 로 폴백한 DataSource 빈이 생기기 때문에,
-  # 끄지 않으면 Flyway 가 인메모리 H2 에 PostgreSQL 마이그레이션을 돌리려다 기동에 실패한다.
+  # 기본은 off, datasource 프로필(test·prod)에서만 활성화. local 은 H2 로 폴백한 DataSource 빈이 생기므로
+  # 끄지 않으면 인메모리 H2 에 PostgreSQL 마이그레이션을 실행하다 기동 실패
   flyway:
     enabled: false
 
-# 헬스체크만 연다. 컴포넌트 상세(DB·Redis 접속 정보)를 외부에 노출하지 않도록 show-details 는 never.
-# /actuator 접두사는 RequestLoggingFilter 의 제외 경로라 폴링이 로그를 채우지 않는다.
+# 헬스체크만 공개. 컴포넌트 상세(DB·Redis 접속 정보)를 노출하지 않도록 show-details 는 never.
+# /actuator 는 RequestLoggingFilter 의 제외 경로라 폴링이 로그에 남지 않음
 management:
   endpoints:
     web:
@@ -38,5 +37,5 @@ management:
       show-details: never
 
 signup-draft:
-  # 모집 기간(보통 1~2주)을 넉넉히 덮는 값. draft 는 제출 전 입력값이라 영구 보관 대상이 아니다.
+  # 모집 기간(보통 1~2주)을 넉넉히 덮는 값. draft 는 제출 전 입력값이라 영구 보관 대상이 아님
   ttl-days: 30

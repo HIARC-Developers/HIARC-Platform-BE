@@ -17,24 +17,18 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 
 /**
- * solved.ac 로그인의 사용자 정보 단계. 토큰 교환 직후 {@code GET /api/v4/me} 로 계정 번호와 핸들을 받아 회원을 정한다.
- *
- * <p>solved.ac 는 OIDC 가 아니어서 id_token 이 없고, {@code /me} 에도 사용자 토큰과 함께 앱 헤더 두 개를 요구한다. 그래서 Spring 기본
- * {@code DefaultOAuth2UserService} 대신 {@link SolvedAcFacade} 로 부른다. registration 의 {@code user-info-uri} 는 이 클래스가
- * 쓰지 않는다.
- *
- * <p>사용자 토큰은 이 호출에만 쓰고 DB, Redis, 로그 어디에도 남기지 않는다. 로그인 필터가 토큰을 보관하지 않도록 {@link
- * DiscardingOAuth2AuthorizedClientRepository} 를 함께 쓴다.
+ * {@code /me} 가 앱 헤더 두 개도 요구해 Spring 기본 {@code DefaultOAuth2UserService} 대신 {@link SolvedAcFacade} 로 호출.
+ * 사용자 토큰은 이 호출에만 쓰고 DB·Redis·로그에 남기지 않음({@link DiscardingOAuth2AuthorizedClientRepository} 병용)
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class SolvedAcOAuth2UserService implements OAuth2UserService<OAuth2UserRequest, OAuth2User> {
 
-    /** RFC 6749 계열에서 Spring Security 가 사용자 정보 실패에 쓰는 오류 코드와 같다. */
+    /** Spring Security 가 사용자 정보 실패에 쓰는 오류 코드와 같은 값 */
     static final String INVALID_USER_INFO_RESPONSE = "invalid_user_info_response";
 
-    /** 같은 계정이나 같은 핸들의 로그인이 동시에 들어와 유니크 인덱스에 걸렸을 때의 오류 코드. */
+    /** 같은 계정이나 같은 핸들의 로그인이 동시에 들어와 유니크 인덱스에 걸렸을 때의 오류 코드 */
     static final String MEMBER_CONFLICT = "member_conflict";
 
     private final SolvedAcFacade solvedAcFacade;
@@ -47,8 +41,8 @@ public class SolvedAcOAuth2UserService implements OAuth2UserService<OAuth2UserRe
     }
 
     /**
-     * 같은 계정의 첫 로그인이 동시에 두 번 들어오거나(탭 두 개) 두 계정이 같은 핸들을 동시에 가져가면 {@code member_v3} 유니크 인덱스에 걸린다.
-     * 이때도 500 이 아니라 로그인 실패({@code /login?error})로 보내 다시 로그인하게 한다. 다시 시도하면 먼저 커밋된 행을 찾는다.
+     * 같은 계정의 첫 로그인이 겹치거나(탭 두 개) 두 계정이 같은 핸들을 동시에 가져가면 {@code member_v3} 유니크 인덱스 위반.
+     * 500 대신 로그인 실패({@code /login?error})로 보내 재시도 유도. 재시도하면 먼저 커밋된 행을 조회
      */
     private MemberV3 resolveMember(SolvedAcAccount account) {
         try {
@@ -61,8 +55,8 @@ public class SolvedAcOAuth2UserService implements OAuth2UserService<OAuth2UserRe
     }
 
     /**
-     * solved.ac 호출 실패는 로그인 실패로 바꾼다. {@code OAuth2UserService} 계약상 {@link OAuth2AuthenticationException} 이어야
-     * 로그인 필터의 실패 처리로 넘어간다. 다른 예외는 필터 밖으로 새어 500 이 된다.
+     * {@code OAuth2UserService} 계약상 {@link OAuth2AuthenticationException} 이어야 로그인 필터의 실패 처리로 넘어가고,
+     * 다른 예외는 필터 밖으로 새어 500 이 되므로 solved.ac 호출 실패를 변환
      */
     private SolvedAcAccount fetchAccount(OAuth2UserRequest userRequest) {
         try {

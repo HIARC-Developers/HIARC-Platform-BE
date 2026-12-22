@@ -118,7 +118,7 @@ public class AdminAnnounceService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
         Announcement announcement;
-        if (request.announcementType() == STUDY) { // 스터디 공지사항인 경우
+        if (request.announcementType() == STUDY) {
             Long studyId = Optional.ofNullable(request.studyId())
                     .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_ASSIGNED));
 
@@ -126,12 +126,12 @@ public class AdminAnnounceService {
                     .findById(studyId)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-            semester = study.getSemester(); // 스터디 공지사항의 경우 무조건 해당 스터디 학기로 고정.
+            semester = study.getSemester(); // 스터디 공지의 학기는 항상 해당 스터디 학기로 고정
 
             memberUtil.validateStudyAdmin(author, study);
 
-            if (request.lectureRound() != null) { // 강의 공지사항인 경우
-                // 회차 생성은 study 도메인이 소유한다 — 중복 검사(STUDY_LECTURE_ALREADY_EXISTS)도 그 안에 있다.
+            if (request.lectureRound() != null) {
+                // 회차 생성과 중복 검사(STUDY_LECTURE_ALREADY_EXISTS)는 study 도메인 소유
                 Lecture lecture = lectureCommandService.createLecture(
                         study,
                         request.lectureRound(),
@@ -150,7 +150,7 @@ public class AdminAnnounceService {
                         semester,
                         study,
                         lecture);
-            } else { // 스터디 일반 공지사항인 경우
+            } else {
                 announcement = Announcement.createStudyAnnouncement(
                         request.title(),
                         request.place(),
@@ -161,7 +161,7 @@ public class AdminAnnounceService {
                         semester,
                         study);
             }
-        } else { // 일반 공지사항인 경우
+        } else {
             memberUtil.validateAdmin(author);
 
             announcement = Announcement.createCommonAnnouncement(
@@ -242,7 +242,6 @@ public class AdminAnnounceService {
                         .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND))
                 : announcement.getStudy();
 
-        // 권한 검증
         if (requestAnnouncementType == STUDY) {
             if (requestStudy == null) {
                 throw new GeneralException(ErrorStatus.STUDY_NOT_FOUND);
@@ -252,13 +251,13 @@ public class AdminAnnounceService {
             memberUtil.validateAdmin(author);
         }
 
-        if (announcement.isStudyAnnouncement()) { // 원래 스터디 공지인 경우
-            if (announcement.getStudy() == requestStudy) { // 동일 스터디 공지 수정인 경우
-                if (announcement.isLectureAnnouncement()) { // 원래 강의 공지였다면
-                    if (request.lectureRound() == null) { // 강의 참조가 사라진다면 (스터디 일반 공지로 변경된다면)
+        if (announcement.isStudyAnnouncement()) {
+            if (announcement.getStudy() == requestStudy) {
+                if (announcement.isLectureAnnouncement()) {
+                    if (request.lectureRound() == null) {
                         lectureCommandService.deleteLecture(announcement.getLecture());
                     } else if (!request.lectureRound()
-                            .equals(announcement.getLecture().getRound())) { // 강의 참조가 바뀐다면
+                            .equals(announcement.getLecture().getRound())) { // 강의 참조 변경
                         Lecture oldLecture = announcement.getLecture();
                         Lecture newLecture = lectureCommandService.createLecture(
                                 announcement.getStudy(),
@@ -271,9 +270,8 @@ public class AdminAnnounceService {
                         lectureCommandService.deleteLecture(oldLecture);
                         announcement.updateLecture(newLecture);
                     }
-                    // 강의 참조가 동일하다면 keep going
-                } else { // 원래 강의 공지가 아니었던 경우 (스터디 일반 공지였던 경우)
-                    if (request.lectureRound() != null) { // 강의 공지로 바뀐다면
+                } else {
+                    if (request.lectureRound() != null) {
                         Lecture lecture = lectureCommandService.createLecture(
                                 announcement.getStudy(),
                                 request.lectureRound(),
@@ -283,19 +281,18 @@ public class AdminAnnounceService {
                                 request.scheduleEndAt());
                         announcement.updateLecture(lecture);
                     }
-                    // 계속 강의 공지가 아니라면 (스터디 일반 공지라면) keep going
                 }
-            } else { // 스터디 참조가 바뀐 경우 | 스터디 공지가 아니게 되는 경우
+            } else { // 스터디 참조가 바뀌거나 스터디 공지가 아니게 되는 경우
                 announcement.updateStudy(null);
                 if (announcement.isLectureAnnouncement()) { // 원래 공지가 강의 공지였을 경우 해당 강의 출결/과제 정보 삭제
                     lectureCommandService.deleteLecture(announcement.getLecture());
                 }
-                if (requestAnnouncementType != STUDY) { // 스터디 공지가 아니게 되는 경우
-                    // keep going
-                } else { // 스터디 참조가 바뀐 경우
+                if (requestAnnouncementType != STUDY) {
+                    // 추가 처리 없음
+                } else {
                     announcement.updateStudy(requestStudy);
-                    if (request.lectureRound() != null) { // 강의 공지로 변경하는 경우
-                        // 이 경로는 이관 전부터 중복 회차를 검사하지 않는다 — 동작을 그대로 옮긴다(PLAN §6.4).
+                    if (request.lectureRound() != null) {
+                        // 이 경로는 원래 중복 회차를 검사하지 않으므로 기존 동작 유지
                         Lecture lecture = lectureCommandService.createLectureWithoutRoundCheck(
                                 requestStudy,
                                 request.lectureRound(),
@@ -305,14 +302,13 @@ public class AdminAnnounceService {
                                 request.scheduleEndAt());
                         announcement.updateLecture(lecture);
                     }
-                    // 스터디 일반 공지로 변경하는 경우 keep going
                 }
             }
-        } else { // 원래 스터디 공지가 아닌 경우
+        } else {
             if (requestAnnouncementType == STUDY) {
                 announcement.updateStudy(requestStudy);
-                if (request.lectureRound() != null) { // 강의 공지로 변경하는 경우
-                    // 위와 같은 이유로 중복 회차를 검사하지 않는다(PLAN §6.4).
+                if (request.lectureRound() != null) {
+                    // 위 경로와 같은 이유로 중복 회차를 검사하지 않음
                     Lecture lecture = lectureCommandService.createLectureWithoutRoundCheck(
                             requestStudy,
                             request.lectureRound(),
@@ -322,12 +318,9 @@ public class AdminAnnounceService {
                             request.scheduleEndAt());
                     announcement.updateLecture(lecture);
                 }
-                // 스터디 일반 공지로 변경하는 경우 keep going
             }
-            // 계속 스터디 공지가 아닌 경우 keep going
         }
 
-        // 공지사항 기본 정보 업데이트
         announcement.updateCommonDetails(
                 request.title(),
                 request.place(),
@@ -338,17 +331,14 @@ public class AdminAnnounceService {
                 request.isPublic());
 
         if (requestAnnouncementType != STUDY) {
-            // ApplicationForm 업데이트 (일반 공지사항인 경우)
             announcement.updateApplicationForm(
                     request.applicationUrl(), request.applicationStartAt(), request.applicationEndAt());
-            // Semester 업데이트
             Semester semester = semesterQueryService
                     .findSemesterFrom(announcement.getCreatedAt())
                     .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
             announcement.updateSemester(semester);
         }
 
-        // Attachment 교체: 기존 것 삭제하고 새로 생성
         if (request.attachmentUrls() != null) {
             attachmentRepository.deleteAllByAnnouncementId(announcement.getId());
             saveAttachmentsAtAnnouncement(announcement, request.attachmentUrls());
@@ -364,10 +354,10 @@ public class AdminAnnounceService {
 
     @Transactional
     protected void updateImagesAtAnnouncement(Announcement announcement, List<String> imageKeys) {
-        if (imageKeys == null) { // null이면 수정 안함.
+        if (imageKeys == null) {
             return;
         }
-        if (imageKeys.isEmpty()) { // 비어있으면 이미지 전체 삭제
+        if (imageKeys.isEmpty()) {
             List<Image> existingImages = imageRepository.findAllByAnnouncement(announcement);
             for (Image image : existingImages) {
                 s3Service.delete(image.getResourceKey());
@@ -383,7 +373,7 @@ public class AdminAnnounceService {
 
         List<Image> existingImages = imageRepository.findAllByAnnouncement(announcement);
         for (Image image : existingImages) {
-            if (!keyToIndex.containsKey(image.getResourceKey())) { // 삭제되었다면
+            if (!keyToIndex.containsKey(image.getResourceKey())) {
                 s3Service.delete(image.getResourceKey());
                 imageRepository.delete(image);
             }

@@ -9,13 +9,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * 레이팅 갱신 큐에서 회원을 한 명씩 꺼내 갱신한다.
- *
- * <p>틱마다 리미터가 배치 호출을 허락할 때만 꺼낸다. 실제 호출 속도는 틱 간격이 아니라 리미터의 {@code batch-per-second} 가 정한다. 꺼낸 뒤에
- * 요청 한도에 걸리면 아무것도 쓰지 않았으므로 큐 맨 앞에 되돌린다.
- *
- * <p>solved.ac 가 앱 자격 증명을 거부하면 남은 회원도 모두 같은 이유로 실패한다. 회원마다 ERROR 를 남기지 않도록 이번 주기의 큐를 비우고 멈춘다. 다음
- * 적재 주기가 다시 채우므로 자격 증명을 고치면 저절로 이어진다.
+ * 호출 속도는 틱 간격이 아닌 리미터의 {@code batch-per-second} 가 결정. 요청 한도에 걸린 회원은 쓴 것이 없으므로 큐 맨 앞에 복귀.
+ * 앱 자격 증명이 거부되면 회원마다 ERROR 가 남지 않도록 이번 주기의 큐를 비우고 다음 적재 주기에 재시도
  */
 @Slf4j
 @Component

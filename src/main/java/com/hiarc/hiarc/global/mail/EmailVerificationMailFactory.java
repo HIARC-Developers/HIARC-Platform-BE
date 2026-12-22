@@ -4,11 +4,7 @@ import com.hiarc.hiarc.global.properties.EmailVerificationProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/**
- * 인증 메일의 제목·본문을 만든다.
- *
- * <p>템플릿 엔진(mustache/thymeleaf)을 새로 들이지 않는다 — 메일 한 종류를 위해 의존성을 늘릴 이유가 없어 텍스트 블록으로 충분하다.
- */
+/** 메일 한 종류를 위해 템플릿 엔진 의존성을 늘리지 않고 텍스트 블록 사용 */
 @Component
 @RequiredArgsConstructor
 public class EmailVerificationMailFactory {

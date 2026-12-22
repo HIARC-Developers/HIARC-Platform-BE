@@ -23,13 +23,9 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
 
     private final JPAQueryFactory queryFactory;
 
-    /**
-     * 수상 목록. 전환 전 수상은 새 회원이 없어 두 회원 참조를 모두 LEFT JOIN 하고, 핸들은 새 회원 것을 먼저 쓴다. 전환 전 수상의 {@code memberId} 는
-     * {@code null} 이다.
-     */
+    /** 전환 전 수상은 새 회원이 없어 두 회원 참조를 모두 LEFT JOIN. 이때 {@code memberId} 는 null, 핸들은 구 회원 값 */
     @Override
     public Page<AwardResponse> search(AwardSearchRequest request, Pageable pageable, Semester semester) {
-        // content 조회
         List<AwardResponse> content = queryFactory
                 .select(Projections.constructor(
                         AwardResponse.class,
@@ -56,7 +52,7 @@ public class AwardRepositoryImpl implements AwardRepositoryCustom {
                 .orderBy(award.awardDate.asc())
                 .fetch();
 
-        // count 도 content 와 같은 조인을 쓴다. 핸들 검색 조건이 두 회원 참조를 함께 보기 때문이다.
+        // 핸들 검색 조건이 두 회원 참조를 함께 보므로 count 에도 content 와 같은 조인 필요
         JPAQuery<Long> countQuery = queryFactory
                 .select(award.count())
                 .from(award)

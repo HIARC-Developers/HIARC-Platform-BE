@@ -10,11 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * {@link HongikEmailPolicy} 단위 테스트.
- *
- * <p>이 정책이 학회 소속 검증을 대신하므로, 통과 조건을 넓히는 회귀가 생기지 않도록 거부 케이스를 특히 촘촘히 고정한다.
- */
+/** 학회 소속 검증을 대신하는 정책이라, 통과 조건을 넓히는 회귀를 막도록 거부 케이스를 촘촘히 고정 */
 class HongikEmailPolicyTest {
 
     private final HongikEmailPolicy policy = new HongikEmailPolicy(new EmailVerificationProperties(

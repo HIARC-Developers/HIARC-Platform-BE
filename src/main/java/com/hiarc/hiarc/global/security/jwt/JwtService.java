@@ -26,11 +26,11 @@ public class JwtService {
         return refreshToken;
     }
 
-    // access 토큰 파싱은 JwtAuthenticationFilter가 담당한다 — 여기서는 재발급/로그아웃용 refresh 토큰만 다룬다.
+    // access 토큰 파싱은 JwtAuthenticationFilter 담당. 여기서는 재발급·로그아웃용 refresh 토큰만 처리
     public Claims getClaimsFromRefreshToken(String token) {
         try {
             final Claims claims = jwtProvider.parseToken(token);
-            // 전환 전(구 member 번호) 토큰도 같은 키로 서명돼 있어 클레임으로 거른다(#196).
+            // 전환 전(구 member 번호) 토큰도 같은 키로 서명돼 있어 클레임으로 거부
             if (!"refresh".equals(claims.get("type", String.class)) || !JwtProvider.isMemberV3Token(claims)) {
                 throw new GeneralException(ErrorStatus.INVALID_REFRESH_TOKEN);
             }

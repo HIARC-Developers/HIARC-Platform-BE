@@ -9,8 +9,8 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * 회원별 리프레시 토큰. 키는 회원 번호 그대로다. {@code member_v3} 번호는 1,000,000 부터라 전환 전 회원의 남은 키와 겹치지 않고, 남은 키는
- * TTL 로 사라진다.
+ * 회원별 리프레시 토큰. 키는 회원 번호 그대로이며, {@code member_v3} 번호가 1,000,000 부터라 전환 전 회원의 남은 키와 겹치지 않음.
+ * 남은 키는 TTL 로 소멸
  */
 @Service
 @RequiredArgsConstructor

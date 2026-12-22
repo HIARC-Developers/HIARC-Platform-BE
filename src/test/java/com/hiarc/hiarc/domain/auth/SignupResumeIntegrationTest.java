@@ -25,12 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/**
- * 가입 이어쓰기 통합 테스트 (MockMvc).
- *
- * <p>확인 대상은 <b>이메일 인증을 마치기 전에 이탈했다 돌아온 사용자가 어디까지 복구되는가</b>다. draft 저장소(Redis)는 상위 클래스에서 목킹되므로 여기서 보는 것은
- * HTTP 계약 — 부분 입력이 저장되고, {@code /auth/me} 가 남은 단계를 알려주는지다.
- */
+/** 이메일 인증 전에 이탈한 사용자의 가입 복구를 검증. draft 저장소(Redis)는 상위 클래스의 목이라 HTTP 계약만 확인 */
 class SignupResumeIntegrationTest extends IntegrationTestSupport {
 
     private static final String DRAFT_URL = "/auth/signup/draft";
@@ -46,16 +41,16 @@ class SignupResumeIntegrationTest extends IntegrationTestSupport {
 
     @BeforeEach
     void setUp() {
-        // 모집 중이어야 signup 이 이메일 인증 가드까지 도달한다 — 없으면 그 앞의 학기 가드에서 끝난다.
+        // 모집 중인 학기가 없으면 signup 이 이메일 인증 가드보다 앞선 학기 가드에서 종료
         semesterRepository.save(SemesterFixture.recruitingNow(null));
 
         member = memberV3Repository.save(MemberFixture.guest(null));
-        // 픽스처는 인증을 마친 상태로 조립된다 — 인증 이전(이탈 시점) 상태로 되돌린다.
+        // 픽스처는 인증을 마친 상태라 인증 이전(이탈 시점) 상태로 되돌림
         ReflectionTestUtils.setField(member, "email", null);
         ReflectionTestUtils.setField(member, "emailVerifiedAt", null);
     }
 
-    /** 이름과 학번만 채운 작성 중 상태 — SignupRequest 였다면 검증에서 걸릴 값이다. */
+    /** 이름과 학번만 채운 작성 중 상태. SignupRequest 라면 검증에서 걸릴 값 */
     private String partialDraftBody() {
         return "{\"name\":\"홍길동\",\"studentId\":\"C123456\"}";
     }

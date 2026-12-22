@@ -26,7 +26,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
-/** {@link SemesterRolloverScheduler} 단위 테스트 — 상태 전이·이벤트 발행을 검증한다. */
 @ExtendWith(MockitoExtension.class)
 class SemesterRolloverSchedulerTest {
 

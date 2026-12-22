@@ -17,29 +17,17 @@ public interface RatingV3Repository extends JpaRepository<RatingV3, Long>, Ratin
     Optional<RatingV3> findByMemberId(Long memberV3Id);
 
     /**
-     * 갱신 결과를 쓰는 트랜잭션이 잡는 행 잠금.
-     *
-     * <p>06:00 일일 초기화({@link #resetAllDailyScoreAndStreak})는 벌크 UPDATE 라 엔티티를 거치지 않는다. 갱신이 초기화 전에 읽은 엔티티를
-     * 초기화 뒤에 저장하면 Hibernate 가 모든 컬럼을 덮어써 초기화가 사라진다. 쓰기 직전에 잠그고 읽으면 둘 중 하나가 끝난 뒤에 다른 쪽이 돈다.
+     * 갱신 결과를 쓰기 직전의 행 잠금. 06:00 일일 초기화({@link #resetAllDailyScoreAndStreak})는 벌크 UPDATE 라,
+     * 잠그지 않으면 초기화 전에 읽은 엔티티를 나중에 저장할 때 모든 컬럼을 덮어써 초기화가 사라짐
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM RatingV3 r WHERE r.member.id = :memberV3Id")
     Optional<RatingV3> findForUpdateByMemberId(Long memberV3Id);
 
     /**
-     * 06:00 일일 초기화. 일일 점수를 0 으로 되돌리고 스트릭을 하루 넘긴다.
-     *
-     * <p><b>이 쿼리가 스트릭 하루 넘김의 정본이다.</b> 규칙은 다음 네 가지다.
-     *
-     * <ul>
-     *   <li>어제 풀었으면({@code streakData} 첫 글자가 {@code '1'}) 현재 스트릭과 시작일을 <b>유지</b>한다.
-     *   <li>어제 풀지 않았으면 현재 스트릭을 {@code 0} 으로, 시작일을 오늘로 되돌린다.
-     *   <li>{@code streakData} 를 오른쪽으로 한 칸 민다. 맨 앞에 {@code '0'} 을 붙이고 뒤 한 글자를 버려 365 자를 유지한다.
-     *   <li>기준일을 오늘로 갱신한다.
-     * </ul>
-     *
-     * <p>엔티티를 순회하지 않고 벌크로 처리한다. 전 회원 대상이라 영속성 컨텍스트에 올릴 이유가 없다. {@code clearAutomatically} 로 1차
-     * 캐시를 비워, 갱신 전 값을 들고 있는 엔티티가 남지 않게 한다.
+     * 06:00 일일 초기화이자 스트릭 하루 넘김 규칙의 정본. 어제 풀었으면({@code streakData} 첫 글자가 {@code '1'})
+     * 현재 스트릭과 시작일 유지, 아니면 0과 오늘로 초기화. {@code streakData} 는 365자를 유지하며 오른쪽으로 한 칸 이동,
+     * 기준일은 오늘로 갱신. {@code clearAutomatically} 는 갱신 전 값을 든 1차 캐시 엔티티를 비우기 위한 설정
      */
     @Modifying(clearAutomatically = true)
     @Query("""

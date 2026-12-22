@@ -20,12 +20,6 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/**
- * {@link RatingV3Repository} 조회 메서드 통합 테스트.
- *
- * <p>여기서 고정하려는 것은 갱신 큐와 06:00 배치가 실제로 쓰는 경로다. 회원 번호 조회({@code member_v3_id} FK)와 비관적 락 조회가
- * 성립하는지, 갱신 상태 컬럼이 왕복하는지, 06:00 초기화 벌크 UPDATE 가 규칙대로 도는지.
- */
 @DataJpaTest
 @Import(QueryDslConfig.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -61,20 +55,11 @@ class RatingV3RepositoryTest {
     @DisplayName("resetAllDailyScoreAndStreak — 스트릭 하루 넘김의 정본")
     class ResetDailyStatus {
 
-        /**
-         * 삭제된 {@code Streak.advanceOneDay()} 가 갖고 있던 규칙을 그대로 옮겨 온 케이스들이다.
-         *
-         * <p>두 구현은 삭제 전에 대조했고 결과가 같았다 — 현재 스트릭 유지/리셋, 시작일 처리, 오른쪽 시프트(365자 유지), 기준일 갱신 네 가지가
-         * 모두 일치한다. 이제 이 쿼리가 유일한 구현이므로 <b>규칙의 보관 장소도 여기</b>다.
-         */
         private final LocalDate today = LocalDate.of(2026, 5, 20);
 
         /**
-         * 스트릭 상태를 <b>직접</b> 세운다.
-         *
-         * <p>{@code increaseScore} 를 먼저 부르고 스트릭을 나중에 덮어쓰는 순서가 중요하다 — {@code increaseScore} 는 일일 임계에
-         * 도달하면 스스로 {@code completeDailyStreak()} 를 불러 맨 앞 글자를 {@code '1'} 로 바꾼다. 순서를 뒤집으면 "어제 풀지
-         * 않았다" 로 세운 상태가 조용히 뒤집힌다.
+         * {@code increaseScore} 가 일일 임계에서 {@code completeDailyStreak()} 를 불러 맨 앞 글자를 {@code '1'} 로 바꾸므로,
+         * 스트릭은 그 뒤에 덮어써야 함. 순서가 반대면 "어제 풀지 않음" 상태가 조용히 뒤집힘
          */
         private RatingV3 ratingWithStreak(String name, boolean solvedYesterday, int currentStreak, int dailyScore) {
             MemberV3 member = EntityPersister.member(em, name, Tier.GOLD_5, 0);
@@ -171,13 +156,7 @@ class RatingV3RepositoryTest {
         }
     }
 
-    /**
-     * 갱신 상태 왕복.
-     *
-     * <p><b>마이크로초로 잘라서 넣는 이유:</b> 시각 컬럼은 {@code timestamp(6) with time zone} 이라 저장 정밀도가 마이크로초다
-     * (PostgreSQL·H2 동일). 반면 {@code OffsetDateTime.now()} 의 정밀도는 OS 를 탄다. macOS 는 마이크로초까지지만 리눅스는 나노초까지 준다.
-     * 자르지 않으면 CI(리눅스)에서만 DB 가 반올림한 값과 어긋나 깨진다.
-     */
+    /** 컬럼은 마이크로초까지만 저장하지만 {@code now()} 는 리눅스에서 나노초라, 자르지 않으면 CI(리눅스)에서만 실패 */
     @Test
     @DisplayName("피드 커서·푼 문제 수·갱신 시각은 저장·조회를 왕복해도 보존된다")
     void persistsRefreshState() {

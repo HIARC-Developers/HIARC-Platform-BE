@@ -24,17 +24,12 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 
-/**
- * {@link SolvedAcUserApi} 골든 페이로드 테스트.
- *
- * <p>solved.ac API v4 레퍼런스의 응답 스키마 모양 그대로(쓰지 않는 필드 포함) 돌려주고 경로·헤더·매핑을 고정한다. 빌더에는 운영과 같은 설정이 붙어
- * 있어 클라이언트 헤더 두 개와 오류 변환도 함께 검증된다.
- */
+/** solved.ac API v4 레퍼런스의 응답 스키마대로(쓰지 않는 필드 포함) 만든 골든 페이로드로 경로·헤더·매핑 검증 */
 class SolvedAcUserApiTest {
 
     private static final String USERS = SolvedAcApiTestSupport.BASE_URL + "/api/v4/users/";
 
-    // GET /api/v4/users/{handle} — 쓰지 않는 필드가 섞여 있어도 무시되어야 한다. 값은 모두 가짜다.
+    // GET /api/v4/users/{handle}. 쓰지 않는 필드가 섞여 있어도 무시되어야 함. 값은 모두 가짜
     private static final String USER_PAYLOAD = """
             {
               "id": 123456,
@@ -60,7 +55,7 @@ class SolvedAcUserApiTest {
             }
             """;
 
-    // GET /api/v4/users/{handle}/activity/feed — 문제 이벤트와 문제 없는 이벤트를 섞는다.
+    // GET /api/v4/users/{handle}/activity/feed. 문제 이벤트와 문제 없는 이벤트 혼합
     private static final String FEED_PAYLOAD = """
             {
               "events": [
@@ -202,7 +197,7 @@ class SolvedAcUserApiTest {
                 .isInstanceOfSatisfying(SolvedAcRateLimitedException.class, e -> assertThat(e.getRetryAfter())
                         .isEqualTo(Duration.ofSeconds(3)));
 
-        // 정지하지 않았다면 2.999초 뒤에는 약 6유닛이 차 있어 통과한다. 통과하지 못하는 것은 Retry-After(3초) 정지 때문이다.
+        // 정지가 없으면 2.999초 뒤 약 6유닛이 차서 통과하므로, 통과하지 못하는 것은 Retry-After(3초) 정지 때문
         fixture.clock().advance(Duration.ofMillis(2_999));
         assertThat(fixture.limiter().canAcquire(SolvedAcCallPurpose.INTERACTIVE))
                 .isFalse();

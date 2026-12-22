@@ -10,30 +10,19 @@ import java.time.LocalTime;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
- * Study 테스트 픽스처.
- *
- * <p>Study 는 public 생성 경로가 없으므로 {@link Study#createStudy} 팩토리로 생성하고, DB 생성 값인 id 가 필요한 경우에만 리플렉션으로
- * 부여한다(픽스처 계약). {@code getStudyStatus()} 5분기를 상대 날짜로 재현하기 위해 모집·스터디 기간을 전부 {@code LocalDate.now()} 기준
- * 상대값으로 생성한다.
- *
- * <ul>
- *   <li>PREPARING: {@code isPublic == false}
- *   <li>PRE_OPEN: 공개 + 모집 시작 전 (모집 시작 = 일주일 뒤)
- *   <li>RECRUITING: 공개 + 모집 진행중 (어제~일주일 뒤)
- *   <li>IN_PROGRESS: 공개 + 모집 종료 + 스터디 진행중 (스터디 종료일 미래)
- *   <li>CLOSED: 공개 + 모집 종료 + 스터디 종료 (스터디 종료일 과거)
- * </ul>
+ * {@link Study#createStudy} 로 생성하고 id 는 필요할 때만 리플렉션으로 부여. {@code getStudyStatus()} 5분기를
+ * 실행 날짜와 무관하게 재현하도록 모집·스터디 기간은 {@code LocalDate.now()} 상대값 사용
  */
 public final class StudyFixture {
 
     private StudyFixture() {}
 
-    /** PREPARING — 비공개. */
+    /** PREPARING: 비공개 */
     public static Study preparing() {
         return base(false, null, null);
     }
 
-    /** PRE_OPEN — 공개, 모집 시작 전. */
+    /** PRE_OPEN: 공개, 모집 시작 전 */
     public static Study preOpen() {
         return base(
                 true,
@@ -42,7 +31,7 @@ public final class StudyFixture {
                 new DateRange(LocalDate.now().plusDays(21), LocalDate.now().plusDays(60)));
     }
 
-    /** RECRUITING — 공개, 모집 진행중. */
+    /** RECRUITING: 공개, 모집 진행중 */
     public static Study recruiting() {
         return base(
                 true,
@@ -51,7 +40,7 @@ public final class StudyFixture {
                 new DateRange(LocalDate.now().plusDays(8), LocalDate.now().plusDays(60)));
     }
 
-    /** IN_PROGRESS — 공개, 모집 종료, 스터디 진행중. */
+    /** IN_PROGRESS: 공개, 모집 종료, 스터디 진행중 */
     public static Study inProgress() {
         return base(
                 true,
@@ -60,7 +49,7 @@ public final class StudyFixture {
                 new DateRange(LocalDate.now().minusDays(2), LocalDate.now().plusDays(30)));
     }
 
-    /** CLOSED — 공개, 모집 종료, 스터디 종료. */
+    /** CLOSED: 공개, 모집 종료, 스터디 종료 */
     public static Study closed() {
         return base(
                 true,
@@ -69,18 +58,15 @@ public final class StudyFixture {
                 new DateRange(LocalDate.now().minusDays(15), LocalDate.now().minusDays(1)));
     }
 
-    /** 지정 강사의 최소 구성 스터디. */
     public static Study withInstructor(MemberV3 instructor) {
         return Study.createStudy("테스트 스터디", instructor, false, null, null, null, null, null, null, null, null, null);
     }
 
-    /** 지정 강사·학기의 최소 구성 스터디. */
     public static Study withInstructorAndSemester(MemberV3 instructor, Semester semester) {
         return Study.createStudy(
                 "테스트 스터디", instructor, false, semester, null, null, null, null, null, null, null, null);
     }
 
-    /** 지정 id의 최소 구성 스터디 (id는 리플렉션 부여). */
     public static Study withId(Long id) {
         Study study = withInstructor(MemberFixture.instructor());
         ReflectionTestUtils.setField(study, "id", id);

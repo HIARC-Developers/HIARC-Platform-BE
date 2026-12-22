@@ -9,11 +9,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * 레이팅 06:00 일일 초기화.
- *
- * <p>티어와 풀이는 여기서 읽지 않는다. solved.ac 풀이 기록을 읽는 갱신 큐({@code RatingRefreshWorker})가 맡는다.
- */
+/** 레이팅 06:00 일일 초기화. 티어와 풀이는 갱신 큐({@code RatingRefreshWorker}) 담당 */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -22,13 +18,8 @@ public class RatingBatchScheduler {
     private final RatingV3Repository ratingV3Repository;
 
     /**
-     * 06:00 일일 초기화. {@code rating_v3} 의 일일 점수를 0 으로 되돌리고 스트릭을 하루 넘긴다.
-     *
-     * <p>외부 API 와 무관하게 {@code dailyScore} 와 {@code Streak} 4개 컬럼만 SET 하는 벌크 UPDATE 다. 갱신 큐와 겹치면 큐 쪽이 쓰기
-     * 직전에 레이팅 행을 잠그고 다시 읽으므로 둘 중 하나가 끝난 뒤에 다른 쪽이 돈다({@code RatingV3Repository.findForUpdateByMemberId}).
-     *
-     * <p>서비스 일자는 {@link ServiceDate#current()} 로 구한다. 06:00 경계 규칙은 스트릭과 시즌 시작일도 함께 쓰므로 한 곳에만 두고,
-     * 복제하면 두 벌이 갈라진다.
+     * 외부 API 호출 없는 벌크 UPDATE. 갱신 큐가 쓰기 직전에 레이팅 행을 잠그므로 겹쳐도 차례로 실행
+     * ({@code RatingV3Repository.findForUpdateByMemberId}). 06:00 경계 규칙은 복제하지 말고 {@link ServiceDate} 만 사용
      */
     @Scheduled(cron = "0 0 6 * * *")
     @Transactional

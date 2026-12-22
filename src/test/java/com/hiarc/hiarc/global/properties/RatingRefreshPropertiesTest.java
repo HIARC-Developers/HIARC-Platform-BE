@@ -15,7 +15,6 @@ import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.scheduling.support.CronExpression;
 
-/** 운영 기본값({@code application-rating.yml})이 바인딩되고 설계 값과 같은지, 잘못된 값을 기동에서 막는지 본다. */
 class RatingRefreshPropertiesTest {
 
     private static RatingRefreshProperties bindProfileDefaults() throws IOException {

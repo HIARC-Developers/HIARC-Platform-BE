@@ -13,10 +13,10 @@ public interface EventScoreV3Repository extends JpaRepository<EventScoreV3, Long
 
     Optional<EventScoreV3> findByEventAndSemesterMember(Event event, SemesterMemberV3 semesterMember);
 
-    /** 이벤트 랭킹 lazy-fill 이 쓰는 목록. 동점 동순위를 매기려면 점수 순으로 전량이 필요하다. */
+    /** 이벤트 랭킹 지연 채움용. 동점 동순위를 매기려면 점수순 전체 목록 필요 */
     List<EventScoreV3> findAllByEventOrderByScoreDesc(Event event);
 
-    /** 회원의 해당 이벤트 점수. 학회원을 손에 들고 있지 않은 조회 경로용이다. */
+    /** 학회원({@code SemesterMemberV3}) 없이 회원으로 찾는 조회용 */
     @Query("""
             SELECT es
             FROM EventScoreV3 es

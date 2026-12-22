@@ -39,7 +39,6 @@ class SeasonScoreV3RepositoryCustomImplTest {
     @Autowired
     private SeasonScoreV3Repository seasonScoreV3Repository;
 
-    /** 승인 학회원 + {@code RatingV3}(티어·총점) 를 함께 세운다. */
     private SemesterMemberV3 approvedWithRating(Semester semester, String name, Tier tier, int totalScore) {
         MemberV3 member = EntityPersister.member(em, name, tier, 0);
         EntityPersister.ratingV3(em, member, tier, totalScore);

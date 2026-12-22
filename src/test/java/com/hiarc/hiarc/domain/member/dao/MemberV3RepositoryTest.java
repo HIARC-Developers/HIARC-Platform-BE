@@ -15,14 +15,8 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
-/**
- * {@link MemberV3Repository} 파생 쿼리 통합 테스트.
- *
- * <p>solved.ac 로그인이 의존하는 조회 — 계정 번호 조회, 대소문자 무관 핸들 조회 — 와 등급 목록 조회를 H2 로 고정한다. 이메일 조회는
- * {@code EmailVerificationIntegrationTest} 가 실제 리포지토리로 지난다.
- */
-// MemberV3Repository 자체는 QueryDSL 을 쓰지 않지만, @DataJpaTest 가 같은 컨텍스트에 올리는
-// 다른 리포지토리의 커스텀 프래그먼트가 JPAQueryFactory 를 요구하므로 함께 import 한다.
+/** 이메일 조회는 {@code EmailVerificationIntegrationTest} 가 실제 리포지토리로 거치므로 여기서는 제외 */
+// @DataJpaTest 가 함께 올리는 다른 리포지토리의 커스텀 프래그먼트가 JPAQueryFactory 를 요구하므로 import 필요
 @DataJpaTest
 @Import(QueryDslConfig.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -52,11 +46,8 @@ class MemberV3RepositoryTest {
     }
 
     /**
-     * 정확 일치 조회를 쓰지 않는 이유를 고정한다.
-     *
-     * <p>solved.ac 는 핸들을 대소문자 구분 없이 받고 응답에는 정규화된 핸들을 준다. 저장된 값과 대소문자가 어긋날 때 정확 일치 조회는 예외 없이
-     * {@code Optional.empty()} 를 돌려주고, 호출부는 그것을 "회원 없음" 으로 처리한다 — <b>조용한 조회 실패</b>다. DB 의 유니크 인덱스도
-     * {@code lower(handle)} 축이므로 조회도 같은 축이어야 한다.
+     * solved.ac 는 핸들을 대소문자 구분 없이 받고 정규화된 핸들로 응답. 정확 일치 조회는 대소문자가 어긋나면 예외 없이
+     * {@code Optional.empty()} 라 "회원 없음" 으로 오인됨. DB 유니크 인덱스도 {@code lower(handle)} 축
      */
     @Test
     @DisplayName("대소문자만 다른 입력도 같은 회원으로 조회된다 — 조용한 조회 실패 방지")

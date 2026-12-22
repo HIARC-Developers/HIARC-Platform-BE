@@ -17,10 +17,9 @@ import java.util.Date;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** {@link JwtService#getClaimsFromRefreshToken} 단위 테스트 — refresh 전용 파싱과 예외 세분화를 검증한다. */
 class JwtServiceTest {
 
-    // 테스트 전용 더미 시크릿 (운영 값과 무관). Base64 디코딩 시 32바이트 이상.
+    // 테스트 전용 더미 시크릿 (운영 값과 무관). Base64 디코딩 시 32바이트 이상
     private static final String SECRET = "dGhpcy1pcy1hLWR1bW15LXNlY3JldC1rZXktZm9yLXRlc3Rpbmctb25seS0zMmJ5dGVzISE=";
 
     private final JwtProvider jwtProvider = new JwtProvider(new JwtProperties(SECRET, 3600L, 604800L));

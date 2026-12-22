@@ -9,11 +9,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link ScheduledDay} 도메인 VO 단위 테스트.
- *
- * <p>요일 집합을 {@code 1 << DayOfWeek.getValue()} 비트로 인코딩한다(MONDAY=1 … SUNDAY=7).
- */
 class ScheduledDayTest {
 
     @Nested

@@ -73,17 +73,15 @@ public class AdminStudyService {
                 .findByHandleIgnoreCase(request.handle())
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
 
-        // 3. ⭐ 스터디 기간 유효성 검증 로직 (추가된 부분)
         validateDateRanges(
                 request.startDate(),
                 request.endDate(),
-                request.recruitmentStartAt(), // recruitmentStartAt
-                request.recruitmentEndAt(), // recruitmentEndAt
+                request.recruitmentStartAt(),
+                request.recruitmentEndAt(),
                 semester);
 
-        // 해당 학기 스터디장은 학회원 자동 승급
-        // MemberV3 등급은 직접 쓰지 않고 이벤트로 위임한다 — member 모듈 핸들러가 MemberRolePolicy로 파생(최종 일관성).
-        // 발행은 대상 학기가 현재 학기일 때만 한다: 회원 등급은 현재 학기 SemesterMemberV3 기록에서만 파생되기 때문.
+        // 스터디장은 해당 학기 학회원으로 자동 승급. MemberV3 등급은 직접 쓰지 않고 이벤트로 위임(최종 일관성).
+        // 등급은 현재 학기 기록에서만 파생되므로 등급 이벤트도 현재 학기일 때만 발행
         if (semesterMemberV3Repository
                 .findBySemesterAndMember(semester, instructor)
                 .isEmpty()) {
@@ -93,7 +91,7 @@ public class AdminStudyService {
                 eventPublisher.publishEvent(new SemesterMemberStatusChangedEvent(
                         created.getId(), instructor.getId(), ApplicationStatus.APPROVED));
             }
-            // 승인 이벤트는 현재 학기 가드 밖이다. 근거는 SemesterMemberApprovalPublisher 클래스 주석에 있다.
+            // 승인 이벤트는 학기와 무관하게 발행. 근거는 SemesterMemberApprovalPublisher 클래스 주석 참고
             approvalPublisher.publishIfApproved(created);
         }
 
@@ -151,12 +149,10 @@ public class AdminStudyService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
     public List<StudentDetailResponse> getStudyMembers(Long studyId) {
-        // 1. 리포지토리에서 엔티티 리스트를 조회
         List<Student> students = studentRepository.findStudyMembersWithDetails(studyId);
 
-        // 2. 서비스에서 DTO 리스트로 변환
         return students.stream()
-                .map(StudentDetailResponse::fromEntity) // 메소드 참조로 깔끔하게 변환
+                .map(StudentDetailResponse::fromEntity) // DTO 변환
                 .collect(Collectors.toList());
     }
 
@@ -177,12 +173,10 @@ public class AdminStudyService {
             throw new GeneralException(ErrorStatus.STUDY_RECRUIT_START_AFTER_END);
         }
 
-        // 검증 3: 모집 종료일이 스터디 종료일 이후가 아닌지 확인
         if (recruitmentEndAt != null && studyEndDate != null && recruitmentEndAt.isAfter(studyEndDate)) {
             throw new GeneralException(ErrorStatus.STUDY_RECRUIT_END_AFTER_STUDY_END);
         }
 
-        // 검증 4: 스터디 기간이 학기 기간 내에 포함되는지 확인
         if (studyStartDate != null
                 && studyEndDate != null
                 && (studyStartDate.isBefore(semester.getStartDate()) || studyEndDate.isAfter(semester.getEndDate()))) {
@@ -190,7 +184,7 @@ public class AdminStudyService {
         }
     }
 
-    /** 크로스 모듈 조회 — 등급 파생 이벤트를 현재 학기로 한정하기 위한 읽기 전용 호출. */
+    /** 등급 파생 이벤트를 현재 학기로 한정하기 위한 크로스 모듈 읽기 */
     private boolean isCurrentSemester(Semester semester) {
         return semesterQueryService
                 .getCurrentSemester()

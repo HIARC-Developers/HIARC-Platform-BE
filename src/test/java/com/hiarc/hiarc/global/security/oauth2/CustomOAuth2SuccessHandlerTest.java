@@ -84,7 +84,7 @@ class CustomOAuth2SuccessHandlerTest {
         lenient().when(semesterQueryService.getCurrentRecruitingSemester()).thenReturn(Optional.empty());
     }
 
-    /** principal 은 MemberPrincipal 계약만 만족하면 된다 — 구체 타입에 의존하지 않는다. */
+    /** 핸들러가 구체 타입에 의존하지 않으므로 MemberPrincipal 계약만 만족하면 충분 */
     private Authentication authenticationOf(MemberV3 member) {
         MemberPrincipal principal = () -> member;
         return new UsernamePasswordAuthenticationToken(principal, null, java.util.List.of());
@@ -160,7 +160,7 @@ class CustomOAuth2SuccessHandlerTest {
     @Test
     @DisplayName("이메일 인증을 마친 회원은 needEmailVerification=false")
     void signalsEmailVerificationDone() throws Exception {
-        MemberV3 verified = MemberFixture.guest(1L); // 픽스처는 verifyEmail 로 조립된다
+        MemberV3 verified = MemberFixture.guest(1L); // 이메일 인증까지 마친 픽스처
 
         String redirect = redirectFor(verified, "https://hiarc-official.com");
 
@@ -208,7 +208,6 @@ class CustomOAuth2SuccessHandlerTest {
         String redirect =
                 redirectFor(MemberFixture.guest(1L), "https://hiarc-official.com/study/12?tab=board&sort=new");
 
-        // '&' 가 인코딩되지 않으면 sort=new 가 별도 파라미터로 떨어져 나간다.
         assertThat(redirect).contains("redirectPath=%2Fstudy%2F12%3Ftab%3Dboard%26sort%3Dnew");
         assertThat(redirect).doesNotContain("&sort=new");
     }
@@ -236,7 +235,7 @@ class CustomOAuth2SuccessHandlerTest {
         String redirect = redirectFor(MemberFixture.guest(1L), "https://hiarc-official.com//evil.example.com");
 
         assertThat(redirect).startsWith("https://hiarc-official.com/oauth/callback");
-        // %2F%2F 가 아니라 %2F 하나 — 프론트가 디코딩해도 "/evil.example.com" 이라 오리진을 벗어나지 못한다.
+        // %2F%2F 가 아니라 %2F 하나라, 프론트가 디코딩해도 "/evil.example.com" 으로 오리진 이탈 불가
         assertThat(redirect).contains("redirectPath=%2Fevil.example.com");
         assertThat(redirect).doesNotContain("%2F%2Fevil");
     }

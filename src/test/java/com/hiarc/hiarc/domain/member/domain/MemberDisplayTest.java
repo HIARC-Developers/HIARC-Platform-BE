@@ -7,7 +7,6 @@ import com.hiarc.hiarc.support.fixture.MemberFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** {@link MemberDisplay} 단위 테스트. 새 회원을 먼저 보고, 없으면 구 회원을 보되 회원 번호는 비우는 규칙을 고정한다. */
 class MemberDisplayTest {
 
     @Test

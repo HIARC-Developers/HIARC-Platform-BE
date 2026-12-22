@@ -36,12 +36,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/**
- * {@link AdminRatingEventService} 가드절 단위 테스트.
- *
- * <p>이벤트 생성/수정 시 기간 역전·현재 이전·시즌 범위·겹침·상태별 수정 제한 등 RATING_EVENT 계열 에러를 검증한다. 이벤트/시즌 상태는 dateTimeRange 로부터
- * 파생되므로 상대 시각으로 구성한다. 시즌 기간은 실제 Season 엔티티(넓은/좁은 범위)로 제어한다.
- */
+/** 이벤트·시즌 상태가 dateTimeRange 에서 파생되므로 상대 시각으로 구성 */
 @ExtendWith(MockitoExtension.class)
 class AdminRatingEventServiceTest {
 
@@ -71,7 +66,6 @@ class AdminRatingEventServiceTest {
 
     private final Semester semester = Semester.createSemester(2026, SemesterType.FIRST);
 
-    /** 지정 기간을 가진 실제 Season. */
     private Season season(LocalDateTime start, LocalDateTime end) {
         return Season.createSeason("시즌", start, end, semester);
     }
@@ -128,7 +122,7 @@ class AdminRatingEventServiceTest {
         @Test
         @DisplayName("이벤트 기간이 시즌 범위를 벗어나면 RATING_EVENT_NOT_IN_SEASON")
         void notInSeason() {
-            // 시즌 종료가 내일 → 이벤트 종료(5일 뒤)가 시즌 밖
+            // 시즌이 내일 끝나 이벤트 종료(5일 뒤)가 시즌 밖
             when(seasonRepository.findById(SEASON_ID))
                     .thenReturn(Optional.of(season(
                             LocalDateTime.now().minusDays(1),

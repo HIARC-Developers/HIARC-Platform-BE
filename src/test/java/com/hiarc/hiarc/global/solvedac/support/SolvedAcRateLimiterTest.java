@@ -13,21 +13,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link SolvedAcRateLimiter} 단위 테스트.
- *
- * <p>가짜 단조 시계({@link SolvedAcTestClock})로 돌려 충전·대기를 결정적으로 검증한다. 실제로 자는 테스트는 없다.
- */
 class SolvedAcRateLimiterTest {
 
-    /** 계산이 쉬운 작은 버킷: 10유닛, 초당 2, reserve 3, 배치 초당 1.6(625ms 간격). */
+    /** 계산이 쉬운 작은 버킷: 10유닛, 초당 2, reserve 3, 배치 초당 1.6(625ms 간격) */
     private static final SolvedAcProperties.RateLimit SMALL = new SolvedAcProperties.RateLimit(10, 2, 3, 1.6);
 
     private final SolvedAcTestClock clock = new SolvedAcTestClock();
 
     @AfterEach
     void clearInterruptFlag() {
-        // 인터럽트 테스트가 남긴 플래그가 다른 테스트로 새지 않게 한다.
+        // 인터럽트 테스트가 남긴 플래그가 다른 테스트로 새지 않도록 초기화
         Thread.interrupted();
     }
 
@@ -130,7 +125,7 @@ class SolvedAcRateLimiterTest {
             limiter.acquire(BATCH);
 
             assertThat(clock.sleeps()).containsExactly(Duration.ofMillis(625));
-            // 기다리는 동안 1.25유닛이 채워져 다시 가득 찼다가(600) 두 번째 호출이 1유닛을 쓴다.
+            // 기다리는 동안 1.25유닛이 채워져 다시 가득 찬(600) 뒤, 두 번째 호출이 1유닛 사용
             assertThat(limiter.availableTokens()).isEqualTo(599);
         }
 
@@ -140,7 +135,7 @@ class SolvedAcRateLimiterTest {
             SolvedAcRateLimiter limiter = clock.newLimiter(SMALL);
             drainTo(limiter, 0);
 
-            // reserve(3) 위로 1유닛이 생기려면 4유닛, 2초가 필요하다.
+            // reserve(3) 위로 1유닛이 생기려면 4유닛, 즉 2초 필요
             assertThatThrownBy(() -> limiter.acquire(BATCH))
                     .isInstanceOfSatisfying(SolvedAcRateLimitedException.class, e -> assertThat(e.getRetryAfter())
                             .isEqualTo(Duration.ofSeconds(2)));
@@ -220,7 +215,7 @@ class SolvedAcRateLimiterTest {
             clock.advance(Duration.ofSeconds(5));
             assertThat(limiter.availableTokens()).isEqualTo(10);
             assertThat(limiter.canAcquire(INTERACTIVE)).isTrue();
-            // 배치는 reserve(120) 위로 1유닛이 생길 때까지 더 기다린다: (121 - 10) / 2 = 55.5초
+            // 배치는 reserve(120) 위로 1유닛이 생길 때까지 추가 대기: (121 - 10) / 2 = 55.5초
             assertThat(limiter.canAcquire(BATCH)).isFalse();
 
             clock.advance(Duration.ofMillis(55_499));

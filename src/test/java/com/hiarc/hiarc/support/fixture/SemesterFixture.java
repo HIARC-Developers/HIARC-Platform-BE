@@ -9,17 +9,13 @@ import java.time.LocalDate;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
- * Semester 테스트 픽스처.
- *
- * <p>Semester 는 public 생성 경로가 없으므로 {@link Semester#createSemester} + 의도 메서드(update/updateRecruitment)로
- * 조립하고, DB 생성 값인 id 만 리플렉션으로 부여한다(픽스처 계약). 상태는 날짜 파생값 대신 항상 명시적으로 지정해 시간 독립적으로 만든다. 모집 기간이 필요한
- * 픽스처는 {@code LocalDate.now()} 상대값으로 생성한다.
+ * {@link Semester#createSemester} + 의도 메서드로 조립하고 id 만 리플렉션으로 부여. 실행 날짜와 무관하도록 상태는 직접 지정하고,
+ * 모집 기간은 {@code LocalDate.now()} 상대값으로 생성
  */
 public final class SemesterFixture {
 
     private SemesterFixture() {}
 
-    /** 진행중 학기. */
     public static Semester inProgress() {
         return inProgress(null);
     }
@@ -28,17 +24,14 @@ public final class SemesterFixture {
         return base(id, ActiveStatus.IN_PROGRESS, SemesterRecruitment.createEmptySemesterRecruitment());
     }
 
-    /** 진행중 학기 — 학기 연도·구분 지정. 학기 시작일 비교가 필요한 테스트용. */
+    /** 학기 시작일 비교가 필요한 테스트용으로 연도·구분을 지정한 진행중 학기 */
     public static Semester inProgress(Long id, int year, SemesterType type) {
         return base(id, year, type, ActiveStatus.IN_PROGRESS, SemesterRecruitment.createEmptySemesterRecruitment());
     }
 
     /**
-     * 오늘 날짜가 속한 학기를 진행중으로 만든다.
-     *
-     * <p>공지 수정처럼 생성 시각({@code createdAt})으로 학기를 다시 찾는 코드({@code SemesterQueryService.findSemesterFrom})를 거치는
-     * 통합 테스트용이다. 연도·구분을 고정하면 그 학기 기간에 돌릴 때만 통과한다. 날짜 → 학기 규칙(3~8월은 1학기, 9~2월은 2학기, 1·2월은 전년도)은
-     * {@code findSemesterFrom} 과 같다.
+     * 생성 시각으로 학기를 다시 찾는 코드({@code SemesterQueryService.findSemesterFrom})를 거치는 테스트용. 연도를 고정하면
+     * 그 학기 기간에만 통과하므로 오늘이 속한 학기로 생성. 날짜로 학기를 정하는 규칙은 {@code findSemesterFrom} 과 일치 필요
      */
     public static Semester inProgressForToday() {
         LocalDate today = LocalDate.now();
@@ -46,7 +39,6 @@ public final class SemesterFixture {
         return inProgress(null, year, SemesterType.of(today.getMonthValue()));
     }
 
-    /** 준비중 학기. */
     public static Semester preparing() {
         return preparing(null);
     }
@@ -55,7 +47,6 @@ public final class SemesterFixture {
         return base(id, ActiveStatus.PREPARING, SemesterRecruitment.createEmptySemesterRecruitment());
     }
 
-    /** 종료된 학기. */
     public static Semester closed() {
         return closed(null);
     }
@@ -64,7 +55,6 @@ public final class SemesterFixture {
         return base(id, ActiveStatus.CLOSED, SemesterRecruitment.createEmptySemesterRecruitment());
     }
 
-    /** 현재 모집중인 학기 (모집 기간 = 어제~일주일 뒤). */
     public static Semester recruitingNow() {
         return recruitingNow(null);
     }
@@ -75,7 +65,6 @@ public final class SemesterFixture {
         return base(id, ActiveStatus.RECRUITING, SemesterRecruitment.createSemesterRecruitment(recruitingRange));
     }
 
-    /** 현재 모집중인 학기 — 학기 연도·구분 지정 (모집 기간 = 어제~일주일 뒤). */
     public static Semester recruitingNow(Long id, int year, SemesterType type) {
         DateRange recruitingRange =
                 new DateRange(LocalDate.now().minusDays(1), LocalDate.now().plusDays(7));

@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** {@link SolvedAcProperties} 단위 테스트. 잘못된 버킷 설정은 기동 시점에 막는다. */
 class SolvedAcPropertiesTest {
 
     private static final SolvedAcProperties.RateLimit DEFAULTS = new SolvedAcProperties.RateLimit(600, 2, 120, 1.6);

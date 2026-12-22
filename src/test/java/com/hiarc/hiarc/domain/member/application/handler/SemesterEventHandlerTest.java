@@ -27,11 +27,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.transaction.TestTransaction;
 
 /**
- * {@link SemesterEventHandler} 통합 테스트.
- *
- * <p>{@code @ApplicationModuleListener}는 AFTER_COMMIT에 발화하므로 {@link TestTransaction}으로 커밋을 강제한다. 비동기 실행은
- * M0-5 하네스(SyncTaskExecutor)로 동기 치환되어 커밋 직후 같은 스레드에서 결정적으로 실행된다. 커밋된 데이터는 공유 H2를 오염시키지 않도록
- * {@code @AfterEach}에서 정리한다.
+ * {@code @ApplicationModuleListener} 는 커밋 뒤에 실행되므로 {@link TestTransaction} 으로 커밋하고 {@code @AfterEach} 에서 정리.
+ * 비동기 실행은 테스트 하네스(SyncTaskExecutor)가 커밋 직후 같은 스레드의 동기 실행으로 치환
  */
 class SemesterEventHandlerTest extends IntegrationTestSupport {
 
@@ -77,7 +74,7 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
     @DisplayName("SemesterStartedEvent 수신 시 신학기 상태로 전체 회원 등급을 재계산하고 event_publication이 완료된다")
     void recalculatesAllMemberRoles() {
         Semester semester = semesterRepository.save(SemesterFixture.inProgress());
-        MemberV3 demoted = memberV3Repository.save(MemberFixture.regularNamed("demoted")); // 신학기 미가입 → 강등 대상
+        MemberV3 demoted = memberV3Repository.save(MemberFixture.regularNamed("demoted")); // 신학기 미가입이라 강등 대상
         MemberV3 approved = memberV3Repository.save(MemberFixture.regularNamed("approved"));
         approved.updateMemberRole(MemberRole.ASSOCIATE); // 승격 검증을 위해 준회원에서 시작
         MemberV3 secretary = memberV3Repository.save(MemberFixture.regularNamed("secretary"));
@@ -142,7 +139,7 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
                 semesterMemberV3Repository.save(SemesterMemberV3.createPendingSemesterMember(semester, applicant));
 
         semesterMember.updateApplicationStatus(ApplicationStatus.APPROVED);
-        semesterMemberV3Repository.save(semesterMember); // registerEvent는 명시적 save 시에만 발행된다
+        semesterMemberV3Repository.save(semesterMember); // registerEvent는 명시적 save 시에만 발행
         commitAndFireListeners();
 
         assertThat(memberV3Repository.findById(applicant.getId()).orElseThrow().getMemberRole())
@@ -177,7 +174,7 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
         jdbcTemplate.update("DELETE FROM event_publication"); // save(신규 영속화)까지의 발행 이력 제거
 
         semesterMember.updateApplicationStatus(ApplicationStatus.APPROVED);
-        commitAndFireListeners(); // save 없이 커밋 — 상태는 dirty checking으로 반영되지만 이벤트는 유실
+        commitAndFireListeners(); // save 없이 커밋. 상태는 dirty checking으로 반영되지만 이벤트는 유실
 
         Integer total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM event_publication", Integer.class);
         assertThat(total).isZero();
@@ -282,7 +279,7 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
         SemesterMemberV3 appointedSm = semesterMemberV3Repository.save(
                 SemesterMemberV3.createAdminSemesterMember(semester, appointed, AdminRole.SECRETARY));
 
-        // ② 운영진 해제 경로 — 신청 상태가 PENDING_APPROVAL이라 정책상 ASSOCIATE
+        // ② 운영진 해제 경로. 신청 상태가 PENDING_APPROVAL이라 정책상 ASSOCIATE
         MemberV3 removed = memberV3Repository.save(MemberFixture.regularNamed("pathRemoved"));
         removed.updateMemberRole(MemberRole.ADMIN);
         removed.updateAdminRole(AdminRole.STAFF);
@@ -299,7 +296,7 @@ class SemesterEventHandlerTest extends IntegrationTestSupport {
         eventPublisher.publishEvent(new SemesterMemberAdminRoleChangedEvent(removedSm.getId(), removed.getId()));
         eventPublisher.publishEvent(
                 new SemesterMemberStatusChangedEvent(approvedSm.getId(), approved.getId(), ApplicationStatus.APPROVED));
-        // ④ 학기 롤오버 경로 — 전량 재계산이 위 세 경로의 결과를 덮어써도 같은 값이어야 한다
+        // ④ 학기 롤오버 경로. 전량 재계산이 위 세 경로의 결과를 덮어써도 같은 값이어야 함
         eventPublisher.publishEvent(new SemesterStartedEvent(semester.getId()));
         commitAndFireListeners();
 

@@ -86,7 +86,7 @@ spring:
 - `application.yml` — 프로필 그룹, 멀티파트 25MB, OSIV off
 - `application-security.yml` — solved.ac 로그인/JWT/쿠키/공식 계정
 - `application-mail.yml` — SMTP + 이메일 인증 정책 (TTL·쿨다운·상한·허용 도메인)
-- `application-datasource.yml` — PostgreSQL + Redis (구 H2 설정은 주석 처리됨)
+- `application-datasource.yml` — PostgreSQL + Redis
 - `application-prod.yml` / `application-test.yml` — 환경별 오버라이드
 - `application-aws.yml` — S3
 - `application-solvedac.yml` — solved.ac API v4 (클라이언트 자격 증명·base URL·타임아웃·요청 예산)

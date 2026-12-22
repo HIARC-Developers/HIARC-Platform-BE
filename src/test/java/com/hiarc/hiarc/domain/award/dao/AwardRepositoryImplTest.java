@@ -25,12 +25,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
-/**
- * {@link AwardRepositoryImpl#search} QueryDSL 통합 테스트.
- *
- * <p>동적 조건(주최명·대회명·공식여부 null 분기)과 학기 기간 필터를 H2 로 검증한다. 전환 전 수상(구 회원만 있는 행)이 목록과 핸들 검색에 남는지도
- * 본다.
- */
 @DataJpaTest
 @Import({QueryDslConfig.class, TestAuditingConfig.class})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -113,7 +107,7 @@ class AwardRepositoryImplTest {
         assertThat(page.getContent()).extracting(AwardResponse::awardName).containsExactly("학기내");
     }
 
-    /** 전환 전 수상: 구 회원만 가리키는 수상 행. 아카이브 이름(studentName)은 만들 때 넣은 값이 남는다. */
+    /** 구 회원만 가리키는 전환 전 수상 행. 아카이브 이름(studentName)은 생성 시 넣은 값 유지 */
     private void persistLegacyAward(String awardName, String legacyName) {
         LegacyMember legacy = em.persistAndFlush(LegacyFixture.member(legacyName));
         Award award = em.persistAndFlush(Award.createOfficialAward(

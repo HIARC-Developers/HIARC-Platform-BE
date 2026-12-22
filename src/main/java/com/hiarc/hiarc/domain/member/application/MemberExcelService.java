@@ -35,7 +35,6 @@ public class MemberExcelService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
     public void downloadMembersBySemester(Long semesterId, HttpServletResponse response) throws IOException {
-        // 1. 기획 명세에 맞게 데이터를 조회하고 DTO 리스트를 생성합니다.
         Semester semester = semesterRepository
                 .findById(semesterId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
@@ -47,11 +46,8 @@ public class MemberExcelService {
         // BOM 추가 (Excel에서 한글 깨짐 방지)
         response.getOutputStream().write(new byte[] {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
 
-        // 2. CSVWriter를 사용하여 헤더와 데이터를 직접 씁니다.
         try (CSVWriter writer =
                 new CSVWriter(new OutputStreamWriter(response.getOutputStream(), StandardCharsets.UTF_8))) {
-
-            // CSV 헤더 (컬럼명) 작성
             writer.writeNext(new String[] {
                 "순번",
                 "이름",
@@ -68,7 +64,6 @@ public class MemberExcelService {
                 "현재 상태"
             });
 
-            // 데이터 작성
             for (int i = 0; i < memberList.size(); i++) {
                 MemberExcelDto member = memberList.get(i);
                 String[] rowData = {
@@ -91,29 +86,22 @@ public class MemberExcelService {
         }
     }
 
-    /**
-     * 특정 학기의 회원 정보를 조회하여 Excel DTO 리스트로 변환하는 핵심 로직
-     */
     private List<MemberExcelDto> findMembersForExcelBySemester(Semester semester) {
-        // 1. 특정 학기에 소속된 모든 학회원 기록을 조회합니다.
         List<SemesterMemberV3> semesterMembers = semesterMemberV3Repository.findBySemesterOrderById(semester);
 
         return semesterMembers.stream()
                 .map(semesterMember -> {
                     MemberV3 member = semesterMember.getMember();
 
-                    // 2. 해당 학기에 참여한 스터디 목록 조회
                     String studiesInSemester = studentRepository.findByMemberAndStudySemester(member, semester).stream()
                             .map(student -> student.getStudy().getName())
                             .collect(Collectors.joining(", "));
 
-                    // 3. 이전 참여 학기 목록 조회
                     String previousSemesters = semesterMemberV3Repository.findByMember(member).stream()
                             .filter(sm -> !sm.getSemester().equals(semester)) // 현재 학기는 제외
                             .map(sm -> sm.getSemester().getName()) // "2025년 1학기" 같은 형태
                             .collect(Collectors.joining(", "));
 
-                    // 4. 현재 상태 조회 (MemberRole 기준)
                     String currentStatus;
                     Semester currentSemester = semesterQueryService
                             .getCurrentSemester()
@@ -130,11 +118,10 @@ public class MemberExcelService {
                                 : "휴면";
                     }
 
-                    // 가입 전(GUEST)인 운영진·강사도 학기 명단에 있을 수 있어 신상 항목이 비어 있을 수 있다(#196).
+                    // 가입 전(GUEST)인 운영진·강사도 학기 명단에 있을 수 있어 신상 항목은 null 가능
                     String isDoubleMajor =
                             member.getIsDoubleMajor() == null ? "" : (member.getIsDoubleMajor() ? "O" : "X");
 
-                    // 5. 최종 DTO 생성
                     return new MemberExcelDto(
                             member.getName(),
                             member.getHandle(),

@@ -64,20 +64,19 @@ public class WebSecurityConfig {
                 .cors(corsConfigurer -> corsConfigurer.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .oauth2Login(
-                        // solved.ac 는 OIDC 가 아니라(openid 스코프 없음) 사용자 정보는 OAuth2UserService 경로로 받는다.
+                        // solved.ac 는 OIDC 가 아니라(openid 스코프 없음) 사용자 정보는 OAuth2UserService 경로로 조회
                         oauth2 -> oauth2.userInfoEndpoint(userinfo -> userinfo.userService(solvedAcOAuth2UserService))
-                                // 사용자 토큰은 /me 한 번에만 쓰고 보관하지 않는다.
+                                // 사용자 토큰은 /me 한 번에만 쓰고 보관하지 않음
                                 .authorizedClientRepository(new DiscardingOAuth2AuthorizedClientRepository())
                                 .successHandler(customOAuthSuccessHandler)
                                 .authorizationEndpoint(authorization -> authorization
                                         .authorizationRequestResolver(customOAuth2AuthorizationRequestResolver)
-                                        // STATELESS 세션이라 기본 세션 저장소를 쓸 수 없다 — PKCE code_verifier·state 를 쿠키로 보존한다.
+                                        // STATELESS 세션이라 기본 세션 저장소 사용 불가. PKCE code_verifier·state 를 쿠키로 보존
                                         .authorizationRequestRepository(cookieAuthorizationRequestRepository)))
                 .authorizeHttpRequests(authorize -> authorize
-                        // 에러 디스패치(/error 포워드) 허용. JwtAuthenticationFilter 는 OncePerRequestFilter
-                        // 기본값대로 ERROR 디스패치를 건너뛰어 컨텍스트가 항상 비므로, 여기서 막으면 모든
-                        // 미처리 에러(404·500 등)가 인증 여부와 무관하게 401 로 둔갑한다. REQUEST 디스패치로
-                        // /error 를 직접 치는 경우는 이 매처에 걸리지 않아 anyRequest 규칙을 그대로 따른다.
+                        // 에러 디스패치(/error 포워드) 허용. JwtAuthenticationFilter 가 ERROR 디스패치를 건너뛰어(OncePerRequestFilter
+                        // 기본값) 컨텍스트가 항상 비므로, 막으면 모든 미처리 에러(404·500 등)가 인증 여부와 무관하게 401 로 둔갑.
+                        // /error 를 직접 요청하는 경우(REQUEST 디스패치)는 이 매처가 아니라 anyRequest 규칙 적용
                         .dispatcherTypeMatchers(DispatcherType.ERROR)
                         .permitAll()
 
@@ -159,15 +158,15 @@ public class WebSecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowCredentials(true); // 자격 증명 요청 허용
-        configuration.setAllowedOriginPatterns(ALLOWED_FRONTEND_ORIGIN_PATTERNS); // 클라이언트 오리진 허용
-        configuration.addAllowedHeader("*"); // 클라이언트의 모든 헤더 허용
-        configuration.addAllowedMethod("*"); // 클라이언트의 모든 http 메서드 허용
-        configuration.addExposedHeader("Set-Cookie"); // 서버가 노출할 헤더 설정
-        configuration.setMaxAge(3600L); // 클라이언트의 Preflight 요청 캐싱 시간 설정 (1시간)
+        configuration.setAllowCredentials(true);
+        configuration.setAllowedOriginPatterns(ALLOWED_FRONTEND_ORIGIN_PATTERNS);
+        configuration.addAllowedHeader("*");
+        configuration.addAllowedMethod("*");
+        configuration.addExposedHeader("Set-Cookie");
+        configuration.setMaxAge(3600L); // preflight 캐시 1시간
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration); // 모든 경로에 configuration 적용
+        source.registerCorsConfiguration("/**", configuration);
         return source;
     }
 }

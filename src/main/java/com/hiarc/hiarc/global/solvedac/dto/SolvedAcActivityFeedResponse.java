@@ -3,7 +3,7 @@ package com.hiarc.hiarc.global.solvedac.dto;
 import java.util.List;
 
 /**
- * {@code GET /api/v4/users/{handle}/activity/feed} 응답. 한 페이지이고 최신순이다.
+ * 활동 피드 한 페이지(최신순)
  *
  * @param nextCursor 다음 페이지를 받을 때 {@code before} 로 넘기는 값. 마지막 페이지면 {@code null}
  */
@@ -20,14 +20,14 @@ public record SolvedAcActivityFeedResponse(List<Event> events, String nextCursor
     public record Event(Long id, String type, String occurredAt, Problem problem) {}
 
     /**
-     * 이벤트의 문제. {@code titles}·{@code userStatus}·{@code effectiveVoteCount}·{@code isStandard} 는 받지 않는다.
+     * {@code titles}·{@code userStatus}·{@code effectiveVoteCount}·{@code isStandard} 는 받지 않음
      *
-     * @param problemId solved.ac 의 문제 ID. BOJ 문제 번호는 {@code judgeIds} 에 있다
+     * @param problemId solved.ac 의 문제 ID. BOJ 문제 번호는 {@code judgeIds} 에 있음
      * @param level 0~30
      */
     public record Problem(
             Integer problemId, String subId, List<JudgeId> judgeIds, Integer level, Boolean givesNoRating) {}
 
-    /** 저지별 문제 번호. BOJ 문제 번호는 BOJ 의 {@code ojId} 항목의 {@code problemId} 다. */
+    /** 저지별 문제 번호. BOJ 문제 번호는 BOJ 의 {@code ojId} 항목의 {@code problemId} */
     public record JudgeId(String ojId, String problemId, String subId) {}
 }

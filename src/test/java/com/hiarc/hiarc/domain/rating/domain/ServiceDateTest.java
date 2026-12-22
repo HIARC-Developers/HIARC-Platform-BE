@@ -8,12 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link ServiceDate} 단위 테스트.
- *
- * <p>{@link ServiceDate#current()} 는 {@code now()} 의존이므로 직접 단언하지 않고, 파라미터 버전 {@link
- * ServiceDate#of(LocalDateTime)} 만 테스트한다(계획 함정 #3).
- */
+/** {@link ServiceDate#current()} 는 {@code now()} 에 의존하므로 {@link ServiceDate#of(LocalDateTime)} 만 검증 */
 class ServiceDateTest {
 
     @Nested

@@ -21,7 +21,6 @@ public class InstructorStudyController {
 
     private final InstructorStudyService instructorStudyService;
 
-    // REGULAR
     @Operation(summary = "수강생 출결/과제 현황 목록 조회", description = "모든 수강생의 출결 및 과제 현황을 함께 조회합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @GetMapping("/status")
@@ -29,7 +28,6 @@ public class InstructorStudyController {
         return ResponseEntity.ok(instructorStudyService.getStudentsStatus(studyId));
     }
 
-    // REGULAR
     @Operation(summary = "수강생 개별 출결/과제 현황 조회", description = "특정 수강생의 출결 및 과제 현황을 함께 조회합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @GetMapping("/status/{memberId}")
@@ -38,7 +36,6 @@ public class InstructorStudyController {
         return ResponseEntity.ok(instructorStudyService.getStudentStatus(studyId, memberId));
     }
 
-    // REGULAR
     @Operation(summary = "수강생 출결/과제 현황 수정", description = "특정 수강생의 출결 및 과제 현황을 수정합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PatchMapping("/status/{memberId}")
@@ -48,7 +45,6 @@ public class InstructorStudyController {
         return ResponseEntity.ok().build();
     }
 
-    // REGULAR
     @Operation(summary = "스터디 소개 문구 수정", description = "스터디장이 자신의 스터디 소개 문구를 수정합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PatchMapping("/introduction")
@@ -58,7 +54,6 @@ public class InstructorStudyController {
         return ResponseEntity.ok().build();
     }
 
-    // REGULAR
     @Operation(summary = "라운드별 과제 등록/수정", description = "특정 라운드의 과제를 등록하거나 수정합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PostMapping("/lecture/{round}/assignment")
@@ -70,7 +65,6 @@ public class InstructorStudyController {
         return ResponseEntity.ok().build();
     }
 
-    // REGULAR
     @Operation(summary = "출결 번호 생성", description = "특정 라운드의 출결을 위한 6자리 번호를 생성하여 10분간 유지합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PostMapping("/lecture/{round}/attendance")
@@ -80,7 +74,6 @@ public class InstructorStudyController {
         return ResponseEntity.ok().build();
     }
 
-    // REGULAR
     @Operation(summary = "출결 번호 열람", description = "특정 라운드의 출결번호를 열람합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @GetMapping("/lecture/{round}/attendance")
@@ -89,7 +82,6 @@ public class InstructorStudyController {
         return ResponseEntity.ok(instructorStudyService.getAttendanceCode(studyId, round));
     }
 
-    // REGULAR
     @Operation(summary = "학생 탈퇴", description = "스터디에서 특정 학생을 탈퇴시킵니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @DeleteMapping("/students/{memberId}")
@@ -98,7 +90,6 @@ public class InstructorStudyController {
         return ResponseEntity.ok().build();
     }
 
-    // REGULAR
     @Operation(summary = "스터디 조 추가", description = "스터디 조를 추가합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PostMapping("/group")
@@ -108,7 +99,6 @@ public class InstructorStudyController {
         return ResponseEntity.ok().build();
     }
 
-    // REGULAR
     @Operation(summary = "스터디 조 수정", description = "스터디 조를 수정합니다. 조원이 변경된다면, 변경 이후 조원 정보를 전부 넘겨야 합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PatchMapping("/group/{groupId}")
@@ -118,7 +108,6 @@ public class InstructorStudyController {
         return ResponseEntity.ok().build();
     }
 
-    // REGULAR
     @Operation(summary = "수강생 핸들명 검증", description = "조회한 멤버가 해당 스터디 수강생이 아니라면, 또는 이미 스터디 조에 속해있다면 예외가 발생합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PostMapping("/group/validate-student")
