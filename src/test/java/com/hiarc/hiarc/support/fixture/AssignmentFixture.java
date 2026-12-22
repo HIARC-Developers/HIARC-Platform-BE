@@ -10,8 +10,8 @@ import org.springframework.test.util.ReflectionTestUtils;
  */
 public final class AssignmentFixture {
 
-    public static final String REQUIRED_URL = "https://linearsolve.example/team/events?study=1&assignment=required";
-    public static final String PRACTICE_URL = "https://linearsolve.example/team/events?study=1&assignment=practice";
+    public static final String REQUIRED_URL = "https://assignment.example/events?study=1&assignment=required";
+    public static final String PRACTICE_URL = "https://assignment.example/events?study=1&assignment=practice";
 
     private AssignmentFixture() {}
 

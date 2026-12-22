@@ -48,11 +48,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  * 라({@code src/test/resources/application.yml}) 마이그레이션 SQL 을 <b>한 줄도 실행하지 않는다</b>. 즉 마이그레이션은 CI 에서 전혀 검증되지
  * 않는다. 이 하니스가 그 공백을 메운다.
  *
- * <p><b>왜 {@code bootRun --spring.profiles.active=prod} 가 아닌가.</b> 로컬에서 {@code prod} 기동은 불가능하다 —
- * {@code application-datasource.yml} 의 {@code spring.data.redis.host: redis} 가 환경변수가 아닌 하드코딩이고,
- * {@code application-linearsolve.yml} 의 파트너 provider {@code issuer-uri} 가 기동 시점에 discovery 를 부른다. 대신 test 리소스의
- * {@code application.yml}(프로필 {@code local}, 도달 불가 더미 endpoint)을 재사용하고 <b>datasource 만 실제 PostgreSQL 로
- * 갈아끼운다</b>.
+ * <p><b>왜 {@code bootRun --spring.profiles.active=prod} 가 아닌가.</b> 떴다는 것만으로는 마이그레이션 결과를 확인하지 못한다.
+ * {@code application-datasource.yml} 의 {@code spring.data.redis.host: redis} 가 환경변수가 아닌 하드코딩이라 로컬에서는 Redis 를 쓰는
+ * 기능도 동작하지 않는다. 대신 test 리소스의 {@code application.yml}(프로필 {@code local}, 도달 불가 더미 endpoint)을 재사용하고
+ * <b>datasource 만 실제 PostgreSQL 로 갈아끼운다</b>.
  *
  * <p><b>실행 방법.</b> {@code migration} 태그가 붙어 있어 {@code test} 태스크에서 제외된다 — 로컬 검증 DB 가 없는 CI 에서 깨지면 안 되기
  * 때문이다. 전용 태스크로 돌린다:

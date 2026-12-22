@@ -19,8 +19,8 @@ import org.springframework.web.service.registry.ImportHttpServices;
  * RestClient} 에 클라이언트 헤더 두 개·리미터 보정 인터셉터·오류 변환을 붙인다. base URL 과 타임아웃은 {@code
  * spring.http.serviceclient.solvedac.*} 가 담당한다.
  *
- * <p>LinearSolve 클라이언트와 달리 OAuth2 인터셉터도 snake_case 컨버터도 없다. 앱 인증은 모든 요청의 {@code x-client-id}·{@code
- * x-client-secret} 헤더로 하고, solved.ac 응답은 camelCase 라 Boot 기본 컨버터를 그대로 쓴다. 사용자 토큰이 필요한 호출은 메서드 인자로
+ * <p>OAuth2 인터셉터도 별도 JSON 컨버터도 붙이지 않는다. 앱 인증은 모든 요청의 {@code x-client-id}·{@code x-client-secret} 헤더로 하고,
+ * solved.ac 응답은 camelCase 라 Boot 기본 컨버터를 그대로 쓴다. 사용자 토큰이 필요한 호출은 메서드 인자로
  * {@code Authorization} 을 받는다.
  *
  * <p>자격 증명이 비어 있어도 컨텍스트는 뜬다. 헤더를 붙이지 않고 기동 시 경고만 남기며, 실제 호출이 {@code 401} 로 실패하면서 드러난다.

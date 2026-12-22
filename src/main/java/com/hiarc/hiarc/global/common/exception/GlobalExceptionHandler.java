@@ -50,7 +50,7 @@ public class GlobalExceptionHandler {
         String requestInfo = getRequestInfo();
         BaseErrorCode errorCode = e.getCode();
 
-        // 같은 예외 타입이라도 502(LinearSolve 연동 실패)와 404(없는 리소스)는 성격이 다르다.
+        // 같은 예외 타입이라도 502(외부 연동 실패)와 404(없는 리소스)는 성격이 다르다.
         // 4xx 를 WARN 으로 두면 향후 에러 알람의 신호가 정상 클라이언트 이벤트로 미리 오염된다.
         if (errorCode.getReasonHttpStatus().httpStatus().is5xxServerError()) {
             log.error(

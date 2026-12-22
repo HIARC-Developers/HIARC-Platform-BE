@@ -12,8 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 레이팅 06:00 일일 초기화.
  *
- * <p>LinearSolve 파트너 API 로 티어와 풀이를 읽던 15분 배치는 지웠다. solved.ac 풀이 기록을 읽는 갱신 큐({@code RatingRefreshWorker})가
- * 그 자리를 맡는다.
+ * <p>티어와 풀이는 여기서 읽지 않는다. solved.ac 풀이 기록을 읽는 갱신 큐({@code RatingRefreshWorker})가 맡는다.
  */
 @Slf4j
 @Component

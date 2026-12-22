@@ -110,9 +110,9 @@ class TierTest {
     class Attributes {
 
         @Test
-        @DisplayName("티어 라벨은 우리 표기(아라비아 숫자)를 쓴다 — LinearSolve 의 'Gold III' 를 쓰지 않는다")
+        @DisplayName("티어 라벨은 우리 표기(아라비아 숫자)를 쓴다 — 'Gold III' 같은 로마 숫자 표기를 쓰지 않는다")
         void usesOwnLabelNotation() {
-            // 부록 A D7. LinearSolve 응답의 label 을 그대로 받아 쓰지 않겠다는 결정을 고정한다.
+            // 부록 A D7. 외부 서비스의 티어 표기를 그대로 받아 쓰지 않겠다는 결정을 고정한다.
             assertThat(Tier.GOLD_3.getTier()).isEqualTo("Gold 3");
             assertThat(Tier.RUBY_1.getTier()).isEqualTo("Ruby 1");
             assertThat(Tier.PLATINUM_5.getTier()).isEqualTo("Platinum 5");
@@ -129,8 +129,8 @@ class TierTest {
     /**
      * {@code UNRATED(0)} 존치 의도 (부록 A D6-1).
      *
-     * <p>LinearSolve 의 {@code level} 은 <b>1–30</b> 이라 0 을 절대 보내지 않는다. 그럼에도 지우지 않는 이유는
-     * <b>초기 상태</b>로 필요하기 때문이다 — 아직 한 번도 티어가 갱신되지 않은 회원이 여기에 놓인다.
+     * <p>두 경우에 필요하다. 아직 한 번도 티어가 갱신되지 않은 회원의 <b>초기 상태</b>이고, solved.ac 가 티어를 {@code null} 로 주는
+     * Unrated 회원도 {@code SolvedAcFacade} 가 0 으로 바꿔 여기에 놓인다.
      *
      * <p>이 클래스는 "미사용처럼 보이니 지워도 되겠다" 는 판단을 막기 위한 의도 기록이다. 신규 레이팅이 UNRATED 로 시작한다는
      * 존치 이유 자체는 {@code RatingV3Test.CreateFor.initialState} 가 고정한다.
@@ -140,8 +140,8 @@ class TierTest {
     class UnratedIsIntentionallyKept {
 
         @Test
-        @DisplayName("UNRATED 는 레벨 0 이며 LinearSolve 범위(1~30) 밖이다")
-        void unratedIsOutsideProviderRange() {
+        @DisplayName("UNRATED 는 레벨 0 이고 티어는 모두 32개다")
+        void unratedIsLevelZero() {
             assertThat(Tier.UNRATED.getLevel()).isZero();
             assertThat(Tier.values()).hasSize(32);
         }
