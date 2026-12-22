@@ -22,11 +22,11 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
 
     private final JPAQueryFactory queryFactory;
 
-    // 강사는 두 참조를 모두 LEFT JOIN 한다. 전환 전 스터디는 새 강사가 없어 inner join 이면 목록에서 빠진다.
+    // 전환 전 스터디는 새 강사가 없어 inner join 이면 목록에서 빠지므로, 강사 참조는 둘 다 LEFT JOIN
 
     @Override
     public Page<AllStudyResponse> findAllWithInstructor(Long semesterId, String studyName, Pageable pageable) {
-        // 전체 데이터를 가져와서 정렬 후 페이지네이션 적용
+        // studyStatus 는 컬럼이 아닌 계산값이라, 전체 조회 후 메모리에서 정렬과 페이지네이션 처리
         List<Study> allStudies = queryFactory
                 .select(study)
                 .from(study)
@@ -39,10 +39,8 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                 .orderBy(semester.semesterYear.desc(), semester.semesterType.desc())
                 .fetch();
 
-        // studyStatus의 ordinal 순으로 정렬
         allStudies.sort(Comparator.comparingInt(s -> s.getStudyStatus().ordinal()));
 
-        // 정렬된 전체 데이터에서 페이지네이션 적용
         int start = (int) pageable.getOffset();
         int end = Math.min(start + pageable.getPageSize(), allStudies.size());
 
@@ -50,7 +48,6 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
         List<AllStudyResponse> content =
                 studies.stream().map(AllStudyResponse::from).toList();
 
-        // 카운트 쿼리
         long total = queryFactory
                 .select(study.count())
                 .from(study)
@@ -63,7 +60,7 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
 
     @Override
     public Page<AllStudyResponse> findAllWithInstructor(Long semesterId, Pageable pageable) {
-        // 전체 데이터를 가져와서 정렬 후 페이지네이션 적용
+        // studyStatus 는 컬럼이 아닌 계산값이라, 전체 조회 후 메모리에서 정렬과 페이지네이션 처리
         List<Study> allStudies = queryFactory
                 .select(study)
                 .from(study)
@@ -76,10 +73,8 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
                 .orderBy(semester.semesterYear.desc(), semester.semesterType.desc())
                 .fetch();
 
-        // studyStatus의 ordinal 순으로 정렬
         allStudies.sort(Comparator.comparingInt(s -> s.getStudyStatus().ordinal()));
 
-        // 정렬된 전체 데이터에서 페이지네이션 적용
         int start = (int) pageable.getOffset();
         int end = Math.min(start + pageable.getPageSize(), allStudies.size());
 
@@ -87,7 +82,6 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
         List<AllStudyResponse> content =
                 studies.stream().map(AllStudyResponse::from).toList();
 
-        // 카운트 쿼리
         long total = queryFactory
                 .select(study.count())
                 .from(study)
@@ -98,7 +92,6 @@ public class StudyRepositoryImpl implements StudyRepositoryCustom {
         return new PageImpl<>(content, pageable, total);
     }
 
-    // 동적 쿼리를 위한 BooleanExpression 메서드들
     private BooleanExpression semesterIdEq(Long semesterId) {
         return semesterId != null ? semester.id.eq(semesterId) : null;
     }

@@ -55,7 +55,6 @@ public class AnnouncementService {
 
         MemberV3 currentMember = memberUtil.getCurrentMember().orElse(null);
 
-        // 공개 공지인 경우
         if (announcement.getIsPublic()) {
             validatePublicAnnouncementAccess(announcement, currentMember);
         } else {
@@ -91,10 +90,10 @@ public class AnnouncementService {
     protected void validatePublicAnnouncementAccess(Announcement announcement, MemberV3 currentMember) {
         if (announcement.getAnnouncementType() == AnnouncementType.STUDY && announcement.getStudy() != null) {
             Study study = announcement.getStudy();
-            if (!study.getIsPublic()) { // 비공개 스터디인 경우
+            if (!study.getIsPublic()) {
                 memberUtil.validateStudyAdmin(currentMember, study);
             }
-            if (announcement.getLecture() != null) { // 강의 공지인 경우 admin, instructor, student만 접근 가능
+            if (announcement.getLecture() != null) { // 강의 공지는 admin, instructor, student 만 접근 가능
                 memberUtil.validateLectureAccess(currentMember, study);
             }
         }
@@ -102,14 +101,14 @@ public class AnnouncementService {
 
     @Transactional(readOnly = true)
     protected void validatePrivateAnnouncementAccess(Announcement announcement, MemberV3 currentMember) {
-        if (currentMember == null) { // 로그인 안한 유저는 인가가 아니라 인증 실패라 401
+        if (currentMember == null) { // 비로그인은 인가가 아닌 인증 실패라 401
             throw JwtAuthenticationFailure.unauthorized();
         }
         if (announcement.getAnnouncementType() == AnnouncementType.STUDY
                 && announcement.getStudy() != null) { // 스터디 공지인 경우
             Study study = announcement.getStudy();
             memberUtil.validateStudyAdmin(currentMember, study);
-        } else { // 스터디 공지가 아닌 경우
+        } else {
             memberUtil.validateAdmin(currentMember);
         }
     }

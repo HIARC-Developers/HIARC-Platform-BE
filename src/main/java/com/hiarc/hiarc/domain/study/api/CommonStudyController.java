@@ -42,7 +42,6 @@ public class CommonStudyController {
         return ResponseEntity.ok(commonStudyService.getPublicStudy());
     }
 
-    // ASSOCIATE
     @Operation(summary = "내 스터디 정보 조회", description = "내가 참여한 스터디 정보를 조회합니다.")
     @PreAuthorize("hasAnyRole('ASSOCIATE', 'REGULAR', 'ADMIN')")
     @GetMapping("/me")
@@ -57,7 +56,6 @@ public class CommonStudyController {
         return ResponseEntity.ok(commonStudyService.getStudyDetail(studyId));
     }
 
-    // REGULAR
     @Operation(summary = "스터디 신청", description = "특정 스터디에 신청합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @PostMapping("/{studyId}/application")

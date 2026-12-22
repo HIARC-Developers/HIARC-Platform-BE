@@ -40,8 +40,7 @@ public class StudentStudyService {
     private final StudyRepository studyRepository;
     private final StudentRepository studentRepository;
     private final LectureRepository lectureRepository;
-    // 크로스 모듈 읽기 의존(§1 허용 방향): 강의(회차) 상세·이전/다음 공지 조합 조회 전용.
-    // 공지 쓰기(CRUD)는 M5-1부터 announcement 모듈(InstructorAnnounceService)이 소유한다.
+    // 크로스 모듈 읽기 의존: 강의(회차) 상세·이전/다음 공지 조합 조회 전용. 공지 쓰기는 announcement 모듈 소유
     private final AnnouncementRepository announcementRepository;
     private final AttachmentRepository attachmentRepository;
     private final ImageRepository imageRepository;
@@ -55,7 +54,6 @@ public class StudentStudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        // 강사도 아니고 운영진도 아닐 경우, 수강생인지 확인
         if (!study.isInstructedBy(member) && member.getMemberRole() != MemberRole.ADMIN) {
             studentRepository
                     .findByMemberAndStudy(member, study)
@@ -88,22 +86,18 @@ public class StudentStudyService {
                 .findByStudyAndRound(study, round)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_FOUND));
 
-        // 출결이 생성되지 않았다면 예외
         if (lecture.getAttendanceCode() == null) {
             throw new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ATTENDANCE);
         }
 
-        // 출결 입력 시간이 아니라면 예외
         if (lecture.getAttendanceDeadline() == null || LocalDateTime.now().isAfter(lecture.getAttendanceDeadline())) {
             throw new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ATTENDANCE);
         }
 
-        // 출결번호가 틀리다면 예외
         if (!request.code().equals(lecture.getAttendanceCode())) {
             throw new GeneralException(ErrorStatus.INVALID_ATTENDANCE_CODE);
         }
 
-        // 출결 성공
         student.checkAttendance(round, true);
     }
 
@@ -115,7 +109,6 @@ public class StudentStudyService {
         List<Lecture> currentLectures =
                 lectureRepository.findCurrentLecturesForAttendanceByMember(member, LocalDateTime.now());
 
-        // 출석하지 않은 강의만 필터링
         List<Lecture> availableLectures = currentLectures.stream()
                 .filter(lecture -> {
                     Student student = studentRepository
@@ -123,7 +116,6 @@ public class StudentStudyService {
                             .orElse(null);
                     if (student == null) return false;
 
-                    // 해당 회차에 아직 출석하지 않은 강의만 포함
                     return !student.getAttendance().isActive(lecture.getRound());
                 })
                 .toList();
@@ -142,7 +134,6 @@ public class StudentStudyService {
 
     @Transactional(readOnly = true)
     public MyStudyDetailResponse getMyStudyDetail(Long studyId) {
-        // 1. 현재 사용자 정보와 스터디 정보 조회
         Long memberId = memberUtil.getCurrentMemberIdOrThrow();
         MemberV3 member = memberV3Repository
                 .findById(memberId)
@@ -150,10 +141,9 @@ public class StudentStudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        // 2. 스터디 참여 정보(Student) 조회 -> WeeklyStatus를 가져오기 위함
         Student student = studentRepository
                 .findByMemberAndStudy(member, study)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.NOT_APPLIED_STUDY)); // 스터디에 참여하지 않은 경우 예외 처리
+                .orElseThrow(() -> new GeneralException(ErrorStatus.NOT_APPLIED_STUDY));
 
         List<RoundStatusDto> roundStatuses = lectureRepository.findAllByStudy(study).stream()
                 .sorted(Comparator.comparing(Lecture::getRound))
@@ -163,13 +153,11 @@ public class StudentStudyService {
                         student.getAssignment().isActive(lecture.getRound())))
                 .toList();
 
-        // 3. 최종 DTO로 변환하여 반환
         return MyStudyDetailResponse.of(study, roundStatuses);
     }
 
     @Transactional(readOnly = true)
     public AnnouncementDetailResponse getLectureDetail(Long studyId, Integer round) {
-        // 1. 현재 사용자 정보와 스터디 정보 조회
         Long memberId = memberUtil.getCurrentMemberIdOrThrow();
         MemberV3 member = memberV3Repository
                 .findById(memberId)
@@ -177,7 +165,6 @@ public class StudentStudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        // 2. 강의 공지 조회
         Announcement announcement = announcementRepository.findByStudyIdAndLectureRoundAndAnnouncementType(
                 studyId, round, AnnouncementType.STUDY);
 
@@ -185,8 +172,6 @@ public class StudentStudyService {
             throw new GeneralException(ErrorStatus.ANNOUNCEMENT_NOT_FOUND);
         }
 
-        // 3. 접근 권한 검증
-        // 강사 또는 관리자라면 비공개 강의도 조회 가능
         boolean isInstructor = study.isInstructedBy(member);
         boolean isAdmin = member.getMemberRole() == MemberRole.ADMIN;
 
@@ -194,14 +179,12 @@ public class StudentStudyService {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
 
-        // 4. 스터디 참여자라면 접근 가능
         if (!isInstructor && !isAdmin) {
             studentRepository
                     .findByMemberAndStudy(member, study)
                     .orElseThrow(() -> new GeneralException(ErrorStatus.NOT_APPLIED_STUDY));
         }
 
-        // 5. 첨부파일과 이미지 조회
         List<String> attachments = attachmentRepository.findAllByAnnouncement(announcement).stream()
                 .sorted(Comparator.comparing(Attachment::getSortOrder))
                 .map(Attachment::getUrl)
@@ -229,14 +212,12 @@ public class StudentStudyService {
 
         List<Announcement> previousAnnouncements;
 
-        // 강사 또는 관리자라면 모든 공지에서 이전 공지 조회
         if (currentMember != null
                 && (currentMember.getMemberRole() == MemberRole.ADMIN || study.isInstructedBy(currentMember))) {
 
             previousAnnouncements =
                     announcementRepository.findPreviousLectureAnnouncements(studyId, AnnouncementType.STUDY, round);
         } else {
-            // 일반 사용자라면 공개된 공지에서만 이전 공지 조회
             previousAnnouncements = announcementRepository.findPreviousPublicLectureAnnouncements(
                     studyId, AnnouncementType.STUDY, round);
         }
@@ -261,14 +242,12 @@ public class StudentStudyService {
 
         List<Announcement> nextAnnouncements;
 
-        // 강사 또는 관리자라면 모든 공지에서 다음 공지 조회
         if (currentMember != null
                 && (currentMember.getMemberRole() == MemberRole.ADMIN || study.isInstructedBy(currentMember))) {
 
             nextAnnouncements =
                     announcementRepository.findNextLectureAnnouncements(studyId, AnnouncementType.STUDY, round);
         } else {
-            // 일반 사용자라면 공개된 공지에서만 다음 공지 조회
             nextAnnouncements =
                     announcementRepository.findNextPublicLectureAnnouncements(studyId, AnnouncementType.STUDY, round);
         }

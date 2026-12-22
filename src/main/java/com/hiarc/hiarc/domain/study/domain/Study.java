@@ -30,12 +30,12 @@ public class Study {
 
     private String name;
 
-    /** 강사. #196 이후 개설한 스터디만 채워진다. 전환 전 스터디의 강사는 {@code instructor_id}(구 회원)에 남아 있다. */
+    /** 전환 이후 개설한 스터디만 값이 있음. 전환 전 스터디의 강사는 {@code instructor_id}(구 회원)에 보관 */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "instructor_v3_id")
     private MemberV3 instructor;
 
-    /** 전환 전 강사(구 회원). 표시에만 쓰고 이 엔티티로는 쓰지 않는다. */
+    /** 전환 전 강사(구 회원). 표시 전용이며 이 엔티티로는 쓰지 않음 */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "instructor_id", insertable = false, updatable = false)
     private LegacyMember legacyInstructor;
@@ -157,10 +157,8 @@ public class Study {
     }
 
     /**
-     * 이 회원이 강사인가. 회원 번호로 비교한다.
-     *
-     * <p>전환 전 스터디는 {@code instructor} 가 비어 있어 누구와도 같지 않다. 엔티티 {@code equals} 는 영속성 컨텍스트 안의 동일성이라 프록시와
-     * 실제 객체를 다르게 볼 수 있어 쓰지 않는다.
+     * 전환 전 스터디는 {@code instructor} 가 비어 있어 항상 false. 엔티티 {@code equals} 는 프록시와 실제 객체를
+     * 다르게 볼 수 있어 회원 번호로 비교
      */
     public boolean isInstructedBy(MemberV3 member) {
         if (instructor == null || member == null) {
@@ -172,7 +170,7 @@ public class Study {
         return instructor.getId() != null && instructor.getId().equals(member.getId());
     }
 
-    /** 화면에 보여 줄 강사. 새 회원이 없으면 전환 전 강사를 쓰고, 그때 회원 번호는 비운다. */
+    /** 새 회원이 없으면 전환 전 강사로 표시하고, 그때 회원 번호는 비움 */
     public MemberDisplay displayInstructor() {
         return MemberDisplay.of(instructor, legacyInstructor);
     }

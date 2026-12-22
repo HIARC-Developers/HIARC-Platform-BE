@@ -17,7 +17,7 @@ public class ScheduledDay {
 
     private int rawScheduledDayData = 0;
 
-    // 처음보는 오류 메시지.. get... 네이밍 때문에 반환형이 리스트인 이 메서드를 JPA 매핑하는 프로퍼티로 인식함
+    // get 으로 시작하는 이름 때문에 리스트를 반환하는 이 메서드를 JPA 매핑 프로퍼티로 인식하는 오류 방지
     @Transient
     public List<DayOfWeek> getDaysOfWeek() {
         List<DayOfWeek> daysOfWeek = new ArrayList<>();

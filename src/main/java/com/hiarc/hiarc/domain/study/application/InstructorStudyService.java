@@ -39,7 +39,6 @@ public class InstructorStudyService {
     private final MemberUtil memberUtil;
     private final StudyGroupRepository studyGroupRepository;
 
-    // 모든 스터디원의 출결/과제 현황 목록 조회 (목록용 DTO 반환)
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
     public StudentStatusResponse getStudentsStatus(Long studyId) {
@@ -50,7 +49,6 @@ public class InstructorStudyService {
 
         List<Lecture> lectures = lectureRepository.findAllByStudy(study);
 
-        // 학생 → StudentStatusSimpleResponse 변환 공통 함수
         Function<Student, StudentStatusSimpleResponse> toStudentResponse = student -> {
             List<RoundStatusDto> roundStatuses = lectures.stream()
                     .sorted(Comparator.comparing(Lecture::getRound))
@@ -69,7 +67,7 @@ public class InstructorStudyService {
         Map<Boolean, List<Student>> partitioned =
                 students.stream().collect(Collectors.partitioningBy(student -> student.getStudyGroup() == null));
 
-        // 조 있는 학생의 경우
+        // 조가 있는 학생
         List<StudyGroupDto> studyGroups =
                 partitioned.get(false).stream()
                         .collect(Collectors.groupingBy(Student::getStudyGroup))
@@ -87,7 +85,7 @@ public class InstructorStudyService {
                         .sorted(Comparator.comparing(StudyGroupDto::groupId))
                         .toList();
 
-        // 조 없는 학생의 경우
+        // 조가 없는 학생
         List<StudentStatusSimpleResponse> aloneStudents = partitioned.get(true).stream()
                 .sorted(Comparator.comparing(Student::getId))
                 .map(toStudentResponse)
@@ -96,7 +94,6 @@ public class InstructorStudyService {
         return new StudentStatusResponse(studyGroups, aloneStudents);
     }
 
-    // 특정 스터디원의 출결/과제 현황 개별 조회 (상세용 DTO 반환)
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional(readOnly = true)
     public StudentStatusDetailResponse getStudentStatus(Long studyId, Long memberId) {
@@ -114,7 +111,7 @@ public class InstructorStudyService {
                         student.getAssignment().isActive(lecture.getRound())))
                 .toList();
 
-        return StudentStatusDetailResponse.of(study, student, roundStatuses); // StudentStatusDetailResponse 사용
+        return StudentStatusDetailResponse.of(study, student, roundStatuses);
     }
 
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
@@ -130,25 +127,20 @@ public class InstructorStudyService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void updateStudentStatus(Long studyId, Long memberId, UpdateStudentStatusRequest request) {
-        // 1. 스터디를 찾습니다.
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        // 2. 해당 수강생을 찾습니다.
         Student student = studentRepository
                 .findByStudyIdAndMemberId(studyId, memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
 
-        // 3. 각 라운드별로 출석과 과제 상태를 업데이트합니다.
         for (RoundStatusDto roundStatus : request.roundStatuses()) {
             Integer round = roundStatus.round();
 
-            // 출석 상태 업데이트
             if (roundStatus.attendanceCompleted() != null) {
                 student.updateAttendanceStatus(round, roundStatus.attendanceCompleted());
             }
 
-            // 과제 상태 업데이트
             if (roundStatus.assignmentCompleted() != null) {
                 student.updateAssignmentStatus(round, roundStatus.assignmentCompleted());
             }
@@ -157,7 +149,6 @@ public class InstructorStudyService {
 
     @Transactional(readOnly = true)
     public List<StudyMemberDto> findStudyMembersByStudyId(Long studyId) {
-        // 1. DTO를 만들기 전, 스터디의 실제 회차 목록을 미리 조회합니다.
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
         List<Integer> allRounds =
@@ -168,10 +159,8 @@ public class InstructorStudyService {
 
         return students.stream()
                 .map(student -> {
-                    // 전환 전 수강생은 구 회원 정보로 내보낸다.
                     MemberDisplay member = student.displayMember();
 
-                    // 3. getStatusAsMap에 조회해둔 전체 회차 목록(allRounds)을 전달합니다.
                     Map<Integer, Boolean> attendanceMap = student.getAttendance() != null
                             ? student.getAttendance().getStatusAsMap(allRounds)
                             : new HashMap<>();
@@ -223,19 +212,18 @@ public class InstructorStudyService {
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        // Lecture를 찾아서 Assignment를 업데이트
         Lecture lecture = lectureRepository
                 .findByStudyAndRound(study, round)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_LECTURE_NOT_ASSIGNED));
 
-        // 잠긴 과제도 재등록할 수 있다. 자동 채점이 있던 때 잠긴 과제가 남아 있어서 재등록을 잠금 해제 경로로 둔다.
+        // 자동 채점이 있던 때 잠긴 과제가 남아 있어, 잠긴 과제도 재등록을 허용하고 이를 잠금 해제 경로로 사용
         Assignment assignment = lecture.getAssignment();
         if (assignment == null) {
             lecture.updateAssignment(Assignment.create(
                     request.requiredProblemUrl(), request.practiceProblemUrl(), request.minProblemCount()));
         } else {
-            // 새 객체로 갈아 끼우지 않고 기존 인스턴스를 갱신한다. 갈아 끼우면 isUpdatable 이 조용히 true 로
-            // 되살아나, 잠금 해제가 의도인지 사고인지 코드에서 구분되지 않는다 — openForUpdate() 로 명시한다.
+            // 새 객체로 바꾸면 isUpdatable 이 조용히 true 로 되살아나 의도한 잠금 해제인지 구분 불가.
+            // 기존 인스턴스를 갱신하고 openForUpdate() 로 명시
             assignment.updateDetails(
                     request.requiredProblemUrl(), request.practiceProblemUrl(), request.minProblemCount());
             assignment.openForUpdate();
@@ -286,19 +274,15 @@ public class InstructorStudyService {
     @PreAuthorize("@studyPermissionEvaluator.isInstructor(#studyId)")
     @Transactional
     public void withdrawStudent(Long studyId, Long memberId) {
-        // 스터디 존재 여부 확인
         Study study =
                 studyRepository.findById(studyId).orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-        // 해당 학생이 스터디에 존재하는지 확인
         Student student = studentRepository
                 .findByStudyIdAndMemberId(studyId, memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.STUDENT_NOT_FOUND));
 
-        // 학생을 스터디에서 제거
         study.removeMember(student);
 
-        // Student 엔티티 삭제
         studentRepository.delete(student);
     }
 

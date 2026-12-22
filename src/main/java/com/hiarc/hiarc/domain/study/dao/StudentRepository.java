@@ -27,7 +27,7 @@ public interface StudentRepository extends JpaRepository<Student, Long>, Student
 
     Optional<Student> findByMemberIdAndStudyId(Long memberId, Long studyId);
 
-    /** 스터디 명단. 전환 전 수강생(구 회원만 있는 행)도 빠지지 않도록 두 회원 참조를 모두 LEFT JOIN 한다. */
+    /** 구 회원만 있는 전환 전 수강생도 명단에서 빠지지 않도록 두 회원 참조를 모두 LEFT JOIN */
     @Query("SELECT s FROM Student s "
             + "LEFT JOIN FETCH s.member m "
             + "LEFT JOIN FETCH s.legacyMember lm "

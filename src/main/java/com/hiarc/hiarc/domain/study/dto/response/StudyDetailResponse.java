@@ -66,7 +66,7 @@ public record StudyDetailResponse(
                 precaution,
                 study.getSemester().getSemesterYear(),
                 study.getSemester().getSemesterType(),
-                study.getScheduledDays(), // 여기
+                study.getScheduledDays(),
                 study.getStartTime(),
                 study.getIsOnline(),
                 instructor.memberId(),

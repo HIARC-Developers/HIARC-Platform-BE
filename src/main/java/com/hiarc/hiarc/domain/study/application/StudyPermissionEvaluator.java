@@ -25,7 +25,6 @@ public class StudyPermissionEvaluator {
         return memberUtil
                 .getCurrentMember()
                 .map(member -> {
-                    // ADMIN 권한이 있으면 true
                     if (member.getMemberRole() == MemberRole.ADMIN) {
                         return true;
                     }
@@ -34,7 +33,6 @@ public class StudyPermissionEvaluator {
                             .findById(studyId)
                             .orElseThrow(() -> new GeneralException(ErrorStatus.STUDY_NOT_FOUND));
 
-                    // 강사가 아니면 false
                     if (!study.isInstructedBy(member)) {
                         return false;
                     }
@@ -43,7 +41,7 @@ public class StudyPermissionEvaluator {
                             .getCurrentSemester()
                             .orElseThrow(() -> new GeneralException(ErrorStatus.SEMESTER_NOT_FOUND));
 
-                    // 해당 학기에 열람 중이라면
+                    // 강사 권한은 스터디 학기가 현재 학기일 때만 인정
                     if (currentSemester.equals(study.getSemester())) {
                         return true;
                     }

@@ -17,7 +17,6 @@ public class StudyExcelController {
 
     private final StudyExcelService studyExcelService;
 
-    // REGULAR
     @Operation(summary = "스터디원 명단 다운로드", description = "특정 스터디의 스터디원 정보를 Excel 파일로 다운로드합니다.")
     @PreAuthorize("hasAnyRole('REGULAR', 'ADMIN')")
     @GetMapping("/{studyId}/download")

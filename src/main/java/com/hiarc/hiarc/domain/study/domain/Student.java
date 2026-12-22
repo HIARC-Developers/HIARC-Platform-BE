@@ -25,12 +25,12 @@ public class Student {
     @AttributeOverride(name = "data", column = @Column(name = "assignment_data"))
     private WeeklyStatus assignment;
 
-    /** 수강생. #196 이후 신청한 행만 채워진다. 전환 전 수강생은 {@code member_id}(구 회원)에 남아 있다. */
+    /** 전환 이후 신청한 행만 값이 있음. 전환 전 수강생은 {@code member_id}(구 회원)에 보관 */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "member_v3_id")
     private MemberV3 member;
 
-    /** 전환 전 수강생(구 회원). 표시에만 쓰고 이 엔티티로는 쓰지 않는다. */
+    /** 전환 전 수강생(구 회원). 표시 전용이며 이 엔티티로는 쓰지 않음 */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "member_id", insertable = false, updatable = false)
     private LegacyMember legacyMember;
@@ -43,7 +43,7 @@ public class Student {
     @JoinColumn(name = "study_group_id")
     private StudyGroup studyGroup;
 
-    /** 화면에 보여 줄 수강생. 새 회원이 없으면 전환 전 수강생을 쓰고, 그때 회원 번호는 비운다. */
+    /** 새 회원이 없으면 전환 전 수강생으로 표시하고, 그때 회원 번호는 비움 */
     public MemberDisplay displayMember() {
         return MemberDisplay.of(member, legacyMember);
     }
@@ -64,7 +64,7 @@ public class Student {
         this.studyGroup = studyGroup;
     }
 
-    /** 소속 스터디를 바꾼다 — {@link Study#removeMember}가 해제할 때만 호출된다. */
+    /** {@link Study#removeMember} 가 소속을 해제할 때만 호출 */
     void assignTo(Study study) {
         this.study = study;
     }
