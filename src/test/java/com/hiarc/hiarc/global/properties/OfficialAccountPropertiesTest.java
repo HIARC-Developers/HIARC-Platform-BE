@@ -9,11 +9,8 @@ import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 
 /**
- * {@link OfficialAccountProperties} 바인딩 테스트.
- *
- * <p>환경변수가 비면 기동을 막지 않고 {@code null} 이 되는지를 고정한다. yml 키 {@code solvedac-user-id} 가 레코드 컴포넌트
- * {@code solvedAcUserId} 에 묶이는지는 테스트 컨텍스트가 같은 키로 이 빈을 묶고 {@code SemesterEventHandlerTest} 가 그 값으로
- * 공식 계정의 강등 제외를 단언하므로, 어긋나면 그쪽이 깨진다.
+ * 값이 비었을 때의 바인딩만 검증. yml 키 {@code solvedac-user-id} 와 {@code solvedAcUserId} 의 연결은
+ * {@code SemesterEventHandlerTest} 의 공식 계정 강등 제외 단언이 대신 검증
  */
 class OfficialAccountPropertiesTest {
 

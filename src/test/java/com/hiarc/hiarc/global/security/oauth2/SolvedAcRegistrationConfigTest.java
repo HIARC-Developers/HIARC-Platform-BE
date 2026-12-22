@@ -22,10 +22,8 @@ import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 
 /**
- * 운영 설정 파일 {@code application-security.yml} 의 solved.ac 등록 검증.
- *
- * <p>테스트 컨텍스트는 test 리소스의 더미 등록을 쓰므로 운영 yml 의 오타를 잡지 못한다. 여기서는 운영 yml 을 직접 읽어 Spring Boot 와 같은 방식으로
- * {@link ClientRegistration} 을 만들고, 그 등록으로 인가 요청을 만들었을 때 PKCE(S256)가 붙는지까지 본다. 네트워크는 쓰지 않는다.
+ * 테스트 컨텍스트의 더미 등록으로는 운영 {@code application-security.yml} 의 오타를 잡지 못하므로,
+ * 운영 yml 을 직접 읽어 Spring Boot 와 같은 방식으로 {@link ClientRegistration} 을 만들어 검증
  */
 class SolvedAcRegistrationConfigTest {
 

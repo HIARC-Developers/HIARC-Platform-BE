@@ -84,7 +84,7 @@ class SemesterMemberV3Test {
         @DisplayName("모집 마감 + 3일 이내이면 알림이 유지된다")
         void withinExpiry_keepsNotification() {
             MemberV3 member = MemberFixture.regular(1L);
-            // 모집 마감이 오늘 → 만료일은 오늘+3일 → 아직 만료 아님
+            // 모집 마감이 오늘이라 만료일은 오늘+3일. 아직 만료 전
             Semester semester = semesterWithRecruitmentEnd(TODAY);
             SemesterMemberV3 semesterMember = SemesterMemberV3.createApprovedSemesterMember(semester, member);
 
@@ -97,7 +97,7 @@ class SemesterMemberV3Test {
         @DisplayName("모집 마감 + 3일이 지나면 알림이 사라진다")
         void afterExpiry_clearsNotification() {
             MemberV3 member = MemberFixture.regular(1L);
-            // 모집 마감이 4일 전 → 만료일은 어제 → 만료됨
+            // 모집 마감이 4일 전이라 만료일은 어제. 이미 만료
             Semester semester = semesterWithRecruitmentEnd(TODAY.minusDays(4));
             SemesterMemberV3 semesterMember = SemesterMemberV3.createApprovedSemesterMember(semester, member);
 

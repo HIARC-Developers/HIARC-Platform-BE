@@ -75,32 +75,28 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @Tag("migration")
 class FlywayMigrationVerificationTest {
 
-    /** 로컬 검증 DB. {@code docs/local-db/README.md} 참고. 읽기 전용 운영 스냅샷(5433)이 아니다. */
+    /** 로컬 검증 DB({@code docs/local-db/README.md} 참고). 읽기 전용 운영 스냅샷(5433)이 아님 */
     private static final String HOST_PORT = "localhost:15432";
 
     private static final String ADMIN_URL = "jdbc:postgresql://" + HOST_PORT + "/postgres";
     private static final String USERNAME = "postgres";
     private static final String PASSWORD = "postgres";
 
-    /** 시나리오 B 전용 DB. 매 실행마다 drop/create 되므로 안에 무엇이 있든 상관없다. */
+    /** 시나리오 B 전용 DB. 매 실행마다 drop/create 되므로 기존 내용은 무관 */
     private static final String EMPTY_DB_NAME = "hiarc_migration_test";
 
     private static final String EMPTY_DB_URL = "jdbc:postgresql://" + HOST_PORT + "/" + EMPTY_DB_NAME;
 
     /**
-     * 두 시나리오 공통 설정.
-     *
-     * <p>{@code spring.flyway.*} 를 여기서 <b>명시적으로</b> 선언하는 이유: 운영 Flyway 설정은
-     * {@code application-datasource.yml} 에 있는데 그 파일은 {@code datasource} 프로필에 걸려 있고, 그 프로필은
-     * {@code POSTGRESQL_*} 환경변수를 요구해 테스트에서 활성화할 수 없다. 그래서 값을 복제한다 — 복제본이 원본과 어긋나면 이 하니스의 판정이
-     * 무의미해지므로 {@link BaselinedDatabase#productionFlywaySettingsAreMirrored()} 가 매 실행마다 대조한다.
+     * 운영 Flyway 설정은 {@code POSTGRESQL_*} 를 요구하는 {@code datasource} 프로필에 있어 테스트에서 쓸 수 없으므로 복제.
+     * 원본과 어긋나면 판정이 무의미해져 {@link BaselinedDatabase#productionFlywaySettingsAreMirrored()} 가 매번 대조
      */
     @TestPropertySource(
             properties = {
                 "spring.datasource.driver-class-name=org.postgresql.Driver",
                 "spring.datasource.username=" + USERNAME,
                 "spring.datasource.password=" + PASSWORD,
-                // --- 운영(application-datasource.yml) 복제 — 아래 drift 가드가 대조한다 ---
+                // 운영(application-datasource.yml) 복제. 아래 drift 가드가 대조
                 "spring.flyway.enabled=true",
                 "spring.flyway.locations=classpath:db/migration",
                 "spring.flyway.baseline-on-migrate=true",
@@ -108,8 +104,7 @@ class FlywayMigrationVerificationTest {
                 "spring.flyway.baseline-description=pre-flyway schema (hibernate ddl-auto 시절)",
                 "spring.flyway.validate-on-migrate=true",
                 "spring.flyway.out-of-order=false",
-                // 마이그레이션이 끝난 스키마를 엔티티 매핑이 그대로 받아들이는지까지 확인한다.
-                // 운영 기동 순서(FlywayMigrationInitializer → EntityManagerFactory)와 동일하다.
+                // 운영 기동 순서와 같이 Flyway 뒤에 EntityManagerFactory 가 떠서, 마이그레이션 결과와 엔티티 매핑의 일치까지 확인
                 "spring.jpa.hibernate.ddl-auto=validate",
             })
     abstract static class MigrationTestBase extends IntegrationTestSupport {
@@ -121,14 +116,9 @@ class FlywayMigrationVerificationTest {
         protected Environment environment;
 
         /**
-         * 스케줄러 무력화.
-         *
-         * <p>{@code SchedulingConfig} 의 {@code @EnableScheduling} 은 프로필과 무관하게 켜져 있고, {@code EventRetryManager}
-         * 는 {@code fixedDelay} 라 컨텍스트가 뜨자마자 돈다. 이 하니스는 H2 가 아니라 <b>실데이터가 든 dev 사본</b>에 붙으므로 그대로 두면
-         * 검증 도중 실제 쓰기가 섞일 수 있다. 목으로 갈아끼워 아무 일도 하지 않게 만든다.
-         *
-         * <p>{@code RatingBatchScheduler} 의 06:00 초기화도 실데이터에 쓰므로 막아 둔다. 레이팅 갱신 큐의 적재 스케줄러와 워커는 테스트
-         * 설정({@code hiarc.rating.queue})이 적재를 끄고 워커 첫 틱을 1시간 뒤로 미뤄 두므로 따로 막지 않는다.
+         * {@code @EnableScheduling} 은 모든 프로필에서 켜져 있고 {@code EventRetryManager} 는 컨텍스트가 뜨자마자 실행되므로,
+         * 검증 도중 실데이터가 든 dev 사본에 쓰지 않도록 목으로 대체({@code RatingBatchScheduler} 의 06:00 초기화도 같은 이유).
+         * 레이팅 갱신 큐는 테스트 설정({@code hiarc.rating.queue})이 적재를 끄고 워커 첫 틱을 1시간 뒤로 미뤄 제외
          */
         @MockitoBean
         private RatingBatchScheduler ratingBatchScheduler;
@@ -139,7 +129,6 @@ class FlywayMigrationVerificationTest {
         @MockitoBean
         private EventRetryManager eventRetryManager;
 
-        /** {@code flyway_schema_history} 전체를 적용 순서대로. */
         protected List<Map<String, Object>> migrationHistory() {
             return jdbcTemplate.queryForList("SELECT installed_rank, version, description, type, success"
                     + " FROM flyway_schema_history ORDER BY installed_rank");
@@ -172,7 +161,7 @@ class FlywayMigrationVerificationTest {
             return count != null && count == 1;
         }
 
-        /** {@code pg_indexes.indexdef} — 표현식·부분 인덱스의 정의까지 본다. */
+        /** 표현식·부분 인덱스의 정의까지 확인 */
         protected String indexDefinition(String indexName) {
             return jdbcTemplate.queryForObject(
                     "SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND indexname = ?",
@@ -180,7 +169,7 @@ class FlywayMigrationVerificationTest {
                     indexName);
         }
 
-        /** {@code pg_get_constraintdef} — CHECK 제약이 허용하는 값 목록을 본다. */
+        /** CHECK 제약이 허용하는 값 목록 확인용 */
         protected String constraintDefinition(String table, String constraintName) {
             return jdbcTemplate.queryForObject(
                     "SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c"
@@ -190,10 +179,7 @@ class FlywayMigrationVerificationTest {
                     constraintName);
         }
 
-        // ── V16~V20 (#194) — 두 시나리오 공통 ─────────────────────────────────────────────
-        //
-        // V3 테이블 여섯 개 모두 엔티티가 있어 컨텍스트 기동(ddl-auto: validate)이 매핑을 검증한다.
-        // 여기서는 마이그레이션이 무엇을 만들었는지(빈 테이블, 제약)를 직접 본다.
+        // V3 테이블의 매핑은 컨텍스트 기동(ddl-auto: validate)이 검증하므로, 여기서는 만들어진 결과(빈 테이블, 제약)만 확인
 
         private static final List<String> V3_TABLES = List.of(
                 "member_v3",
@@ -220,12 +206,8 @@ class FlywayMigrationVerificationTest {
         }
 
         /**
-         * 회원 번호 시작값. H2 테스트에는 적용되지 않아 여기서만 확인할 수 있다.
-         *
-         * <p>시퀀스 정의(시작값·증가분)를 본다. 아직 번호를 꺼내지 않았다는 사실은 dev 사본에서
-         * ({@link BaselinedDatabase#memberV3NumberingIsUnused()}), 실제로 한 행을 넣어 보는 검사는 매번 새로 만드는 빈 DB 에서
-         * ({@link EmptyDatabase#firstMemberV3NumberIsOneMillion()}) 따로 한다. 빈 DB 쪽 검사는 시퀀스를 한 칸 소모하고, 그 소모는
-         * 롤백되지 않으므로 "아직 안 쓰였다" 는 단언은 여기 공통 검사에 둘 수 없다.
+         * 번호 시작값은 H2 에 적용되지 않아 여기서만 확인 가능. 빈 DB 검사가 소모한 시퀀스는 롤백되지 않으므로,
+         * "아직 안 쓰였다" 는 단언은 공통 검사에 두지 않고 {@link BaselinedDatabase#memberV3NumberingIsUnused()} 에서 확인
          */
         @Test
         @DisplayName("member_v3 번호 시퀀스는 1,000,000 에서 시작해 1씩 증가한다")
@@ -238,7 +220,7 @@ class FlywayMigrationVerificationTest {
             assertThat(((Number) sequence.get("seqincrement")).longValue()).isEqualTo(1L);
         }
 
-        /** member_v3 의 identity 시퀀스 정의와 현재 값. {@code last_value} 는 아직 한 번도 꺼내지 않았으면 NULL 이다. */
+        /** member_v3 identity 시퀀스의 정의와 현재 값. 번호를 꺼낸 적이 없으면 {@code last_value} 는 NULL */
         protected Map<String, Object> memberV3Sequence() {
             return jdbcTemplate.queryForMap("""
                     SELECT s.seqstart, s.seqincrement, ps.last_value
@@ -250,10 +232,8 @@ class FlywayMigrationVerificationTest {
         }
 
         /**
-         * {@code rating_v3.tier} CHECK 와 {@link Tier} enum 이 같은 값 집합인지 대조한다.
-         *
-         * <p>enum 에 값을 더하고 CHECK 를 넓히지 않으면 H2 테스트는 통과하고(Hibernate 가 enum 으로 제약을 만든다) 운영 DB 에서만 INSERT 가
-         * 실패한다. 대조는 이 하니스만 할 수 있다.
+         * {@link Tier} 에 값을 더하고 CHECK 를 넓히지 않으면, enum 으로 제약을 만드는 H2 테스트는 통과하고 운영 INSERT 만 실패.
+         * 둘의 대조는 이 하니스에서만 가능
          */
         @Test
         @DisplayName("rating_v3 의 tier·division CHECK 가 Tier·Division enum 과 정확히 같다 (MASTER 포함)")
@@ -289,10 +269,8 @@ class FlywayMigrationVerificationTest {
         }
 
         /**
-         * V20 — 사람을 가리키는 기존 테이블의 V3 참조 컬럼.
-         *
-         * <p>컬럼마다 member_v3 로 가는 FK 가 <b>정확히 하나</b> 있어야 한다. 0 이면 DO 블록이 돌지 않은 것이고, 2 이상이면 멱등 가드가 깨진
-         * 것이다(V2 가 막으려던 "해시 이름 FK 옆에 하나 더" 와 같은 실패).
+         * 컬럼마다 member_v3 FK 가 정확히 하나여야 함. 0 이면 V20 의 DO 블록이 돌지 않은 것이고,
+         * 2 이상이면 멱등 가드가 깨져 이미 있는 FK 옆에 하나 더 붙은 것
          */
         @Test
         @DisplayName("V20 이 콘텐츠·감사 컬럼 9개에 member_v3 FK 를 하나씩 붙이고 기존 행은 비워 둔다")
@@ -341,7 +319,7 @@ class FlywayMigrationVerificationTest {
                     .contains("UNIQUE", "(study_id, member_v3_id)", "WHERE (member_v3_id IS NOT NULL)");
         }
 
-        /** {@code CHECK ((x)::text = ANY ((ARRAY['A'::character varying, ...])::text[]))} 에서 따옴표 안의 값만 뽑는다. */
+        /** {@code CHECK ((x)::text = ANY ((ARRAY['A'::character varying, ...])::text[]))} 에서 따옴표 안의 값만 추출 */
         private static List<String> allowedValues(String checkDefinition) {
             return Pattern.compile("'([^']*)'")
                     .matcher(checkDefinition)
@@ -351,12 +329,7 @@ class FlywayMigrationVerificationTest {
         }
     }
 
-    /**
-     * 시나리오 A — 이미 baseline 처리된 DB (dev·prod 와 동일한 상태).
-     *
-     * <p>{@code flyway_schema_history} 에 {@code version=1, type=BASELINE} 행이 이미 있다. 운영에서 실제로 일어나는 일이 여기서
-     * 그대로 재현된다.
-     */
+    /** 시나리오 A. dev·prod 처럼 {@code flyway_schema_history} 에 {@code version=1, type=BASELINE} 행이 이미 있는 DB */
     @Nested
     @Tag("migration")
     @TestPropertySource(properties = "spring.datasource.url=" + ADMIN_URL)
@@ -366,9 +339,7 @@ class FlywayMigrationVerificationTest {
         @Test
         @DisplayName("컨텍스트가 뜬다 = Flyway migrate + validate 통과 + Hibernate ddl-auto:validate 통과")
         void contextLoads() {
-            // 이 테스트의 본체는 컨텍스트 로드 그 자체다.
-            // Flyway 가 실패하면 FlywayMigrationInitializer 에서, 엔티티 매핑이 어긋나면
-            // EntityManagerFactory 생성에서 컨텍스트가 죽어 여기까지 오지 못한다.
+            // 본체는 컨텍스트 로드 자체. Flyway 실패나 엔티티 매핑 불일치는 로드 단계에서 드러나 여기까지 오지 못함
             assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
         }
 
@@ -463,7 +434,7 @@ class FlywayMigrationVerificationTest {
                     "SELECT count(*) FROM member WHERE oauth_provider = 'GOOGLE'", Integer.class);
             assertThat(legacy).as("이관이 끝나 GOOGLE 잔여가 0건이면 이 검증은 의미를 잃는다").isPositive();
 
-            // ① 접두사 누락 0건. NULL 은 대상이 아니다.
+            // ① 접두사 누락 0건. NULL 은 대상 아님
             Integer unprefixed = jdbcTemplate.queryForObject("""
                     SELECT count(*) FROM member
                     WHERE oauth_provider = 'GOOGLE'
@@ -474,7 +445,7 @@ class FlywayMigrationVerificationTest {
                     """, Integer.class);
             assertThat(unprefixed).as("접두사가 빠진 행이 남으면 그 값으로 중복 가입이 그대로 막힌다").isZero();
 
-            // ② 이중 부착 0건 — 멱등 가드가 실제로 동작했는지.
+            // ② 이중 부착 0건. 멱등 가드의 실제 동작 확인
             Integer doublePrefixed = jdbcTemplate.queryForObject("""
                     SELECT count(*) FROM member
                     WHERE linear_solve_handle LIKE '[GOOGLE][GOOGLE]%'
@@ -484,7 +455,7 @@ class FlywayMigrationVerificationTest {
                     """, Integer.class);
             assertThat(doublePrefixed).isZero();
 
-            // LINEARSOLVE 행은 오염되지 않아야 한다 — WHERE 절이 실제로 걸러내는지.
+            // WHERE 절이 실제로 걸러내 LINEARSOLVE 행은 오염되지 않아야 함
             Integer collateral = jdbcTemplate.queryForObject("""
                     SELECT count(*) FROM member
                     WHERE oauth_provider <> 'GOOGLE'
@@ -493,7 +464,7 @@ class FlywayMigrationVerificationTest {
                     """, Integer.class);
             assertThat(collateral).isZero();
 
-            // ③ 백업이 전원을 담았고, 접두사를 떼면 원값과 정확히 일치한다.
+            // ③ 백업에 전원이 있고, 접두사를 떼면 원값과 정확히 일치
             Integer backedUp =
                     jdbcTemplate.queryForObject("SELECT count(*) FROM member_legacy_google_backup", Integer.class);
             assertThat(backedUp).isEqualTo(legacy);
@@ -517,9 +488,8 @@ class FlywayMigrationVerificationTest {
          * <p>기준 사본에 해당 행이 없으면 자명하게 통과한다. 고정하려는 성질은 "적용 뒤 0건" 이다.
          */
         /**
-         * V21 검증. 학기 회원 이벤트 세 종류의 미완료 발행이 남지 않아야 한다.
-         *
-         * <p>남아 있으면 #196 이후 핸들러가 구 번호(또는 이름이 바뀐 필드라 null)로 재시도한다. 기준 사본에 해당 행이 없으면 자명하게 통과한다.
+         * V21 검증. 미완료 발행이 남으면 전환 이후 핸들러가 구 번호(또는 이름이 바뀐 필드라 null)로 재시도.
+         * 기준 사본에 해당 행이 없으면 자명하게 통과
          */
         @Test
         @DisplayName("V21 뒤에는 학기 회원 이벤트의 미완료 발행이 남지 않는다")
@@ -535,9 +505,8 @@ class FlywayMigrationVerificationTest {
         }
 
         /**
-         * V21 의 UPDATE 를 직접 넣은 행에 다시 돌려 본다. 기준 사본에 미완료 행이 없어도 패턴이 세 이벤트만 닫는지 확인한다.
-         *
-         * <p>V21 은 {@code completion_date IS NULL} 가드라 다시 실행해도 이미 닫은 행은 건드리지 않는다. 넣은 행은 끝나면 지운다.
+         * 기준 사본에 미완료 행이 없어도 세 이벤트만 닫는지 확인하도록, 행을 직접 넣어 V21 의 UPDATE 를 다시 실행하고 끝나면 삭제.
+         * {@code completion_date IS NULL} 가드가 있어 다시 실행해도 이미 닫은 행은 그대로 유지
          */
         @Test
         @DisplayName("V21 은 학기 회원 이벤트 세 종류의 미완료 발행만 닫는다")
@@ -590,10 +559,8 @@ class FlywayMigrationVerificationTest {
         }
 
         /**
-         * drift 가드 — 이 하니스가 복제한 {@code spring.flyway.*} 가 운영 설정과 같은지 대조한다.
-         *
-         * <p>이 검증이 없으면 {@code application-datasource.yml} 이 바뀌었을 때 하니스만 옛 값으로 남아, "로컬에서 통과했는데 배포에서
-         * 실패" 하는 최악의 실패 모드가 생긴다.
+         * drift 가드. {@code application-datasource.yml} 만 바뀌고 하니스가 옛 값으로 남으면 로컬은 통과하고 배포에서 실패하므로,
+         * 복제한 {@code spring.flyway.*} 가 운영 설정과 같은지 대조
          */
         @Test
         @DisplayName("복제한 Flyway 설정이 application-datasource.yml 과 일치한다")
@@ -603,8 +570,7 @@ class FlywayMigrationVerificationTest {
             assertThat(loaded).as("application-datasource.yml 을 읽지 못했다").isNotEmpty();
             PropertySource<?> production = loaded.getFirst();
 
-            // enabled 는 의도적으로 제외한다 — 운영은 true, test 리소스 기본값은 false 이고
-            // 이 하니스가 true 로 되돌린다. 나머지는 전부 같아야 한다.
+            // enabled 는 test 리소스의 기본값 false 를 하니스가 true 로 되돌리므로 의도적으로 제외. 나머지는 모두 같아야 함
             List<String> guarded = List.of(
                     "spring.flyway.locations",
                     "spring.flyway.baseline-on-migrate",
@@ -651,24 +617,19 @@ class FlywayMigrationVerificationTest {
                 "spring.flyway.password=" + PASSWORD,
             })
     @DisplayName("시나리오 B — 빈 DB (스크래치 검증·재해복구)")
-    // 첫 회원 번호 검증이 member_v3 시퀀스를 쓰는 다른 테스트보다 먼저 돌아야 한다. 시퀀스는 롤백되지 않는다.
+    // 시퀀스는 롤백되지 않으므로 첫 회원 번호 검증을 member_v3 시퀀스를 쓰는 다른 테스트보다 먼저 실행
     @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
     class EmptyDatabase extends MigrationTestBase {
 
         /**
-         * 컨텍스트가 뜨기 전에 DB 를 새로 만든다.
-         *
-         * <p>{@code @DynamicPropertySource} 는 컨텍스트 refresh <b>이전</b>에 호출되는 것이 보장된 유일한 훅이다. {@code @BeforeAll}
-         * 은 테스트 인스턴스 생성(=컨텍스트 로드) 과의 순서가 JUnit·Spring 확장 콜백 순서에 의존해 취약하다.
-         *
-         * <p>등록하는 프로퍼티는 위 {@code @TestPropertySource} 와 같은 값이다 — 이 메서드의 목적은 프로퍼티가 아니라 <b>부수효과(DB
-         * 재생성)</b> 이고, 등록은 훅이 실제로 돌았음을 드러내기 위한 것이다.
+         * 컨텍스트 refresh 전 호출이 보장되는 훅이라 DB 재생성에 사용({@code @BeforeAll} 은 컨텍스트 로드와의 순서가 취약).
+         * 등록하는 프로퍼티는 위 {@code @TestPropertySource} 와 같은 값이며, 훅이 실제로 돌았음을 드러내는 용도
          */
         @DynamicPropertySource
         static void recreateEmptyDatabase(DynamicPropertyRegistry registry) throws SQLException {
             try (Connection connection = DriverManager.getConnection(ADMIN_URL, USERNAME, PASSWORD);
                     Statement statement = connection.createStatement()) {
-                // WITH (FORCE) 는 PG13+. 남아 있는 커넥션 때문에 drop 이 매달리는 것을 막는다.
+                // 남아 있는 커넥션 때문에 drop 이 매달리지 않도록 WITH (FORCE) 사용(PG13+)
                 statement.execute("DROP DATABASE IF EXISTS " + EMPTY_DB_NAME + " WITH (FORCE)");
                 statement.execute("CREATE DATABASE " + EMPTY_DB_NAME);
             }
@@ -716,18 +677,17 @@ class FlywayMigrationVerificationTest {
             // V5 가 event_publication 에 얹은 상태 컬럼
             assertThat(columnExists("event_publication", "status")).isTrue();
 
-            // V6 의 결과 — V1 은 boj_handle 을 가진 pre-Flyway 스키마이므로,
-            // 여기서 개명이 실제로 수행돼야만 이 단언이 통과한다.
+            // V6 의 결과. V1 은 boj_handle 을 가진 스키마라 개명이 실제로 수행돼야 통과
             assertThat(columnExists("member", "linear_solve_handle")).isTrue();
             assertThat(columnExists("member", "boj_handle"))
                     .as("V6 가 실제로 개명을 수행했어야 한다 — 옛 이름이 남아 있으면 rename 이 돌지 않은 것이다")
                     .isFalse();
             assertThat(columnExists("semester_member", "linear_solve_handle")).isTrue();
 
-            // V7 의 결과 — lower(linear_solve_handle) 유니크 인덱스
+            // V7 의 결과. lower(linear_solve_handle) 유니크 인덱스
             assertThat(indexExists("ux_member_linear_solve_handle")).isTrue();
 
-            // V8 의 결과 — 레이팅 v2 테이블. 구 rating 은 손대지 않은 아카이브라 함께 남아 있어야 한다.
+            // V8 의 결과. 레이팅 v2 테이블. 구 rating 은 손대지 않은 아카이브라 함께 남아 있어야 함
             assertThat(tableExists("rating_v2")).isTrue();
             assertThat(columnExists("rating_v2", "stats_cursor_at")).isTrue();
             assertThat(indexExists("ux_rating_v2_member")).isTrue();
@@ -735,7 +695,7 @@ class FlywayMigrationVerificationTest {
                     .as("구 rating 은 아카이브다 — v2 도입이 이를 지우지 않는다")
                     .isTrue();
 
-            // V9 의 결과 — 점수 v2 테이블. 구 테이블과 달리 (시즌|이벤트, 학기회원) 유니크 제약이 있다.
+            // V9 의 결과. 점수 v2 테이블. 구 테이블과 달리 (시즌|이벤트, 학기회원) 유니크 제약 존재
             assertThat(tableExists("season_score_v2")).isTrue();
             assertThat(tableExists("event_score_v2")).isTrue();
             assertThat(columnExists("season_score_v2", "semester_member_id")).isTrue();
@@ -745,8 +705,7 @@ class FlywayMigrationVerificationTest {
             assertThat(tableExists("season_score")).isTrue();
             assertThat(tableExists("event_score")).as("구 점수 테이블도 아카이브다").isTrue();
 
-            // V11 의 결과 — lecture 에 인라인된 Assignment 의 파싱된 과제 ID 두 개.
-            // 자동 채점을 지우면서(#192) 엔티티 매핑에서는 빠졌지만 컬럼은 지우지 않았다(additive 규칙).
+            // V11 의 결과. lecture 의 파싱된 과제 ID 두 개. 자동 채점 제거로 매핑에서는 빠졌지만 컬럼은 유지(additive 규칙)
             assertThat(columnExists("lecture", "required_assignment_id")).isTrue();
             assertThat(columnExists("lecture", "practice_assignment_id")).isTrue();
             assertThat(columnExists("lecture", "required_problem_url"))
@@ -761,10 +720,8 @@ class FlywayMigrationVerificationTest {
         }
 
         /**
-         * 첫 회원 번호를 실제로 받아 본다.
-         *
-         * <p>이 DB 는 매 실행마다 새로 만들고 테스트 트랜잭션이 끝나면 행이 롤백되므로 실데이터에 영향이 없다. 시퀀스 값은 롤백되지 않지만 다음 실행에서 DB
-         * 째로 다시 만든다. dev 사본(시나리오 A)에서는 번호를 소모하지 않도록 시퀀스 정의만 본다.
+         * 매 실행마다 새로 만드는 DB 라 시퀀스를 소모해도 안전하므로 첫 회원 번호를 실제로 발급.
+         * dev 사본(시나리오 A)에서는 번호를 소모하지 않도록 시퀀스 정의만 확인
          */
         @Test
         @Order(1)
@@ -783,17 +740,15 @@ class FlywayMigrationVerificationTest {
         @Autowired
         private MemberV3Repository memberV3Repository;
 
-        /** 영속성 컨텍스트가 아니라 DB 에 실제로 적힌 값. */
+        /** 영속성 컨텍스트가 아니라 DB 에 실제로 적힌 값 */
         private Map<String, Object> handleRow(Long memberId) {
             return jdbcTemplate.queryForMap(
                     "SELECT handle, handle_stale_at FROM member_v3 WHERE member_v3_id = ?", memberId);
         }
 
         /**
-         * 핸들 이동이 실제 PostgreSQL 의 {@code ux_member_v3_handle}({@code lower(handle)} 유니크)을 통과하는지 본다.
-         *
-         * <p>H2 는 이 함수 인덱스를 만들지 않아 단위 테스트로는 잡히지 않는다. 기존 회원 둘이 핸들을 주고받는 경우가 가장 까다롭다. 핸들을 비우는
-         * UPDATE 가 새 핸들을 쓰는 UPDATE 보다 먼저 나가지 않으면 같은 핸들 두 개가 잠깐 공존해 막힌다. 테스트 트랜잭션은 끝나면 롤백된다.
+         * H2 는 {@code lower(handle)} 유니크 인덱스를 만들지 않아 단위 테스트로는 잡히지 않음. 두 회원이 핸들을 주고받을 때
+         * 핸들을 비우는 UPDATE 가 새 핸들을 쓰는 UPDATE 보다 먼저 나가야 통과
          */
         @Test
         @DisplayName("기존 회원 둘이 핸들을 주고받아도 lower(handle) 유니크 인덱스에 걸리지 않는다")
@@ -801,9 +756,9 @@ class FlywayMigrationVerificationTest {
             MemberV3 alpha = memberV3Service.fetchOrCreateFromSolvedAc(new SolvedAcMemberInfo(101L, "alpha"));
             MemberV3 beta = memberV3Service.fetchOrCreateFromSolvedAc(new SolvedAcMemberInfo(102L, "beta"));
 
-            // beta 계정이 solved.ac 에서 핸들을 ALPHA 로 바꾸고 먼저 로그인한다.
+            // beta 계정이 solved.ac 에서 핸들을 ALPHA 로 바꾸고 먼저 로그인
             memberV3Service.fetchOrCreateFromSolvedAc(new SolvedAcMemberInfo(102L, "ALPHA"));
-            // alpha 계정은 비어 있던 beta 를 가져간다.
+            // 이후 alpha 계정이 비어 있던 beta 를 가져감
             memberV3Service.fetchOrCreateFromSolvedAc(new SolvedAcMemberInfo(101L, "beta"));
             memberV3Repository.flush();
 

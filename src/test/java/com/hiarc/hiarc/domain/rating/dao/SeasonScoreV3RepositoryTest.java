@@ -21,12 +21,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
-/**
- * {@link SeasonScoreV3Repository} 조회 메서드 통합 테스트.
- *
- * <p>가장 중요한 케이스는 {@link #lifetimeQueryCrossesSemesters()} 다. 점수가 {@link SemesterMemberV3} 에 달려 학기마다 행이
- * 갈라지므로, 프로필의 역대 시즌 목록이 학기를 가로질러 모이는지를 데이터로 확인해야 한다.
- */
+/** 점수가 {@link SemesterMemberV3} 에 달려 학기마다 행이 갈라지므로, 역대 시즌 목록이 학기를 가로질러 모이는지 확인 필요 */
 @DataJpaTest
 @Import(QueryDslConfig.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -70,7 +65,7 @@ class SeasonScoreV3RepositoryTest {
         SemesterMemberV3 olderSm = EntityPersister.approvedSemesterMember(em, older, member);
         SemesterMemberV3 newerSm = EntityPersister.approvedSemesterMember(em, newer, member);
 
-        // 시즌 시작 시각을 명시적으로 벌려 정렬을 결정적으로 만든다.
+        // 정렬이 결정적이도록 시즌 시작 시각을 명시적으로 분리
         Season olderSeason = em.persistAndFlush(Season.createSeason(
                 "2025 시즌",
                 LocalDateTime.now().minusDays(400),

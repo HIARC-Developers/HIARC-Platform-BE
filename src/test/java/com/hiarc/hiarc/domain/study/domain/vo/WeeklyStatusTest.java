@@ -11,11 +11,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link WeeklyStatus} 도메인 VO 단위 테스트.
- *
- * <p>1~30 회차를 long 비트로 관리한다. 범위 밖 회차 업데이트는 {@link ErrorStatus#OUT_OF_RANGE_WEEK} 예외.
- */
 class WeeklyStatusTest {
 
     @Nested

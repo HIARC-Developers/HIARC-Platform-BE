@@ -8,12 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link Lecture} 엔티티 단위 테스트.
- *
- * <p>회차(강의)의 출석 코드·공개 여부·과제 존재 여부·부분 갱신 로직을 검증한다. 생성 시 필드와 소속 스터디는
- * {@code LectureCommandServiceTest.createsAndSaves} 가 고정한다.
- */
+/** 생성 시 필드와 소속 스터디는 {@code LectureCommandServiceTest.createsAndSaves} 가 검증 */
 class LectureTest {
 
     private static final LocalDateTime START = LocalDateTime.of(2025, 3, 1, 19, 0);

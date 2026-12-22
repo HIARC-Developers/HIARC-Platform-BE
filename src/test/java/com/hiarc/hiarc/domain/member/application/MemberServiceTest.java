@@ -30,11 +30,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
- * {@link MemberService} 단위 테스트.
- *
- * <p>회원 미존재·비학회원·자기소개 길이 등 가드절과 새 레이팅이 생기기 전의 프로필 모양을 다룬다. 인증 컨텍스트는 MemberUtil 을
- * 목킹해 대체하며, 인증(JWT)이 없을 때 {@code JWT_TOKEN_MISSING} 을 던지는 가드는 {@code MemberUtilTest} 가 고정한다. solved.ac
- * 로그인 시 회원을 찾거나 만드는 규칙은 {@code MemberV3ServiceTest}·{@code SolvedAcIdentityResolverTest} 가 다룬다.
+ * 인증 컨텍스트는 MemberUtil 목으로 대체. {@code JWT_TOKEN_MISSING} 가드는 {@code MemberUtilTest} 가,
+ * solved.ac 로그인 시 회원 조회·생성 규칙은 {@code MemberV3ServiceTest}·{@code SolvedAcIdentityResolverTest} 가 검증
  */
 @ExtendWith(MockitoExtension.class)
 class MemberServiceTest {
@@ -109,7 +106,7 @@ class MemberServiceTest {
                     .isEqualTo(ErrorStatus.MEMBER_NOT_REGULAR);
         }
 
-        /** 갱신 큐가 아직 처리하지 않은 회원은 빈 레이팅 블록으로 응답한다. 구 rating_v2 를 읽지 않는다. */
+        /** 갱신 큐가 아직 처리하지 않은 회원은 빈 레이팅 블록으로 응답. 구 rating_v2 는 읽지 않음 */
         @Test
         @DisplayName("레이팅이 생기기 전에는 디비전·티어가 비고 점수는 0이다")
         void emptyRatingBlock() {

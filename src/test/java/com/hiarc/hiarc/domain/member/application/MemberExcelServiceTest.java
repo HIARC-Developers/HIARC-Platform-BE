@@ -25,11 +25,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-/**
- * {@link MemberExcelService} 단위 테스트.
- *
- * <p>solved.ac 로그인만 하고 가입은 하지 않은 회원(신상 항목이 비어 있음)이 학기 명단에 있어도 엑셀이 만들어지는지 본다(#196).
- */
+/** solved.ac 로그인만 하고 가입하지 않은 회원(신상 항목이 비어 있음)이 명단에 있어도 엑셀이 만들어지는지 검증 */
 @ExtendWith(MockitoExtension.class)
 class MemberExcelServiceTest {
 

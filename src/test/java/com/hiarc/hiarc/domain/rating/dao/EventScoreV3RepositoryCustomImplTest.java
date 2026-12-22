@@ -23,12 +23,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
-/**
- * {@link EventScoreV3RepositoryCustomImpl} 이벤트 랭킹 QueryDSL 통합 테스트.
- *
- * <p>{@link #divisionRankingOrdersBySeasonScore()} 가 이 클래스의 핵심이다 — 구현의 <b>정렬 키 비대칭</b>(이벤트 랭킹은
- * 이벤트 점수, 디비전 랭킹은 시즌 점수)을 두 정렬이 <b>어긋나는 데이터</b>로 못박는다. 정렬 키가 같은 데이터로는 이 성질이 드러나지 않는다.
- */
+/** 이벤트 랭킹은 이벤트 점수, 디비전 랭킹은 시즌 점수로 정렬하는 비대칭을 두 정렬이 어긋나는 데이터로 고정 */
 @DataJpaTest
 @Import(QueryDslConfig.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -46,7 +41,6 @@ class EventScoreV3RepositoryCustomImplTest {
         return EntityPersister.approvedSemesterMember(em, semester, member);
     }
 
-    /** 시즌·이벤트 점수를 함께 가진 승인 학회원. */
     private void scored(
             Semester semester,
             Season season,
@@ -89,7 +83,7 @@ class EventScoreV3RepositoryCustomImplTest {
         Semester semester = EntityPersister.semester(em, 2026);
         Season season = EntityPersister.season(em, semester);
         Event event = EntityPersister.event(em, season);
-        // 두 정렬 키가 어긋나게 심는다 — 같은 방향이면 비대칭이 드러나지 않는다.
+        // 같은 방향이면 비대칭이 드러나지 않으므로 두 정렬 키가 어긋나는 데이터 사용
         scored(semester, season, event, "시즌높음", Division.DIV_2, 99, 10);
         scored(semester, season, event, "시즌낮음", Division.DIV_2, 10, 90);
         em.clear();

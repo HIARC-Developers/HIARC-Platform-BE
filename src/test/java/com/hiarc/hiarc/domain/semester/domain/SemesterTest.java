@@ -8,11 +8,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link Semester} 엔티티 단위 테스트.
- *
- * <p>다음 학기 계산, 학기 종료일(윤년 포함), 상태 전이를 검증한다.
- */
 class SemesterTest {
 
     @Nested
@@ -68,7 +63,6 @@ class SemesterTest {
         void secondSemesterEndsLeapYear() {
             Semester semester = Semester.createSemester(2023, SemesterType.SECOND);
 
-            // 2023-2학기 → 2024년 2월 말 (2024는 윤년)
             assertThat(semester.getEndDate()).isEqualTo(LocalDate.of(2024, 2, 29));
         }
 
@@ -77,7 +71,6 @@ class SemesterTest {
         void secondSemesterEndsNonLeapYear() {
             Semester semester = Semester.createSemester(2024, SemesterType.SECOND);
 
-            // 2024-2학기 → 2025년 2월 말 (2025는 평년)
             assertThat(semester.getEndDate()).isEqualTo(LocalDate.of(2025, 2, 28));
         }
     }

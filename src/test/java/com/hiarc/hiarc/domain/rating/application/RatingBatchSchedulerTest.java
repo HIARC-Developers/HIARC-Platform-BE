@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 
-/** {@link RatingBatchScheduler} 통합 테스트. */
 class RatingBatchSchedulerTest extends IntegrationTestSupport {
 
     @Autowired

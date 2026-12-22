@@ -27,7 +27,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/** {@link AdminRatingService} 회원 레이팅 조회 단위 테스트. */
 @ExtendWith(MockitoExtension.class)
 class AdminRatingServiceTest {
 

@@ -7,7 +7,6 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** {@link EmailVerificationMailFactory} 단위 테스트 — 코드와 만료 안내가 본문에 실리는지 고정한다. */
 class EmailVerificationMailFactoryTest {
 
     private EmailVerificationMailFactory factoryWithTtl(long ttlSeconds) {

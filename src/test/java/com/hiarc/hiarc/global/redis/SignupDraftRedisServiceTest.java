@@ -17,11 +17,7 @@ import org.mockito.quality.Strictness;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 
-/**
- * {@link SignupDraftRedisService} 단위 테스트.
- *
- * <p>{@link EmailVerificationRedisServiceTest} 와 같은 이유로 RedisTemplate 을 목킹한다 — 검증 대상은 키 스키마와 TTL 이다.
- */
+/** {@link EmailVerificationRedisServiceTest} 와 같은 이유로 RedisTemplate 을 목킹. 검증 대상은 키 스키마와 TTL */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class SignupDraftRedisServiceTest {
@@ -78,7 +74,6 @@ class SignupDraftRedisServiceTest {
         given(signupDraftRedisTemplate.hasKey(KEY)).willReturn(false);
         assertThat(service.exists(MEMBER_ID)).isFalse();
 
-        // Redis 가 null 을 돌려줘도 false 로 떨어져야 한다.
         given(signupDraftRedisTemplate.hasKey(KEY)).willReturn(null);
         assertThat(service.exists(MEMBER_ID)).isFalse();
     }

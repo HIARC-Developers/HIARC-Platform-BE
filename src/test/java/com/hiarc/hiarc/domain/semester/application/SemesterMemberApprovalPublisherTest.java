@@ -19,7 +19,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/** {@link SemesterMemberApprovalPublisher} 단위 테스트 — 발행 판정만 본다. */
 @ExtendWith(MockitoExtension.class)
 class SemesterMemberApprovalPublisherTest {
 

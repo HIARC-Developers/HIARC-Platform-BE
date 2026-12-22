@@ -25,10 +25,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.transaction.TestTransaction;
 
 /**
- * {@link SemesterMemberApprovedEventHandler} 통합 테스트.
- *
- * <p>{@code @ApplicationModuleListener} 는 커밋 뒤에 실행되므로 {@link TestTransaction} 으로 커밋한다. 큐는 컨텍스트가 공유하는 빈이라 앞뒤로
- * 비운다. 다른 테스트의 승인도 이 핸들러를 거쳐 큐에 들어올 수 있기 때문이다.
+ * {@code @ApplicationModuleListener} 는 커밋 뒤에 실행되므로 {@link TestTransaction} 으로 커밋.
+ * 큐는 컨텍스트가 공유하는 빈이고 다른 테스트의 승인도 들어올 수 있어 앞뒤로 비움
  */
 class SemesterMemberApprovedEventHandlerTest extends IntegrationTestSupport {
 
@@ -54,7 +52,7 @@ class SemesterMemberApprovedEventHandlerTest extends IntegrationTestSupport {
     @AfterEach
     void drainQueue() {
         while (queue.poll() != null) {
-            // 빈 큐에서 시작하고 끝낸다.
+            // 빈 큐에서 시작하고 종료
         }
     }
 

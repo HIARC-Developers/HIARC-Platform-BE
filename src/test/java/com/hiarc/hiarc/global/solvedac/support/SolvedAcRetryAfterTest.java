@@ -11,7 +11,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** {@link SolvedAcRetryAfter} 단위 테스트. 기준 시각은 고정값이라 실행 날짜와 무관하다. */
 class SolvedAcRetryAfterTest {
 
     private static final Instant NOW = Instant.parse("2026-03-02T09:00:00Z");

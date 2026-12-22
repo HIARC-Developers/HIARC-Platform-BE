@@ -27,13 +27,8 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 /**
- * {@link StudentRepositoryImpl} QueryDSL 통합 테스트.
- *
- * <p>{@code @DataJpaTest} + {@code @Import(QueryDslConfig.class)} (JPAQueryFactory 빈 포함). test yml 의 H2(MODE=PostgreSQL)를
- * 그대로 쓰기 위해 {@code @AutoConfigureTestDatabase(replace = NONE)}.
- *
- * <p>명단 쿼리 두 개({@code findStudyMembersWithDetails}, {@code findStudentsByStudyId})는 전환 전 수강생(구 회원만 있는 행)을 포함해야
- * 한다. inner join 이면 지난 스터디 명단이 비어 보인다.
+ * test yml 의 H2(MODE=PostgreSQL)를 그대로 쓰려고 {@code replace = NONE} 지정.
+ * 명단 쿼리 두 개는 구 회원만 있는 전환 전 수강생도 포함해야 함. inner join 이면 지난 스터디 명단이 비어 보임
  */
 @DataJpaTest
 @Import(QueryDslConfig.class)
@@ -73,7 +68,7 @@ class StudentRepositoryImplTest {
         return em.persistAndFlush(Student.createStudent(member, study));
     }
 
-    /** 전환 전 수강생: 구 회원만 가리키는 수강 행. */
+    /** 구 회원만 가리키는 전환 전 수강 행 */
     private Student persistLegacyStudent(String name, Study study) {
         LegacyMember legacy = em.persistAndFlush(LegacyFixture.member(name));
         Student student = persistStudent(persistMember(name + "_임시"), study);

@@ -32,12 +32,6 @@ import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 
-/**
- * {@link SolvedAcOAuth2UserService} 단위 테스트.
- *
- * <p>토큰 교환 뒤 {@code /me} 결과로 회원을 정하는 경로와, solved.ac 호출 실패가 로그인 실패({@link OAuth2AuthenticationException})로
- * 바뀌는지를 고정한다. 실제 solved.ac 는 호출하지 않는다.
- */
 @ExtendWith(MockitoExtension.class)
 class SolvedAcOAuth2UserServiceTest {
 

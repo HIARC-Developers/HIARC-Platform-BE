@@ -13,12 +13,8 @@ import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * solved.ac {@code @HttpExchange} 프록시를 스프링 컨텍스트 없이 조립해 {@link MockRestServiceServer} 에 물린다.
- *
- * <p>빌더에는 운영과 같은 {@link SolvedAcClientConfig#configure} 를 적용한다. 그래서 클라이언트 헤더 두 개·리미터 보정 인터셉터·오류 변환이
- * 운영과 같은 경로로 검증된다. 리미터는 가짜 시계로 돈다.
- *
- * <p>테스트는 실제 네트워크로 나가지 않는다. base URL 도 도달 불가 호스트다.
+ * 운영과 같은 {@link SolvedAcClientConfig#configure} 를 적용한 {@code @HttpExchange} 프록시를 스프링 컨텍스트 없이 조립.
+ * {@link MockRestServiceServer} 에 물려 실제 네트워크 호출이 없고, 리미터는 가짜 시계로 동작
  */
 public final class SolvedAcApiTestSupport {
 
@@ -41,7 +37,6 @@ public final class SolvedAcApiTestSupport {
         }
     }
 
-    /** 자격 증명이 있는 클라이언트. */
     public static Fixture newFixture() {
         return newFixture(CLIENT_ID, CLIENT_SECRET);
     }

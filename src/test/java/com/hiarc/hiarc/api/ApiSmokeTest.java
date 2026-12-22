@@ -24,10 +24,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * 핵심 컨트롤러 API smoke 테스트 (full {@code @SpringBootTest} + MockMvc).
- *
- * <p>local 프로필이라 permitAll + method security 미적용이므로 인증 없이 GET 엔드포인트를 호출할 수 있고, memberId 가 필요한 경우
- * {@code .with(user("<memberId>"))} 로 SecurityContext 를 채운다. 외부 연동은 {@link IntegrationTestSupport} 에서 목킹된다.
+ * local 프로필은 모든 경로가 permitAll 이고 method security 도 켜지지 않아 인증 없이 호출 가능.
+ * memberId 가 필요하면 {@code .with(user("<memberId>"))} 로 SecurityContext 설정
  */
 class ApiSmokeTest extends IntegrationTestSupport {
 
@@ -67,7 +65,7 @@ class ApiSmokeTest extends IntegrationTestSupport {
         return semesterRepository.save(semester);
     }
 
-    /** 회원을 심는다. 레이팅은 갱신 큐가 처음 처리하기 전까지 없고, 프로필은 빈 레이팅 블록으로 응답한다. */
+    /** 레이팅은 갱신 큐가 처음 처리하기 전까지 없어, 프로필은 빈 레이팅 블록으로 응답 */
     private MemberV3 seedMember() {
         return memberV3Repository.save(MemberFixture.regularNamed("smoke"));
     }

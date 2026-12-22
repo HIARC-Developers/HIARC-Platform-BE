@@ -22,11 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 
-/**
- * {@link RatingRefreshEnqueueScheduler} 통합 테스트.
- *
- * <p>큐는 컨텍스트가 공유하는 빈이라 앞뒤로 비운다. 다른 테스트의 승인도 승인 핸들러를 거쳐 큐에 들어올 수 있기 때문이다.
- */
+/** 큐는 컨텍스트가 공유하는 빈이고 다른 테스트의 승인도 들어올 수 있어 앞뒤로 비움 */
 class RatingRefreshEnqueueSchedulerTest extends IntegrationTestSupport {
 
     @Autowired
@@ -51,7 +47,7 @@ class RatingRefreshEnqueueSchedulerTest extends IntegrationTestSupport {
     @AfterEach
     void drainQueue() {
         while (queue.poll() != null) {
-            // 다음 테스트가 빈 큐에서 시작하게 한다.
+            // 다음 테스트를 위한 큐 비우기
         }
     }
 

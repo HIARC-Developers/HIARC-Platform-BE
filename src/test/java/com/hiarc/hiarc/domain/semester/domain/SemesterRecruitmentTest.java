@@ -8,11 +8,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link SemesterRecruitment} 임베디드 VO 단위 테스트.
- *
- * <p>모집중 판단과 부분 갱신(설명 null 유지, 기간 교체) 로직을 검증한다.
- */
 class SemesterRecruitmentTest {
 
     private static final LocalDate TODAY = LocalDate.now();

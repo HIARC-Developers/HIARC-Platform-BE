@@ -34,12 +34,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/**
- * {@link StudentStudyService} 가드절 단위 테스트.
- *
- * <p>출석(코드/마감시간/번호 일치)·현재 출석 가능 강의·과제 조회 가드 위주. 강의의 출석 코드/마감시간은 정적 팩토리에 없으므로 필요 시
- * {@link ReflectionTestUtils} 로 주입한다.
- */
+/** 강의의 출석 코드·마감시간은 정적 팩토리에 없어 필요하면 {@link ReflectionTestUtils} 로 주입 */
 @ExtendWith(MockitoExtension.class)
 class StudentStudyServiceTest {
 

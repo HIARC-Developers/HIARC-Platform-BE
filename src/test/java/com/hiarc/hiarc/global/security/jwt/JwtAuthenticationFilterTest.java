@@ -21,14 +21,9 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-/**
- * {@link JwtAuthenticationFilter} 순수 단위 테스트.
- *
- * <p>무효 토큰이어도 요청은 끊지 않되(조용한 통과) 실패 사유가 request attribute에 남는지, 유효 토큰만 SecurityContext에 실리는지 검증한다.
- */
 class JwtAuthenticationFilterTest {
 
-    // 테스트 전용 더미 시크릿 (운영 값과 무관). Base64 디코딩 시 32바이트 이상.
+    // 테스트 전용 더미 시크릿 (운영 값과 무관). Base64 디코딩 시 32바이트 이상
     private static final String SECRET = "dGhpcy1pcy1hLWR1bW15LXNlY3JldC1rZXktZm9yLXRlc3Rpbmctb25seS0zMmJ5dGVzISE=";
     private static final String OTHER_SECRET =
             "YW5vdGhlci1kdW1teS1zZWNyZXQta2V5LWZvci10ZXN0aW5nLW9ubHktMzJieXRlcyEhIQ==";

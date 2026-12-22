@@ -39,12 +39,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/**
- * {@link AdminRatingSeasonService} 가드절 단위 테스트.
- *
- * <p>시즌 생성/수정 시 기간 역전·현재 이전·학기 범위·겹침·상태별 수정 제한 등 RATING_SEASON 계열 에러를 검증한다. 시즌 상태는 dateTimeRange 로부터
- * 파생되므로 상대 시각으로 IN_PROGRESS/CLOSED 시즌을 구성한다. 학기 범위가 필요한 케이스는 Semester 를 목킹해 getStartDate/getEndDate 를 제어한다.
- */
+/** 시즌 상태가 dateTimeRange 에서 파생되므로 상대 시각으로 구성. 학기 범위가 필요하면 Semester 목으로 시작일·종료일 제어 */
 @ExtendWith(MockitoExtension.class)
 class AdminRatingSeasonServiceTest {
 
@@ -84,9 +79,8 @@ class AdminRatingSeasonServiceTest {
     }
 
     /**
-     * createRatingSeason 은 {@code Optional.ofNullable(semesterId).map(...).orElse(getCurrentSemester().orElseThrow())}
-     * 구조라 orElse 인자가 (semesterId 가 있어도) 항상 eager 평가된다. 따라서 semesterId 지정 경로 테스트에서도
-     * getCurrentSemester 가 호출되므로 present 로 스터빙해 조기 예외를 막는다.
+     * createRatingSeason 의 {@code orElse(getCurrentSemester()...)} 인자는 semesterId 가 있어도 항상 평가됨.
+     * semesterId 지정 테스트에서도 조기 예외가 나지 않도록 getCurrentSemester 스터빙 필요
      */
     private void allowEagerCurrentSemester() {
         when(semesterQueryService.getCurrentSemester())
@@ -160,7 +154,7 @@ class AdminRatingSeasonServiceTest {
         @Test
         @DisplayName("시즌 기간이 학기 범위를 벗어나면 RATING_SEASON_NOT_IN_SEMESTER")
         void notInSemester() {
-            // 학기 종료가 오늘 → 시즌 종료(며칠 뒤)가 학기 밖
+            // 학기가 오늘 끝나 시즌 종료(5일 뒤)가 학기 밖
             allowEagerCurrentSemester();
             Semester semester = semesterSpanning(LocalDate.now().minusYears(1), LocalDate.now());
             when(semesterRepository.findById(SEMESTER_ID)).thenReturn(Optional.of(semester));

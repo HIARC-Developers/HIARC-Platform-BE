@@ -28,7 +28,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/** {@link LectureCommandService} 단위 테스트. */
 @ExtendWith(MockitoExtension.class)
 class LectureCommandServiceTest {
 

@@ -24,9 +24,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/**
- * {@link RecruitmentService} 가드절 단위 테스트.
- */
 @ExtendWith(MockitoExtension.class)
 class RecruitmentServiceTest {
 

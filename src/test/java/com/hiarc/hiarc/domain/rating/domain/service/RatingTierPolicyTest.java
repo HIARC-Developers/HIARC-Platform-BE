@@ -10,7 +10,6 @@ import com.hiarc.hiarc.support.fixture.MemberFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** {@link RatingTierPolicy} 단위 테스트. */
 class RatingTierPolicyTest {
 
     private final RatingTierPolicy policy = new RatingTierPolicy();

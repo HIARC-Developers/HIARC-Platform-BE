@@ -21,11 +21,7 @@ import org.mockito.quality.Strictness;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 
-/**
- * {@link EmailVerificationRedisService} 단위 테스트.
- *
- * <p>임베디드 Redis 를 들이지 않고 {@link RedisTemplate} 을 목킹한다 — 검증 대상은 키 스키마·TTL·카운터 규칙이지 Redis 자체가 아니다.
- */
+/** 키 스키마·TTL·카운터 규칙만 검증. Redis 자체는 대상이 아니라 임베디드 Redis 없이 {@link RedisTemplate} 을 목킹 */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class EmailVerificationRedisServiceTest {

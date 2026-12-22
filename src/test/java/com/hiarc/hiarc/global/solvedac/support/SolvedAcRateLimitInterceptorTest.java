@@ -27,12 +27,7 @@ import org.springframework.test.web.client.response.DefaultResponseCreator;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
-/**
- * {@link SolvedAcRateLimitInterceptor} 단위 테스트.
- *
- * <p>실제 {@link RestClient} 에 인터셉터를 물려 운영과 같은 경로로 응답을 통과시킨다. 오류 변환기는 붙이지 않는다 — 429 는 기본 상태 처리기가
- * 던지는 예외로 확인하고, 이 테스트는 리미터에 남은 효과만 본다.
- */
+/** 실제 {@link RestClient} 에 인터셉터를 물려 운영과 같은 경로로 검증. 오류 변환기 없이 리미터에 남은 효과만 확인 */
 class SolvedAcRateLimitInterceptorTest {
 
     private static final String URL = "https://solvedac.invalid/api/v4/users/gildong";
@@ -101,7 +96,7 @@ class SolvedAcRateLimitInterceptorTest {
 
         assertThatThrownBy(() -> call(tooMany, null)).isInstanceOf(HttpClientErrorException.TooManyRequests.class);
 
-        // 정지하지 않았다면 6.999초 뒤에는 약 14유닛이 차 있어 통과한다. 통과하지 못하는 것은 Retry-After(7초) 정지 때문이다.
+        // 정지가 없으면 6.999초 뒤 약 14유닛이 차서 통과하므로, 통과하지 못하는 것은 Retry-After(7초) 정지 때문
         clock.advance(Duration.ofMillis(6_999));
         assertThat(limiter.canAcquire(SolvedAcCallPurpose.INTERACTIVE)).isFalse();
         clock.advance(Duration.ofMillis(1));

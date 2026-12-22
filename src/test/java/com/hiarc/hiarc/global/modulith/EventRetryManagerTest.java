@@ -21,7 +21,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.modulith.events.EventPublication;
 import org.springframework.modulith.events.IncompleteEventPublications;
 
-/** {@link EventRetryManager} 단위 테스트 — 재제출 Predicate의 판정 창을 검증한다. */
 @ExtendWith(MockitoExtension.class)
 class EventRetryManagerTest {
 

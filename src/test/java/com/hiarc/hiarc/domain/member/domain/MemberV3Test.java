@@ -11,12 +11,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link MemberV3} 엔티티 단위 테스트.
- *
- * <p>solved.ac 게스트 생성, 핸들 동기화·반납, 공식 계정 판정, 이메일 인증 의도 메서드와 다중 선택(languages/motivations)을 콤마로 이어 저장하는 것과 빈 목록 처리를
- * 검증한다.
- */
 class MemberV3Test {
 
     private static MemberV3 guest(long solvedAcUserId, String handle) {
@@ -151,7 +145,7 @@ class MemberV3Test {
     @DisplayName("languages / motivations CSV 처리")
     class CsvFields {
 
-        /** public 생성 경로가 없으므로 게스트 생성 흐름으로 빈 회원을 만든다. */
+        /** public 생성 경로가 없어 게스트 생성 흐름으로 만든 빈 회원 */
         private MemberV3 emptyMember() {
             return guest(99L, "csv_handle");
         }

@@ -19,10 +19,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.transaction.TestTransaction;
 
 /**
- * {@link RatingEventHandler} 통합 테스트.
- *
- * <p>{@code @ApplicationModuleListener} 는 커밋 뒤에 실행되므로 {@link TestTransaction} 으로 커밋한다. 커밋한 행은 {@code @AfterEach} 에서
- * 지운다.
+ * {@code @ApplicationModuleListener} 는 커밋 뒤에 실행되므로 {@link TestTransaction} 으로 커밋.
+ * 커밋한 행은 {@code @AfterEach} 에서 삭제
  */
 class RatingEventHandlerTest extends IntegrationTestSupport {
 

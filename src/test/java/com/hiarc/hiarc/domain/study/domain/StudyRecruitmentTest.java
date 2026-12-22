@@ -7,11 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link StudyRecruitment} 도메인 VO 단위 테스트.
- *
- * <p>모집 상태 판단은 내부에서 {@code LocalDate.now()} 를 직접 호출하므로 오늘 기준 상대 날짜로 경계를 구성한다.
- */
+/** 내부에서 {@code LocalDate.now()} 를 직접 호출하므로 오늘 기준 상대 날짜로 경계 구성 */
 class StudyRecruitmentTest {
 
     private static final LocalDate TODAY = LocalDate.now();

@@ -12,12 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
-/**
- * {@link MemberRolePolicy} 단위 테스트.
- *
- * <p>등급 파생 규칙의 단일 진실 원천이므로 AdminRole × ApplicationStatus 의 분기별 대표 조합을 고정한다. 관리자 임명/해제, 가입 승인, 학기 롤오버, 스터디장 자동
- * 승급 4개 경로가 모두 이 결과로 수렴해야 한다.
- */
+/** 등급 파생 규칙의 단일 진실 원천. 관리자 임명·해제, 가입 승인, 학기 롤오버, 스터디장 자동 승급이 모두 이 결과로 수렴해야 함 */
 class MemberRolePolicyTest {
 
     private final MemberRolePolicy memberRolePolicy = new MemberRolePolicy();

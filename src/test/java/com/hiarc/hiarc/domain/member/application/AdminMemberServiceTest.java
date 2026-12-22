@@ -47,12 +47,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/**
- * {@link AdminMemberService} 단위 테스트.
- *
- * <p>가드절 + 운영진 직책 변경의 이벤트 발행 계약을 검증한다. 등급 파생은 이 서비스가 아니라 {@code SemesterEventHandler}가 {@code
- * MemberRolePolicy}로 수행하므로, 여기서는 <b>Member를 직접 변이하지 않고 이벤트만 발행</b>하는지를 고정한다.
- */
+/** 등급 파생은 {@code SemesterEventHandler} 의 몫이라, Member 를 직접 변이하지 않고 이벤트만 발행하는지 검증 */
 @ExtendWith(MockitoExtension.class)
 class AdminMemberServiceTest {
 
@@ -86,7 +81,7 @@ class AdminMemberServiceTest {
 
     private final Semester semester = Semester.createSemester(2026, SemesterType.FIRST);
 
-    /** id 가 있는 현재 학기 — {@code isCurrentSemester} 가 id 비교를 하므로 리플렉션 id 가 필요하다. */
+    /** id 가 있는 현재 학기. {@code isCurrentSemester} 가 id 를 비교하므로 리플렉션으로 넣은 id 필요 */
     private static Semester currentSemester() {
         return SemesterFixture.inProgress(SEMESTER_ID);
     }
@@ -227,7 +222,7 @@ class AdminMemberServiceTest {
 
             assertThat(existing.getApplicationStatus()).isEqualTo(ApplicationStatus.APPROVED);
             assertThat(existing.getAdminRole()).isEqualTo(AdminRole.PRESIDENT);
-            // 등급 파생은 핸들러 몫 — 이 트랜잭션에서 Member는 변하지 않는다
+            // 등급 파생은 핸들러 몫이라 이 트랜잭션에서 Member 는 그대로
             assertThat(member.getMemberRole()).isEqualTo(MemberRole.ASSOCIATE);
             assertThat(member.getAdminRole()).isEqualTo(AdminRole.NONE);
             expectAdminRoleChangedPublished();
@@ -351,7 +346,7 @@ class AdminMemberServiceTest {
             adminMemberService.updateAdmin(MEMBER_ID, request(AdminRole.STAFF));
 
             assertThat(adminSemesterMember.getAdminRole()).isEqualTo(AdminRole.STAFF);
-            assertThat(member.getAdminRole()).isEqualTo(AdminRole.PRESIDENT); // 아직 미반영 — 핸들러 몫
+            assertThat(member.getAdminRole()).isEqualTo(AdminRole.PRESIDENT); // 핸들러 반영 전
             expectAdminRoleChangedPublished();
         }
     }
@@ -422,7 +417,7 @@ class AdminMemberServiceTest {
 
             assertThat(adminSemesterMember.getAdminRole()).isEqualTo(AdminRole.NONE);
             assertThat(adminSemesterMember.getAdminStartedAt()).isNull();
-            // REGULAR 하드코딩 제거 — 등급은 핸들러가 MemberRolePolicy로 파생한다
+            // 등급은 핸들러가 MemberRolePolicy 로 파생하므로 이 시점에는 ADMIN 유지
             assertThat(member.getMemberRole()).isEqualTo(MemberRole.ADMIN);
             expectAdminRoleChangedPublished();
         }
@@ -491,10 +486,8 @@ class AdminMemberServiceTest {
     }
 
     /**
-     * 운영진 임명은 곧 학회원 승인이다 — {@code createAdmin} 의 4개 지점 모두에서 승인 이벤트가 나가야 한다.
-     *
-     * <p>기존 {@code SemesterMemberAdminRoleChangedEvent} 와 달리 <b>현재 학기가 아니어도</b> 발행된다: 승인 이벤트는 등급이 아니라 승인
-     * 사실을 알리므로 학기 가드를 두지 않는다(SemesterMemberApprovalPublisher 클래스 주석).
+     * 운영진 임명은 곧 학회원 승인이라 {@code createAdmin} 의 4개 지점 모두에서 승인 이벤트 발행 필요.
+     * 등급이 아닌 승인 사실을 알리므로 현재 학기가 아니어도 발행(SemesterMemberApprovalPublisher 클래스 주석)
      */
     @Nested
     @DisplayName("createAdmin() — 승인 이벤트 발행")
@@ -520,7 +513,7 @@ class AdminMemberServiceTest {
             ArgumentCaptor<SemesterMemberV3> captor = ArgumentCaptor.forClass(SemesterMemberV3.class);
             verify(approvalPublisher).publishIfApproved(captor.capture());
             assertThat(captor.getValue().getApplicationStatus()).isEqualTo(ApplicationStatus.APPROVED);
-            // 신규 생성 경로는 save 반환값을 넘겨야 id 가 non-null 이다
+            // 신규 생성 경로는 save 반환값을 넘겨야 id 가 null 이 아님
             assertThat(captor.getValue().getId()).isNotNull();
         }
 

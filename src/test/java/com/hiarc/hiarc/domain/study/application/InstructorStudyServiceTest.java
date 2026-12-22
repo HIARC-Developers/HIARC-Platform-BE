@@ -35,10 +35,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
- * {@link InstructorStudyService} 가드절 단위 테스트.
- *
- * <p>출석 코드 형식·강의/학생 조회 가드 위주. 회차 범위({@code OUT_OF_RANGE_WEEK})는 {@code WeeklyStatusTest} 가 고정한다.
- * {@code @PreAuthorize} 는 단위 테스트(프록시 없음)에서 평가되지 않으므로 public 메서드를 직접 호출한다.
+ * {@code @PreAuthorize} 는 프록시가 없는 단위 테스트에서 평가되지 않음.
+ * 회차 범위({@code OUT_OF_RANGE_WEEK})는 {@code WeeklyStatusTest} 가 검증
  */
 @ExtendWith(MockitoExtension.class)
 class InstructorStudyServiceTest {
@@ -216,12 +214,7 @@ class InstructorStudyServiceTest {
             assertThat(lecture.getAssignment().isUpdatable()).isTrue();
         }
 
-        /**
-         * <b>기존 인스턴스를 갱신한다. 새 객체로 갈아 끼우지 않는다.</b>
-         *
-         * <p>갈아 끼우면 {@code isUpdatable} 이 조용히 {@code true} 로 되살아나서, 잠금 해제가 의도된 동작인지 사고인지 코드에서 구분되지
-         * 않는다. 갱신과 명시적인 {@code openForUpdate()} 로 의도를 드러낸다.
-         */
+        /** 새 객체로 교체하면 {@code isUpdatable} 이 조용히 {@code true} 로 돌아와 잠금 해제가 의도인지 사고인지 구분 불가 */
         @Test
         @DisplayName("이미 과제가 있으면 기존 인스턴스를 갱신한다")
         void updatesExistingInstance() {
@@ -242,9 +235,7 @@ class InstructorStudyServiceTest {
             assertThat(existing.getMinProblemCount()).isEqualTo(5);
         }
 
-        /**
-         * 지금은 과제를 잠그는 코드가 없지만, 자동 채점이 있던 때 잠긴 과제가 운영 DB 에 남아 있다. 재등록이 그 잠금을 푸는 유일한 경로다.
-         */
+        /** 지금은 과제를 잠그는 코드가 없지만, 자동 채점 시절 잠긴 과제가 운영 DB 에 남아 있어 재등록이 유일한 잠금 해제 경로 */
         @Test
         @DisplayName("예전에 잠긴 과제도 재등록할 수 있고, 재등록하면 잠금이 풀린다")
         void reRegisteringUnlocksAssignment() {
@@ -296,7 +287,7 @@ class InstructorStudyServiceTest {
         @Test
         @DisplayName("createStudyGroup - 조 스터디가 아니면 NOT_GROUP_STUDY")
         void createStudyGroup_notGroupStudy() {
-            // recruiting 픽스처는 isGroupStudy=false → NOT_GROUP_STUDY 가드에서 request 사용 전 예외
+            // recruiting 픽스처는 isGroupStudy=false 라 request 를 쓰기 전에 NOT_GROUP_STUDY 가드에서 예외 발생
             when(studyRepository.findById(STUDY_ID)).thenReturn(Optional.of(StudyFixture.recruiting()));
 
             assertThatThrownBy(() -> instructorStudyService.createStudyGroup(STUDY_ID, null))

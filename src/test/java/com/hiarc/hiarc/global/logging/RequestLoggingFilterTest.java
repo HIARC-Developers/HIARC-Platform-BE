@@ -22,15 +22,10 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-/**
- * {@link RequestLoggingFilter} 단위 테스트.
- *
- * <p>이 필터의 산출물은 로그 한 줄뿐이라 로그를 직접 관찰한다. 문구가 아니라 <b>필드 존재와 건수</b>를 고정한다 —
- * 문구를 단언하면 로그를 다듬을 때마다 테스트가 깨져 아무도 로그를 고치지 않게 된다.
- */
+/** 문구를 단언하면 로그를 다듬을 때마다 테스트가 깨지므로 필드 존재와 건수만 검증 */
 class RequestLoggingFilterTest {
 
-    /** 본문 유출 회귀 방지용 표식. 실제 인증 코드·JWT 자리에 들어갈 종류의 문자열이다. */
+    /** 본문 유출 회귀 방지용 표식. 실제로는 인증 코드·JWT 가 들어갈 자리 */
     private static final String SECRET_BODY = "verification-code-424242";
 
     private final RequestLoggingFilter filter = new RequestLoggingFilter();
@@ -127,7 +122,7 @@ class RequestLoggingFilterTest {
                 .hasMessage("boom");
 
         ILoggingEvent event = onlyRequestLine();
-        // 예외로 빠져나간 요청에 200 을 찍으면 거짓말이 된다.
+        // 예외로 빠져나간 요청은 200 으로 기록 금지
         assertThat(event.getFormattedMessage()).contains(RequestLoggingFilter.FAILED_STATUS);
     }
 
@@ -141,7 +136,7 @@ class RequestLoggingFilterTest {
         filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
 
         assertThat(onlyRequestLine().getFormattedMessage()).doesNotContain(SECRET_BODY);
-        // 본문 스트림을 읽지 않았으므로 뒤이은 핸들러가 그대로 읽을 수 있어야 한다.
+        // 필터가 본문 스트림을 읽지 않아, 뒤이은 핸들러가 그대로 읽을 수 있어야 함
         assertThat(request.getInputStream().readAllBytes())
                 .asString(StandardCharsets.UTF_8)
                 .isEqualTo(SECRET_BODY);
