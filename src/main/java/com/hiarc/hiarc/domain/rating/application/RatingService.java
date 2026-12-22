@@ -22,11 +22,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 하이팅 조회 서비스.
- *
- * <p><b>분기 규칙</b> — 세 조회({@code /rating/now}, 디비전 랭킹, 오버뷰)가 같은 규칙을 공유한다: <b>시즌이 진행 중일 때만</b>
- * 시즌(및 이벤트) 점수를 쓰고, 아니면 학기 total 점수를 쓴다. 이벤트가 시즌 기간 밖에 걸쳐 있으면 무시한다 — 시즌 밖에서는 항상 total 이
- * 기준이라는 요구사항 때문이다. 이벤트 분기의 시즌 인자도 {@code event.getSeason()} 이 아니라 <b>진행 중인 시즌</b>으로 통일한다.
+ * 세 조회({@code /rating/now}, 디비전 랭킹, 오버뷰)의 공통 규칙. 시즌 진행 중에만 시즌·이벤트 점수, 아니면 학기 total 점수 사용.
+ * 시즌 밖에서는 항상 total 이 기준이라는 요구사항에 따라 시즌 기간 밖에 걸친 이벤트는 무시.
+ * 이벤트 분기의 시즌 인자도 {@code event.getSeason()} 이 아닌 진행 중인 시즌으로 통일
  */
 @Service
 @RequiredArgsConstructor

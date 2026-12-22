@@ -14,12 +14,8 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
 /**
- * 학회원이 승인되면 그 회원을 레이팅 갱신 큐 맨 앞에 넣는다. 다음 적재 주기를 기다리지 않고 랭킹과 프로필에 레이팅이 보이게 하려는 것이다.
- *
- * <p>{@link SemesterMemberApprovedEvent} 는 현재 학기 가드 없이 발행되므로 지난 학기나 다음 학기 승인도 들어온다. 학회원 기록을 다시 읽어 지금도
- * 승인 상태이고 진행 중인 학기일 때만 넣는다. 그 밖의 판정(회원이 없음, 핸들을 다시 확인해야 함)은 갱신기가 꺼낼 때 다시 본다.
- *
- * <p>멱등성: 큐는 같은 회원을 한 번만 기다리게 하므로 재시도로 여러 번 실행돼도 한 번 넣은 것과 같다.
+ * 다음 적재 주기를 기다리지 않도록 승인된 학회원을 갱신 큐 맨 앞에 추가(중복 대기가 없어 재시도에도 멱등).
+ * {@link SemesterMemberApprovedEvent} 는 현재 학기 가드 없이 발행되므로 진행 중인 학기의 승인 상태인지 재확인
  */
 @Slf4j
 @Component

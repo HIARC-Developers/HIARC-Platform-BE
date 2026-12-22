@@ -51,7 +51,7 @@ public class AdminRatingEventService {
                 request.description(), request.scoreMultiplier(), request.eventStartAt(), request.eventEndAt(), season);
         eventRepository.save(event);
 
-        // 시즌 생성과 같은 이유로 승인 학회원 전원의 이벤트 점수 행을 이벤트와 함께 만든다.
+        // 시즌 생성과 같은 이유로 승인 학회원 전원의 이벤트 점수 행을 이벤트와 함께 생성
         List<EventScoreV3> eventScores =
                 semesterMemberV3Repository
                         .findBySemesterAndApplicationStatusOrderById(season.getSemester(), ApplicationStatus.APPROVED)
@@ -120,14 +120,13 @@ public class AdminRatingEventService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_EVENT_NOT_FOUND));
     }
 
-    /** 종료된 이벤트면 랭킹을 채워 저장하므로 읽기 전용 트랜잭션이 아니다. 읽기 전용이면 채운 값이 플러시되지 않는다. */
+    /** 종료된 이벤트의 랭킹을 채워 저장하는 조회. 읽기 전용이면 채운 값이 플러시되지 않으므로 {@code readOnly} 금지 */
     @Transactional
     public List<RatingScoreRankingResponse> getRatingEventRanking(Long eventId) {
         Event event = eventRepository
                 .findById(eventId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_EVENT_NOT_FOUND));
 
-        // 종료된 이벤트라면 이 조회가 랭킹을 채운다.
         ratingQueryService.fillEventRankingIfClosed(event);
 
         return eventScoreV3Repository.findRankingByEvent(event.getSeason(), event);

@@ -57,12 +57,9 @@ public class AdminRatingSeasonService {
                 Season.createSeason(request.description(), request.seasonStartAt(), request.seasonEndAt(), semester);
         seasonRepository.save(season);
 
-        // 학기 승인 학회원 전원의 시즌 점수 행을 시즌과 같은 트랜잭션에서 만든다. 학기 명단은 semester 모듈 것이지만
-        // 레이팅이 직접 읽는다(쓰지 않는다). 갱신 큐도 진행 중인 시즌의 행이 없으면 만들지만, 시즌과 행이 함께 커밋되므로
-        // 큐가 시즌을 보는 순간에는 행이 이미 있어 두 경로가 같은 행을 만들지 않는다.
-        //
-        // division 은 비워 둔다. 그 회원의 다음 갱신이 방금 관측한 티어로 정한다. 여기서 지금 티어를 박으면 관측 전
-        // UNRATED 로 굳을 수 있다.
+        // 승인 학회원 전원의 점수 행을 시즌과 같은 트랜잭션에서 생성. 함께 커밋되므로 갱신 큐와 같은 행을 중복 생성하지 않음.
+        // 학기 명단은 semester 모듈 소유지만 쓰지 않고 읽기만 하므로 직접 조회.
+        // 지금 티어를 넣으면 관측 전 UNRATED 로 굳을 수 있어 division 은 비워 두고 다음 갱신에서 결정
         List<SeasonScoreV3> seasonScores =
                 semesterMemberV3Repository
                         .findBySemesterAndApplicationStatusOrderById(semester, ApplicationStatus.APPROVED)
@@ -97,7 +94,7 @@ public class AdminRatingSeasonService {
             throw new GeneralException(ErrorStatus.RATING_SEASON_OVERLAP);
         }
 
-        // 이벤트 생성/수정은 "이벤트 ⊆ 시즌" 을 강제한다 — 시즌 축소가 그 불변식을 깨고 시즌 밖 이벤트를 만들지 않게 막는다
+        // 이벤트는 시즌 안에 있어야 하므로, 시즌 축소로 시즌 밖 이벤트가 생기는 경우 차단
         if ((request.seasonStartAt() != null || request.seasonEndAt() != null)
                 && eventRepository.existsOutsideRange(seasonStartAt, seasonEndAt, season)) {
             throw new GeneralException(ErrorStatus.RATING_SEASON_HAS_EVENT_OUTSIDE);

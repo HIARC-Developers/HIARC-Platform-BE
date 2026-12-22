@@ -13,10 +13,8 @@ public record MemberRatingInfoResponse(
         List<SolvedCountDto> solvedCounts) {
 
     /**
-     * <b>필드 구성은 그대로 두되 {@code solvedCounts} 는 빈 목록이다.</b>
-     *
-     * <p>레이팅은 티어별 누적 풀이 분포를 보관하지 않는다. 풀이는 문제 단위 원장({@code solved_problem_v3})에 남는다. 프론트 계약을 지키기 위해
-     * 필드와 타입은 유지한다. 없앨지는 별도 판단이다.
+     * {@code solvedCounts} 는 항상 빈 목록. 티어별 누적 분포는 보관하지 않고 풀이는 원장({@code solved_problem_v3})에 저장.
+     * 프론트 계약 유지를 위해 필드와 타입은 존치하며, 없앨지는 별도 판단
      */
     public static MemberRatingInfoResponse from(RatingV3 rating, Integer seasonScore, Integer eventScore) {
         return new MemberRatingInfoResponse(

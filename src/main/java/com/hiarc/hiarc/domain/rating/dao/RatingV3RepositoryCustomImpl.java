@@ -81,7 +81,7 @@ public class RatingV3RepositoryCustomImpl implements RatingV3RepositoryCustom {
                 .map(dto -> RatingStreakRankingResponse.of(dto, season))
                 .toList();
 
-        // 카운트도 본문과 같은 조인 그래프를 쓴다. 레이팅이 없는 학회원까지 세면 두 값이 어긋난다.
+        // 레이팅이 없는 학회원까지 세면 본문과 어긋나므로 카운트도 같은 조인 그래프 사용
         JPAQuery<Long> countQuery =
                 joinGraph(queryFactory.select(semesterMember.count())).where(conditions(semester, null));
 

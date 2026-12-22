@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AdminRatingService {
 
-    // 회원은 member 모듈 것이지만 관리자 조회라 레이팅이 직접 읽는다(쓰지 않는다).
+    // 회원은 member 모듈 소유지만 관리자 조회용이라 직접 읽음(쓰지 않음)
     private final MemberV3Repository memberV3Repository;
     private final RatingQueryService ratingQueryService;
     private final RatingV3Repository ratingV3Repository;
@@ -27,10 +27,8 @@ public class AdminRatingService {
     private final EventScoreV3Repository eventScoreV3Repository;
 
     /**
-     * 회원 한 명의 레이팅.
-     *
-     * <p>회원은 새 회원 번호나 solved.ac 핸들로 찾는다. 갱신 큐가 아직 처리하지 않은 회원은 레이팅이 없어 {@code RATING_NOT_FOUND} 다. 구
-     * {@code rating_v2} 는 구 회원의 것이라 핸들이 같아도 새 회원에게 이어 붙이지 않는다.
+     * 갱신 큐가 아직 처리하지 않은 회원은 레이팅이 없어 {@code RATING_NOT_FOUND} 발생.
+     * 구 {@code rating_v2} 는 구 회원의 기록이라 핸들이 같아도 새 회원에게 연결하지 않음
      */
     @Transactional(readOnly = true)
     public MemberRatingInfoResponse getMemberRating(Long memberId, String handle) {
@@ -40,7 +38,6 @@ public class AdminRatingService {
                 .findByMember(member)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RATING_NOT_FOUND));
 
-        // 시즌·이벤트가 없으면 조회 자체를 건너뛴다.
         Integer seasonScore = ratingQueryService
                 .getCurrentSeason()
                 .flatMap(season -> seasonScoreV3Repository.findBySeasonAndMember(season, member))

@@ -51,7 +51,7 @@ public class RatingV3 {
     @Column(nullable = false)
     private Tier tier;
 
-    /** 현재 디비전. 평시에는 티어를 따라가고, 시즌 중에는 시즌 점수의 디비전 스냅샷에 묶인다({@link #updateTier}). */
+    /** 평시에는 티어를 따르고, 시즌 중에는 시즌 점수의 디비전 스냅샷에 고정({@link #updateTier}) */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Division division;
@@ -65,16 +65,15 @@ public class RatingV3 {
     @Column(nullable = false)
     private Integer dailyScore;
 
-    /** 지난번 {@code GET /users/{handle}} 의 {@code solvedCount}. {@code null} 이면 아직 관측한 적 없는 회원이다. */
+    /** 지난번 {@code GET /users/{handle}} 의 {@code solvedCount}. 아직 관측한 적 없는 회원이면 {@code null} */
     private Integer lastSolvedCount;
 
-    /** 마지막으로 반영한 풀이 피드 이벤트 id. 다음 갱신은 이 이벤트에 닿으면 더 거슬러 읽지 않는다. */
+    /** 마지막으로 반영한 풀이 피드 이벤트 id. 다음 갱신은 이 이벤트까지만 거슬러 읽음 */
     private Long feedCursorEventId;
 
-    /** {@link #feedCursorEventId} 이벤트의 시각. */
     private OffsetDateTime feedCursorAt;
 
-    /** 마지막으로 갱신을 마친 시각. 반영할 게 없던 회원도 옮긴다. */
+    /** 마지막으로 갱신을 마친 시각. 반영할 것이 없던 회원도 갱신 */
     private OffsetDateTime lastRefreshedAt;
 
     @Builder(access = AccessLevel.PRIVATE)
@@ -88,7 +87,7 @@ public class RatingV3 {
         this.dailyScore = dailyScore;
     }
 
-    /** 처음 갱신하는 회원의 레이팅. 갱신 상태는 모두 비어 있어 첫 갱신이 피드를 반영 하한까지 읽는다. */
+    /** 갱신 상태가 모두 비어 있어, 첫 갱신은 피드를 반영 하한까지 조회 */
     public static RatingV3 createFor(MemberV3 member) {
         return RatingV3.builder()
                 .member(member)
@@ -101,10 +100,7 @@ public class RatingV3 {
     }
 
     /**
-     * 방금 관측한 티어로 바꾼다.
-     *
-     * <p>디비전은 시즌 중에 바뀌면 안 된다. 시즌 중이면 호출자가 시즌 점수의 디비전 스냅샷을 넘기고, 디비전은 그 값에 묶인다. 시즌이 아니면
-     * {@code null} 을 넘기고 디비전이 티어를 따라간다. 시즌이 끝난 뒤 첫 갱신에서 티어 기준으로 따라잡는다.
+     * 디비전은 시즌 중에 바뀌면 안 되므로 시즌 스냅샷에 고정. 시즌이 끝나면 첫 갱신에서 티어 기준으로 복귀
      *
      * @param seasonDivision 진행 중인 시즌의 디비전 스냅샷. 시즌이 아니면 {@code null}
      */
@@ -113,7 +109,6 @@ public class RatingV3 {
         this.division = seasonDivision != null ? seasonDivision : tier.toDivision();
     }
 
-    /** 일일 점수와 총점에 더한다. 일일 점수가 임계에 닿으면 오늘 스트릭을 채운다. */
     public void increaseScore(int points) {
         this.dailyScore += points;
         this.totalScore += points;
@@ -134,18 +129,14 @@ public class RatingV3 {
     }
 
     /**
-     * 푼 문제 수가 지난번과 같은가. 같으면 피드를 읽지 않아도 된다.
-     *
-     * <p>처음 관측하는 회원({@code lastSolvedCount} 가 {@code null})은 같지 않은 것으로 본다. 반영 하한까지 피드를 읽어야 한다.
+     * 푼 문제 수가 지난번과 같으면 피드 읽기 생략 가능. 처음 관측하는 회원({@code lastSolvedCount} 가 {@code null})은
+     * 반영 하한까지 피드를 읽어야 하므로 같지 않은 것으로 처리
      */
     public boolean isSolvedCountUnchanged(int solvedCount) {
         return lastSolvedCount != null && lastSolvedCount == solvedCount;
     }
 
-    /**
-     * 피드 커서를 반영한 마지막 이벤트로 옮긴다. 지금 커서보다 앞선 이벤트로는 되돌리지 않는다. 같은 이벤트를 두 번 읽어도 커서가 뒤로 가 이미 반영한
-     * 구간을 다시 읽지 않게 하는 방어다.
-     */
+    /** 이미 반영한 구간을 다시 읽지 않도록, 지금 커서보다 앞선 이벤트로는 되돌리지 않음 */
     public void moveFeedCursor(long eventId, OffsetDateTime occurredAt) {
         if (feedCursorEventId != null && feedCursorEventId >= eventId) {
             return;

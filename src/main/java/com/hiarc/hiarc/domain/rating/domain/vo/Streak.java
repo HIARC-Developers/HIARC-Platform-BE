@@ -45,7 +45,7 @@ public class Streak {
         streakData = "1" + streakData.substring(1, 365);
     }
 
-    /** 데이터 기준일({@code dataBasedAt})에 풀었는지. 첫 글자가 그 날이다. */
+    /** 데이터 기준일({@code dataBasedAt})의 풀이 여부. {@code streakData} 의 첫 글자가 기준일에 해당 */
     public boolean isSolvedToday() {
         return streakData.charAt(0) == '1';
     }

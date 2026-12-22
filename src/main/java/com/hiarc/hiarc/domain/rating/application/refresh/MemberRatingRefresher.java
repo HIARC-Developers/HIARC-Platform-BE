@@ -18,19 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * 회원 한 명의 레이팅을 solved.ac 기준으로 갱신한다. 읽기, solved.ac 호출, 도메인 호출, 저장만 하고 점수 규칙은 엔티티와 도메인 서비스에 있다.
- *
- * <ol>
- *   <li>{@code GET /users/{handle}} 으로 티어와 푼 문제 수를 받는다. {@code 404} 면 회원 쪽에 알리고 끝낸다.
- *   <li>푼 문제 수가 지난번과 같으면 티어와 갱신 시각만 반영하고 끝낸다. 처음 갱신하는 회원은 다음 단계로 간다.
- *   <li>활동 피드를 피드 커서나 반영 하한에 닿을 때까지 읽는다({@link SolvedActivityFeedReader}).
- *   <li>트랜잭션 하나에서 티어, 풀이 원장, 점수, 피드 커서, 푼 문제 수, 갱신 시각을 반영한다({@link MemberRatingRecorder}).
- * </ol>
- *
- * <p>solved.ac 호출을 모두 끝낸 뒤에만 DB 에 쓴다. 중간에 요청 한도에 걸리면 쓴 것이 없으므로 워커가 회원을 큐 맨 앞에 되돌리기만 하면 된다. 장애나
- * 타임아웃이면 되돌리지 않고 다음 주기에 다시 들어오게 둔다.
- *
- * <p>트랜잭션 부분을 {@link MemberRatingRecorder} 로 나눈 것은 스프링 프록시가 같은 객체 안의 호출에는 트랜잭션을 걸지 않기 때문이다.
+ * solved.ac 호출을 모두 끝낸 뒤에만 DB 에 쓰므로, 중간에 요청 한도에 걸리면 워커가 회원을 큐에 되돌리는 것으로 충분.
+ * 스프링 프록시는 같은 객체 안의 호출에 트랜잭션을 걸지 않으므로 트랜잭션 부분은 {@link MemberRatingRecorder} 로 분리
  */
 @Slf4j
 @Component
@@ -42,7 +31,7 @@ public class MemberRatingRefresher {
     private final SolvedActivityFeedReader feedReader;
     private final RatingRefreshProperties properties;
 
-    /** 예외를 던지지 않는다. 무슨 일이 있었는지는 결과로 알린다. */
+    /** 예외를 던지지 않고 실패도 결과로 반환 */
     public RefreshResult refresh(long memberV3Id) {
         CallTally tally = new CallTally();
         try {
@@ -56,7 +45,7 @@ public class MemberRatingRefresher {
             log.debug("rating-refresh-rate-limited memberId={} retryAfter={}", memberV3Id, e.getRetryAfter());
             return tally.result(Outcome.RATE_LIMITED);
         } catch (SolvedAcUnavailableException e) {
-            // 원인은 solved.ac 클라이언트가 호출마다 남겼다. 회원마다 스택트레이스를 다시 찍지 않는다.
+            // 원인은 solved.ac 클라이언트가 호출마다 남기므로 회원별 스택트레이스는 생략
             log.warn("rating-refresh-failed memberId={} reason=solvedac-unavailable", memberV3Id);
             return tally.result(Outcome.FAILED);
         } catch (SolvedAcAuthException e) {
@@ -87,7 +76,7 @@ public class MemberRatingRefresher {
         }
     }
 
-    /** 반영 하한. 학기 시작과 지금 - 기간 중 늦은 쪽이다. 처음 갱신하는 회원도 이보다 오래된 풀이는 반영하지 않는다. */
+    /** 반영 하한. 학기 시작과 지금 - {@code backfillLimit} 중 늦은 쪽이며, 처음 갱신하는 회원도 더 오래된 풀이는 반영하지 않음 */
     Instant floorOf(RefreshTarget target, OffsetDateTime now) {
         Instant semesterStart =
                 target.semesterStartDate().atStartOfDay(ZoneId.systemDefault()).toInstant();

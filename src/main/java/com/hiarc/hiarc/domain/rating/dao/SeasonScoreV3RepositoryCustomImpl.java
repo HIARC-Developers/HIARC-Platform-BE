@@ -97,7 +97,7 @@ public class SeasonScoreV3RepositoryCustomImpl implements SeasonScoreV3Repositor
         };
     }
 
-    /** {@code null} 이면 조건을 걸지 않는다 — QueryDSL 의 {@code where} 는 null 인자를 무시한다. */
+    /** QueryDSL 의 {@code where} 는 null 인자를 무시하므로 {@code null} 이면 조건 없음 */
     private BooleanExpression eqDivision(Division division) {
         return division != null ? seasonScoreV3.division.eq(division) : null;
     }

@@ -18,10 +18,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * 시즌 점수(#197) — 시즌 × 학기 학회원 단위. 테이블은 {@code season_score_v3}(V18)이다.
- *
- * <p>구 {@code season_score_v2} 테이블과 규칙이 같고 참조만 {@link SemesterMemberV3} 로 바뀌었다. {@code (season_id, semester_member_v3_id)}
- * 유니크라 한 시즌에 학회원당 한 행이다.
+ * 시즌 점수(시즌 × 학기 학회원 단위).
+ * {@code (season_id, semester_member_v3_id)} 유니크(V18)라 한 시즌에 학회원당 한 행
  */
 @Getter
 @Entity
@@ -66,7 +64,6 @@ public class SeasonScoreV3 {
         this.semesterMember = semesterMember;
     }
 
-    /** 점수 0, 랭킹·디비전 미정 상태로 만든다. */
     public static SeasonScoreV3 createFor(Season season, SemesterMemberV3 semesterMember) {
         return SeasonScoreV3.builder()
                 .score(0)
